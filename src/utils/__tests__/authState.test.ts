@@ -46,7 +46,7 @@ export async function runAllAuthTests(): Promise<{ passed: boolean; results: str
     );
 
     // ─── Test B: Existing login (signIn -> AUTHENTICATED with canonical user.id) ───
-    const testUserId = 'usr-canonical-uuid-101';
+    const testUserId = '00000000-0000-4000-8000-000000000101';
     const testEmail = normalizeEmail('Racer1@Apex.App');
     assert(isValidEmail(testEmail), 'Test B (helper): normalizeEmail produces valid canonical email');
     await useApexStore.getState().initializeSession(testUserId, testEmail, 'email');
@@ -73,7 +73,7 @@ export async function runAllAuthTests(): Promise<{ passed: boolean; results: str
     );
 
     // ─── Test D: Missing profile (authenticated user + no profile -> create exactly one profile) ───
-    const unprovisionedId = 'usr-new-driver-777';
+    const unprovisionedId = '00000000-0000-4000-8000-000000000777';
     const unprovisionedEmail = 'newdriver777@apex.app';
     await useApexStore.getState().initializeSession(unprovisionedId, unprovisionedEmail, 'email');
     const sD = useApexStore.getState();
@@ -86,7 +86,7 @@ export async function runAllAuthTests(): Promise<{ passed: boolean; results: str
     );
 
     // ─── Test E: Duplicate initialization (parallel initialize calls -> exactly one profile) ───
-    const parallelUserId = 'usr-parallel-race-999';
+    const parallelUserId = '00000000-0000-4000-8000-000000000999';
     const parallelEmail = 'parallel@apex.app';
     await Promise.all([
       useApexStore.getState().initializeSession(parallelUserId, parallelEmail, 'email'),
@@ -100,7 +100,7 @@ export async function runAllAuthTests(): Promise<{ passed: boolean; results: str
     );
 
     // ─── Test F: Completed onboarding (metadata.onboarding_completed = true -> skip onboarding) ───
-    const onboardedUserId = 'usr-completed-onboard-888';
+    const onboardedUserId = '00000000-0000-4000-8000-000000000888';
     await useApexStore.getState().initializeSession(
       onboardedUserId, 
       'completed@apex.app', 
@@ -114,7 +114,7 @@ export async function runAllAuthTests(): Promise<{ passed: boolean; results: str
     );
 
     // ─── Test G: Incomplete onboarding (metadata.onboarding_completed = false -> resume onboarding) ───
-    const pendingUserId = 'usr-pending-onboard-555';
+    const pendingUserId = '00000000-0000-4000-8000-000000000555';
     await useApexStore.getState().initializeSession(
       pendingUserId, 
       'pending@apex.app', 
@@ -139,11 +139,12 @@ export async function runAllAuthTests(): Promise<{ passed: boolean; results: str
     );
 
     // ─── Test I: Token refresh (TOKEN_REFRESHED -> remain AUTHENTICATED) ───
-    await useApexStore.getState().initializeSession('usr-refresh-token-333', 'refresh@apex.app');
+    const refreshTokenUserId = '00000000-0000-4000-8000-000000000333';
+    await useApexStore.getState().initializeSession(refreshTokenUserId, 'refresh@apex.app');
     // Simulate token refresh event
     const sIPre = useApexStore.getState();
     assert(sIPre.authStatus === 'AUTHENTICATED', 'Test I (pre): Authenticated before refresh');
-    useApexStore.getState().setAuthStatus('AUTHENTICATED', { id: 'usr-refresh-token-333', email: 'refresh@apex.app' });
+    useApexStore.getState().setAuthStatus('AUTHENTICATED', { id: refreshTokenUserId, email: 'refresh@apex.app' });
     const sIPost = useApexStore.getState();
     assert(
       sIPost.authStatus === 'AUTHENTICATED' && sIPost.user.email === 'refresh@apex.app',
@@ -152,7 +153,7 @@ export async function runAllAuthTests(): Promise<{ passed: boolean; results: str
 
     // ─── Test J: Reinstall (The Core Acceptance Invariant) ───
     // Before uninstall: User A with XP = 12,500, Level = 23, Garage = cars
-    const userA_Id = 'usr-reinstall-alpha-42';
+    const userA_Id = '00000000-0000-4000-8000-000000000042';
     const userA_Email = 'legendary@apex.app';
     const userA_InitialUser = {
       ...useApexStore.getState().user,

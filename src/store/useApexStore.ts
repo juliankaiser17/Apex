@@ -23,7 +23,7 @@ import type {
 } from '../types/apex';
 import { calculateDiscoveryXp, processXpGain } from '../utils/mastery';
 import { sounds, setSoundEnabled } from '../utils/audio';
-import { supabase } from '../lib/supabase';
+import { supabase, isValidUuid } from '../lib/supabase';
 import { cardImageStorage } from '../lib/cardImageStorage';
 import { computeImageSha256 } from '../ai-engine/crypto/sha256';
 import { localRarityTracer } from '../ai-engine/observability/localRarityTracer';
@@ -961,7 +961,7 @@ let activeInitializeUserId: string | null = null;
 
 export const useApexStore = create<ApexState>((set, get) => ({
   authStatus: 'AUTH_LOADING',
-  authUser: initialSavedUser.email ? { id: initialSavedUser.id, email: initialSavedUser.email } : null,
+  authUser: (initialSavedUser.email && isValidUuid(initialSavedUser.id)) ? { id: initialSavedUser.id, email: initialSavedUser.email } : null,
   setAuthStatus: (status, authUser) => set(state => ({
     authStatus: status,
     authUser: authUser !== undefined ? authUser : state.authUser
@@ -1192,14 +1192,30 @@ export const useApexStore = create<ApexState>((set, get) => ({
     registerOrUpdateUser(updatedUser);
 
     // Cloud persistence: sync customization to Supabase profiles & auth metadata
-    if (updatedUser.id && !updatedUser.id.startsWith('user_')) {
-      supabase.from('profiles').update({
+    if (isValidUuid(updatedUser.id) && get().authStatus === 'AUTHENTICATED') {
+      const profileUpdates: any = {
         display_name: updatedUser.displayName,
         username: updatedUser.username,
-        avatar_url: updatedUser.avatarUrl,
-        city: updatedUser.city,
-        country: updatedUser.country
-      }).eq('id', updatedUser.id).then(() => {}, () => {});
+        avatar_url: updatedUser.avatarUrl
+      };
+      if (updatedUser.city) profileUpdates.city = updatedUser.city;
+      if (updatedUser.country) profileUpdates.country = updatedUser.country;
+
+      supabase.from('profiles').update(profileUpdates).eq('id', updatedUser.id).then(
+        ({ error }) => {
+          if (error && (error.code === '42703' || error.message?.includes('city') || error.message?.includes('does not exist'))) {
+            // City column missing on remote table, fallback without city/country
+            Promise.resolve(
+              supabase.from('profiles').update({
+                display_name: updatedUser.displayName,
+                username: updatedUser.username,
+                avatar_url: updatedUser.avatarUrl
+              }).eq('id', updatedUser.id)
+            ).catch(() => {});
+          }
+        },
+        () => {}
+      );
 
       supabase.auth.updateUser({
         data: {
@@ -1619,6 +1635,10 @@ export const useApexStore = create<ApexState>((set, get) => ({
   })),
   
   initializeSession: async (userId: string, authEmail?: string, provider?: string, userMetadata?: any) => {
+    if (!isValidUuid(userId)) {
+      console.warn('[initializeSession] Rejected non-UUID userId:', userId);
+      return;
+    }
     if (activeInitializePromise && activeInitializeUserId === userId) {
       return activeInitializePromise;
     }
@@ -1641,19 +1661,30 @@ export const useApexStore = create<ApexState>((set, get) => ({
         const cached = getSavedUser();
         const isCachedSameUser = cached.id === userId;
 
-        // 1. Authoritatively fetch profile from Supabase with resilient 4s timeout
+        // 1. Authoritatively fetch profile from Supabase with resilient 4s timeout & schema fallback
         let profile: any = null;
         let garage: any[] | null = null;
         try {
+          const fullColumns = 'id, username, display_name, avatar_url, level, xp, coins, streak_days, last_scan_at, total_spots, rarest_find, created_at, daily_scans_count, daily_scans_reset_at, last_login_at, city, country';
+          const coreColumns = 'id, username, display_name, avatar_url, level, xp, coins, streak_days, last_scan_at, total_spots, rarest_find, created_at, daily_scans_count, daily_scans_reset_at, last_login_at';
+
           const profilePromise = supabase
             .from('profiles')
-            .select('id, username, display_name, avatar_url, level, xp, coins, streak_days, last_scan_at, total_spots, rarest_find, created_at, daily_scans_count, daily_scans_reset_at, last_login_at, city, country')
+            .select(fullColumns)
             .eq('id', userId)
             .maybeSingle();
           const profileTimeout = new Promise<any>((resolve) => 
             setTimeout(() => resolve({ data: null, error: new Error('TIMEOUT') }), 4000)
           );
-          const res = await Promise.race([profilePromise, profileTimeout]);
+          let res = await Promise.race([profilePromise, profileTimeout]);
+          if (res?.error && (res.error.code === '42703' || res.error.message?.includes('city') || res.error.message?.includes('does not exist'))) {
+            // Fallback to core columns if city/country does not exist in the remote database yet
+            res = await supabase
+              .from('profiles')
+              .select(coreColumns)
+              .eq('id', userId)
+              .maybeSingle();
+          }
           if (res?.data) profile = res.data;
         } catch (err) {
           console.warn('[initializeSession] Profile query error/timeout:', err);
@@ -1693,17 +1724,13 @@ export const useApexStore = create<ApexState>((set, get) => ({
           'Apex Hunter';
 
         // If missing profile row in Supabase and we have network, create one idempotently
-        if (!profile) {
+        // IMPORTANT: NEVER send xp, level, coins, total_spots, rarest_find in client upsert!
+        // Client modification of those protected stats violates protect_profile_stats_trigger.
+        if (!profile && isValidUuid(userId)) {
           const newProfileRow = {
             id: userId,
             username: derivedUsername,
-            display_name: derivedDisplayName,
-            level: isCachedSameUser && cached.level > 1 ? cached.level : 1,
-            xp: isCachedSameUser && cached.xp > 0 ? cached.xp : 0,
-            coins: isCachedSameUser && cached.coins > 50 ? cached.coins : 50,
-            streak_days: isCachedSameUser && cached.streakDays > 0 ? cached.streakDays : 0,
-            total_spots: garage?.length || (isCachedSameUser ? cached.totalSpots : 0) || 0,
-            rarest_find: isCachedSameUser && cached.rarestFind ? cached.rarestFind : 'common'
+            display_name: derivedDisplayName
           };
           try {
             await supabase.from('profiles').upsert([newProfileRow], { onConflict: 'id' });
@@ -2010,6 +2037,10 @@ export const useApexStore = create<ApexState>((set, get) => ({
     } catch (err) {
       console.warn('Error during initializeSession:', err);
       logAuthTransition('AUTH_ERROR', userId, authEmail, { error: err });
+      if (!isValidUuid(userId)) {
+        set({ authStatus: 'GUEST', authUser: null });
+        return;
+      }
       const cached = getSavedUser();
       const fallbackUser: UserProfile = {
         ...cached,
@@ -2468,7 +2499,7 @@ export const useApexStore = create<ApexState>((set, get) => ({
       registerOrUpdateUser(updatedUser);
 
       // Cloud persistence: save vehicle to Supabase garage table with verified Postgres columns
-      if (updatedUser.id && !updatedUser.id.startsWith('user_')) {
+      if (isValidUuid(updatedUser.id) && get().authStatus === 'AUTHENTICATED') {
         const garagePayload = {
           id: authoritativeCard.id,
           user_id: updatedUser.id,

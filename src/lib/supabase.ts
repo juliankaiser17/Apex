@@ -35,6 +35,15 @@ export const supabase = createClient(
 );
 
 /**
+ * Strict UUID v4 / PostgreSQL UUID format validator.
+ * Prevents non-UUID fabricated identifiers from reaching database queries.
+ */
+export function isValidUuid(id: unknown): id is string {
+  if (typeof id !== 'string') return false;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id.trim());
+}
+
+/**
  * Resolves the currently authenticated Supabase identity from the server.
  * Uses supabase.auth.getUser() to verify active identity rather than trusting
  * local session storage.
@@ -49,3 +58,4 @@ export async function getAuthoritativeUser() {
     return null;
   }
 }
+

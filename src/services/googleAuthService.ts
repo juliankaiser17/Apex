@@ -10,7 +10,7 @@
 
 import { GoogleSignIn } from '@capawesome/capacitor-google-sign-in';
 import { Capacitor } from '@capacitor/core';
-import { supabase } from '../lib/supabase';
+import { supabase, isValidUuid, OAUTH_REDIRECT_URL } from '../lib/supabase';
 
 export interface GoogleUserData {
   id: string;
@@ -198,6 +198,11 @@ export async function triggerGoogleSignIn(
           }
 
           const supabaseUserId = supabaseSession.user.id;
+          if (!isValidUuid(supabaseUserId)) {
+            console.error('[AuthDiag:Google] Supabase session returned invalid UUID:', supabaseUserId);
+            onError?.('Server returned an invalid identity format.');
+            return;
+          }
           console.log('[AuthDiag:Google] 6. Supabase session created successfully. User ID prefix:', supabaseUserId.substring(0, 8));
 
           const userData: GoogleUserData = {
@@ -300,86 +305,51 @@ export async function triggerGoogleSignIn(
   }
 
   // ══════════════════════════════════════════════════════════════════════════
-  // 2. WEB BROWSER IN-PAGE POPUP SIGN-IN (Google Identity Services)
+  // 2. WEB BROWSER IN-PAGE POPUP SIGN-IN (Google Identity Services / Supabase)
   // ══════════════════════════════════════════════════════════════════════════
   try {
     await loadGoogleGisScript();
 
-    // 2A. In-Page OAuth2 Token Client Popup (Opens Google popup window without redirecting current tab)
-    if (window.google?.accounts?.oauth2) {
-      const client = window.google.accounts.oauth2.initTokenClient({
-        client_id: clientId,
-        scope: 'email profile openid',
-        callback: async (tokenResponse) => {
-          if (tokenResponse.error) {
-            if (tokenResponse.error !== 'access_denied') {
-              onError?.(tokenResponse.error);
-            }
-            return;
-          }
-          if (tokenResponse.access_token) {
-            try {
-              const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
-              });
-              const info = await res.json();
-              if (info.email) {
-                // Sign in to Supabase with the Google access token
-                let supabaseUserId = info.sub || `google_${Date.now()}`;
-                try {
-                  const { data: supabaseSession } = await supabase.auth.signInWithIdToken({
-                    provider: 'google',
-                    token: tokenResponse.access_token,
-                  });
-                  if (supabaseSession?.user) {
-                    supabaseUserId = supabaseSession.user.id;
-                  }
-                } catch (e) {
-                  console.warn('Supabase web Google auth notice:', e);
-                }
-
-                const userData: GoogleUserData = {
-                  id: supabaseUserId,
-                  email: info.email,
-                  name: info.name || info.given_name || 'User',
-                  givenName: info.given_name,
-                  familyName: info.family_name,
-                  picture: info.picture || ''
-                };
-                onSuccess(userData);
-                return;
-              }
-            } catch (err: any) {
-              console.warn('Failed to fetch userinfo with token:', err);
-              onError?.('Failed to retrieve user info from Google.');
-            }
-          }
-        }
-      });
-      client.requestAccessToken();
-      return;
-    }
-
-    // 2B. Fallback in-page GIS ID Token
+    // 2A. In-page GIS ID Token (Credential)
     if (window.google?.accounts?.id) {
       window.google.accounts.id.initialize({
         client_id: clientId,
         callback: async (response) => {
-          if (response.credential) {
-            const userData = decodeJwtToken(response.credential);
-            if (userData) {
-              try {
-                await supabase.auth.signInWithIdToken({
-                  provider: 'google',
-                  token: response.credential
-                });
-              } catch (e) {
-                console.warn('Supabase ID Token session sync notice:', e);
-              }
-              onSuccess(userData);
-            } else {
-              onError?.('Invalid authentication token returned from Google.');
+          if (!response?.credential) {
+            onError?.('No credential returned from Google.');
+            return;
+          }
+          const decoded = decodeJwtToken(response.credential);
+          try {
+            const { data: supabaseSession, error: supabaseError } = await supabase.auth.signInWithIdToken({
+              provider: 'google',
+              token: response.credential
+            });
+
+            if (supabaseError || !supabaseSession?.user) {
+              console.error('[AuthDiag:Google] Supabase Web ID Token rejected:', supabaseError?.message);
+              onError?.(supabaseError?.message || 'Failed to authenticate with Supabase using Google credentials.');
+              return;
             }
+
+            const supabaseUserId = supabaseSession.user.id;
+            if (!isValidUuid(supabaseUserId)) {
+              onError?.('Supabase returned an invalid user identity.');
+              return;
+            }
+
+            const userData: GoogleUserData = {
+              id: supabaseUserId,
+              email: supabaseSession.user.email || decoded?.email || '',
+              name: decoded?.name || 'User',
+              givenName: decoded?.givenName,
+              familyName: decoded?.familyName,
+              picture: decoded?.picture || ''
+            };
+            onSuccess(userData);
+          } catch (err: any) {
+            console.error('[AuthDiag:Google] Supabase Web ID Token exception:', err);
+            onError?.(err?.message || 'Server authentication failed. Please try again.');
           }
         }
       });
@@ -388,7 +358,18 @@ export async function triggerGoogleSignIn(
       return;
     }
 
-    onError?.('Google Sign-In service unavailable. Please sign in with email.');
+    // 2B. Web OAuth Redirect Fallback
+    console.log('[AuthDiag:Google] Using Supabase signInWithOAuth for web browser...');
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: OAUTH_REDIRECT_URL,
+      }
+    });
+
+    if (oauthError) {
+      onError?.(oauthError.message || 'Failed to initiate Google OAuth.');
+    }
   } catch (webErr: any) {
     console.warn('Web Google GIS exception:', webErr);
     onError?.('Google Sign-In encountered an error. Please use email sign in.');

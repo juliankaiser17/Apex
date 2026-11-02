@@ -1,5 +1,5 @@
 import type { UserProfile, FriendUser, FriendRequest } from '../types/apex';
-import { supabase } from '../lib/supabase';
+import { supabase, isValidUuid } from '../lib/supabase';
 import { capacitorStorage, persistItem } from '../lib/capacitorStorage';
 
 const REGISTERED_USERS_KEY = 'apex_registered_users';
@@ -63,23 +63,18 @@ export const registerOrUpdateUser = async (profile: UserProfile): Promise<void> 
 
   saveRegisteredUsers(users);
 
-  // Sync to Supabase if available
-  try {
-    await supabase.from('profiles').upsert([{
-      id: updatedProfile.id,
-      username: updatedProfile.username,
-      display_name: updatedProfile.displayName || updatedProfile.username,
-      avatar_url: updatedProfile.avatarUrl,
-      level: updatedProfile.level || 1,
-      xp: updatedProfile.xp || 0,
-      coins: updatedProfile.coins || 0,
-      total_spots: updatedProfile.totalSpots || 0,
-      rarest_find: updatedProfile.rarestFind || 'None',
-      streak_days: updatedProfile.streakDays || 0,
-      ...(updatedProfile.streakLastAt ? { last_scan_at: updatedProfile.streakLastAt } : {})
-    }], { onConflict: 'id' });
-  } catch (err) {
-    // Graceful offline fallback
+  // Sync to Supabase if valid UUID authenticated user
+  if (isValidUuid(updatedProfile.id)) {
+    try {
+      await supabase.from('profiles').upsert([{
+        id: updatedProfile.id,
+        username: updatedProfile.username,
+        display_name: updatedProfile.displayName || updatedProfile.username,
+        avatar_url: updatedProfile.avatarUrl,
+      }], { onConflict: 'id' });
+    } catch (err) {
+      // Graceful offline fallback
+    }
   }
 };
 

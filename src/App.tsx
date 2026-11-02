@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { supabase, getAuthoritativeUser } from './lib/supabase';
+import { supabase, getAuthoritativeUser, isValidUuid } from './lib/supabase';
 import { useApexStore } from './store/useApexStore';
 import { HeaderBar } from './components/common/HeaderBar';
 import { TabBar } from './components/common/TabBar';
@@ -46,7 +46,7 @@ export const App: React.FC = () => {
     );
 
     supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (session?.user) {
+      if (session?.user && isValidUuid(session.user.id)) {
         // Authoritatively verify with Supabase server in background
         const authUser = (await getAuthoritativeUser()) || session.user;
         const provider = authUser.app_metadata?.provider || (authUser.email?.includes('gmail') ? 'google' : 'email');
@@ -78,16 +78,11 @@ export const App: React.FC = () => {
         // Wait for onAuthStateChange to process OAuth callback tokens, don't flash guest
         logAuthTransition('OAUTH_CALLBACK_PENDING');
       } else {
-        // No Supabase session: check if cached authenticated user exists before dropping to guest
-        const cached = useApexStore.getState().user;
-        if (cached?.id && cached.email && !cached.id.startsWith('user_')) {
-          logAuthTransition('CACHED_SESSION_PRESERVED', cached.id, cached.email);
-          useApexStore.getState().setAuthStatus('AUTHENTICATED', { id: cached.id, email: cached.email });
-        } else {
-          useApexStore.getState().setAuthStatus('GUEST', null);
-          logAuthTransition('GUEST_SESSION_STARTED');
-        }
-        // Acquire real location for guest/cached session
+        // No valid Supabase session: set clean GUEST state. Never manufacture fake authenticated state!
+        useApexStore.getState().setAuthStatus('GUEST', null);
+        logAuthTransition('GUEST_SESSION_STARTED');
+
+        // Acquire real location for guest session
         requestRealLocationPermission().then((res) => {
           if (res.latitude !== 0 && res.longitude !== 0) {
             useApexStore.getState().updateUserProfile({
@@ -102,13 +97,7 @@ export const App: React.FC = () => {
       }
     }).catch((err) => {
       logAuthTransition('AUTH_ERROR', null, null, { error: err });
-      // Temporary network failure: if we already have a cached authenticated user, preserve identity
-      const cached = useApexStore.getState().user;
-      if (cached?.id && cached.email && !cached.username.startsWith('spotter_')) {
-        useApexStore.getState().setAuthStatus('AUTHENTICATED', { id: cached.id, email: cached.email });
-      } else {
-        useApexStore.getState().setAuthStatus('GUEST', null);
-      }
+      useApexStore.getState().setAuthStatus('GUEST', null);
       setIsAuthReady(true);
     });
 
@@ -117,7 +106,7 @@ export const App: React.FC = () => {
       logAuthTransition(event as any, session?.user?.id, session?.user?.email);
 
       if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
-        if (session?.user) {
+        if (session?.user && isValidUuid(session.user.id)) {
           const provider = session.user.app_metadata?.provider || (session.user.email?.includes('gmail') ? 'google' : 'email');
           await useApexStore.getState().initializeSession(
             session.user.id, 
@@ -132,7 +121,7 @@ export const App: React.FC = () => {
         setIsAuthReady(true);
       } else if (event === 'TOKEN_REFRESHED') {
         // Token refreshed: maintain active authenticated state without flickering
-        if (session?.user) {
+        if (session?.user && isValidUuid(session.user.id)) {
           const currentStatus = useApexStore.getState().authStatus;
           if (currentStatus !== 'AUTHENTICATED') {
             useApexStore.getState().setAuthStatus('AUTHENTICATED', { 

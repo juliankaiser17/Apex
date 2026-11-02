@@ -9,7 +9,7 @@ import { SPRING_HEAVY, SPRING_POP, SPRING_SETTLE, GLOW_ORANGE } from '../../util
 import confetti from 'canvas-confetti';
 import { requestRealLocationPermission, geocodeCity } from '../../utils/geolocation';
 import { Camera as CapCamera } from '@capacitor/camera';
-import { supabase } from '../../lib/supabase';
+import { supabase, isValidUuid } from '../../lib/supabase';
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { normalizeEmail, isValidEmail } from '../../utils/emailUtils';
@@ -172,12 +172,21 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
       });
 
       if (signInError) {
-        setAuthError(signInError.message || 'Invalid email or password. Please try again.');
+        const msg = signInError.message || '';
+        if (msg.toLowerCase().includes('email not confirmed')) {
+          setAuthError('Email not confirmed. Please check your inbox for the confirmation link before signing in.');
+        } else if (msg.toLowerCase().includes('invalid login credentials') || msg.toLowerCase().includes('invalid_credentials')) {
+          setAuthError('Invalid email or password. Please verify your credentials or create an account.');
+        } else if (signInError.status === 429 || msg.toLowerCase().includes('rate limit') || msg.toLowerCase().includes('too many requests')) {
+          setAuthError('Too many sign-in attempts. Please wait a minute before trying again.');
+        } else {
+          setAuthError(msg || 'Invalid email or password. Please try again.');
+        }
         setIsAuthLoading(false);
         return;
       }
 
-      if (signInData.user) {
+      if (signInData?.user) {
         const u = signInData.user;
         const userEmail = u.email || cleanEmail;
         await useApexStore.getState().initializeSession(u.id, userEmail, 'email', u.user_metadata);
@@ -238,6 +247,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         ) {
           setAuthError('An account with this email already exists. Please sign in with your password.');
           setAuthMode('signin');
+        } else if (signUpError.status === 429 || signUpError.message?.toLowerCase().includes('rate limit') || signUpError.message?.toLowerCase().includes('too many requests')) {
+          setAuthError('Too many sign-up attempts. Please wait a few minutes before trying again.');
         } else {
           setAuthError(signUpError.message || 'Unable to create account. Please try again.');
         }
@@ -254,6 +265,16 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
       }
 
       if (signUpData?.user) {
+        // If email confirmation is enabled on Supabase, signUp returns user with session === null.
+        // We must NOT proceed to profile setup or initializeSession without a valid session,
+        // because unauthenticated writes violate RLS (42501).
+        if (!signUpData.session) {
+          setAuthError('Account created! Please check your email inbox to confirm your account, then sign in with your password.');
+          setAuthMode('signin');
+          setIsAuthLoading(false);
+          return;
+        }
+
         const u = signUpData.user;
         const userEmail = u.email || cleanEmail;
         const derivedUsername = userEmail.split('@')[0].replace(/[^a-z0-9_]/gi, '').toLowerCase();
@@ -328,13 +349,19 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         async (gUser) => {
           console.log('[AuthDiag:Google] 8. Received authenticated user in OnboardingModal. Initializing session...');
           if (gUser && gUser.email) {
+            if (!isValidUuid(gUser.id)) {
+              console.error('[AuthDiag:Google] Received non-UUID user id from Google auth:', gUser.id);
+              setAuthError('Google sign in did not provide a valid user account. Please sign in with email.');
+              setIsAuthLoading(false);
+              return;
+            }
             const cleanEmail = normalizeEmail(gUser.email);
             const userEmail = cleanEmail;
             const dName = gUser.name || userEmail.split('@')[0] || '';
             const uName = (gUser.name || userEmail.split('@')[0]).replace(/[^a-z0-9_]/gi, '').toLowerCase() || '';
 
             try {
-              await useApexStore.getState().initializeSession(gUser.id || user.id, userEmail, 'google', {
+              await useApexStore.getState().initializeSession(gUser.id, userEmail, 'google', {
                 full_name: dName,
                 username: uName
               });
@@ -511,25 +538,31 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
 
     // 1. Update Supabase profiles table using ONLY valid existing columns
     try {
-      await supabase.from('profiles').upsert([{
-        id: user.id,
-        display_name: cleanDisplayName,
-        username: cleanUsername
-      }], { onConflict: 'id' });
+      const authState = useApexStore.getState();
+      if (authState.authStatus === 'AUTHENTICATED' && isValidUuid(user.id)) {
+        await supabase.from('profiles').upsert([{
+          id: user.id,
+          display_name: cleanDisplayName,
+          username: cleanUsername
+        }], { onConflict: 'id' });
+      }
     } catch (dbErr) {
       console.warn('Profile Supabase upsert notice:', dbErr);
     }
 
     // 2. Update Supabase Auth user_metadata with city, country, and display name
     try {
-      await supabase.auth.updateUser({
-        data: {
-          city: geo.city || selectedCity,
-          country: geo.country || selectedCountry,
-          username: cleanUsername,
-          display_name: cleanDisplayName
-        }
-      });
+      const authState = useApexStore.getState();
+      if (authState.authStatus === 'AUTHENTICATED' && isValidUuid(user.id)) {
+        await supabase.auth.updateUser({
+          data: {
+            city: geo.city || selectedCity,
+            country: geo.country || selectedCountry,
+            username: cleanUsername,
+            display_name: cleanDisplayName
+          }
+        });
+      }
     } catch (metaErr) {
       console.warn('Metadata update notice:', metaErr);
     }
