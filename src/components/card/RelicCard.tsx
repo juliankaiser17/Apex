@@ -137,7 +137,7 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
     const localRarityPct = Math.min(100, (RARITY_CONFIG[card.rarity]?.tierIndex || 1) * 16);
 
     return (
-      <TornFrame seed={seed} glowColor={skin?.glowColor || rarity.glow} edgeBackground={skin?.edgeGradient} insetPx={3} pressed={pressed} onClick={onClick} className={className}>
+      <TornFrame glowColor={skin?.glowColor || rarity.glow} edgeBackground={skin?.edgeGradient} insetPx={3} pressed={pressed} onClick={onClick} className={className}>
         <div {...pressHandlers} className="flex flex-col h-full px-5 pt-4 text-[11px] font-apex-ui" style={{ color: COLORS.text, paddingBottom: 86 }}>
           <div className="flex items-center justify-between pb-2" style={{ borderBottom: `1px solid ${COLORS.border}` }}>
             <span className="font-apex-heading text-[9px]" style={{ color: COLORS.textMuted, letterSpacing: '0.2em' }}>Apex</span>
@@ -228,7 +228,7 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
   return (
     <div className="relative">
       {isShiny && <CardSparkles seed={seed} color={rarity.color} count={isMini ? 6 : 10} />}
-      <TornFrame seed={seed} glowColor={skin?.glowColor || rarity.glow} edgeBackground={skin?.edgeGradient} insetPx={isMini ? 2 : 3} pressed={pressed} onClick={onClick} className={className}>
+      <TornFrame glowColor={skin?.glowColor || rarity.glow} edgeBackground={skin?.edgeGradient} insetPx={isMini ? 2 : 3} pressed={pressed} onClick={onClick} className={className}>
         <div {...pressHandlers} className="flex flex-col h-full font-apex-ui" style={{ color: COLORS.text }}>
           {/* Photo area */}
           <div className="relative w-full shrink-0" style={{ height: isMini ? '52%' : '32%' }}>

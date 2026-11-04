@@ -1,9 +1,10 @@
 /**
  * Card silhouette generator: a "shield" shape — rounded top corners,
  * straight sides, tapering to a single point at the bottom center — with a
- * jagged, torn-edge texture over the whole perimeter. The silhouette is the
- * same for every card; the jagged bite pattern is seeded per card (from its
- * id) so each card's wear looks unique but stays stable across re-renders.
+ * jagged, torn-edge texture over the whole perimeter. This is one fixed
+ * outline (jagged bites included) shared by every card, not randomized per
+ * card — the exact same jagged silhouette, in the exact same places, on
+ * every instance.
  */
 
 export const TORN_CARD_W = 300;
@@ -45,63 +46,71 @@ interface CardShapeOptions {
   taperStart?: number;
   /** How many extra points to insert per edge segment before jittering — more = finer teeth. */
   segmentsPerEdge?: number;
-  /** Min/max inward jitter per subdivided point, in design-space px. */
+  /** Min/max jitter magnitude per subdivided point (direction is randomized in/out), in design-space px. */
   jitterMin?: number;
   jitterMax?: number;
 }
 
 /**
- * Subdivides each edge of a closed polygon and nudges every inserted point a
- * random amount toward the shape's centroid, turning clean straight/curved
- * edges into a ragged, torn-paper-style perimeter. Corner/vertex points
- * themselves are left in place so the overall silhouette stays recognizable.
+ * Subdivides each edge of a closed polygon into a few long segments and
+ * bumps each inserted point in/out along that edge's own normal by a signed
+ * random amount — large, sparse facets (a "hand-cut crystal" edge) rather
+ * than a fine fuzzy fringe. Corner/vertex points themselves are left in
+ * place so the overall silhouette stays recognizable.
  */
 function jaggedifyPerimeter(points: Point[], rand: () => number, segmentsPerEdge: number, jitterMin: number, jitterMax: number): Point[] {
-  const cx = TORN_CARD_W / 2;
-  const cy = TORN_CARD_H / 2;
   const n = points.length;
   const out: Point[] = [];
   for (let i = 0; i < n; i++) {
     const from = points[i];
     const to = points[(i + 1) % n];
     out.push(from);
+    const ex = to[0] - from[0];
+    const ey = to[1] - from[1];
+    const len = Math.hypot(ex, ey) || 1;
+    // Unit normal to this edge — the jitter direction. Sign is randomized per
+    // point below, so it doesn't matter which side of the edge this points to.
+    const nx = -ey / len;
+    const ny = ex / len;
     for (let s = 1; s < segmentsPerEdge; s++) {
       const t = s / segmentsPerEdge;
-      const x = from[0] + (to[0] - from[0]) * t;
-      const y = from[1] + (to[1] - from[1]) * t;
-      const dx = cx - x;
-      const dy = cy - y;
-      const dist = Math.hypot(dx, dy) || 1;
-      const mag = jitterMin + rand() * (jitterMax - jitterMin);
-      out.push([x + (dx / dist) * mag, y + (dy / dist) * mag]);
+      const x = from[0] + ex * t;
+      const y = from[1] + ey * t;
+      const sign = rand() < 0.5 ? -1 : 1;
+      const mag = (jitterMin + rand() * (jitterMax - jitterMin)) * sign;
+      out.push([x + nx * mag, y + ny * mag]);
     }
   }
   return out;
 }
 
+/** Fixed seed for the jagged bite pattern — every card uses this exact same outline. */
+const FIXED_EDGE_SEED = 'apex-card-fixed-edge-v1';
+
 /**
  * The card's outline, in the 300x440 design box: a rounded-top, pointed-
- * bottom shield silhouette with a jagged torn-edge texture seeded from the
- * card's own id, so the bite pattern is unique per card but stable across
- * re-renders. Pass the same seed (e.g. card.id) to get the same shape back.
+ * bottom shield silhouette with a jagged torn-edge texture. The bite
+ * pattern is generated from a single fixed seed, not per-card — calling
+ * this always returns the exact same point list, so the jagged lines land
+ * in the exact same place on every card.
  */
-export function generateCardPoints(seed: string, options: CardShapeOptions = {}): Point[] {
-  const { cornerRadius = 36, taperStart = 0.82, segmentsPerEdge = 3, jitterMin = 1.5, jitterMax = 6 } = options;
+export function generateCardPoints(options: CardShapeOptions = {}): Point[] {
+  const { cornerRadius = 36, taperStart = 0.82, segmentsPerEdge = 2, jitterMin = 3, jitterMax = 10 } = options;
   const w = TORN_CARD_W;
   const h = TORN_CARD_H;
   const taperStartY = h * taperStart;
 
   const basePts: Point[] = [
     [0, cornerRadius],
-    ...arcPoints(cornerRadius, cornerRadius, cornerRadius, 180, 270, 10),
+    ...arcPoints(cornerRadius, cornerRadius, cornerRadius, 180, 270, 4),
     [w - cornerRadius, 0],
-    ...arcPoints(w - cornerRadius, cornerRadius, cornerRadius, 270, 360, 10),
+    ...arcPoints(w - cornerRadius, cornerRadius, cornerRadius, 270, 360, 4),
     [w, taperStartY],
     [w / 2, h],
     [0, taperStartY],
   ];
 
-  const rand = seededRandom(seed);
+  const rand = seededRandom(FIXED_EDGE_SEED);
   return jaggedifyPerimeter(basePts, rand, segmentsPerEdge, jitterMin, jitterMax);
 }
 
