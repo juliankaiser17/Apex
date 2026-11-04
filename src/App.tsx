@@ -1,0 +1,321 @@
+import React, { useEffect, useState } from 'react';
+import apexLogo from './assets/apex-logo.png';
+import { supabase, getAuthoritativeUser, isValidUuid } from './lib/supabase';
+import { useApexStore } from './store/useApexStore';
+import { HeaderBar } from './components/common/HeaderBar';
+import { TabBar } from './components/common/TabBar';
+import { AmbientBackground } from './components/common/AmbientBackground';
+import { HomeScreen } from './components/home/HomeScreen';
+import { MapScreen } from './components/map/MapScreen';
+import { GarageScreen } from './components/garage/GarageScreen';
+import { SocialScreen } from './components/social/SocialScreen';
+import { ScannerModal } from './components/scanner/ScannerModal';
+import { OnboardingModal } from './components/onboarding/OnboardingModal';
+import { ActiveHuntNotification } from './components/hunts/ActiveHuntNotification';
+import { EnthusiastModal } from './components/premium/EnthusiastModal';
+import { HuntScreen } from './components/hunts/HuntScreen';
+import { Card3DDetail } from './components/garage/Card3DDetail';
+import { ProfileSettingsModal } from './components/profile/ProfileSettingsModal';
+import { LevelUpModal } from './components/common/LevelUpModal';
+import { DailyStreakModal } from './components/common/DailyStreakModal';
+import { NotificationCenterModal } from './components/common/NotificationCenterModal';
+import { AuthDiagnosticPanel } from './components/admin/AuthDiagnosticPanel';
+import { ModuleErrorBoundary } from './components/common/ModuleErrorBoundary';
+
+import { requestRealLocationPermission } from './utils/geolocation';
+import { applyAppTheme } from './utils/theme';
+
+import { logAuthTransition } from './utils/authLogger';
+
+const StoreScreenshotFixtures = import.meta.env.DEV 
+  ? React.lazy(() => import('./components/dev/StoreScreenshotFixtures').then(m => ({ default: m.StoreScreenshotFixtures }))) 
+  : null;
+
+export const App: React.FC = () => {
+  const [isAuthReady, setIsAuthReady] = useState(false);
+  useEffect(() => {
+    document.title = 'APEX — Every Street Is a Track';
+    logAuthTransition('AUTH_INIT_START');
+
+    // ─── PHASE 6: APP STARTUP & DETERMINISTIC SESSION RESOLUTION ───
+    useApexStore.getState().setAuthStatus('AUTH_LOADING', null);
+
+    const hasAuthCallback = typeof window !== 'undefined' && (
+      window.location.hash.includes('access_token=') || 
+      window.location.hash.includes('refresh_token=') ||
+      window.location.search.includes('code=')
+    );
+
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (session?.user && isValidUuid(session.user.id)) {
+        // Authoritatively verify with Supabase server in background
+        const authUser = (await getAuthoritativeUser()) || session.user;
+        const provider = authUser.app_metadata?.provider || (authUser.email?.includes('gmail') ? 'google' : 'email');
+        
+        await useApexStore.getState().initializeSession(
+          authUser.id, 
+          authUser.email, 
+          provider, 
+          authUser.user_metadata
+        );
+
+        // Acquire accurate real location
+        requestRealLocationPermission().then((res) => {
+          if (res.latitude !== 0 && res.longitude !== 0) {
+            useApexStore.getState().updateUserProfile({
+              city: res.city || useApexStore.getState().user.city,
+              country: res.country || useApexStore.getState().user.country,
+              latitude: res.latitude,
+              longitude: res.longitude
+            });
+          }
+        }).catch(() => {});
+
+        if (typeof window !== 'undefined' && window.location.hash && window.location.hash.includes('access_token=')) {
+          window.history.replaceState(null, '', window.location.pathname);
+        }
+        setIsAuthReady(true);
+      } else if (hasAuthCallback) {
+        // Wait for onAuthStateChange to process OAuth callback tokens, don't flash guest
+        logAuthTransition('OAUTH_CALLBACK_PENDING');
+      } else {
+        // No valid Supabase session: set clean GUEST state. Never manufacture fake authenticated state!
+        useApexStore.getState().setAuthStatus('GUEST', null);
+        logAuthTransition('GUEST_SESSION_STARTED');
+
+        // Acquire real location for guest session
+        requestRealLocationPermission().then((res) => {
+          if (res.latitude !== 0 && res.longitude !== 0) {
+            useApexStore.getState().updateUserProfile({
+              city: res.city || useApexStore.getState().user.city,
+              country: res.country || useApexStore.getState().user.country,
+              latitude: res.latitude,
+              longitude: res.longitude
+            });
+          }
+        }).catch(() => {});
+        setIsAuthReady(true);
+      }
+    }).catch((err) => {
+      logAuthTransition('AUTH_ERROR', null, null, { error: err });
+      useApexStore.getState().setAuthStatus('GUEST', null);
+      setIsAuthReady(true);
+    });
+
+    // ─── PHASE 7: SINGLE APPLICATION-LEVEL AUTH LISTENER ───
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      logAuthTransition(event as any, session?.user?.id, session?.user?.email);
+
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+        if (session?.user && isValidUuid(session.user.id)) {
+          const provider = session.user.app_metadata?.provider || (session.user.email?.includes('gmail') ? 'google' : 'email');
+          await useApexStore.getState().initializeSession(
+            session.user.id, 
+            session.user.email, 
+            provider, 
+            session.user.user_metadata
+          );
+          if (typeof window !== 'undefined' && window.location.hash && window.location.hash.includes('access_token=')) {
+            window.history.replaceState(null, '', window.location.pathname);
+          }
+        }
+        setIsAuthReady(true);
+      } else if (event === 'TOKEN_REFRESHED') {
+        // Token refreshed: maintain active authenticated state without flickering
+        if (session?.user && isValidUuid(session.user.id)) {
+          const currentStatus = useApexStore.getState().authStatus;
+          if (currentStatus !== 'AUTHENTICATED') {
+            useApexStore.getState().setAuthStatus('AUTHENTICATED', { 
+              id: session.user.id, 
+              email: session.user.email || '' 
+            });
+          }
+        }
+        setIsAuthReady(true);
+      } else if (event === 'SIGNED_OUT') {
+        useApexStore.getState().setAuthStatus('GUEST', null);
+        setIsAuthReady(true);
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // ─── PHASE 1: FINE-GRAINED ATOMIC STORE SELECTORS ───
+  // Completely shields App root, active screens, and feed from XP/coin/profile mutations
+  const activeTab = useApexStore(s => s.activeTab);
+  const onboardingCompleted = useApexStore(s => s.onboardingCompleted);
+  const activeHuntModal = useApexStore(s => s.activeHuntModal);
+  const closeHuntModal = useApexStore(s => s.closeHuntModal);
+  const setScannerOpen = useApexStore(s => s.setScannerOpen);
+  const scannerOpen = useApexStore(s => s.scannerOpen);
+  const selectedCardForDetail = useApexStore(s => s.selectedCardForDetail);
+  const setSelectedCardForDetail = useApexStore(s => s.setSelectedCardForDetail);
+  const settingsModalOpen = useApexStore(s => s.settingsModalOpen);
+  const setSettingsModalOpen = useApexStore(s => s.setSettingsModalOpen);
+
+  // Primitive selectors for daily streak popup (zero rerender on XP changes)
+  const userId = useApexStore(s => s.user.id);
+  const userUsername = useApexStore(s => s.user.username);
+  const userStreakDays = useApexStore(s => s.user.streakDays);
+  const userStreakLastAt = useApexStore(s => s.user.streakLastAt);
+  const cardThemeColor = useApexStore(s => s.user.cardThemeColor);
+
+  // ─── DYNAMIC APP THEME ENGINE ───
+  useEffect(() => {
+    applyAppTheme(cardThemeColor || '#E8B84B');
+  }, [cardThemeColor]);
+
+  // ─── DAILY STREAK AUTO POPUP (Only Once Per Calendar Day If Not Already Claimed) ───
+  useEffect(() => {
+    if (onboardingCompleted && userId) {
+      const today = new Date().toDateString();
+      const userKey = `apex_last_streak_popup_${userId || userUsername}`;
+      const lastShown = localStorage.getItem(userKey);
+
+      // Check if already claimed today (only if user has claimed before, i.e. streakDays > 0)
+      const lastClaim = userStreakLastAt ? new Date(userStreakLastAt) : null;
+      const now = new Date();
+      const isClaimedToday = lastClaim !== null && 
+        (userStreakDays || 0) > 0 &&
+        now.getFullYear() === lastClaim.getFullYear() &&
+        now.getMonth() === lastClaim.getMonth() &&
+        now.getDate() === lastClaim.getDate();
+
+      if (lastShown !== today && !isClaimedToday) {
+        localStorage.setItem(userKey, today);
+        const timer = setTimeout(() => {
+          useApexStore.getState().setStreakModalOpen(true);
+        }, 1200);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [onboardingCompleted, userId, userUsername, userStreakDays, userStreakLastAt]);
+
+  // Dev-only store screenshot mode (0 network calls, local static fixtures)
+  if (import.meta.env.DEV && StoreScreenshotFixtures && typeof window !== 'undefined' && window.location.search.includes('fixture=screenshot')) {
+    return (
+      <React.Suspense fallback={null}>
+        <StoreScreenshotFixtures />
+      </React.Suspense>
+    );
+  }
+
+  if (!isAuthReady) {
+    return (
+      <div className="min-h-[100dvh] bg-[#0F1012] flex flex-col items-center justify-center select-none font-sans">
+        <div className="relative flex flex-col items-center">
+          <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-2xl relative">
+            <img src={apexLogo} alt="" className="w-full h-full object-cover" />
+            <div className="absolute inset-0 apex-skeleton opacity-20 pointer-events-none" />
+          </div>
+          <span className="mt-4 text-xs font-black tracking-[0.25em] text-white/70 uppercase">
+            APEX
+          </span>
+          <span className="text-[10px] text-white/30 tracking-wider mt-1">
+            EVERY STREET IS A TRACK
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // If user has not completed onboarding, display the onboarding experience exclusively
+  if (!onboardingCompleted) {
+    return (
+      <div className="fixed inset-0 z-50 bg-[#0F1012] overflow-hidden">
+        <OnboardingModal isOpen={true} onClose={() => {}} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-[100dvh] bg-transparent text-black flex flex-col selection:bg-[#E8B84B] selection:text-black relative z-0 pb-[110px]" style={{ fontFamily: 'DM Sans' }}>
+      {/* Ambient Background (Omitted while scanner active to ensure full transparency) */}
+      {!scannerOpen && <AmbientBackground />}
+
+      {/* Top Status Header (Omitted while scanner active) */}
+      {!scannerOpen && <HeaderBar />}
+
+      {/* Main Tab Viewport (Omitted while scanner active to prevent rendering beneath viewfinder) */}
+      {!scannerOpen && (
+        <main className="flex-1 flex flex-col">
+          {activeTab === 'home' && (
+            <ModuleErrorBoundary moduleName="Dashboard">
+              <HomeScreen />
+            </ModuleErrorBoundary>
+          )}
+          {activeTab === 'map' && (
+            <ModuleErrorBoundary moduleName="Radar Map">
+              <MapScreen />
+            </ModuleErrorBoundary>
+          )}
+          {activeTab === 'garage' && (
+            <ModuleErrorBoundary moduleName="Garage Vault">
+              <GarageScreen />
+            </ModuleErrorBoundary>
+          )}
+          {activeTab === 'social' && (
+            <ModuleErrorBoundary moduleName="Spotter Feed">
+              <SocialScreen />
+            </ModuleErrorBoundary>
+          )}
+          {activeTab === 'profile' && (
+            <ModuleErrorBoundary moduleName="Spotter Profile">
+              <SocialScreen />
+            </ModuleErrorBoundary>
+          )}
+        </main>
+      )}
+
+      {/* Fixed Bottom 5-Tab Bar (Omitted while scanner active) */}
+      {!scannerOpen && <TabBar />}
+
+      {/* Global 3D Card Detail Modal (accessible from Map, Home, Garage & Social) */}
+      {selectedCardForDetail && (
+        <ModuleErrorBoundary moduleName="3D Card Viewer">
+          <Card3DDetail
+            card={selectedCardForDetail}
+            onClose={() => setSelectedCardForDetail(null)}
+          />
+        </ModuleErrorBoundary>
+      )}
+
+      {/* Modals & Overlays */}
+      <ModuleErrorBoundary moduleName="Vision Scanner">
+        <ScannerModal />
+      </ModuleErrorBoundary>
+      <ActiveHuntNotification />
+      <EnthusiastModal />
+
+      {/* Profile & Privacy Settings Modal */}
+      <ProfileSettingsModal
+        isOpen={settingsModalOpen}
+        onClose={() => setSettingsModalOpen(false)}
+      />
+
+      {/* Daily Streak & Rewards Box */}
+      <DailyStreakModal />
+
+      {/* Notification Center & Active Hunts Drawer */}
+      <NotificationCenterModal />
+
+      {/* Dedicated Full-Screen Hunt Experience */}
+      <HuntScreen
+        hunt={activeHuntModal}
+        onClose={closeHuntModal}
+        onOpenScanner={() => {
+          closeHuntModal();
+          setScannerOpen(true);
+        }}
+      />
+      
+      <LevelUpModal />
+      <AuthDiagnosticPanel />
+    </div>
+  );
+};
+
+export default App;

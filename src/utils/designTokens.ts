@@ -1,0 +1,50 @@
+import type { RarityTier } from '../types/apex';
+
+/**
+ * APEX design system — single source of truth for the 2026 redesign.
+ * Mirrors the exact values from the design spec (APEX Redesign/*.html).
+ */
+
+export const COLORS = {
+  background: '#0F1012',
+  surface: '#17181B',
+  cardInner: '#111215',
+  border: '#25262B',
+  borderStrong: '#2A2B30',
+  text: '#F4F4F5',
+  textMuted: '#9A9CA3',
+  tabInactive: '#85878F',
+  accentGold: '#F2C14E',
+  goldLabel: '#C9A86E',
+} as const;
+
+/** Gold frame gradient used on every card's torn edge, plus the Daily Drop / mystery card. */
+export const GOLD_FRAME_GRADIENT =
+  'linear-gradient(160deg, #E9D3A3 0%, #B88A4E 22%, #F3E2BC 45%, #9C7440 68%, #D9BB82 100%)';
+
+export const GOLD_PROFILE_RING_GRADIENT =
+  'linear-gradient(160deg, #E9D3A3 0%, #B88A4E 35%, #F3E2BC 60%, #9C7440 100%)';
+
+export interface RarityToken {
+  color: string;
+  textColor: string;
+  glow: string;
+}
+
+export const RARITY_TOKENS: Record<RarityTier, RarityToken> = {
+  common: { color: '#9A9CA3', textColor: '#9A9CA3', glow: 'rgba(154,156,163,0.42)' },
+  uncommon: { color: '#9A9CA3', textColor: '#9A9CA3', glow: 'rgba(154,156,163,0.42)' },
+  rare: { color: '#6FA8FF', textColor: '#8AB8FF', glow: 'rgba(111,168,255,0.42)' },
+  epic: { color: '#B794FF', textColor: '#B794FF', glow: 'rgba(183,148,255,0.42)' },
+  legendary: { color: '#F2C14E', textColor: '#F2C14E', glow: 'rgba(242,193,78,0.42)' },
+  mythic: { color: '#FF7A9A', textColor: '#FF7A9A', glow: 'rgba(255,122,154,0.42)' },
+};
+
+export function getRarityToken(rarity: RarityTier): RarityToken {
+  return RARITY_TOKENS[rarity] || RARITY_TOKENS.rare;
+}
+
+/** Fonts — all bundled locally from public/fonts/. */
+export const FONT_UI = "'Archivo', system-ui, sans-serif";
+export const FONT_SERIF_ITALIC = "'Cormorant Garamond', Georgia, serif";
+export const FONT_MONO = "'IBM Plex Mono', monospace";

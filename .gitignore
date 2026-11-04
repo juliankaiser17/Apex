@@ -1,0 +1,54 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Dependencies & Build
+node_modules
+dist
+dist-ssr
+
+# Environment Variables
+.env
+*.local
+.env.*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+APEX.apk
+APEX-Collaborator-Safe.zip
+src/components/onboarding/OnboardingModalNew.tsx
+
+# Signing Credentials & Production Artifacts (Zero-Leakage Enforcement)
+*.keystore
+*.jks
+*.p12
+*.aab
+keystore.properties
+
+# iOS native platform build output / resolved dependency checkouts
+# (regenerated via `npx cap sync ios`; the ios/ project itself is tracked)
+ios/App/build/
+ios/App/build-*/
+ios/App/Pods/
+ios/App/*.xcworkspace/
+ios/App/DerivedData/
+ios/**/xcuserdata/
+ios/**/*.xcuserstate
+ios/.xcode.env.local
+.swiftpm/
+*.ipa
+*.mobileprovision
+

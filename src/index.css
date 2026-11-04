@@ -1,0 +1,360 @@
+@import "tailwindcss";
+
+/* ═══ APEX REDESIGN — bundled fonts (public/fonts/) ═══ */
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/archivo.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 500;
+  src: url('/fonts/cormorant-500-italic.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 600;
+  src: url('/fonts/cormorant-600-italic.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-weight: 500;
+  src: url('/fonts/plex-mono-500.woff2') format('woff2');
+  font-display: swap;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  
+  html, body {
+    background-color: #0F1012;
+    color: #F4F4F5;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+  }
+
+  input, button, select, textarea {
+    font-family: inherit;
+  }
+}
+
+/* ═══ LEAFLET MAP OVERRIDES & 100% KEYLESS DARK MATTER TILES ═══ */
+.leaflet-container,
+.leaflet-pane,
+.leaflet-tile-pane,
+.leaflet-layer,
+.leaflet-map-pane {
+  background: #080808 !important;
+  background-color: #080808 !important;
+}
+
+.leaflet-container {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 550px !important;
+}
+
+.leaflet-tile {
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* High-Contrast Cyber Dark Roadmap Tile Filter */
+.dark-tiles .leaflet-tile {
+  filter: invert(100%) hue-rotate(180deg) brightness(85%) contrast(125%) grayscale(35%) !important;
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* ═══ SUBTLE DARK GLASSMORPHIC MAP ATTRIBUTION ═══ */
+.leaflet-control-attribution {
+  background: rgba(10, 10, 10, 0.75) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  color: rgba(240, 235, 227, 0.45) !important;
+  font-size: 9px !important;
+  line-height: 1.4 !important;
+  padding: 2px 7px !important;
+  border-top-left-radius: 6px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-right: none !important;
+  border-bottom: none !important;
+  margin: 0 !important;
+}
+
+.leaflet-control-attribution a {
+  color: rgba(240, 235, 227, 0.65) !important;
+  text-decoration: none !important;
+}
+
+.leaflet-control-attribution a:hover {
+  color: #E8B84B !important;
+  text-decoration: underline !important;
+}
+
+/* ═══ SMOOTH 60FPS MOBILE SCROLLING UTILITIES ═══ */
+.scroll-smooth-mobile {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  will-change: scroll-position;
+  transform: translateZ(0);
+}
+
+/* ═══ SCROLLBAR HIDE ═══ */
+.no-scrollbar::-webkit-scrollbar, .scrollbar-hide::-webkit-scrollbar { display: none; }
+.no-scrollbar, .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ═══ SAFE AREA INSETS & DYNAMIC ACCENT THEME SYSTEM ═══ */
+:root {
+  --sat: max(28px, env(safe-area-inset-top, 28px));
+  --sab: max(16px, env(safe-area-inset-bottom, 16px));
+  
+  /* Dynamic Accent Theme System (Black Primary + Dynamic Accent) */
+  --accent-color: #E8B84B;
+  --accent-hover: #cf9f36;
+  --accent-rgb: 232, 184, 75;
+  --accent-glow: rgba(232, 184, 75, 0.4);
+  --accent-glow-strong: rgba(232, 184, 75, 0.75);
+  --accent-subtle: rgba(232, 184, 75, 0.12);
+  --accent-border: rgba(232, 184, 75, 0.28);
+
+  /* Rarity tier palette (trading-card system) */
+  --rarity-common: #9CA3AF;
+  --rarity-uncommon: #4ADE80;
+  --rarity-rare: #38BDF8;
+  --rarity-epic: #B084F5;
+  --rarity-legendary: #E8B84B;
+  --rarity-mythic: #F2EFE6;
+}
+
+/* ═══ APEX CARD TYPOGRAPHY ═══ */
+.font-display { font-family: 'Playfair Display', Georgia, serif; }
+.font-label { font-family: 'Barlow Condensed', 'Bebas Neue', sans-serif; letter-spacing: 0.16em; }
+.font-data { font-family: 'Barlow Condensed', 'DM Sans', sans-serif; letter-spacing: 0.01em; }
+
+/* ═══ RELIC CARD TYPOGRAPHY (burnt-parchment collectible card) ═══ */
+.font-relic-serif { font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif; font-style: italic; }
+.font-relic-display { font-family: 'Barlow Condensed', 'Oswald', sans-serif; }
+
+/* ═══ APEX REDESIGN — card sparkle twinkle ═══ */
+@keyframes apex-twinkle {
+  0%, 100% { opacity: 0.2; transform: scale(0.7); }
+  50% { opacity: 1; transform: scale(1); }
+}
+.apex-sparkle { animation: apex-twinkle 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .apex-sparkle { animation: none; opacity: 0.7; }
+}
+
+/* ═══ APEX REDESIGN TYPOGRAPHY ═══ */
+.font-apex-ui { font-family: 'Archivo', system-ui, sans-serif; }
+.font-apex-heading { font-family: 'Archivo', system-ui, sans-serif; font-weight: 800; font-stretch: 125%; text-transform: uppercase; }
+.font-apex-serif { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; }
+.font-apex-mono { font-family: 'IBM Plex Mono', monospace; }
+
+/* ═══ TRADING-CARD SILHOUETTE: ONE SHAPE, ALL RARITIES ═══ */
+/* Chamfered top corners + a shallow pointed banner-tail bottom. Rarity is
+   conveyed by the glow/border color only (see .apex-card-frame), not the
+   silhouette — matches the reference sheet where every tier shares one cut. */
+.apex-card-shape-common,
+.apex-card-shape-uncommon,
+.apex-card-shape-rare,
+.apex-card-shape-epic,
+.apex-card-shape-legendary,
+.apex-card-shape-mythic {
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 92%, 50% 100%, 0 92%, 0 14px);
+}
+
+/* Double hairline "engraved ticket" border, color set per-rarity via inline style */
+.apex-card-frame {
+  position: relative;
+  box-shadow:
+    inset 0 0 0 1px var(--apex-frame-color, rgba(232, 184, 75, 0.55)),
+    inset 0 0 0 5px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 6px var(--apex-frame-color, rgba(232, 184, 75, 0.25)),
+    0 0 28px var(--apex-frame-glow, rgba(232, 184, 75, 0.18));
+}
+
+.apex-dash-rule {
+  display: inline-block;
+  letter-spacing: 0.3em;
+  opacity: 0.55;
+}
+
+.apex-barcode {
+  background-image: repeating-linear-gradient(
+    90deg,
+    currentColor 0px, currentColor 2px,
+    transparent 2px, transparent 3px,
+    currentColor 3px, currentColor 4px,
+    transparent 4px, transparent 6px,
+    currentColor 6px, currentColor 7px,
+    transparent 7px, transparent 10px
+  );
+  opacity: 0.8;
+}
+
+.pt-safe {
+  padding-top: var(--sat);
+}
+
+.pb-safe {
+  padding-bottom: var(--sab);
+}
+
+/* ═══ ACCENT THEME UTILITY CLASSES ═══ */
+.bg-accent { background-color: var(--accent-color) !important; }
+.bg-accent-hover:hover { background-color: var(--accent-hover) !important; }
+.text-accent { color: var(--accent-color) !important; }
+.border-accent { border-color: var(--accent-color) !important; }
+.shadow-accent { box-shadow: 0 0 20px var(--accent-glow) !important; }
+.shadow-accent-strong { box-shadow: 0 0 30px var(--accent-glow-strong) !important; }
+.bg-accent-subtle { background-color: var(--accent-subtle) !important; }
+.border-accent-subtle { border-color: var(--accent-border) !important; }
+
+/* ═══ SKELETON & SHIMMER SYSTEM (GPU COMPOSITED) ═══ */
+@keyframes apexShimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.apex-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.06);
+  border-radius: 0.5rem;
+}
+
+.apex-skeleton::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0,
+    rgba(255, 255, 255, 0.05) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: apexShimmer 1.6s infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apex-skeleton::after {
+    animation: none;
+  }
+}
+
+/* ═══ SPATIAL UI/UX DESIGN TOKENS & GLASSMORPHISM ═══ */
+.glass-panel {
+  background: rgba(18, 18, 18, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+.glass-dock,
+.apple-dock {
+  background: rgba(18, 18, 22, 0.78);
+  backdrop-filter: blur(30px) saturate(200%);
+  -webkit-backdrop-filter: blur(30px) saturate(200%);
+  border: 0.5px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 14px 38px -4px rgba(0, 0, 0, 0.6), inset 0 0.5px 0 0 rgba(255, 255, 255, 0.16);
+}
+
+.glass-card-spatial {
+  background: linear-gradient(135deg, rgba(28, 28, 28, 0.88) 0%, rgba(14, 14, 14, 0.94) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease;
+}
+
+.specular-border {
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
+}
+
+.glow-accent {
+  box-shadow: 0 0 24px -4px var(--accent-glow);
+}
+
+.press-tactile {
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+.press-tactile:active {
+  transform: scale(0.96);
+}
+
+/* Fallback for reduced motion and low-capability environments */
+@media (prefers-reduced-motion: reduce) {
+  .glass-panel,
+  .glass-dock,
+  .glass-card-spatial {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(18, 18, 18, 0.98) !important;
+    transition: none !important;
+  }
+  .press-tactile:active {
+    transform: none !important;
+  }
+}
+
+.low-perf .glass-panel,
+.low-perf .glass-dock,
+.low-perf .glass-card-spatial {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(18, 18, 18, 0.97) !important;
+}
+
+/* GPU Composited Micro-Animations */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes scalePop {
+  0% { opacity: 0; transform: scale(0.65); }
+  70% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fadeIn { animation: fadeIn 0.25s ease-out forwards; will-change: opacity; }
+.animate-slideDown { animation: slideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; will-change: transform, opacity; }
+.animate-scalePop { animation: scalePop 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; will-change: transform, opacity; }
+.animate-slideUp { animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; will-change: transform, opacity; }
+
+/* Transparent WebView surface for Native CameraX Viewfinder */
+html.camera-active,
+body.camera-active,
+body.camera-active #root,
+body.camera-active main {
+  background-color: transparent !important;
+  background: transparent !important;
+}

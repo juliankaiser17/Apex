@@ -1,0 +1,818 @@
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import { ShieldAlert, Crosshair, Eye, Search, Flame, ArrowLeft, Globe, MapPin, Navigation } from 'lucide-react';
+import { useApexStore } from '../../store/useApexStore';
+import { RARITY_CONFIG } from '../../utils/rarity';
+import type { CarCard, Hunt } from '../../types/apex';
+import { CitySearchModal } from './CitySearchModal';
+import type { CityLocation } from './CitySearchModal';
+import { Gta5SatelliteHud } from './Gta5SatelliteHud';
+import { sounds } from '../../utils/audio';
+import { requestRealLocationPermission, watchUserLocation } from '../../utils/geolocation';
+import { getOptimizedImageUrl } from '../../utils/imageUrl';
+import { COLORS, getRarityToken } from '../../utils/designTokens';
+
+function useCountdown(expiresAt: string): string {
+  const [label, setLabel] = useState('--:--');
+  useEffect(() => {
+    const target = new Date(expiresAt).getTime();
+    const tick = () => {
+      const remaining = Math.max(0, Math.floor((target - Date.now()) / 1000));
+      const m = Math.floor(remaining / 60);
+      const s = remaining % 60;
+      setLabel(`${m}:${s < 10 ? '0' : ''}${s}`);
+    };
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [expiresAt]);
+  return label;
+}
+
+// Cache for Leaflet DivIcons to prevent garbage collection churn and re-creation
+const pinIconCache = new Map<string, L.DivIcon>();
+
+const getCachedPinIcon = (color: string, imageUrl?: string): L.DivIcon => {
+  const safeImg = imageUrl || '';
+  const key = `${color}_${safeImg}`;
+  const existing = pinIconCache.get(key);
+  if (existing) return existing;
+
+  const icon = L.divIcon({
+    className: 'custom-pin',
+    html: `
+      <div style="
+        width: 50px; height: 62px; position: relative; cursor: pointer;
+        filter: drop-shadow(0 2px 5px rgba(0,0,0,0.6));
+      ">
+        <div style="
+          width: 50px; height: 46px; border-radius: 9px;
+          background: #111111; border: 2px solid ${color};
+          overflow: hidden; position: relative;
+        ">
+          ${safeImg ? `<img src="${safeImg}" style="width:100%;height:34px;object-fit:cover;border-radius:6px 6px 0 0;" onerror="this.style.display='none'" />` : '<div style="width:100%;height:34px;background:#1A1A1A;display:flex;align-items:center;justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg></div>'}
+          <div style="height:4px;width:100%;background:${color};position:absolute;bottom:0;left:0;"></div>
+        </div>
+        <div style="
+          width: 0; height: 0;
+          border-left: 7px solid transparent; border-right: 7px solid transparent;
+          border-top: 11px solid ${color};
+          margin: 0 auto; position: relative; top: -1px;
+        "></div>
+      </div>
+    `,
+    iconSize: [50, 62],
+    iconAnchor: [25, 62],
+    popupAnchor: [0, -62]
+  });
+
+  pinIconCache.set(key, icon);
+  return icon;
+};
+
+// User Live GPS Icon with glowing beacon (Exact Mode)
+const userGpsIcon = L.divIcon({
+  className: 'custom-user-gps-marker',
+  html: `
+    <div style="position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">
+      <div style="position: absolute; width: 32px; height: 32px; border-radius: 50%; background: rgba(232,184,75,0.25); animation: mapGlow 2s infinite ease-in-out;"></div>
+      <div style="position: absolute; width: 18px; height: 18px; border-radius: 50%; background: rgba(232,184,75,0.4); border: 1.5px solid rgba(232,184,75,0.8);"></div>
+      <div style="width: 10px; height: 10px; border-radius: 50%; background: #E8B84B; border: 2px solid #FFFFFF; box-shadow: 0 0 10px rgba(232,184,75,0.95); z-index: 2;"></div>
+    </div>
+  `,
+  iconSize: [32, 32],
+  iconAnchor: [16, 16]
+});
+
+// GTA V Camera Controller sub-component using useMap
+interface GtaCameraControllerProps {
+  targetCity: CityLocation | null;
+  onAnimationPhaseChange: (phase: 'ascent' | 'pan' | 'descent' | null) => void;
+}
+
+const GtaCameraController: React.FC<GtaCameraControllerProps> = ({ targetCity, onAnimationPhaseChange }) => {
+  const map = useMap();
+  const lastCityRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!targetCity) return;
+    if (lastCityRef.current === targetCity.name) return;
+
+    lastCityRef.current = targetCity.name;
+    const currentCenter = map.getCenter();
+    const targetCoords: [number, number] = [targetCity.lat, targetCity.lng];
+
+    sounds.playTargetLock();
+    onAnimationPhaseChange('ascent');
+
+    map.flyTo(currentCenter, 4, {
+      duration: 1.5,
+      easeLinearity: 0.25
+    });
+
+    const panTimer = setTimeout(() => {
+      onAnimationPhaseChange('pan');
+      map.flyTo(targetCoords, 4, {
+        duration: 2.0,
+        easeLinearity: 0.25
+      });
+    }, 1500);
+
+    const descentTimer = setTimeout(() => {
+      onAnimationPhaseChange('descent');
+      map.flyTo(targetCoords, 13, {
+        duration: 1.8,
+        easeLinearity: 0.25
+      });
+    }, 3500);
+
+    const completeTimer = setTimeout(() => {
+      onAnimationPhaseChange(null);
+    }, 5300);
+
+    return () => {
+      clearTimeout(panTimer);
+      clearTimeout(descentTimer);
+      clearTimeout(completeTimer);
+    };
+  }, [targetCity, map, onAnimationPhaseChange]);
+
+  return null;
+};
+
+// Navigation controller for programmatic flyTo actions
+const MapNavigationController: React.FC<{
+  recenterTarget: { lat: number; lng: number; zoom?: number; timestamp: number } | null;
+}> = ({ recenterTarget }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (!recenterTarget) return;
+    map.flyTo([recenterTarget.lat, recenterTarget.lng], recenterTarget.zoom || 15, {
+      duration: 1.2,
+      easeLinearity: 0.25
+    });
+  }, [recenterTarget, map]);
+  return null;
+};
+
+// Helper component to trigger Leaflet map invalidateSize once upon mounting
+const MapInvalidator: React.FC = () => {
+  const map = useMap();
+  useEffect(() => {
+    map.invalidateSize();
+    const t = setTimeout(() => map.invalidateSize(), 150);
+
+    const onResize = () => map.invalidateSize();
+    window.addEventListener('resize', onResize);
+
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [map]);
+  return null;
+};
+
+export interface MapSpotPin extends CarCard {
+  lat: number;
+  lng: number;
+  city: string;
+  distance: string;
+}
+
+const ActiveHuntCard: React.FC<{
+  hunt: Hunt;
+  rConf: typeof RARITY_CONFIG[keyof typeof RARITY_CONFIG];
+  isCreator: boolean;
+  onOpen: () => void;
+}> = ({ hunt, rConf, isCreator, onOpen }) => {
+  const countdown = useCountdown(hunt.expiresAt);
+  const optimizedThumb = hunt.imageUrl ? getOptimizedImageUrl(hunt.imageUrl, 'thumbnail') : '';
+
+  return (
+    <div className="absolute bottom-24 left-4 right-4 z-30 max-w-md mx-auto bg-[#111111] border border-[#E8B84B]/40 rounded-2xl p-3 shadow-2xl pointer-events-auto flex items-center gap-3">
+      <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-black/60 border border-white/10">
+        {optimizedThumb ? (
+          <img src={optimizedThumb} alt={hunt.carName} className="w-full h-full object-cover" loading="lazy" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+            <ShieldAlert className="w-6 h-6 text-[#E8B84B]/60" />
+          </div>
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <span className="text-[10px] font-label font-bold" style={{ color: rConf.color }}>
+          {isCreator ? 'YOUR BROADCAST' : 'LAST SPOTTED'} · {rConf.label.toUpperCase()}
+        </span>
+        <h4 className="font-display italic text-lg text-[#F0EBE3] leading-tight truncate">{hunt.carName}</h4>
+        <p className="text-[11px] text-[#9A9088] font-data truncate">
+          {isCreator ? `Broadcasting to nearby spotters` : `Hunt open. First to verify earns +300 XP.`}
+        </p>
+      </div>
+
+      <button
+        onClick={onOpen}
+        className="shrink-0 flex flex-col items-center justify-center px-3.5 py-2 rounded-xl bg-[#E8B84B] text-black font-display text-xs tracking-wider glow-accent"
+      >
+        <span>{isCreator ? 'VIEW' : 'JOIN HUNT'}</span>
+        <span className="font-data text-[10px] opacity-80">{countdown}</span>
+      </button>
+    </div>
+  );
+};
+
+export const MapScreen: React.FC = () => {
+  const { 
+    garage, 
+    feedPosts, 
+    activeHunts, 
+    user, 
+    locationDisplayMode, 
+    setLocationDisplayMode, 
+    updateUserProfile, 
+    setSelectedCardForDetail, 
+    setActiveTab, 
+    openHuntModal 
+  } = useApexStore();
+  const [selectedPin, setSelectedPin] = useState<MapSpotPin | null>(null);
+  const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [selectedCity, setSelectedCity] = useState<CityLocation | null>(null);
+  const [gtaAnimationPhase, setGtaAnimationPhase] = useState<'ascent' | 'pan' | 'descent' | null>(null);
+  const [recenterTarget, setRecenterTarget] = useState<{ lat: number; lng: number; zoom?: number; timestamp: number } | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
+  const [liveAccuracyMeters, setLiveAccuracyMeters] = useState<number | null>(null);
+
+  // No fake "spawn city" fallback: while we don't have a real coordinate yet, the
+  // map sits at a neutral zoomed-out world view and locationStatus drives a loading
+  // / permission-denied overlay instead of silently pinning the user somewhere wrong.
+  const hasKnownUserCoords = Boolean(user.latitude && user.longitude);
+  const [locationStatus, setLocationStatus] = useState<'resolving' | 'ready' | 'denied'>(
+    hasKnownUserCoords ? 'ready' : 'resolving'
+  );
+  const [liveCoords, setLiveCoords] = useState<{ latitude: number; longitude: number }>(() => ({
+    latitude: user.latitude || 20,
+    longitude: user.longitude || 0
+  }));
+
+  const resolveRealLocation = async () => {
+    setLocationStatus((prev) => (prev === 'ready' ? prev : 'resolving'));
+    try {
+      const res = await requestRealLocationPermission();
+      if (res.latitude !== 0 || res.longitude !== 0) {
+        setLiveCoords({ latitude: res.latitude, longitude: res.longitude });
+        updateUserProfile({
+          latitude: res.latitude,
+          longitude: res.longitude,
+          city: res.city,
+          country: res.country
+        });
+        if (res.accuracyMeters) setLiveAccuracyMeters(res.accuracyMeters);
+        setRecenterTarget({ lat: res.latitude, lng: res.longitude, zoom: 14, timestamp: Date.now() });
+        setLocationStatus('ready');
+      } else {
+        setLocationStatus('denied');
+      }
+    } catch (err) {
+      console.warn('Location fetch in MapScreen:', err);
+      setLocationStatus('denied');
+    }
+  };
+
+  // 1. Initial Real Location fetch on mount if user coordinates not fully established
+  useEffect(() => {
+    if (!hasKnownUserCoords) {
+      resolveRealLocation();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 2. Active Live GPS Watcher: Updates only local map marker (0 store persistence writes)
+  useEffect(() => {
+    const unwatch = watchUserLocation(
+      (pos) => {
+        setLiveCoords({
+          latitude: pos.latitude,
+          longitude: pos.longitude
+        });
+        setLiveAccuracyMeters(pos.accuracyMeters);
+      },
+      (err) => console.warn('Watch location notice:', err)
+    );
+
+    return () => unwatch();
+  }, []);
+
+  const defaultCenter: [number, number] = [liveCoords.latitude, liveCoords.longitude];
+
+  const mapSpots = useMemo<MapSpotPin[]>(() => {
+    const cardMap = new Map<string, CarCard>();
+
+    feedPosts.forEach(post => {
+      if (post.card && post.card.isPublic !== false && post.card.privacyLevel !== 'no_hunt_private') {
+        if (post.card.latApprox && post.card.lngApprox && post.card.latApprox !== 0 && post.card.lngApprox !== 0) {
+          cardMap.set(post.card.id, post.card);
+        }
+      }
+    });
+
+    garage.forEach(card => {
+      if (card.isPublic !== false && card.privacyLevel !== 'no_hunt_private') {
+        if (!cardMap.has(card.id) && card.latApprox && card.lngApprox && card.latApprox !== 0 && card.lngApprox !== 0) {
+          cardMap.set(card.id, card);
+        }
+      }
+    });
+
+    const allCards = Array.from(cardMap.values());
+    const userLat = liveCoords.latitude;
+    const userLng = liveCoords.longitude;
+
+    return allCards.map((card) => {
+      const lat = card.latApprox;
+      const lng = card.lngApprox;
+
+      let distanceStr = '';
+      if (userLat && userLng && lat && lng && userLat !== 0 && userLng !== 0) {
+        const latRad = ((lat + userLat) / 2) * (Math.PI / 180);
+        const dx = (lng - userLng) * Math.cos(latRad) * 111.32;
+        const dy = (lat - userLat) * 110.54;
+        const distKm = Math.sqrt(dx * dx + dy * dy);
+        distanceStr = distKm < 0.1 ? 'Right here' : `${distKm.toFixed(1)} km away`;
+      } else {
+        distanceStr = card.city && card.city !== 'Location Unavailable' ? card.city : 'Spotted';
+      }
+
+      return {
+        ...card,
+        id: `map-spot-${card.id}`,
+        lat,
+        lng,
+        city: card.city || 'Radar Sector',
+        distance: distanceStr
+      };
+    });
+  }, [garage, feedPosts, liveCoords.latitude, liveCoords.longitude]);
+
+  const activeMatchingHunt = useMemo(() => {
+    if (!selectedPin) return null;
+    return activeHunts.find(h => 
+      h.carName.toLowerCase().includes(selectedPin.model.toLowerCase()) || 
+      selectedPin.model.toLowerCase().includes(h.carName.toLowerCase())
+    ) || null;
+  }, [selectedPin, activeHunts]);
+
+  const handleOpenSpotCard = (spot: CarCard) => {
+    setSelectedCardForDetail(spot);
+  };
+
+  const handleSelectCity = (city: CityLocation) => {
+    setSelectedCity(city);
+    updateUserProfile({ city: city.name, country: city.country });
+    setSearchModalOpen(false);
+  };
+
+  const handleRecenterGps = async () => {
+    sounds.playTargetLock();
+    setSelectedPin(null);
+    setSelectedCity(null);
+
+    setIsLocating(true);
+    try {
+      const res = await requestRealLocationPermission();
+      if (res.latitude !== 0 || res.longitude !== 0) {
+        setLiveCoords({ latitude: res.latitude, longitude: res.longitude });
+        updateUserProfile({
+          latitude: res.latitude,
+          longitude: res.longitude,
+          city: res.city,
+          country: res.country
+        });
+        if (res.accuracyMeters) setLiveAccuracyMeters(res.accuracyMeters);
+        setRecenterTarget({ lat: res.latitude, lng: res.longitude, zoom: 15, timestamp: Date.now() });
+        setLocationStatus('ready');
+      } else if (hasKnownUserCoords) {
+        setRecenterTarget({ lat: liveCoords.latitude, lng: liveCoords.longitude, zoom: 15, timestamp: Date.now() });
+      } else {
+        setLocationStatus('denied');
+      }
+    } catch (e) {
+      console.warn('Recenter GPS error:', e);
+      if (hasKnownUserCoords) {
+        setRecenterTarget({ lat: liveCoords.latitude, lng: liveCoords.longitude, zoom: 15, timestamp: Date.now() });
+      } else {
+        setLocationStatus('denied');
+      }
+    } finally {
+      setIsLocating(false);
+    }
+  };
+
+  return (
+    <div className="relative w-full h-[calc(100dvh-130px)] bg-[#080808] overflow-hidden select-none font-sans">
+      {/* ─── 1. FULL-VIEWPORT LEAFLET ROADMAP CANVAS ─── */}
+      <div className="absolute inset-0 z-0 dark-tiles">
+        <MapContainer
+          center={defaultCenter}
+          zoom={locationStatus === 'ready' ? 14 : 2.5}
+          minZoom={2.5}
+          maxBounds={[[-85, -180], [85, 180]]}
+          maxBoundsViscosity={1.0}
+          worldCopyJump={false}
+          scrollWheelZoom={true}
+          preferCanvas={true}
+          className="w-full h-full"
+          zoomControl={false}
+          style={{ width: '100%', height: '100%', backgroundColor: '#080808' }}
+        >
+          <MapInvalidator />
+          <MapNavigationController recenterTarget={recenterTarget} />
+
+          {/* High-Contrast Cyber Dark Inverted Roadmap Tile Layer.
+              NOTE: this is plain (non-retina) OSM raster tiles, so on any
+              devicePixelRatio>1 screen the browser upscales 256px tiles, which
+              is the root cause of the reported blur. Every genuinely sharp
+              alternative (CARTO, Stadia/Stamen, MapTiler, Mapbox) now requires
+              a free-tier API key — CARTO's "free, no key" tiles turned out to
+              render a watermark over the map for unauthenticated requests
+              (confirmed live), so it was reverted rather than shipped. Wiring
+              up a real retina provider needs an API key from the project owner. */}
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            maxZoom={19}
+            noWrap={true}
+          />
+
+          {/* User Location Rendering — Exact GPS Pin vs 1km Approximate Circle vs Hidden */}
+          {liveCoords.latitude && liveCoords.longitude && locationDisplayMode !== 'hidden' && (
+            <>
+              {locationDisplayMode === 'exact' ? (
+                <>
+                  {/* Real accuracy radius ring if available */}
+                  {liveAccuracyMeters && liveAccuracyMeters > 15 && (
+                    <Circle
+                      center={[liveCoords.latitude, liveCoords.longitude]}
+                      radius={liveAccuracyMeters}
+                      pathOptions={{
+                        color: '#E8B84B',
+                        fillColor: '#E8B84B',
+                        fillOpacity: 0.06,
+                        weight: 1,
+                        dashArray: '3 3'
+                      }}
+                    />
+                  )}
+                  <Marker
+                    position={[liveCoords.latitude, liveCoords.longitude]}
+                    icon={userGpsIcon}
+                    interactive={false}
+                  />
+                </>
+              ) : (
+                /* Approximate 1km Radius Zone — Area Circle Without Center Dot */
+                <Circle
+                  center={[liveCoords.latitude, liveCoords.longitude]}
+                  radius={1000}
+                  pathOptions={{
+                    color: '#E8B84B',
+                    fillColor: '#E8B84B',
+                    fillOpacity: 0.12,
+                    weight: 1.5,
+                    dashArray: '6 6'
+                  }}
+                />
+              )}
+            </>
+          )}
+
+          {/* GTA V Camera Controller */}
+          <GtaCameraController
+            targetCity={selectedCity}
+            onAnimationPhaseChange={setGtaAnimationPhase}
+          />
+
+          {/* Active Hunt Zone */}
+          {activeHunts.map((hunt) => (
+            <React.Fragment key={hunt.id}>
+              <Circle
+                center={[hunt.latApprox, hunt.lngApprox]}
+                radius={2000}
+                pathOptions={{ color: '#E8B84B', fillColor: '#E8B84B', fillOpacity: 0.08, weight: 1.5, dashArray: '6 4' }}
+              />
+            </React.Fragment>
+          ))}
+
+          {/* Spot Markers */}
+          {mapSpots.map((spot) => {
+            const conf = RARITY_CONFIG[spot.rarity];
+            const icon = getCachedPinIcon(conf.color, spot.imageUrl);
+            const isApprox = spot.privacyLevel === 'public_blurred' || spot.privacyLevel === 'approximate_only' || !spot.privacyLevel;
+
+            return (
+              <React.Fragment key={spot.id}>
+                {/* 1km Approximate Perimeter Circle for the spotted vehicle */}
+                {isApprox && (
+                  <Circle
+                    center={[spot.lat, spot.lng]}
+                    radius={1000}
+                    pathOptions={{
+                      color: conf.color,
+                      fillColor: conf.color,
+                      fillOpacity: 0.08,
+                      weight: 1.2,
+                      dashArray: '5 5'
+                    }}
+                    eventHandlers={{
+                      click: () => setSelectedPin(spot)
+                    }}
+                  />
+                )}
+
+                {/* Spot Card Marker Pin */}
+                <Marker
+                  position={[spot.lat, spot.lng]}
+                  icon={icon}
+                  eventHandlers={{
+                    click: () => {
+                      setSelectedPin(spot);
+                    }
+                  }}
+                >
+                  <Popup className="dark-popup">
+                    <div
+                      onClick={() => handleOpenSpotCard(spot)}
+                      className="p-2.5 text-[#080808] font-sans cursor-pointer hover:bg-[#F0EBE3] rounded-lg transition-colors"
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className={`text-[9px] font-data font-semibold px-1.5 py-0.5 rounded border ${conf.badgeBg}`}>
+                          {conf.label}
+                        </span>
+                        <span className="text-[10px] font-data text-[#5A5550]">TAP TO VIEW CARD →</span>
+                      </div>
+                      <strong className="text-sm block leading-tight text-[#080808] font-display">{spot.make} {spot.model}</strong>
+                      <span className="text-xs text-[#E8B84B] font-semibold">Spotted in {spot.city} · 1km Area</span>
+                    </div>
+                  </Popup>
+                </Marker>
+              </React.Fragment>
+            );
+          })}
+        </MapContainer>
+      </div>
+
+      {/* ─── Location resolving / denied overlay — replaces the old hardcoded
+          Kanpur fallback that silently painted the wrong city forever ─── */}
+      {locationStatus !== 'ready' && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#050505]/70 backdrop-blur-sm pointer-events-none">
+          <div className="glass-panel rounded-2xl px-6 py-5 max-w-xs text-center pointer-events-auto">
+            {locationStatus === 'resolving' ? (
+              <>
+                <div className="w-8 h-8 mx-auto mb-3 rounded-full border-2 border-accent/30 border-t-accent animate-spin" />
+                <p className="text-[#F0EBE3] font-display text-sm tracking-wide">Finding your location…</p>
+              </>
+            ) : (
+              <>
+                <MapPin className="w-7 h-7 mx-auto mb-3 text-accent" />
+                <p className="text-[#F0EBE3] font-display text-sm tracking-wide mb-1">Location unavailable</p>
+                <p className="text-white/50 text-xs mb-4">Enable location access to see nearby spots on the map.</p>
+                <button
+                  onClick={handleRecenterGps}
+                  className="px-4 py-2 rounded-lg bg-accent text-white text-xs font-display tracking-wide hover:bg-accent-hover transition-colors"
+                >
+                  Try Again
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Top Search & Back Button Bar */}
+      <div className="absolute top-[52px] left-4 right-4 z-40 max-w-md mx-auto flex flex-col gap-2.5 pointer-events-auto font-apex-ui">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => {
+              sounds.playTargetLock();
+              setActiveTab('home');
+            }}
+            className="h-12 px-3.5 rounded-full flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform cursor-pointer"
+            style={{ background: 'rgba(23,24,27,0.94)', border: `1px solid ${COLORS.border}`, color: COLORS.text }}
+            title="Back to Home"
+          >
+            <ArrowLeft className="w-[18px] h-[18px]" />
+          </button>
+
+          <button
+            onClick={() => {
+              sounds.playTargetLock();
+              setSearchModalOpen(true);
+            }}
+            className="flex-1 h-12 px-4 rounded-full flex items-center gap-2.5 active:scale-95 transition-transform cursor-pointer"
+            style={{ background: 'rgba(23,24,27,0.94)', border: `1px solid ${COLORS.border}`, color: COLORS.text }}
+          >
+            <Search className="w-[18px] h-[18px]" style={{ color: COLORS.textMuted }} />
+            <span className="truncate text-[16px]" style={{ color: COLORS.textMuted }}>
+              {selectedCity ? selectedCity.name : (user.city || 'Search a place')}
+            </span>
+          </button>
+        </div>
+
+        {/* Location Privacy Switch — Exact / ~1 km / Hidden */}
+        <div
+          role="group"
+          aria-label="Share my location as"
+          className="self-start flex gap-0.5 rounded-full p-[3px] box-border"
+          style={{ background: 'rgba(23,24,27,0.94)', border: `1px solid ${COLORS.border}` }}
+        >
+          {([
+            { id: 'exact' as const, label: 'Exact' },
+            { id: 'radius' as const, label: '~1 km' },
+            { id: 'hidden' as const, label: 'Hidden' },
+          ]).map((opt) => {
+            const isActive = locationDisplayMode === opt.id;
+            return (
+              <button
+                key={opt.id}
+                onClick={() => { sounds.playTargetLock(); setLocationDisplayMode(opt.id); }}
+                aria-pressed={isActive}
+                className="h-8 px-3.5 rounded-full text-[13px] cursor-pointer transition-colors"
+                style={isActive ? { background: COLORS.text, color: COLORS.background, fontWeight: 600 } : { color: '#B3B5BB', fontWeight: 500 }}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* GTA V Satellite HUD Overlay during camera transit */}
+      {gtaAnimationPhase && (
+        <Gta5SatelliteHud
+          cityName={selectedCity?.name || user.city || 'Sector Map'}
+          countryName={selectedCity?.country || user.country || 'Global'}
+          phase={gtaAnimationPhase}
+        />
+      )}
+
+      {/* City Search Modal */}
+      <CitySearchModal
+        isOpen={searchModalOpen}
+        onClose={() => setSearchModalOpen(false)}
+        onSelectCity={handleSelectCity}
+      />
+
+      {/* BUTTON 1: Location Radar / City Search Modal Button */}
+      <button
+        onClick={() => {
+          sounds.playTargetLock();
+          setSearchModalOpen(true);
+        }}
+        className="absolute z-30 w-12 h-12 rounded-full flex items-center justify-center pointer-events-auto active:scale-90 transition-transform cursor-pointer"
+        style={{ bottom: 272, right: 16, background: 'rgba(23,24,27,0.94)', border: `1px solid ${COLORS.border}` }}
+        title="Search Global Cities & Radars"
+      >
+        <Globe className="w-5 h-5" style={{ color: COLORS.text }} />
+      </button>
+
+      {/* BUTTON 2: Recenter GPS Live Location Button */}
+      <button
+        onClick={handleRecenterGps}
+        className="absolute z-30 w-12 h-12 rounded-full flex items-center justify-center pointer-events-auto active:scale-90 transition-transform cursor-pointer"
+        style={{ bottom: 212, right: 16, background: 'rgba(23,24,27,0.94)', border: `1px solid ${COLORS.border}` }}
+        title="Recenter on Device GPS Location"
+      >
+        {isLocating ? (
+          <Navigation className="w-5 h-5 animate-spin" style={{ color: COLORS.text }} />
+        ) : (
+          <Crosshair className="w-5 h-5" style={{ color: COLORS.text }} />
+        )}
+      </button>
+
+      {/* Pin Tap Detail Bottom Sheet */}
+      {selectedPin && (
+        <div className="absolute bottom-20 left-4 right-4 z-40 max-w-md mx-auto bg-[#111111]/95 backdrop-blur-md border border-[#E8B84B]/50 hover:border-[#E8B84B] rounded-xl p-4 shadow-2xl transition-all pointer-events-auto">
+          <div
+            onClick={() => {
+              if (!activeMatchingHunt) {
+                handleOpenSpotCard(selectedPin);
+              }
+            }}
+            className="flex gap-4 cursor-pointer group"
+          >
+            <div className="relative overflow-hidden rounded-lg border border-[#2C2C2C] shrink-0 bg-[#080808]">
+              <img src={selectedPin.imageUrl} alt={selectedPin.model} className="w-24 h-24 object-cover group-hover:scale-110 transition-transform duration-300" />
+            </div>
+
+            <div className="flex-1 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className={`text-[10px] font-data font-semibold px-2 py-0.5 rounded border ${RARITY_CONFIG[selectedPin.rarity].badgeBg}`}>
+                    {RARITY_CONFIG[selectedPin.rarity].label}
+                  </span>
+                  <span className="text-[10px] font-data text-[#9A9088]">{selectedPin.distance}</span>
+                </div>
+                <h3 className="font-display text-2xl text-[#F0EBE3] mt-1 leading-none group-hover:text-[#E8B84B] transition-colors">{selectedPin.make} {selectedPin.model}</h3>
+                <p className="text-xs text-[#9A9088] font-data mt-0.5">Spotted in {selectedPin.city} · Tap card to view</p>
+              </div>
+
+              <div className="flex gap-2 pt-2" onClick={e => e.stopPropagation()}>
+                {activeMatchingHunt ? (() => {
+                  const isCreatorOfMatch = Boolean(
+                    activeMatchingHunt.creatorId === user.id ||
+                    garage.some(c => c.id === activeMatchingHunt.cardId)
+                  );
+                  return (
+                    <button
+                      onClick={() => {
+                        setSelectedPin(null);
+                        openHuntModal(activeMatchingHunt);
+                      }}
+                      className="flex-1 py-2.5 rounded-lg bg-[#E8B84B] text-black font-display text-sm tracking-wider flex items-center justify-center gap-1.5 glow-accent"
+                    >
+                      <Flame className="w-4 h-4 fill-black" /> {isCreatorOfMatch ? 'VIEW YOUR BROADCAST' : 'JOIN HUNT'}
+                    </button>
+                  );
+                })() : (
+                  <button
+                    onClick={() => {
+                      handleOpenSpotCard(selectedPin);
+                      setSelectedPin(null);
+                    }}
+                    className="flex-1 py-2.5 rounded-lg bg-[#E8B84B] text-black font-display text-sm tracking-wider flex items-center justify-center gap-1.5 border border-black/10 glow-accent"
+                  >
+                    <Eye className="w-4 h-4 text-black" /> VIEW 3D CARD
+                  </button>
+                )}
+
+                <button
+                  onClick={() => setSelectedPin(null)}
+                  className="px-3 py-2 rounded-lg bg-[#1A1A1A] text-[#F0EBE3] font-display text-sm hover:bg-[#2C2C2C] border border-[#2C2C2C]"
+                >
+                  CLOSE
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Active Hunt Banner — persistent "last spotted" card */}
+      {activeHunts.length > 0 && (() => {
+        const hunt = activeHunts[0];
+        const isCreator = Boolean(
+          hunt.creatorId === user.id ||
+          garage.some(c => c.id === hunt.cardId)
+        );
+        const rConf = RARITY_CONFIG[hunt.rarity];
+        return <ActiveHuntCard hunt={hunt} rConf={rConf} isCreator={isCreator} onOpen={() => openHuntModal(hunt)} />;
+      })()}
+
+      {/* Found Nearby — persistent sheet of real nearby/garage spots */}
+      {!selectedPin && activeHunts.length === 0 && mapSpots.length > 0 && (
+        <section
+          aria-label="Cards found in this area"
+          className="absolute left-0 right-0 bottom-0 z-30 flex flex-col gap-3 pointer-events-auto font-apex-ui"
+          style={{ background: COLORS.surface, borderTop: `1px solid ${COLORS.borderStrong}`, borderRadius: '24px 24px 0 0', padding: '10px 20px 14px 20px' }}
+        >
+          <div className="w-9 h-1 rounded-full self-center" style={{ background: COLORS.borderStrong }} />
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-apex-heading text-[17px]">Found nearby</h2>
+            <span className="text-[13px]" style={{ color: COLORS.textMuted }}>
+              {mapSpots.length} {mapSpots.length === 1 ? 'card' : 'cards'} nearby
+            </span>
+          </div>
+          <div className="flex flex-col">
+            {mapSpots.slice(0, 3).map((spot, i) => {
+              const token = getRarityToken(spot.rarity);
+              return (
+                <button
+                  key={spot.id}
+                  onClick={() => { sounds.playTargetLock(); handleOpenSpotCard(spot); }}
+                  className="flex items-center gap-3 py-2 text-left cursor-pointer"
+                  style={{ borderBottom: i < Math.min(2, mapSpots.length - 1) ? `1px solid ${COLORS.border}` : 'none' }}
+                >
+                  <img
+                    src={getOptimizedImageUrl(spot.imageUrl, 'thumbnail')}
+                    alt=""
+                    className="w-9 h-12 rounded-md object-cover shrink-0"
+                    style={{ outline: `1.5px solid ${token.color}` }}
+                  />
+                  <span className="flex-1 flex flex-col gap-0.5 min-w-0">
+                    <span className="text-[15px] font-semibold truncate" style={{ color: COLORS.text }}>{spot.make} {spot.model}</span>
+                    <span className="text-[13px]" style={{ color: COLORS.textMuted }}>{spot.distance}</span>
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold shrink-0" style={{ letterSpacing: '0.12em', color: token.textColor }}>
+                    <span className="w-1.5 h-1.5 rotate-45" style={{ background: token.color }} />
+                    {spot.rarity.toUpperCase()}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+};

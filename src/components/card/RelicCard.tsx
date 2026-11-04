@@ -1,0 +1,391 @@
+import React, { useMemo, useState } from 'react';
+import { RotateCw } from 'lucide-react';
+import type { CarCard } from '../../types/apex';
+import { getRarityToken, COLORS } from '../../utils/designTokens';
+import { RARITY_CONFIG } from '../../utils/rarity';
+import { getOptimizedImageUrl } from '../../utils/imageUrl';
+import { getEstimatedMarketValue } from '../../utils/marketValuation';
+import { useApexStore } from '../../store/useApexStore';
+import { TornFrame } from './TornFrame';
+import { SegmentedStatBar } from './SegmentedStatBar';
+import { CarSilhouetteFallback } from './CarSilhouetteFallback';
+import { CardSparkles } from './CardSparkles';
+
+interface RelicCardProps {
+  card: CarCard;
+  index?: number;
+  onClick?: () => void;
+  /** Which trading-card face to render. Defaults to the photo-forward front. */
+  face?: 'front' | 'back';
+  /** 'full' = New Find / flip-detail size (all specs). 'mini' = Garage grid / Home row (3 stats, no spec grid). */
+  variant?: 'full' | 'mini';
+  className?: string;
+}
+
+const PLACEHOLDER_VALUES = new Set(['unspecified', 'unknown', 'verified specs unavailable', 'n/a', '']);
+
+/** True for a missing/placeholder value — these must never render on the card. */
+function isMissing(v: string | null | undefined): boolean {
+  if (!v) return true;
+  return PLACEHOLDER_VALUES.has(v.trim().toLowerCase());
+}
+
+function formatNumber(n: number | undefined): string {
+  return typeof n === 'number' ? n.toLocaleString() : '';
+}
+
+function getDeterministicSerial(id: string | undefined): number {
+  if (!id) return 1;
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = ((hash << 5) - hash) + id.charCodeAt(i);
+    hash |= 0;
+  }
+  return (Math.abs(hash) % 9000) + 1;
+}
+
+function formatRelativeTime(iso: string | undefined): string {
+  if (!iso) return 'recently';
+  const diffMs = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(diffMs) || diffMs < 0) return 'recently';
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+interface StatSpec {
+  label: string;
+  value: number;
+  unit: string;
+  pct: number;
+  decimals?: number;
+}
+
+export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0, onClick, face = 'front', variant = 'full', className = '' }) => {
+  const rarity = getRarityToken(card.rarity);
+  const isMini = variant === 'mini';
+  const [pressed, setPressed] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const currentUsername = useApexStore(s => s.user.username);
+
+  const pct = (val: number | undefined, max: number, invert = false) => {
+    if (typeof val !== 'number' || val <= 0) return -1;
+    const ratio = invert ? (max - Math.min(max, val)) / max : Math.min(max, val) / max;
+    return Math.min(100, Math.max(8, ratio * 100));
+  };
+
+  const allStats: StatSpec[] = [
+    { label: isMini ? 'SPEED' : 'TOP SPEED', value: card.topSpeedKmH ?? -1, unit: 'km/h', pct: pct(card.topSpeedKmH, 440) },
+    { label: 'POWER', value: card.horsepower ?? -1, unit: 'hp', pct: pct(card.horsepower, 1500) },
+    { label: '0–100', value: card.zeroToHundredSec ?? -1, unit: 's', pct: pct(card.zeroToHundredSec, 6, true), decimals: 1 },
+    { label: 'TORQUE', value: card.torqueNm ?? -1, unit: 'Nm', pct: pct(card.torqueNm, 1200) },
+    { label: 'WEIGHT', value: card.kerbWeightKg ?? -1, unit: 'kg', pct: pct(card.kerbWeightKg, 2200, true) },
+  ].filter(s => s.pct >= 0);
+  // Mini cards show only the first 3 stats (matches the design's compact row count).
+  const stats = isMini ? allStats.slice(0, 3) : allStats;
+
+  const hasPhoto = Boolean(card.imageUrl) && !photoFailed;
+  const optimizedUrl = hasPhoto ? getOptimizedImageUrl(card.imageUrl, 'card') : '';
+  const modelLabel = card.model && !isMissing(card.model) ? card.model : null;
+  const bigName = modelLabel || card.make;
+  const xpValue = card.xpEarned ?? 0;
+  const serialDigits = card.cardNumber ? card.cardNumber.replace(/\D/g, '').slice(-4) : String(getDeterministicSerial(card.id));
+  const serialNo = index > 0 ? String(index + 1).padStart(4, '0') : serialDigits.padStart(4, '0');
+
+  const bodyStyleText = card.bodyStyle && !isMissing(card.bodyStyle) ? card.bodyStyle : null;
+  const yearsText = card.productionYears || card.yearEstimate;
+  const yearsClean = yearsText && !isMissing(yearsText) ? yearsText : null;
+  const countryText = card.originCountry && !isMissing(card.originCountry) ? card.originCountry.toUpperCase() : null;
+  const engineText = card.engine && !isMissing(card.engine) ? card.engine : null;
+  const scarcityText = card.localRarity?.localXpModifier ? `×${card.localRarity.localXpModifier.toFixed(2)}` : null;
+
+  // Spec-grid cells — only fields backed by real data ever appear (never a placeholder).
+  const specCells = [
+    engineText && { label: 'ENGINE', value: engineText },
+    scarcityText && { label: 'SCARCITY', value: scarcityText },
+    yearsClean && { label: 'YEARS', value: yearsClean },
+  ].filter(Boolean) as { label: string; value: string }[];
+
+  const valuation = useMemo(() => getEstimatedMarketValue({
+    make: card.make,
+    model: card.model,
+    rarity: card.rarity,
+    marketValueLowUsd: card.marketValueLowUsd,
+    marketValueHighUsd: card.marketValueHighUsd
+  }), [card.make, card.model, card.rarity, card.marketValueLowUsd, card.marketValueHighUsd]);
+
+  const pressHandlers = {
+    onPointerDown: () => setPressed(true),
+    onPointerUp: () => setPressed(false),
+    onPointerLeave: () => setPressed(false),
+  };
+
+  const seed = card.id || `${card.make}-${card.model}`;
+  const isShiny = card.rarity === 'legendary' || card.rarity === 'mythic';
+
+  if (face === 'back') {
+    const whereLabel = card.localRarity?.coarseAreaName || card.city || 'Local area, approx.';
+    const aiMatchLabel = (card.aiConfidence ?? 1) >= 0.85 || card.identificationStatus === 'identified'
+      ? 'Certain'
+      : card.identificationStatus === 'probable' ? 'Probable' : 'Uncertain';
+    const localRarityPct = Math.min(100, (RARITY_CONFIG[card.rarity]?.tierIndex || 1) * 16);
+
+    return (
+      <TornFrame seed={seed} glowColor={rarity.glow} insetPx={3} pressed={pressed} onClick={onClick} className={className}>
+        <div {...pressHandlers} className="flex flex-col h-full px-5 pt-6 pb-6 text-[11px] font-apex-ui" style={{ color: COLORS.text }}>
+          <div className="flex items-center justify-between pb-2.5" style={{ borderBottom: `1px solid ${COLORS.border}` }}>
+            <span className="font-apex-heading text-[9px]" style={{ color: COLORS.textMuted, letterSpacing: '0.2em' }}>Apex</span>
+            <span className="font-apex-mono text-[9px]" style={{ color: COLORS.textMuted, letterSpacing: '0.1em' }}>No. {serialNo}</span>
+          </div>
+
+          <div className="pt-3">
+            <span className="font-apex-heading text-[9px] block" style={{ color: COLORS.textMuted, letterSpacing: '0.2em' }}>{card.make}</span>
+            <h3 className="font-apex-serif text-[24px] leading-tight truncate" style={{ color: rarity.textColor }}>{bigName}</h3>
+            {(bodyStyleText || yearsClean) && (
+              <span className="text-[9px] block mt-0.5" style={{ color: COLORS.textMuted, letterSpacing: '0.1em' }}>
+                {[bodyStyleText, yearsClean].filter(Boolean).join(' · ')}
+              </span>
+            )}
+          </div>
+
+          {(engineText || typeof card.horsepower === 'number' || typeof card.torqueNm === 'number') && (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-3 mt-3" style={{ borderTop: `1px solid ${COLORS.border}` }}>
+              {engineText && (
+                <div>
+                  <span className="font-apex-heading text-[8px] block" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>Engine</span>
+                  <span className="truncate block text-[11px]">{engineText}</span>
+                </div>
+              )}
+              {typeof card.horsepower === 'number' && card.horsepower > 0 && (
+                <div>
+                  <span className="font-apex-heading text-[8px] block" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>Power</span>
+                  <span className="font-apex-mono block text-[11px]">{formatNumber(card.horsepower)} hp</span>
+                </div>
+              )}
+              {typeof card.torqueNm === 'number' && card.torqueNm > 0 && (
+                <div>
+                  <span className="font-apex-heading text-[8px] block" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>Torque</span>
+                  <span className="font-apex-mono block text-[11px]">{formatNumber(card.torqueNm)} Nm</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="pt-3 mt-3" style={{ borderTop: `1px solid ${COLORS.border}` }}>
+            <span className="font-apex-heading text-[9px] block mb-1.5" style={{ color: rarity.textColor, letterSpacing: '0.2em' }}>Sighting</span>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+              <div>
+                <span className="font-apex-heading text-[8px] block" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>Spotted by</span>
+                <span className="block text-[11px]">@{currentUsername || 'you'}</span>
+              </div>
+              <div>
+                <span className="font-apex-heading text-[8px] block" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>Where</span>
+                <span className="truncate block text-[11px]">{whereLabel}</span>
+              </div>
+              <div>
+                <span className="font-apex-heading text-[8px] block" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>When</span>
+                <span className="block text-[11px]">{formatRelativeTime(card.createdAt)}</span>
+              </div>
+              <div>
+                <span className="font-apex-heading text-[8px] block" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>AI Match</span>
+                <span className="block text-[11px]">{aiMatchLabel}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-3 mt-3 flex items-center justify-between" style={{ borderTop: `1px solid ${COLORS.border}` }}>
+            <div className="flex-1">
+              <span className="font-apex-heading text-[8px] block mb-1" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>Local Rarity</span>
+              <SegmentedStatBar pct={localRarityPct} color={rarity.color} width={120} height={6} />
+            </div>
+            <span className="text-[10px] ml-3 shrink-0" style={{ color: COLORS.textMuted }}>
+              {scarcityText || 'Established'}
+            </span>
+          </div>
+
+          <div className="pt-2.5 flex items-center justify-between">
+            <span className="font-apex-heading text-[8px]" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>Market Value</span>
+            <span className="font-apex-mono text-[11px]">{valuation.formattedRange || 'Unavailable'}</span>
+          </div>
+
+          <div className="mt-auto pt-4 text-center">
+            <span className="font-apex-heading text-[7px] uppercase" style={{ color: COLORS.textMuted, letterSpacing: '0.2em' }}>
+              Tap to flip back
+            </span>
+          </div>
+        </div>
+      </TornFrame>
+    );
+  }
+
+  // ── FRONT FACE ──
+  return (
+    <div className="relative">
+      {isShiny && <CardSparkles seed={seed} color={rarity.color} count={isMini ? 6 : 10} />}
+      <TornFrame seed={seed} glowColor={rarity.glow} insetPx={isMini ? 2 : 3} pressed={pressed} onClick={onClick} className={className}>
+        <div {...pressHandlers} className="flex flex-col h-full font-apex-ui" style={{ color: COLORS.text }}>
+          {/* Photo area */}
+          <div className="relative w-full shrink-0" style={{ height: isMini ? '52%' : '39%' }}>
+            {hasPhoto ? (
+              <>
+                <img
+                  src={optimizedUrl}
+                  alt={bigName}
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => setPhotoFailed(true)}
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+                <div
+                  className="absolute inset-0"
+                  style={{ background: `linear-gradient(180deg, rgba(17,18,21,0.55) 0%, rgba(17,18,21,0) 28%, rgba(17,18,21,0) 44%, rgba(17,18,21,0.93) 88%, ${COLORS.cardInner} 100%)` }}
+                />
+              </>
+            ) : (
+              <CarSilhouetteFallback color={rarity.color} />
+            )}
+            <div
+              className="absolute pointer-events-none"
+              style={{ inset: isMini ? '7px 7px 0 7px' : '10px 10px 0 10px', border: '1px solid rgba(233,211,163,0.26)', borderBottom: 'none' }}
+            />
+
+            {/* Header row: rarity (+ dashes, + country on full) */}
+            <div className="absolute flex items-center justify-between" style={{ top: isMini ? 13 : 18, left: isMini ? 13 : 20, right: isMini ? 13 : 20 }}>
+              <span className="flex items-center gap-2 font-apex-heading" style={{ fontSize: isMini ? 8 : 10, letterSpacing: '0.2em', color: rarity.textColor }}>
+                {card.rarity.toUpperCase()}
+                {!isMini && (
+                  <span style={{ width: 40, height: 1, background: `repeating-linear-gradient(90deg, ${rarity.textColor} 0 6px, transparent 6px 10px)` }} />
+                )}
+              </span>
+              <span className="font-apex-heading" style={{ fontSize: isMini ? 8 : 10, letterSpacing: isMini ? '0.16em' : '0.2em', color: isMini ? COLORS.textMuted : '#C9CBD1' }}>
+                {isMini ? `No. ${serialNo}` : (countryText || '')}
+              </span>
+            </div>
+
+            {/* Name block */}
+            <div className="absolute flex items-end justify-between gap-2" style={{ left: isMini ? 13 : 20, right: isMini ? 10 : 20, bottom: isMini ? 6 : 10 }}>
+              <div className="flex flex-col min-w-0">
+                <span
+                  className="font-apex-heading block"
+                  style={{
+                    fontSize: isMini ? 8 : 10,
+                    letterSpacing: isMini ? '0.22em' : '0.24em',
+                    color: '#D8D9DD',
+                    alignSelf: 'flex-start',
+                    ...(isMini ? {} : { paddingBottom: 3, borderBottom: '1px solid rgba(233,211,163,0.6)' }),
+                  }}
+                >
+                  {card.make.toUpperCase()}
+                </span>
+                <h2
+                  className="font-apex-serif leading-none truncate"
+                  style={{ fontSize: isMini ? 23 : 42, color: '#FFFFFF', marginTop: isMini ? 0 : 2 }}
+                >
+                  {bigName}
+                </h2>
+              </div>
+              {!isMini && (bodyStyleText || yearsClean) && (
+                <span className="text-right shrink-0" style={{ fontSize: 11, lineHeight: 1.4, color: '#B3B5BB' }}>
+                  {bodyStyleText}{bodyStyleText && yearsClean ? <br /> : null}{yearsClean}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Diamond divider */}
+          <div className="flex items-center gap-2" style={{ padding: isMini ? '8px 13px 6px 13px' : '10px 20px 6px 20px' }}>
+            <span className="flex-1 h-px" style={{ background: 'rgba(233,211,163,0.35)' }} />
+            <span style={{ width: isMini ? 5 : 7, height: isMini ? 5 : 7, transform: 'rotate(45deg)', background: rarity.color }} />
+            <span className="flex-1 h-px" style={{ background: 'rgba(233,211,163,0.35)' }} />
+          </div>
+
+          {/* Stats */}
+          {stats.length > 0 && (
+            <div className="flex flex-col" style={{ padding: isMini ? '0 13px' : '0 20px', gap: isMini ? 3 : 0 }}>
+              {stats.map((s) => (
+                <div
+                  key={s.label}
+                  className="grid items-center"
+                  style={{
+                    gridTemplateColumns: isMini ? '38px 1fr 30px' : '82px 1fr 74px',
+                    gap: isMini ? 5 : 8,
+                    height: isMini ? 15 : 20,
+                  }}
+                >
+                  <span className="font-apex-heading" style={{ fontSize: isMini ? 8 : 10, letterSpacing: isMini ? '0.1em' : '0.14em', color: '#8E9097', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+                    {s.label}
+                  </span>
+                  <SegmentedStatBar pct={s.pct} color={rarity.textColor} width={isMini ? 34 : 116} height={isMini ? 6 : 8} />
+                  <span className="text-right font-semibold" style={{ fontSize: isMini ? 11 : 13, whiteSpace: 'nowrap' }}>
+                    {s.value.toFixed(s.decimals || 0)}
+                    {!isMini && <span style={{ fontSize: 11, fontWeight: 500, color: '#8E9097', marginLeft: 3 }}>{s.unit}</span>}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Spec grid — full variant only, real data only */}
+          {!isMini && specCells.length > 0 && (
+            <div className="flex" style={{ margin: '12px 20px 0 20px', gap: 20 }}>
+              {specCells.map((cell, i) => (
+                <div
+                  key={cell.label}
+                  className="flex flex-col min-w-0"
+                  style={{ gap: 4, flex: 1, borderLeft: i > 0 ? `1px solid ${COLORS.borderStrong}` : 'none', paddingLeft: i > 0 ? 10 : 0 }}
+                >
+                  <span className="font-apex-heading" style={{ fontSize: 9, letterSpacing: '0.16em', color: '#8E9097' }}>{cell.label}</span>
+                  <span className="font-semibold truncate" style={{ fontSize: 13, lineHeight: 1.2 }}>{cell.value}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Footer */}
+          <div className="flex flex-col items-center mt-auto" style={{ padding: isMini ? '9px 13px 6px 13px' : '0 20px' }}>
+            {!isMini && <div className="w-full" style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${COLORS.borderStrong}` }} />}
+            <div className="w-full flex items-baseline justify-between">
+              {!isMini && (
+                <span className="font-apex-heading" style={{ fontSize: 10, letterSpacing: '0.16em', color: '#8E9097' }}>
+                  SERIAL {serialNo}
+                </span>
+              )}
+              <span className={isMini ? 'ml-auto' : ''} style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: 'italic', fontWeight: 600, fontSize: isMini ? 17 : 22, color: rarity.textColor }}>
+                +{formatNumber(xpValue)} <span style={{ fontSize: isMini ? 9 : 14 }}>XP</span>
+              </span>
+            </div>
+            {!isMini && (
+              <span className="flex items-center gap-1.5 font-apex-heading" style={{ marginTop: 12, marginBottom: 4, fontSize: 9, letterSpacing: '0.16em', color: '#8E9097' }}>
+                <RotateCw className="w-2.5 h-2.5" style={{ color: '#8E9097' }} />
+                TAP TO FLIP
+              </span>
+            )}
+          </div>
+
+          {/* Vertical edge text — full variant only */}
+          {!isMini && (
+            <span
+              className="absolute"
+              style={{
+                right: 2,
+                top: 60,
+                writingMode: 'vertical-rl',
+                fontSize: 8,
+                letterSpacing: '0.3em',
+                color: 'rgba(233,211,163,0.55)',
+              }}
+            >
+              APEX · No. {serialNo}
+            </span>
+          )}
+        </div>
+      </TornFrame>
+    </div>
+  );
+});
+
+RelicCard.displayName = 'RelicCard';
