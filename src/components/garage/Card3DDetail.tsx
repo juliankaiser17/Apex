@@ -42,7 +42,7 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
 
   const scheduleCardDeletion = useApexStore(s => s.scheduleCardDeletion);
   const cancelCardDeletion = useApexStore(s => s.cancelCardDeletion);
-  const purchaseCardFoil = useApexStore(s => s.purchaseCardFoil);
+  const openSkinShop = useApexStore(s => s.openSkinShop);
   const currentUser = useApexStore(s => s.user);
   const garage = useApexStore(s => s.garage);
 
@@ -330,25 +330,14 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
                   <span className="text-[10px] text-white/40 block">Est. Market Value Range</span>
                 </div>
 
-                {!card.customFoil && (
-                  <div className="pt-2">
-                    <button
-                      onClick={() => {
-                        if (purchaseCardFoil) {
-                          const res = purchaseCardFoil(card.id);
-                          if (!res.success) {
-                            alert(res.error || 'Insufficient coins to apply foil (1,000 Coins required).');
-                          } else {
-                            sounds.playUnlock();
-                          }
-                        }
-                      }}
-                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 via-amber-400/20 to-yellow-500/20 border border-amber-500/30 text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5 hover:border-amber-400/50 transition-all shadow-md active:scale-98"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" /> Apply Custom Holographic Foil (1,000 Coins)
-                    </button>
-                  </div>
-                )}
+                <div className="pt-2">
+                  <button
+                    onClick={() => openSkinShop(card.id)}
+                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 via-amber-400/20 to-yellow-500/20 border border-amber-500/30 text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5 hover:border-amber-400/50 transition-all shadow-md active:scale-98"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" /> Change Card Skin
+                  </button>
+                </div>
               </div>
             )}
 

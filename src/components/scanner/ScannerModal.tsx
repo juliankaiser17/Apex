@@ -12,12 +12,14 @@ import { offlineRecognitionEngine } from '../../services/offlineRecognitionEngin
 import { useScannerStateMachine } from '../../hooks/useScannerStateMachine';
 import { useNativeCamera, type FrameCaptureResult } from '../../hooks/useNativeCamera';
 import { HunterOverlay } from './HunterOverlay';
+import { ScanLimitPaywall } from './ScanLimitPaywall';
 import { FocusExposureReticle } from './FocusExposureReticle';
 import { ProgressiveAnalysisOverlay } from './ProgressiveAnalysisOverlay';
 import { DiscoveryReveal } from './DiscoveryReveal';
 import { computeImageSha256 } from '../../ai-engine/crypto/sha256';
 import { getEstimatedMarketValue } from '../../utils/marketValuation';
 import { resolveCanonicalVehicleSpecs } from '../../utils/vehicleSpecs';
+import { getFreeScansRemaining } from '../../utils/scanLimit';
 
 export interface ImageValidationResult {
   valid: boolean;
@@ -73,10 +75,11 @@ export function validateCapturedImage(result: FrameCaptureResult | null | undefi
 }
 
 export const ScannerModal: React.FC = () => {
-  const { scannerOpen, setScannerOpen, user, onScanCompleted } = useApexStore();
+  const { scannerOpen, setScannerOpen, user, onScanCompleted, canStartFreeScan, recordFreeScanUsed, toggleEnthusiastModal } = useApexStore();
   const { sampleCoarseLocation } = useLocalRarity();
   const [shutterFlash, setShutterFlash] = useState(false);
   const [captureError, setCaptureError] = useState<string | null>(null);
+  const [showScanLimitPaywall, setShowScanLimitPaywall] = useState(false);
   const activeScanIdRef = useRef<string | null>(null);
   const isCapturingRef = useRef<boolean>(false);
 
@@ -613,6 +616,12 @@ export const ScannerModal: React.FC = () => {
       return;
     }
 
+    if (!canStartFreeScan()) {
+      console.log('[SCAN] Shutter blocked: daily free scan limit reached');
+      setShowScanLimitPaywall(true);
+      return;
+    }
+
     isCapturingRef.current = true;
     console.log('[SCAN] shutter_pressed');
 
@@ -648,6 +657,7 @@ export const ScannerModal: React.FC = () => {
 
       // 3. Image Valid: Display frozen image in ProgressiveAnalysisOverlay and begin inference
       // Keep native camera alive in background (do NOT stopCamera)
+      if (!user.isPremium) recordFreeScanUsed();
       setCapturedPhoto(captureResult.photoDataUrl);
       executeInferencePipeline(captureResult.photoDataUrl, undefined, captureMs);
     } catch (err: any) {
@@ -732,6 +742,15 @@ export const ScannerModal: React.FC = () => {
           onExposureChange={setExposure}
         />
 
+        {/* Free-tier remaining scans indicator */}
+        {isCameraViewfinderPhase && !user.isPremium && (
+          <div
+            className="absolute top-[calc(var(--sat,28px)+8px)] left-1/2 -translate-x-1/2 z-40 px-3 py-1 rounded-full bg-black/70 border border-white/15 text-[11px] font-data text-white/80 pointer-events-none"
+          >
+            {getFreeScansRemaining(user)} free scans left today
+          </div>
+        )}
+
         {/* 2. HUNTER OVERLAY (Strictly during active camera / targeting / shutter press) */}
         {isCameraViewfinderPhase && (
           <HunterOverlay
@@ -777,6 +796,17 @@ export const ScannerModal: React.FC = () => {
               continueHunting();
             }}
             onClose={handleCloseScanner}
+          />
+        )}
+
+        {/* 4.5 DAILY FREE SCAN LIMIT PAYWALL */}
+        {showScanLimitPaywall && (
+          <ScanLimitPaywall
+            onClose={() => setShowScanLimitPaywall(false)}
+            onUpgrade={() => {
+              setShowScanLimitPaywall(false);
+              toggleEnthusiastModal(true);
+            }}
           />
         )}
 

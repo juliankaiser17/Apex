@@ -15,7 +15,9 @@ import {
   AlertTriangle,
   Vibrate,
   VibrateOff,
-  Activity
+  Activity,
+  Coins,
+  Crown
 } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
 import { sounds, setSoundEnabled } from '../../utils/audio';
@@ -46,6 +48,8 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
   const { permissionState } = useLocalRarity();
   const authStatus = useApexStore(s => s.authStatus);
   const authUser = useApexStore(s => s.authUser);
+  const toggleCoinShop = useApexStore(s => s.toggleCoinShop);
+  const toggleEnthusiastModal = useApexStore(s => s.toggleEnthusiastModal);
 
   // Authoritative Single Source of Truth Statistics
   const authoritativeStats = useMemo(() => {
@@ -220,7 +224,34 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
 
           {/* Scrollable Body */}
           <div className="flex-1 overflow-y-auto space-y-4 py-4 px-4 max-w-xl mx-auto w-full pb-[calc(var(--sab,16px)+36px)]">
-            
+
+            {/* ─── 0. COINS & ENTHUSIAST ─── */}
+            <div className="flex gap-2.5">
+              <button
+                onClick={() => { hapticTap(); sounds.playTargetLock(); toggleCoinShop(true); }}
+                className="flex-1 p-3.5 rounded-2xl bg-[#141414] border border-white/[0.08] flex items-center gap-2.5 cursor-pointer active:scale-[0.98] transition-all"
+              >
+                <Coins className="w-5 h-5 text-[#E8B84B] shrink-0" />
+                <div className="text-left min-w-0">
+                  <p className="text-sm font-bold text-white">{(user.coins || 0).toLocaleString()}</p>
+                  <p className="text-[10px] text-white/50">Add coins →</p>
+                </div>
+              </button>
+              <button
+                onClick={() => { hapticTap(); sounds.playTargetLock(); toggleEnthusiastModal(true); }}
+                className="flex-1 p-3.5 rounded-2xl border flex items-center gap-2.5 cursor-pointer active:scale-[0.98] transition-all"
+                style={user.isPremium
+                  ? { background: 'rgba(255,165,0,0.08)', borderColor: 'rgba(255,165,0,0.35)' }
+                  : { background: '#141414', borderColor: 'rgba(255,255,255,0.08)' }}
+              >
+                <Crown className="w-5 h-5 shrink-0" style={{ color: user.isPremium ? '#FFA500' : '#9A9088' }} />
+                <div className="text-left min-w-0">
+                  <p className="text-sm font-bold text-white">{user.isPremium ? 'Enthusiast' : 'Free'}</p>
+                  <p className="text-[10px] text-white/50">{user.isPremium ? 'Active' : 'Upgrade →'}</p>
+                </div>
+              </button>
+            </div>
+
             {/* ─── 1. AUTHORITATIVE PROGRESSION & STATS SOURCE OF TRUTH ─── */}
             <div className="p-4 rounded-2xl bg-[#141414] border border-white/[0.08] space-y-3 shadow-lg">
               <div className="flex items-center justify-between pb-1 border-b border-white/[0.06]">

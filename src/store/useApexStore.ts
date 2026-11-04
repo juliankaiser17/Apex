@@ -51,6 +51,9 @@ import { computeAuthoritativeStats } from '../utils/userStats';
 import { evaluateBadgeCatalog } from '../utils/badgeCatalog';
 import { generateAuthoritativeQuests, processQuestScan, getDailyExpirationTimestamp } from '../utils/questEngine';
 import { setHapticsEnabled } from '../utils/haptics';
+import { getCoinPack } from '../utils/coinPacks';
+import { getCardSkin } from '../utils/cardSkins';
+import { canStartScan, todayDateString } from '../utils/scanLimit';
 
 // PERSISTENT GLOBAL EVENT EXPIRATION TIMESTAMPS (Pinned to UTC midnight daily boundary)
 export const GLOBAL_QUEST_EXPIRES_AT = getDailyExpirationTimestamp();
@@ -69,6 +72,8 @@ interface ApexState {
   scannerOpen: boolean;
   onboardingCompleted: boolean;
   enthusiastModalOpen: boolean;
+  coinShopOpen: boolean;
+  skinShopCardId: string | null;
   activeHuntAlert: Hunt | null;
   activeHuntModal: Hunt | null;
   selectedCardForDetail: CarCard | null;
@@ -155,6 +160,9 @@ interface ApexState {
   addCommentToPost: (postId: string, text: string) => void;
   toggleLikeComment: (postId: string, commentId: string) => void;
   toggleEnthusiastModal: (open?: boolean) => void;
+  toggleCoinShop: (open?: boolean) => void;
+  openSkinShop: (cardId: string | null) => void;
+  closeSkinShop: () => void;
   setSelectedCardForDetail: (card: CarCard | null) => void;
   dismissHuntAlert: () => void;
   openHuntModal: (hunt: Hunt) => void;
@@ -176,8 +184,13 @@ interface ApexState {
   awardCoins: (amount: number, reason: string, metadata?: any) => void;
   purchaseStreakFreeze: () => { success: boolean; error?: string };
   purchaseHuntBooster: () => { success: boolean; error?: string };
-  purchaseCardFoil: (cardId: string) => { success: boolean; error?: string };
   purchaseReScan: () => { success: boolean; error?: string };
+  purchaseCoinPack: (packId: string) => { success: boolean; error?: string };
+  purchaseCardSkin: (skinId: string) => { success: boolean; error?: string };
+  equipCardSkin: (cardId: string, skinId: string | null) => { success: boolean; error?: string };
+  canStartFreeScan: () => boolean;
+  recordFreeScanUsed: () => void;
+  subscribeEnthusiast: () => { success: boolean; error?: string };
   updateCardInGarage: (cardId: string, updates: Partial<CarCard>) => void;
   updateCardUserMetadata: (
     cardId: string,
@@ -216,6 +229,9 @@ export const createFreshUser = (): UserProfile => ({
   longitude: 0,
   countryCode: 'GLOBAL',
   isPremium: false,
+  unlockedSkinIds: [],
+  freeScansUsedToday: 0,
+  freeScansResetDate: undefined,
   totalSpots: 0,
   rarestFind: 'common',
   badgesUnlocked: 0,
@@ -977,6 +993,8 @@ export const useApexStore = create<ApexState>((set, get) => ({
   scannerOpen: false,
   onboardingCompleted: getSavedOnboarding(),
   enthusiastModalOpen: false,
+  coinShopOpen: false,
+  skinShopCardId: null,
   activeHuntAlert: null,
   activeHuntModal: null,
   selectedCardForDetail: null,
@@ -1491,47 +1509,6 @@ export const useApexStore = create<ApexState>((set, get) => ({
     return { success: true };
   },
 
-  purchaseCardFoil: (cardId: string) => {
-    const COST = 1000;
-    const user = get().user;
-    if ((user.coins || 0) < COST) {
-      return { success: false, error: `Insufficient coins. Custom Foil costs ${COST} coins (you have ${user.coins || 0}).` };
-    }
-    const targetCard = get().garage.find((c) => c.id === cardId);
-    if (!targetCard) {
-      return { success: false, error: 'Vehicle card not found in garage.' };
-    }
-    if (targetCard.customFoil) {
-      return { success: false, error: 'This vehicle card already has Custom Foil applied.' };
-    }
-    const newBalance = user.coins - COST;
-    const entry: EconomyLedgerEntry = {
-      id: `ledg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      type: 'debit',
-      amount: COST,
-      balanceAfter: newBalance,
-      item: 'card_foil',
-      description: `Applied Custom Holographic Foil to ${targetCard.make} ${targetCard.model}`,
-      metadata: { cardId }
-    };
-    set((state) => {
-      const updatedGarage = state.garage.map((c) =>
-        c.id === cardId ? { ...c, customFoil: true } : c
-      );
-      try {
-        localStorage.setItem('apex_garage_cards', JSON.stringify(updatedGarage));
-      } catch (e) {}
-      return {
-        user: { ...state.user, coins: newBalance },
-        garage: updatedGarage,
-        economyLedger: [entry, ...(state.economyLedger || []).slice(0, 99)]
-      };
-    });
-    return { success: true };
-  },
-
   purchaseReScan: () => {
     const COST = 100;
     const user = get().user;
@@ -1555,6 +1532,138 @@ export const useApexStore = create<ApexState>((set, get) => ({
       user: { ...state.user, coins: newBalance, rescanTokens: currentTokens + 1 },
       economyLedger: [entry, ...(state.economyLedger || []).slice(0, 99)]
     }));
+    return { success: true };
+  },
+
+  purchaseCoinPack: (packId: string) => {
+    const pack = getCoinPack(packId);
+    if (!pack) {
+      return { success: false, error: 'Unknown coin pack.' };
+    }
+    // Mocked purchase: grants coins immediately. Swap for real StoreKit /
+    // Google Play Billing purchase verification before shipping to stores.
+    const user = get().user;
+    const newBalance = (user.coins || 0) + pack.coins;
+    const entry: EconomyLedgerEntry = {
+      id: `ledg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      type: 'credit',
+      amount: pack.coins,
+      balanceAfter: newBalance,
+      item: 'coin_pack_purchase',
+      description: `Purchased ${pack.coins.toLocaleString()} coins (${pack.priceLabel})`,
+      metadata: { packId }
+    };
+    set((state) => ({
+      user: { ...state.user, coins: newBalance },
+      economyLedger: [entry, ...(state.economyLedger || []).slice(0, 99)]
+    }));
+    sounds.playXpPop();
+    return { success: true };
+  },
+
+  purchaseCardSkin: (skinId: string) => {
+    const skin = getCardSkin(skinId);
+    const user = get().user;
+    if (!skin) {
+      return { success: false, error: 'Unknown skin.' };
+    }
+    if ((user.unlockedSkinIds || []).includes(skinId)) {
+      return { success: false, error: 'You already own this skin.' };
+    }
+    if (skin.enthusiastOnly && !user.isPremium) {
+      return { success: false, error: 'This skin is exclusive to Enthusiast members.' };
+    }
+    if ((user.coins || 0) < skin.priceCoins) {
+      return { success: false, error: `Insufficient coins. ${skin.name} costs ${skin.priceCoins} coins (you have ${user.coins || 0}).` };
+    }
+    const newBalance = user.coins - skin.priceCoins;
+    const entry: EconomyLedgerEntry = {
+      id: `ledg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      type: 'debit',
+      amount: skin.priceCoins,
+      balanceAfter: newBalance,
+      item: 'card_skin',
+      description: `Unlocked ${skin.name} card skin`,
+      metadata: { skinId }
+    };
+    set((state) => ({
+      user: {
+        ...state.user,
+        coins: newBalance,
+        unlockedSkinIds: [...(state.user.unlockedSkinIds || []), skinId]
+      },
+      economyLedger: [entry, ...(state.economyLedger || []).slice(0, 99)]
+    }));
+    sounds.playXpPop();
+    return { success: true };
+  },
+
+  equipCardSkin: (cardId: string, skinId: string | null) => {
+    const user = get().user;
+    if (skinId) {
+      const skin = getCardSkin(skinId);
+      if (!skin) {
+        return { success: false, error: 'Unknown skin.' };
+      }
+      const owned = (user.unlockedSkinIds || []).includes(skinId);
+      if (!owned && !(skin.enthusiastOnly && user.isPremium)) {
+        return { success: false, error: 'You do not own this skin yet.' };
+      }
+    }
+    set((state) => {
+      const updatedGarage = state.garage.map((c) =>
+        c.id === cardId ? { ...c, skinId: skinId || undefined } : c
+      );
+      try {
+        localStorage.setItem('apex_garage_cards', JSON.stringify(updatedGarage));
+      } catch (e) {}
+      return { garage: updatedGarage };
+    });
+    return { success: true };
+  },
+
+  canStartFreeScan: () => canStartScan(get().user),
+
+  recordFreeScanUsed: () => {
+    set((state) => {
+      const today = todayDateString();
+      const usedToday = state.user.freeScansResetDate === today ? (state.user.freeScansUsedToday || 0) : 0;
+      return {
+        user: {
+          ...state.user,
+          freeScansUsedToday: usedToday + 1,
+          freeScansResetDate: today
+        }
+      };
+    });
+  },
+
+  subscribeEnthusiast: () => {
+    // Mocked purchase: activates Enthusiast immediately for 30 days. Swap for
+    // real StoreKit / Google Play Billing subscription verification before
+    // shipping to stores.
+    const user = get().user;
+    const premiumUntil = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const entry: EconomyLedgerEntry = {
+      id: `ledg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      type: 'credit',
+      amount: 0,
+      balanceAfter: user.coins || 0,
+      item: 'enthusiast_subscription',
+      description: 'Started Enthusiast Mode (7-day free trial)',
+      metadata: { premiumUntil }
+    };
+    set((state) => ({
+      user: { ...state.user, isPremium: true, premiumUntil },
+      economyLedger: [entry, ...(state.economyLedger || []).slice(0, 99)]
+    }));
+    sounds.playXpPop();
     return { success: true };
   },
 
@@ -2419,6 +2528,11 @@ export const useApexStore = create<ApexState>((set, get) => ({
     }
   }
 
+    // Enthusiast perk: +10% XP on every discovery.
+    if (get().user.isPremium) {
+      authoritativeXp = Math.round(authoritativeXp * 1.1);
+    }
+
     const authoritativeCard: CarCard = {
       ...newCard,
       id: serverCardId,
@@ -2845,6 +2959,13 @@ export const useApexStore = create<ApexState>((set, get) => ({
   toggleEnthusiastModal: (open) => set((state) => ({
     enthusiastModalOpen: open !== undefined ? open : !state.enthusiastModalOpen
   })),
+
+  toggleCoinShop: (open) => set((state) => ({
+    coinShopOpen: open !== undefined ? open : !state.coinShopOpen
+  })),
+
+  openSkinShop: (cardId) => set({ skinShopCardId: cardId }),
+  closeSkinShop: () => set({ skinShopCardId: null }),
 
   setSelectedCardForDetail: (card) => set({ selectedCardForDetail: card }),
 

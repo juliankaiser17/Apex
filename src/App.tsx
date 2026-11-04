@@ -13,6 +13,8 @@ import { ScannerModal } from './components/scanner/ScannerModal';
 import { OnboardingModal } from './components/onboarding/OnboardingModal';
 import { ActiveHuntNotification } from './components/hunts/ActiveHuntNotification';
 import { EnthusiastModal } from './components/premium/EnthusiastModal';
+import { CoinShopModal } from './components/premium/CoinShopModal';
+import { SkinShopModal } from './components/premium/SkinShopModal';
 import { HuntScreen } from './components/hunts/HuntScreen';
 import { Card3DDetail } from './components/garage/Card3DDetail';
 import { ProfileSettingsModal } from './components/profile/ProfileSettingsModal';
@@ -288,7 +290,6 @@ export const App: React.FC = () => {
         <ScannerModal />
       </ModuleErrorBoundary>
       <ActiveHuntNotification />
-      <EnthusiastModal />
 
       {/* Profile & Privacy Settings Modal */}
       <ProfileSettingsModal
@@ -314,6 +315,11 @@ export const App: React.FC = () => {
       
       <LevelUpModal />
       <AuthDiagnosticPanel />
+
+      {/* Monetization modals — stacked last so they render above any other open modal (e.g. opened from Profile Settings or Card Details). */}
+      <EnthusiastModal />
+      <CoinShopModal />
+      <SkinShopModal />
     </div>
   );
 };

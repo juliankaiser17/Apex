@@ -136,7 +136,8 @@ export interface CarCard {
   localRarity?: LocalRarityInfo;
   explanationDebug?: RarityExplanationDebug;
   imageHash?: string;
-  customFoil?: boolean;
+  /** Which owned skin (see cardSkins.ts) is applied to this specific card. Undefined = default finish. */
+  skinId?: string;
   serverRecorded?: boolean;
   cloudSyncError?: string;
   notes?: string;
@@ -156,7 +157,7 @@ export interface EconomyLedgerEntry {
   type: 'credit' | 'debit';
   amount: number;
   balanceAfter: number;
-  item: 'streak_freeze' | 'hunt_booster' | 'card_foil' | 'rescan_token' | 'quest_reward' | 'streak_reward' | 'scan_reward' | 'admin_grant';
+  item: 'streak_freeze' | 'hunt_booster' | 'card_foil' | 'rescan_token' | 'quest_reward' | 'streak_reward' | 'scan_reward' | 'admin_grant' | 'coin_pack_purchase' | 'card_skin' | 'enthusiast_subscription';
   description: string;
   metadata?: Record<string, any>;
 }
@@ -187,6 +188,11 @@ export interface UserProfile {
   countryCode: string;
   isPremium: boolean;
   premiumUntil?: string;
+  /** Account-wide owned card skins (see cardSkins.ts), purchasable with coins or granted by Enthusiast. */
+  unlockedSkinIds?: string[];
+  /** Free-tier daily scan allowance tracking. Resets when the date no longer matches today. */
+  freeScansUsedToday?: number;
+  freeScansResetDate?: string; // "YYYY-MM-DD", local date of the last reset
   totalSpots: number;
   rarestFind: RarityTier;
   badgesUnlocked: number;

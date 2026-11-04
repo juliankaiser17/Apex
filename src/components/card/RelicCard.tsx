@@ -10,6 +10,7 @@ import { TornFrame } from './TornFrame';
 import { SegmentedStatBar } from './SegmentedStatBar';
 import { CarSilhouetteFallback } from './CarSilhouetteFallback';
 import { CardSparkles } from './CardSparkles';
+import { getCardSkin } from '../../utils/cardSkins';
 
 interface RelicCardProps {
   card: CarCard;
@@ -67,6 +68,7 @@ interface StatSpec {
 
 export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0, onClick, face = 'front', variant = 'full', className = '' }) => {
   const rarity = getRarityToken(card.rarity);
+  const skin = getCardSkin(card.skinId);
   const isMini = variant === 'mini';
   const [pressed, setPressed] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -135,7 +137,7 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
     const localRarityPct = Math.min(100, (RARITY_CONFIG[card.rarity]?.tierIndex || 1) * 16);
 
     return (
-      <TornFrame seed={seed} glowColor={rarity.glow} insetPx={3} pressed={pressed} onClick={onClick} className={className}>
+      <TornFrame seed={seed} glowColor={skin?.glowColor || rarity.glow} edgeBackground={skin?.edgeGradient} insetPx={3} pressed={pressed} onClick={onClick} className={className}>
         <div {...pressHandlers} className="flex flex-col h-full px-5 pt-6 pb-6 text-[11px] font-apex-ui" style={{ color: COLORS.text }}>
           <div className="flex items-center justify-between pb-2.5" style={{ borderBottom: `1px solid ${COLORS.border}` }}>
             <span className="font-apex-heading text-[9px]" style={{ color: COLORS.textMuted, letterSpacing: '0.2em' }}>Apex</span>
@@ -226,7 +228,7 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
   return (
     <div className="relative">
       {isShiny && <CardSparkles seed={seed} color={rarity.color} count={isMini ? 6 : 10} />}
-      <TornFrame seed={seed} glowColor={rarity.glow} insetPx={isMini ? 2 : 3} pressed={pressed} onClick={onClick} className={className}>
+      <TornFrame seed={seed} glowColor={skin?.glowColor || rarity.glow} edgeBackground={skin?.edgeGradient} insetPx={isMini ? 2 : 3} pressed={pressed} onClick={onClick} className={className}>
         <div {...pressHandlers} className="flex flex-col h-full font-apex-ui" style={{ color: COLORS.text }}>
           {/* Photo area */}
           <div className="relative w-full shrink-0" style={{ height: isMini ? '52%' : '39%' }}>
