@@ -1,9 +1,10 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, useMotionValue, animate, type PanInfo } from 'framer-motion';
-import { Camera } from 'lucide-react';
+import { Camera, Plus } from 'lucide-react';
 import type { CarCard } from '../../types/apex';
 import { useApexStore } from '../../store/useApexStore';
 import { RelicCard } from '../card/RelicCard';
+import { TornFrame } from '../card/TornFrame';
 import { getRarityToken, COLORS } from '../../utils/designTokens';
 import { RARITY_CONFIG } from '../../utils/rarity';
 import { sounds } from '../../utils/audio';
@@ -108,6 +109,16 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
     animate(dragX, 0, SPRING_SETTLE);
   };
 
+  const leftCard = clampedIndex > 0 ? cards[clampedIndex - 1] : null;
+  const rightCard = clampedIndex < cards.length - 1 ? cards[clampedIndex + 1] : null;
+  const nextSlotNumber = cards.length + 1;
+
+  const slots: { key: string; offset: -1 | 0 | 1; card: CarCard | null }[] = [
+    { key: 'left', offset: -1, card: leftCard },
+    { key: 'center', offset: 0, card: heroCard },
+    { key: 'right', offset: 1, card: rightCard },
+  ];
+
   return (
     <section aria-label="Your garage highlights" className="flex flex-col gap-3">
       <div
@@ -124,13 +135,11 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
             style={{ x: dragX }}
             onDragEnd={handleDragEnd}
           >
-            {cards.map((card, i) => {
-              const offset = i - clampedIndex;
-              if (Math.abs(offset) > 1) return null;
+            {slots.map(({ key, offset, card }) => {
               const isHero = offset === 0;
               return (
                 <motion.div
-                  key={card.id}
+                  key={key}
                   className="absolute cursor-pointer"
                   style={{ width: centerWidth, transformOrigin: 'center' }}
                   initial={false}
@@ -142,16 +151,35 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
                   }}
                   transition={SPRING_SETTLE}
                   onClick={() => {
+                    if (!card) {
+                      hapticImpact('medium');
+                      sounds.playTargetLock();
+                      setScannerOpen(true);
+                      return;
+                    }
                     if (isHero) {
                       hapticTap();
                       sounds.playTargetLock();
                       setSelectedCardForDetail(card);
                     } else {
-                      goTo(i);
+                      goTo(clampedIndex + offset);
                     }
                   }}
                 >
-                  <RelicCard card={card} index={i} variant={isHero ? 'full' : 'mini'} />
+                  {card ? (
+                    <RelicCard card={card} variant={isHero ? 'full' : 'mini'} />
+                  ) : (
+                    <div aria-label="Scan a car to unlock the next card" style={{ aspectRatio: '300 / 440' }}>
+                      <TornFrame glowColor="transparent" insetPx={1.5} edgeBackground={COLORS.borderStrong}>
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-2">
+                          <Plus className="w-[18px] h-[18px]" style={{ color: '#C9CACF' }} strokeWidth={2} />
+                          <span className="text-[11px] font-semibold text-center px-2" style={{ color: COLORS.text }}>
+                            Card #{String(nextSlotNumber).padStart(3, '0')}
+                          </span>
+                        </div>
+                      </TornFrame>
+                    </div>
+                  )}
                 </motion.div>
               );
             })}
