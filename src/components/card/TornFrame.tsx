@@ -8,11 +8,9 @@ import {
 } from '../../utils/tornCardShape';
 import { GOLD_FRAME_GRADIENT, COLORS } from '../../utils/designTokens';
 
-// The shape is fixed (same for every card), so compute it once at module scope.
-const OUTER_POINTS = generateCardPoints();
-const OUTER_CLIP = cssPathFromPoints(OUTER_POINTS);
-
 interface TornFrameProps {
+  /** Seeds the jagged torn-edge pattern — pass the card's own id so its wear stays stable. */
+  seed: string;
   glowColor: string;
   /** Gold-edge inset, in design-space px (300×440 box). Full card: 3, mini: 2. */
   insetPx?: number;
@@ -25,13 +23,13 @@ interface TornFrameProps {
 }
 
 /**
- * The card silhouette: a fixed clean shield-shape clip-path (rounded top
- * corners, straight sides, pointed bottom) with a gold edge ring and a
- * rarity-colored glow that follows the silhouette (via filter: drop-shadow,
- * which hugs the clipped alpha shape rather than the rectangular box a
- * box-shadow would use).
+ * The card silhouette: a jagged, torn-edge shield-shape clip-path (rounded
+ * top corners, straight sides, pointed bottom, seeded per card) with a gold
+ * edge ring and a rarity-colored glow that follows the silhouette (via
+ * filter: drop-shadow, which hugs the clipped alpha shape rather than the
+ * rectangular box a box-shadow would use).
  */
-export const TornFrame: React.FC<TornFrameProps> = ({ glowColor, insetPx = 3, edgeBackground, pressed, onClick, children, className = '' }) => {
+export const TornFrame: React.FC<TornFrameProps> = ({ seed, glowColor, insetPx = 3, edgeBackground, pressed, onClick, children, className = '' }) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   // null (not yet measured) avoids a one-frame flash at the wrong scale —
   // useLayoutEffect measures synchronously before paint, so the card never
@@ -48,7 +46,9 @@ export const TornFrame: React.FC<TornFrameProps> = ({ glowColor, insetPx = 3, ed
     return () => ro.disconnect();
   }, []);
 
-  const innerPoints = useMemo(() => insetPoints(OUTER_POINTS, insetPx), [insetPx]);
+  const outerPoints = useMemo(() => generateCardPoints(seed), [seed]);
+  const outerClip = useMemo(() => cssPathFromPoints(outerPoints), [outerPoints]);
+  const innerPoints = useMemo(() => insetPoints(outerPoints, insetPx), [outerPoints, insetPx]);
   const innerClip = useMemo(() => cssPathFromPoints(innerPoints), [innerPoints]);
 
   return (
@@ -85,7 +85,7 @@ export const TornFrame: React.FC<TornFrameProps> = ({ glowColor, insetPx = 3, ed
             style={{
               position: 'absolute',
               inset: 0,
-              clipPath: OUTER_CLIP,
+              clipPath: outerClip,
               background: edgeBackground || GOLD_FRAME_GRADIENT,
             }}
           />

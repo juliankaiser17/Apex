@@ -170,7 +170,7 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
                     <RelicCard card={card} variant={isHero ? 'full' : 'mini'} />
                   ) : (
                     <div aria-label="Scan a car to unlock the next card" style={{ aspectRatio: '300 / 440' }}>
-                      <TornFrame glowColor="transparent" insetPx={1.5} edgeBackground={COLORS.borderStrong}>
+                      <TornFrame seed={`locked-slot-${key}`} glowColor="transparent" insetPx={1.5} edgeBackground={COLORS.borderStrong}>
                         <div className="w-full h-full flex flex-col items-center justify-center gap-2">
                           <Plus className="w-[18px] h-[18px]" style={{ color: '#C9CACF' }} strokeWidth={2} />
                           <span className="text-[11px] font-semibold text-center px-2" style={{ color: COLORS.text }}>

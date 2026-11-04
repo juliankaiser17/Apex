@@ -182,7 +182,7 @@ export const GarageScreen: React.FC = () => {
                 aria-label="Scan a car to unlock the next card"
                 style={{ aspectRatio: '300 / 440' }}
               >
-                <TornFrame glowColor="transparent" insetPx={1.5} edgeBackground={COLORS.borderStrong}>
+                <TornFrame seed="locked-slot" glowColor="transparent" insetPx={1.5} edgeBackground={COLORS.borderStrong}>
                   <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 pb-6">
                     <Plus className="w-[22px] h-[22px]" style={{ color: '#C9CACF' }} strokeWidth={2} />
                     <span className="text-[15px] font-semibold" style={{ color: COLORS.text }}>Card #{String(garage.length + 1).padStart(3, '0')}</span>
