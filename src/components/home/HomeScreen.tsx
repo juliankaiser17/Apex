@@ -1,5 +1,5 @@
-import React, { useState, useEffect, memo, useMemo } from 'react';
-import { Plus, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect, memo, useMemo, useRef } from 'react';
+import { ChevronRight, CheckCircle2 } from 'lucide-react';
 import { useApexStore, GLOBAL_QUEST_EXPIRES_AT } from '../../store/useApexStore';
 import type { Mission, DailyQuest } from '../../types/apex';
 import { sounds } from '../../utils/audio';
@@ -7,14 +7,12 @@ import { hapticTap, hapticImpact } from '../../utils/haptics';
 import { getProgressToNextLevel } from '../../utils/mastery';
 import { MasteryTierModal } from './MasteryTierModal';
 import { TimedQuestConfirmModal } from './TimedQuestConfirmModal';
-import { RelicCard } from '../card/RelicCard';
-import { COLORS, GOLD_FRAME_GRADIENT } from '../../utils/designTokens';
-
-// Smooth shield silhouette for the Daily Drop mystery card (not the ragged torn-card shape).
-const DAILY_DROP_SHIELD_CLIP = 'polygon(2% 1%, 30% 2%, 60% 0.5%, 98% 1.5%, 99% 30%, 98.5% 60%, 99.5% 88%, 75% 94%, 50% 100%, 25% 94%, 0.5% 88%, 1.5% 60%, 0.5% 30%)';
+import { HomeHeader } from './HomeHeader';
+import { HeroCardCarousel } from './HeroCardCarousel';
+import { COLORS } from '../../utils/designTokens';
 
 // Isolated, high-performance micro-countdown (prevents root page re-rendering).
-const LiveCountdownTimer = memo(({ targetTimestamp, className }: { targetTimestamp: number; className?: string }) => {
+const LiveCountdownTimer = memo(({ targetTimestamp, className, format = 'short' }: { targetTimestamp: number; className?: string; format?: 'short' | 'clock' }) => {
   const [secondsRemaining, setSecondsRemaining] = useState(() =>
     Math.max(0, Math.floor((targetTimestamp - Date.now()) / 1000))
   );
@@ -30,6 +28,12 @@ const LiveCountdownTimer = memo(({ targetTimestamp, className }: { targetTimesta
 
   const hours = Math.floor(secondsRemaining / 3600);
   const minutes = Math.floor((secondsRemaining % 3600) / 60);
+  const seconds = secondsRemaining % 60;
+
+  if (format === 'clock') {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return <span className={className}>{pad(hours)}:{pad(minutes)}:{pad(seconds)}</span>;
+  }
 
   return <span className={className}>{hours > 0 ? `${hours}h ` : ''}{minutes}m</span>;
 });
@@ -71,10 +75,7 @@ const QuestTicket: React.FC<{
 export const HomeScreen: React.FC = () => {
   const dailyQuests = useApexStore(s => s.dailyQuests);
   const dailyMissions = useApexStore(s => s.dailyMissions);
-  const garage = useApexStore(s => s.garage);
   const setScannerOpen = useApexStore(s => s.setScannerOpen);
-  const setActiveTab = useApexStore(s => s.setActiveTab);
-  const setSelectedCardForDetail = useApexStore(s => s.setSelectedCardForDetail);
   const startTimedQuest = useApexStore(s => s.startTimedQuest);
   const claimMissionReward = useApexStore(s => s.claimMissionReward);
   const userLevel = useApexStore(s => s.user.level);
@@ -86,6 +87,8 @@ export const HomeScreen: React.FC = () => {
   const [missionClaimingId, setMissionClaimingId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; isError: boolean } | null>(null);
 
+  const heroInfoRef = useRef<HTMLDivElement>(null);
+
   const { level, tierConfig, currentXp, requiredXp, percentage } = useMemo(
     () => getProgressToNextLevel(userLevel, userXp),
     [userLevel, userXp]
@@ -93,7 +96,7 @@ export const HomeScreen: React.FC = () => {
 
   const activeQuest = dailyQuests[0];
   const listedQuests = dailyQuests.slice(0, QUEST_ROW_LIMIT);
-  const recentCards = useMemo(() => [...garage].slice(0, 2), [garage]);
+  const [pinnedHeroName, setPinnedHeroName] = useState<string | null>(null);
 
   const handleMissionClick = async (m: Mission) => {
     if (m.completed || missionClaimingId) return;
@@ -114,100 +117,80 @@ export const HomeScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative flex-1 w-full font-apex-ui pb-40 px-5 pt-1 space-y-3" style={{ background: COLORS.background, color: COLORS.text }}>
+    <div className="relative flex-1 w-full font-apex-ui" style={{ background: COLORS.background, color: COLORS.text }}>
+      <HomeHeader
+        pinTriggerRef={heroInfoRef}
+        pinnedTitle={pinnedHeroName}
+        onPinnedTitleClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      />
 
-      {/* ─── LEVEL STRIP ─── */}
-      <section
-        aria-label="Your level"
-        onClick={() => { hapticTap(); sounds.playTargetLock(); setIsTierModalOpen(true); }}
-        className="flex items-center gap-3.5 cursor-pointer pt-2"
-      >
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center font-apex-heading text-[15px] shrink-0" style={{ background: '#1C1D21', border: `1px solid ${COLORS.borderStrong}` }}>
-          {String(level).padStart(2, '0')}
-        </div>
-        <div className="flex-1 flex flex-col gap-2 min-w-0">
-          <div className="flex justify-between items-baseline">
-            <span className="text-[15px] font-semibold truncate">{tierConfig?.label || 'Rookie collector'}</span>
-            <span className="font-apex-mono text-[12px] shrink-0 ml-2" style={{ color: COLORS.textMuted }}>{currentXp.toLocaleString()} / {requiredXp.toLocaleString()} XP</span>
-          </div>
-          <div className="h-1 rounded-full overflow-hidden" style={{ background: '#222328' }}>
-            <div className="h-full rounded-full" style={{ width: `${Math.min(100, percentage)}%`, background: COLORS.text }} />
-          </div>
-        </div>
-      </section>
-
-      {/* ─── DAILY DROP HERO ─── */}
-      <section
-        aria-label="Daily drop"
-        className="relative rounded-[22px] overflow-hidden flex items-center gap-4 p-[18px]"
-        style={{ background: 'radial-gradient(90% 120% at 85% 20%, #2A2216 0%, #17181B 60%)', border: '1px solid #3A3024' }}
-      >
-        <div
-          aria-hidden="true"
-          className="relative shrink-0"
-          style={{ width: 82, height: 114, filter: 'drop-shadow(0 0 12px rgba(242,193,78,0.45))' }}
+      <div className="pb-40 px-5 space-y-3">
+        {/* ─── DRIVER LEVEL / COCKPIT PANEL ─── */}
+        <section
+          aria-label="Your level"
+          onClick={() => { hapticTap(); sounds.playTargetLock(); setIsTierModalOpen(true); }}
+          className="flex items-center gap-3.5 px-4 py-3 rounded-2xl cursor-pointer"
+          style={{ background: 'rgba(23,24,27,0.6)', border: `1px solid ${COLORS.border}` }}
         >
-          <div className="absolute inset-0" style={{ clipPath: DAILY_DROP_SHIELD_CLIP, background: GOLD_FRAME_GRADIENT }} />
-          <div
-            className="absolute flex items-center justify-center pb-2.5 box-border"
-            style={{ inset: 2, clipPath: DAILY_DROP_SHIELD_CLIP, background: '#141318' }}
-          >
-            <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: 'italic', fontWeight: 600, fontSize: 46, color: '#F2C14E' }}>?</span>
+          <div className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ border: `1.5px solid ${COLORS.accentGold}` }}>
+            <span className="font-apex-heading text-[12px]" style={{ color: COLORS.text }}>L{level}</span>
           </div>
-        </div>
-        <div className="flex-1 flex flex-col gap-1.5 min-w-0">
-          <span className="text-[10px] font-bold" style={{ letterSpacing: '0.22em', color: '#F2C14E' }}>DAILY DROP</span>
-          <h2 className="leading-none truncate" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: 'italic', fontWeight: 600, fontSize: 28 }}>
+          <div className="flex-1 flex flex-col gap-1.5 min-w-0">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[14px] font-semibold truncate">{tierConfig?.label || 'Apex Hunter'}</span>
+              <span className="font-apex-mono text-[11px] shrink-0 ml-2" style={{ color: COLORS.textMuted }}>{currentXp.toLocaleString()} / {requiredXp.toLocaleString()} XP</span>
+            </div>
+            <div className="h-1 rounded-full overflow-hidden" style={{ background: '#222328' }}>
+              <div className="h-full rounded-full" style={{ width: `${Math.min(100, percentage)}%`, background: COLORS.accentGold }} />
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 shrink-0" style={{ color: COLORS.textMuted }} />
+        </section>
+
+        {/* ─── HERO CARD CAROUSEL ─── */}
+        <HeroCardCarousel infoRowRef={heroInfoRef} onHeroChange={(card) => setPinnedHeroName(card ? `${card.make} ${card.model}` : null)} />
+
+        {/* ─── DAILY SPOTLIGHT ─── */}
+        <section
+          aria-label="Daily spotlight"
+          className="relative rounded-[14px] overflow-hidden flex flex-col gap-3 p-5"
+          style={{ background: 'rgba(23,24,27,0.6)', border: `1px solid ${COLORS.border}` }}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold" style={{ letterSpacing: '0.22em', color: COLORS.accentGold }}>DAILY SPOTLIGHT</span>
+            {activeQuest && (
+              <span className="text-[11px]" style={{ color: COLORS.textMuted }}>
+                Resets in <LiveCountdownTimer targetTimestamp={activeQuest.expiresAtTimestamp || GLOBAL_QUEST_EXPIRES_AT} format="clock" className="font-apex-mono" />
+              </span>
+            )}
+          </div>
+          <h2 className="font-apex-heading text-[22px] leading-tight truncate">
             {activeQuest ? activeQuest.title : 'Scan a car'}
           </h2>
-          <span className="text-[13px] truncate" style={{ color: '#B3B5BB' }}>
-            {activeQuest ? activeQuest.description : 'Point your camera at a real vehicle to start.'}
-          </span>
-          <div className="flex items-center gap-2.5 mt-1">
-            <button
-              onClick={() => { hapticImpact('medium'); sounds.playTargetLock(); setScannerOpen(true); }}
-              className="h-[38px] px-4 rounded-full flex items-center text-[13px] font-bold cursor-pointer"
-              style={{ background: COLORS.text, color: COLORS.background }}
-            >
-              Start hunting
-            </button>
-            <LiveCountdownTimer targetTimestamp={activeQuest?.expiresAtTimestamp || GLOBAL_QUEST_EXPIRES_AT} className="font-apex-mono text-[12px]" />
-          </div>
-        </div>
-      </section>
-
-      {/* ─── RECENT FINDS ─── */}
-      <section aria-label="Recent finds" className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-apex-heading text-[16px]">Recent finds</h2>
-          <button onClick={() => { hapticTap(); sounds.playTargetLock(); setActiveTab('garage'); }} className="text-[14px] font-medium cursor-pointer" style={{ color: '#B3B5BB' }}>
-            Garage →
-          </button>
-        </div>
-        <div className="flex items-start gap-3 overflow-x-auto no-scrollbar -mr-5 pl-0.5 py-0.5">
-          {recentCards.map((card, i) => (
-            <div key={card.id} className="shrink-0" style={{ width: 150 }}>
-              <RelicCard
-                card={card}
-                index={i}
-                variant="mini"
-                onClick={() => { hapticTap(); sounds.playTargetLock(); setSelectedCardForDetail(card); }}
-              />
+          {activeQuest && (
+            <div className="flex flex-col gap-1.5">
+              <div className="h-1.5 rounded-full overflow-hidden" style={{ background: '#222328' }}>
+                <div
+                  className="h-full rounded-full"
+                  style={{ width: `${activeQuest.targetCount > 0 ? Math.min(100, (activeQuest.currentCount / activeQuest.targetCount) * 100) : 0}%`, background: COLORS.accentGold }}
+                />
+              </div>
+              <span className="font-apex-mono text-[11px]" style={{ color: COLORS.textMuted }}>
+                {activeQuest.currentCount} / {activeQuest.targetCount}
+              </span>
             </div>
-          ))}
+          )}
           <button
             onClick={() => { hapticImpact('medium'); sounds.playTargetLock(); setScannerOpen(true); }}
-            className="shrink-0 rounded-2xl flex flex-col items-center justify-center gap-2 cursor-pointer"
-            style={{ width: 150, height: 250, border: '1.5px dashed #33343A' }}
+            className="h-[52px] rounded-xl flex items-center justify-center text-[14px] font-bold uppercase tracking-wide cursor-pointer active:scale-[0.98] transition-transform"
+            style={{ background: COLORS.accentGold, color: '#000' }}
           >
-            <Plus className="w-[22px] h-[22px]" style={{ color: '#C9CACF' }} strokeWidth={2} />
-            <span className="text-[14px] font-semibold">Card #{String(garage.length + 1).padStart(3, '0')}</span>
+            Open AI Scanner
           </button>
-        </div>
-      </section>
+        </section>
 
-      {/* ─── QUESTS ─── */}
-      <section aria-label="Quests" className="flex flex-col gap-2 pb-2">
+        {/* ─── QUESTS ─── */}
+        <section aria-label="Quests" className="flex flex-col gap-2 pb-2">
         <div className="flex items-center justify-between">
           <h2 className="font-apex-heading text-[16px]">Quests</h2>
           <div className="flex rounded-xl p-0.5" style={{ background: '#15161A', border: `1px solid ${COLORS.border}` }}>
@@ -287,7 +270,8 @@ export const HomeScreen: React.FC = () => {
             )}
           </div>
         )}
-      </section>
+        </section>
+      </div>
 
       <MasteryTierModal isOpen={isTierModalOpen} onClose={() => setIsTierModalOpen(false)} />
       <TimedQuestConfirmModal

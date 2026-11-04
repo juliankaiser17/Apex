@@ -23,7 +23,8 @@ export const HeaderBar: React.FC = React.memo(() => {
   const unreadNotifs = useMemo(() => notifications.filter(n => !n.read).length, [notifications]);
 
   // Map has no header — it's full-bleed, with its own floating search bar.
-  if (activeTab === 'map') return null;
+  // Home renders its own bespoke header (HomeHeader) with location + scroll pinning.
+  if (activeTab === 'map' || activeTab === 'home') return null;
 
   return (
     <header className="sticky top-0 z-30 w-full pt-safe select-none font-apex-ui" style={{ background: COLORS.background }}>

@@ -38,9 +38,19 @@
   html, body {
     background-color: #0F1012;
     color: #F4F4F5;
-    overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-x pan-y;
+  }
+
+  /* overflow-x: hidden lives on html only. html is the real, single scrolling container
+     (window.scrollY tracks it). Any non-"visible" overflow-x also forces that element's own
+     overflow-y off "visible" per the CSS overflow spec — if body also had overflow-x: hidden
+     here, body would become a second scroll container (overflow-y auto) even with no overflow
+     of its own, and position: sticky on anything inside body would stick to body's static
+     frame instead of html's, breaking every sticky header in the app. html's overflow-x:
+     hidden already prevents page-level horizontal scroll, so body does not need its own. */
+  html {
+    overflow-x: hidden;
   }
 
   input, button, select, textarea {
