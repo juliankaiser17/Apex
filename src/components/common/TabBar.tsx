@@ -44,15 +44,16 @@ export const TabBar: React.FC = React.memo(() => {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-30 select-none font-apex-ui pointer-events-none"
+      className="fixed bottom-0 left-0 right-0 z-30 select-none font-apex-ui pointer-events-none px-4"
+      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 14px)' }}
       aria-label="Main Navigation"
     >
       <div
-        className="max-w-md mx-auto pointer-events-auto grid grid-cols-5 items-center px-3 pt-2"
+        className="max-w-md mx-auto pointer-events-auto grid grid-cols-5 items-center px-3 py-1.5 rounded-full"
         style={{
-          background: COLORS.background,
-          borderTop: `1px solid #1E1F23`,
-          paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 14px)',
+          background: COLORS.surface,
+          border: `1px solid ${COLORS.border}`,
+          boxShadow: '0 12px 32px rgba(0,0,0,0.5)',
         }}
       >
         {tabs.map((tab) => {
@@ -71,7 +72,7 @@ export const TabBar: React.FC = React.memo(() => {
                   className="relative -mt-4 w-[58px] h-[58px] rounded-full active:scale-95 transition-transform duration-150 cursor-pointer shrink-0 flex items-center justify-center"
                   style={{
                     backgroundColor: COLORS.text,
-                    boxShadow: `0 0 0 5px ${COLORS.background}`,
+                    boxShadow: `0 0 0 5px ${COLORS.surface}`,
                   }}
                 >
                   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={COLORS.background} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
