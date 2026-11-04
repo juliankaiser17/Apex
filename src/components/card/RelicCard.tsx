@@ -137,16 +137,16 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
     const localRarityPct = Math.min(100, (RARITY_CONFIG[card.rarity]?.tierIndex || 1) * 16);
 
     return (
-      <TornFrame seed={seed} glowColor={skin?.glowColor || rarity.glow} edgeBackground={skin?.edgeGradient} insetPx={3} pressed={pressed} onClick={onClick} className={className}>
-        <div {...pressHandlers} className="flex flex-col h-full px-5 pt-6 pb-6 text-[11px] font-apex-ui" style={{ color: COLORS.text }}>
-          <div className="flex items-center justify-between pb-2.5" style={{ borderBottom: `1px solid ${COLORS.border}` }}>
+      <TornFrame glowColor={skin?.glowColor || rarity.glow} edgeBackground={skin?.edgeGradient} insetPx={3} pressed={pressed} onClick={onClick} className={className}>
+        <div {...pressHandlers} className="flex flex-col h-full px-5 pt-4 text-[11px] font-apex-ui" style={{ color: COLORS.text, paddingBottom: 86 }}>
+          <div className="flex items-center justify-between pb-2" style={{ borderBottom: `1px solid ${COLORS.border}` }}>
             <span className="font-apex-heading text-[9px]" style={{ color: COLORS.textMuted, letterSpacing: '0.2em' }}>Apex</span>
             <span className="font-apex-mono text-[9px]" style={{ color: COLORS.textMuted, letterSpacing: '0.1em' }}>No. {serialNo}</span>
           </div>
 
-          <div className="pt-3">
+          <div className="pt-2">
             <span className="font-apex-heading text-[9px] block" style={{ color: COLORS.textMuted, letterSpacing: '0.2em' }}>{card.make}</span>
-            <h3 className="font-apex-serif text-[24px] leading-tight truncate" style={{ color: rarity.textColor }}>{bigName}</h3>
+            <h3 className="font-apex-serif text-[20px] leading-tight truncate" style={{ color: rarity.textColor }}>{bigName}</h3>
             {(bodyStyleText || yearsClean) && (
               <span className="text-[9px] block mt-0.5" style={{ color: COLORS.textMuted, letterSpacing: '0.1em' }}>
                 {[bodyStyleText, yearsClean].filter(Boolean).join(' · ')}
@@ -155,7 +155,7 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
           </div>
 
           {(engineText || typeof card.horsepower === 'number' || typeof card.torqueNm === 'number') && (
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-3 mt-3" style={{ borderTop: `1px solid ${COLORS.border}` }}>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1 pt-2 mt-2" style={{ borderTop: `1px solid ${COLORS.border}` }}>
               {engineText && (
                 <div>
                   <span className="font-apex-heading text-[8px] block" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>Engine</span>
@@ -177,9 +177,9 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
             </div>
           )}
 
-          <div className="pt-3 mt-3" style={{ borderTop: `1px solid ${COLORS.border}` }}>
-            <span className="font-apex-heading text-[9px] block mb-1.5" style={{ color: rarity.textColor, letterSpacing: '0.2em' }}>Sighting</span>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+          <div className="pt-2 mt-2" style={{ borderTop: `1px solid ${COLORS.border}` }}>
+            <span className="font-apex-heading text-[9px] block mb-1" style={{ color: rarity.textColor, letterSpacing: '0.2em' }}>Sighting</span>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1">
               <div>
                 <span className="font-apex-heading text-[8px] block" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>Spotted by</span>
                 <span className="block text-[11px]">@{currentUsername || 'you'}</span>
@@ -199,7 +199,7 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
             </div>
           </div>
 
-          <div className="pt-3 mt-3 flex items-center justify-between" style={{ borderTop: `1px solid ${COLORS.border}` }}>
+          <div className="pt-2 mt-2 flex items-center justify-between" style={{ borderTop: `1px solid ${COLORS.border}` }}>
             <div className="flex-1">
               <span className="font-apex-heading text-[8px] block mb-1" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>Local Rarity</span>
               <SegmentedStatBar pct={localRarityPct} color={rarity.color} width={120} height={6} />
@@ -209,12 +209,12 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
             </span>
           </div>
 
-          <div className="pt-2.5 flex items-center justify-between">
+          <div className="pt-2 flex items-center justify-between">
             <span className="font-apex-heading text-[8px]" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>Market Value</span>
             <span className="font-apex-mono text-[11px]">{valuation.formattedRange || 'Unavailable'}</span>
           </div>
 
-          <div className="mt-auto pt-4 text-center">
+          <div className="mt-auto pt-2 text-center">
             <span className="font-apex-heading text-[7px] uppercase" style={{ color: COLORS.textMuted, letterSpacing: '0.2em' }}>
               Tap to flip back
             </span>
@@ -228,10 +228,10 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
   return (
     <div className="relative">
       {isShiny && <CardSparkles seed={seed} color={rarity.color} count={isMini ? 6 : 10} />}
-      <TornFrame seed={seed} glowColor={skin?.glowColor || rarity.glow} edgeBackground={skin?.edgeGradient} insetPx={isMini ? 2 : 3} pressed={pressed} onClick={onClick} className={className}>
+      <TornFrame glowColor={skin?.glowColor || rarity.glow} edgeBackground={skin?.edgeGradient} insetPx={isMini ? 2 : 3} pressed={pressed} onClick={onClick} className={className}>
         <div {...pressHandlers} className="flex flex-col h-full font-apex-ui" style={{ color: COLORS.text }}>
           {/* Photo area */}
-          <div className="relative w-full shrink-0" style={{ height: isMini ? '52%' : '39%' }}>
+          <div className="relative w-full shrink-0" style={{ height: isMini ? '52%' : '32%' }}>
             {hasPhoto ? (
               <>
                 <img
@@ -252,11 +252,17 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
             )}
             <div
               className="absolute pointer-events-none"
-              style={{ inset: isMini ? '7px 7px 0 7px' : '10px 10px 0 10px', border: '1px solid rgba(233,211,163,0.26)', borderBottom: 'none' }}
+              style={{
+                inset: isMini ? '7px 7px 0 7px' : '10px 10px 0 10px',
+                border: '1px solid rgba(233,211,163,0.26)',
+                borderBottom: 'none',
+                borderTopLeftRadius: isMini ? 24 : 28,
+                borderTopRightRadius: isMini ? 24 : 28,
+              }}
             />
 
             {/* Header row: rarity (+ dashes, + country on full) */}
-            <div className="absolute flex items-center justify-between" style={{ top: isMini ? 13 : 18, left: isMini ? 13 : 20, right: isMini ? 13 : 20 }}>
+            <div className="absolute flex items-center justify-between" style={{ top: isMini ? 15 : 27, left: isMini ? 15 : 28, right: isMini ? 15 : 28 }}>
               <span className="flex items-center gap-2 font-apex-heading" style={{ fontSize: isMini ? 8 : 10, letterSpacing: '0.2em', color: rarity.textColor }}>
                 {card.rarity.toUpperCase()}
                 {!isMini && (
@@ -315,7 +321,7 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
                   style={{
                     gridTemplateColumns: isMini ? '38px 1fr 30px' : '82px 1fr 74px',
                     gap: isMini ? 5 : 8,
-                    height: isMini ? 15 : 20,
+                    height: isMini ? 15 : 16,
                   }}
                 >
                   <span className="font-apex-heading" style={{ fontSize: isMini ? 8 : 10, letterSpacing: isMini ? '0.1em' : '0.14em', color: '#8E9097', whiteSpace: 'nowrap', overflow: 'hidden' }}>
@@ -333,7 +339,7 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
 
           {/* Spec grid — full variant only, real data only */}
           {!isMini && specCells.length > 0 && (
-            <div className="flex" style={{ margin: '12px 20px 0 20px', gap: 20 }}>
+            <div className="flex" style={{ margin: '6px 20px 0 20px', gap: 20 }}>
               {specCells.map((cell, i) => (
                 <div
                   key={cell.label}
@@ -347,9 +353,9 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
             </div>
           )}
 
-          {/* Footer */}
-          <div className="flex flex-col items-center mt-auto" style={{ padding: isMini ? '9px 13px 6px 13px' : '0 20px' }}>
-            {!isMini && <div className="w-full" style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${COLORS.borderStrong}` }} />}
+          {/* Footer — bottom padding keeps content clear of the pointed tip below taperStart. */}
+          <div className="flex flex-col items-center mt-auto" style={{ padding: isMini ? '9px 13px 85px 13px' : '0 20px 88px 20px' }}>
+            {!isMini && <div className="w-full" style={{ marginTop: 6, paddingTop: 6, borderTop: `1px solid ${COLORS.borderStrong}` }} />}
             <div className="w-full flex items-baseline justify-between">
               {!isMini && (
                 <span className="font-apex-heading" style={{ fontSize: 10, letterSpacing: '0.16em', color: '#8E9097' }}>
@@ -361,7 +367,7 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
               </span>
             </div>
             {!isMini && (
-              <span className="flex items-center gap-1.5 font-apex-heading" style={{ marginTop: 12, marginBottom: 4, fontSize: 9, letterSpacing: '0.16em', color: '#8E9097' }}>
+              <span className="flex items-center gap-1.5 font-apex-heading" style={{ marginTop: 6, marginBottom: 2, fontSize: 9, letterSpacing: '0.16em', color: '#8E9097' }}>
                 <RotateCw className="w-2.5 h-2.5" style={{ color: '#8E9097' }} />
                 TAP TO FLIP
               </span>

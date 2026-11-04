@@ -1,10 +1,7 @@
 /**
- * Deterministic torn/burnt-parchment card silhouette generator.
- *
- * Produces point sets (in a fixed 300x440 "design box", aspect ~0.68) with
- * diagonally notched top corners and ragged, irregular bites along the
- * remaining edges. Randomness is seeded from the card's own id so the tear
- * pattern is stable across re-renders but unique per card.
+ * Card silhouette generator: a clean "shield" shape — smoothly rounded top
+ * corners, straight sides, tapering to a single point at the bottom center.
+ * The same fixed shape for every card (see generateCardPoints).
  */
 
 export const TORN_CARD_W = 300;
@@ -28,55 +25,44 @@ export function seededRandom(seed: string): () => number {
   };
 }
 
-function jitterEdgePoints(
-  rand: () => number,
-  from: Point,
-  to: Point,
-  count: number,
-  inwardDir: Point,
-  jitterMin: number,
-  jitterMax: number
-): Point[] {
+/** Points approximating a circular arc, from startAngle to endAngle (degrees, clockwise from +x axis). */
+function arcPoints(cx: number, cy: number, r: number, startAngleDeg: number, endAngleDeg: number, segments: number): Point[] {
   const pts: Point[] = [];
-  for (let i = 1; i <= count; i++) {
-    const t = i / (count + 1);
-    const x = from[0] + (to[0] - from[0]) * t;
-    const y = from[1] + (to[1] - from[1]) * t;
-    const mag = jitterMin + rand() * (jitterMax - jitterMin);
-    pts.push([x + inwardDir[0] * mag, y + inwardDir[1] * mag]);
+  for (let i = 0; i <= segments; i++) {
+    const t = startAngleDeg + ((endAngleDeg - startAngleDeg) * i) / segments;
+    const rad = (t * Math.PI) / 180;
+    pts.push([cx + r * Math.cos(rad), cy + r * Math.sin(rad)]);
   }
   return pts;
 }
 
-interface TornPathOptions {
-  cornerNotch?: number;
-  pointsPerEdge?: number;
-  jitterMin?: number;
-  jitterMax?: number;
+interface CardShapeOptions {
+  /** Radius of the two top corners. */
+  cornerRadius?: number;
+  /** How far down (0–1 of height) the straight sides run before tapering to the bottom point. */
+  taperStart?: number;
 }
 
-/** Raw jagged perimeter points, in the 300x440 design box. ~70 points. */
-export function generateTornCardPoints(seed: string, options: TornPathOptions = {}): Point[] {
-  const {
-    cornerNotch = 20,
-    pointsPerEdge = 16,
-    jitterMin = 2,
-    jitterMax = 7,
-  } = options;
-
-  const rand = seededRandom(seed);
+/**
+ * The card's fixed outline, in the 300x440 design box: rounded top corners,
+ * straight sides, tapering in two straight diagonals to a point at the
+ * bottom center. Every card uses this same shape — no per-card variation.
+ */
+export function generateCardPoints(options: CardShapeOptions = {}): Point[] {
+  const { cornerRadius = 36, taperStart = 0.82 } = options;
   const w = TORN_CARD_W;
   const h = TORN_CARD_H;
-  const pts: Point[] = [];
+  const taperStartY = h * taperStart;
 
-  pts.push([cornerNotch, 0]);
-  pts.push(...jitterEdgePoints(rand, [cornerNotch, 0], [w - cornerNotch, 0], 5, [0, 1], 0.5, 2.5));
-  pts.push([w - cornerNotch, 0]);
-  pts.push([w, cornerNotch]);
-  pts.push(...jitterEdgePoints(rand, [w, cornerNotch], [w, h], pointsPerEdge, [-1, 0], jitterMin, jitterMax));
-  pts.push(...jitterEdgePoints(rand, [w, h], [0, h], pointsPerEdge, [0, -1], jitterMin, jitterMax));
-  pts.push(...jitterEdgePoints(rand, [0, h], [0, cornerNotch], pointsPerEdge, [1, 0], jitterMin, jitterMax));
-  pts.push([0, cornerNotch]);
+  const pts: Point[] = [
+    [0, cornerRadius],
+    ...arcPoints(cornerRadius, cornerRadius, cornerRadius, 180, 270, 10),
+    [w - cornerRadius, 0],
+    ...arcPoints(w - cornerRadius, cornerRadius, cornerRadius, 270, 360, 10),
+    [w, taperStartY],
+    [w / 2, h],
+    [0, taperStartY],
+  ];
 
   return pts;
 }
