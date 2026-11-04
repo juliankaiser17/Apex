@@ -52,3 +52,4 @@ ios/.xcode.env.local
 *.ipa
 *.mobileprovision
 
+.github/workflows/ci.yml
