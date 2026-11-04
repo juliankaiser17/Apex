@@ -13,6 +13,7 @@ import { supabase, isValidUuid } from '../../lib/supabase';
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { normalizeEmail, isValidEmail } from '../../utils/emailUtils';
+import { COLORS } from '../../utils/designTokens';
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -616,7 +617,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#080808] flex flex-col justify-between overflow-hidden pt-safe pb-safe" style={{ height: '100dvh' }}>
+    <div className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden pt-safe pb-safe" style={{ height: '100dvh', background: COLORS.background }}>
       <AnimatePresence mode="wait">
         
         {/* ══════════════════════════════════════════════════════ */}
@@ -637,24 +638,24 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                 alt="Background"
                 className="w-full h-full object-cover filter brightness-35 scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/75 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0F1012] via-[#0F1012]/75 to-transparent" />
             </div>
 
             {/* TOP BRAND HEADER (Moved down naturally, no awkward empty void) */}
             <div className="relative z-10 pt-4 mb-6 space-y-1">
-              <span className="text-[#E8B84B] font-data text-xs tracking-[0.25em] uppercase font-bold block">
+              <span className="font-apex-ui text-[10px] font-bold block" style={{ color: COLORS.accentGold, letterSpacing: '0.25em' }}>
                 APEX
               </span>
-              <h1 className="font-serif italic text-[44px] sm:text-[52px] text-white font-normal leading-[0.95] tracking-tight">
+              <h1 className="font-apex-serif text-[44px] sm:text-[52px] font-semibold leading-[0.95] tracking-tight" style={{ color: COLORS.text }}>
                 Spot the best
               </h1>
-              <p className="text-[#9A9088] text-[13px] leading-relaxed pt-1">
+              <p className="font-apex-ui text-[13px] leading-relaxed pt-1" style={{ color: COLORS.textMuted }}>
                 {authMode === 'signin' ? 'Sign in to access your garage & stats.' : 'Create an account to begin your journey.'}
               </p>
             </div>
 
             {/* SIGN IN / CREATE ACCOUNT TOGGLE */}
-            <div className="relative z-10 flex p-1 rounded-xl bg-white/[0.05] border border-white/10 mb-5">
+            <div className="relative z-10 flex p-1 rounded-xl mb-5" style={{ background: 'rgba(23,24,27,0.6)', border: `1px solid ${COLORS.border}` }}>
               <button
                 type="button"
                 onClick={() => {
@@ -662,11 +663,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   setAuthMode('signin');
                   setAuthError('');
                 }}
-                className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
-                  authMode === 'signin'
-                    ? 'bg-[#E8B84B] text-black shadow'
-                    : 'text-white/50 hover:text-white'
-                }`}
+                className="flex-1 py-2 text-xs font-apex-ui font-semibold rounded-lg transition-all"
+                style={authMode === 'signin' ? { background: COLORS.accentGold, color: '#000' } : { color: COLORS.textMuted }}
               >
                 Sign In
               </button>
@@ -677,11 +675,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   setAuthMode('signup');
                   setAuthError('');
                 }}
-                className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
-                  authMode === 'signup'
-                    ? 'bg-[#E8B84B] text-black shadow'
-                    : 'text-white/50 hover:text-white'
-                }`}
+                className="flex-1 py-2 text-xs font-apex-ui font-semibold rounded-lg transition-all"
+                style={authMode === 'signup' ? { background: COLORS.accentGold, color: '#000' } : { color: COLORS.textMuted }}
               >
                 Create Account
               </button>
@@ -690,7 +685,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             {/* INPUT FORM */}
             <form onSubmit={handleEnterTheSpace} className="relative z-10 space-y-5">
               <div>
-                <label className="text-[10px] font-data font-semibold text-[#9A9088] uppercase tracking-[0.2em] block mb-1">
+                <label className="font-apex-ui text-[10px] font-semibold uppercase tracking-[0.2em] block mb-1" style={{ color: COLORS.textMuted }}>
                   EMAIL
                 </label>
                 <input
@@ -699,16 +694,19 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   value={emailInput}
                   onChange={e => setEmailInput(e.target.value)}
                   placeholder="your.email@example.com"
-                  className="w-full h-11 bg-transparent border-b border-white/20 text-white placeholder-white/30 focus:border-[#E8B84B] outline-none text-[15px] font-sans transition-colors"
+                  className="w-full h-11 bg-transparent border-b placeholder-white/30 outline-none text-[15px] font-apex-ui transition-colors"
+                  style={{ borderColor: COLORS.border, color: COLORS.text }}
+                  onFocus={e => { e.currentTarget.style.borderColor = COLORS.accentGold; }}
+                  onBlur={e => { e.currentTarget.style.borderColor = COLORS.border; }}
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[10px] font-data font-semibold text-[#9A9088] uppercase tracking-[0.2em]">
+                  <label className="font-apex-ui text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: COLORS.textMuted }}>
                     PASSWORD
                   </label>
-                  <button type="button" className="text-[11px] text-[#9A9088] hover:text-[#E8B84B] transition-colors">
+                  <button type="button" className="font-apex-ui text-[11px] transition-colors" style={{ color: COLORS.textMuted }}>
                     Forgot?
                   </button>
                 </div>
@@ -717,13 +715,16 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   value={passwordInput}
                   onChange={e => setPasswordInput(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full h-11 bg-transparent border-b border-white/20 text-white placeholder-white/30 focus:border-[#E8B84B] outline-none text-[15px] font-sans tracking-widest transition-colors"
+                  className="w-full h-11 bg-transparent border-b placeholder-white/30 outline-none text-[15px] font-apex-ui tracking-widest transition-colors"
+                  style={{ borderColor: COLORS.border, color: COLORS.text }}
+                  onFocus={e => { e.currentTarget.style.borderColor = COLORS.accentGold; }}
+                  onBlur={e => { e.currentTarget.style.borderColor = COLORS.border; }}
                 />
               </div>
 
               {authError && (
                 <div className="space-y-1.5">
-                  <p className="text-[#E8B84B] text-xs font-data">{authError}</p>
+                  <p className="font-apex-ui text-xs" style={{ color: COLORS.accentGold }}>{authError}</p>
                   {authDiag && authDiag.stage !== 'PICKER_CANCELED' && (
                     <div className="p-2.5 rounded-xl bg-red-950/40 border border-red-500/30 text-left font-sans select-text">
                       <div className="flex items-center justify-between mb-1">
@@ -752,7 +753,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                 type="submit"
                 disabled={isAuthLoading}
                 whileTap={{ scale: 0.97 }}
-                className="w-full h-12 rounded-2xl bg-[#E8B84B] text-black font-display text-[17px] tracking-[1.5px] font-semibold transition-all mt-4 flex items-center justify-center gap-2 shadow-lg shadow-amber-950/40"
+                className="w-full h-12 rounded-2xl text-black font-apex-ui text-[15px] tracking-[1px] font-semibold transition-all mt-4 flex items-center justify-center gap-2 shadow-lg shadow-amber-950/40"
+                style={{ background: COLORS.accentGold }}
               >
                 {isAuthLoading ? (
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -766,14 +768,16 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                 <button
                   type="button"
                   onClick={handleAppleSignIn}
-                  className="h-11 rounded-2xl bg-[#1A1A1A]/80 border border-white/10 text-white font-sans text-xs font-medium flex items-center justify-center gap-2 hover:bg-[#252525] active:scale-95 transition-all"
+                  className="h-11 rounded-2xl font-apex-ui text-xs font-medium flex items-center justify-center gap-2 active:scale-95 transition-all"
+                  style={{ background: 'rgba(23,24,27,0.8)', border: `1px solid ${COLORS.border}`, color: COLORS.text }}
                 >
                   <AppleIcon className="w-4 h-4" /> Apple
                 </button>
                 <button
                   type="button"
                   onClick={handleGoogleSignIn}
-                  className="h-11 rounded-2xl bg-[#1A1A1A]/80 border border-white/10 text-white font-sans text-xs font-medium flex items-center justify-center gap-2 hover:bg-[#252525] active:scale-95 transition-all"
+                  className="h-11 rounded-2xl font-apex-ui text-xs font-medium flex items-center justify-center gap-2 active:scale-95 transition-all"
+                  style={{ background: 'rgba(23,24,27,0.8)', border: `1px solid ${COLORS.border}`, color: COLORS.text }}
                 >
                   <GoogleIcon className="w-4 h-4" /> Google
                 </button>
@@ -784,20 +788,22 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                 <button
                   type="button"
                   onClick={handleGuestSignIn}
-                  className="text-xs text-[#9A9088] hover:text-[#E8B84B] font-sans tracking-wide transition-colors py-1 px-3 rounded-lg hover:bg-white/[0.03]"
+                  className="font-apex-ui text-xs tracking-wide transition-colors py-1 px-3 rounded-lg hover:bg-white/[0.03]"
+                  style={{ color: COLORS.textMuted }}
                 >
-                  Or explore as <span className="text-white font-medium underline underline-offset-4">Guest Spotter</span> →
+                  Or explore as <span className="font-medium underline underline-offset-4" style={{ color: COLORS.text }}>Guest Spotter</span> →
                 </button>
               </div>
 
               {/* LEGAL TERMS & PRIVACY */}
-              <div className="pt-4 pb-2 text-center text-[11px] text-[#9A9088]/80 leading-relaxed">
+              <div className="font-apex-ui pt-4 pb-2 text-center text-[11px] leading-relaxed" style={{ color: COLORS.textMuted, opacity: 0.8 }}>
                 By continuing, you agree to Apex&apos;s{' '}
                 <a
                   href="https://apex-spotter.vercel.app/terms.html"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-white/90 hover:text-white underline underline-offset-2"
+                  className="underline underline-offset-2"
+                  style={{ color: COLORS.text, opacity: 0.9 }}
                 >
                   Terms of Use
                 </a>{' '}
@@ -806,7 +812,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   href="https://apex-spotter.vercel.app/privacy.html"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-white/90 hover:text-white underline underline-offset-2"
+                  className="underline underline-offset-2"
+                  style={{ color: COLORS.text, opacity: 0.9 }}
                 >
                   Privacy Policy
                 </a>.
