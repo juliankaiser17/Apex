@@ -168,9 +168,21 @@
   .apex-sparkle { animation: none; opacity: 0.7; }
 }
 
+/* ═══ Ambient background particles — Home hero glow ═══ */
+@keyframes apex-drift {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: var(--drift-opacity, 0.8); }
+  85% { opacity: var(--drift-opacity, 0.8); }
+  100% { transform: translateY(-46px); opacity: 0; }
+}
+.apex-drift-particle { animation: apex-drift linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .apex-drift-particle { animation: none; opacity: 0; }
+}
+
 /* ═══ APEX REDESIGN TYPOGRAPHY ═══ */
 .font-apex-ui { font-family: 'Archivo', system-ui, sans-serif; }
-.font-apex-heading { font-family: 'Archivo', system-ui, sans-serif; font-weight: 800; font-stretch: 125%; text-transform: uppercase; }
+.font-apex-heading { font-family: 'Archivo', system-ui, sans-serif; font-weight: 800; font-stretch: 75%; text-transform: uppercase; }
 .font-apex-serif { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; }
 .font-apex-mono { font-family: 'IBM Plex Mono', monospace; }
 

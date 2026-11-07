@@ -3,12 +3,13 @@ import { ChevronRight, CheckCircle2 } from 'lucide-react';
 import { useApexStore, GLOBAL_QUEST_EXPIRES_AT } from '../../store/useApexStore';
 import type { Mission, DailyQuest } from '../../types/apex';
 import { sounds } from '../../utils/audio';
-import { hapticTap, hapticImpact } from '../../utils/haptics';
+import { hapticTap } from '../../utils/haptics';
 import { getProgressToNextLevel } from '../../utils/mastery';
 import { MasteryTierModal } from './MasteryTierModal';
 import { TimedQuestConfirmModal } from './TimedQuestConfirmModal';
 import { HomeHeader } from './HomeHeader';
 import { HeroCardCarousel } from './HeroCardCarousel';
+import { AmbientGlow } from './AmbientGlow';
 import { COLORS } from '../../utils/designTokens';
 
 // Isolated, high-performance micro-countdown (prevents root page re-rendering).
@@ -117,14 +118,15 @@ export const HomeScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative flex-1 w-full font-apex-ui" style={{ background: COLORS.background, color: COLORS.text }}>
+    <div className="relative flex-1 w-full font-apex-ui" style={{ background: '#0A0A0B', color: COLORS.text }}>
+      <AmbientGlow />
       <HomeHeader
         pinTriggerRef={heroInfoRef}
         pinnedTitle={pinnedHeroName}
         onPinnedTitleClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       />
 
-      <div className="pb-40 px-5 space-y-3">
+      <div className="relative pb-40 px-5 space-y-3" style={{ zIndex: 1 }}>
         {/* ─── DRIVER LEVEL / COCKPIT PANEL ─── */}
         <section
           aria-label="Your level"
@@ -176,17 +178,10 @@ export const HomeScreen: React.FC = () => {
                 />
               </div>
               <span className="font-apex-mono text-[11px]" style={{ color: COLORS.textMuted }}>
-                {activeQuest.currentCount} / {activeQuest.targetCount}
+                {activeQuest.currentCount} / {activeQuest.targetCount} spotted
               </span>
             </div>
           )}
-          <button
-            onClick={() => { hapticImpact('medium'); sounds.playTargetLock(); setScannerOpen(true); }}
-            className="h-[52px] rounded-xl flex items-center justify-center text-[14px] font-bold uppercase tracking-wide cursor-pointer active:scale-[0.98] transition-transform"
-            style={{ background: COLORS.accentGold, color: '#000' }}
-          >
-            Open AI Scanner
-          </button>
         </section>
 
         {/* ─── QUESTS ─── */}

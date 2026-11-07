@@ -78,10 +78,10 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ pinTriggerRef, pinnedTit
             onClick={() => { hapticTap(); sounds.playTargetLock(); setStreakModalOpen(true); }}
             aria-label={`${userStreakDays || 1} day streak`}
             className="h-11 px-3.5 rounded-full flex items-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
-            style={{ border: `1px solid ${COLORS.border}`, background: COLORS.surface }}
+            style={{ border: `1px solid rgba(245,197,66,0.4)`, background: 'rgba(245,197,66,0.1)' }}
           >
-            <Flame className="w-4 h-4" style={{ color: '#F2A33A' }} fill="#F2A33A" fillOpacity={0.15} />
-            <span className="font-apex-mono text-[14px]" style={{ color: COLORS.text }}>{userStreakDays || 1}</span>
+            <Flame className="w-4 h-4" style={{ color: '#F5C542' }} fill="#F5C542" fillOpacity={0.25} />
+            <span className="font-apex-mono text-[14px] font-bold" style={{ color: COLORS.text }}>{userStreakDays || 1}d</span>
           </button>
 
           <button
@@ -93,9 +93,22 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ pinTriggerRef, pinnedTit
             <Bell className="w-[18px] h-[18px]" style={{ color: COLORS.text }} strokeWidth={1.8} />
             {unreadNotifs > 0 && (
               <span
-                className="absolute rounded-full"
-                style={{ top: 10, right: 11, width: 8, height: 8, background: '#6FA8FF', boxShadow: `0 0 0 2px ${COLORS.surface}` }}
-              />
+                className="absolute flex items-center justify-center rounded-full font-apex-mono"
+                style={{
+                  top: 4,
+                  right: 4,
+                  minWidth: 15,
+                  height: 15,
+                  padding: '0 3px',
+                  fontSize: 9,
+                  fontWeight: 700,
+                  color: '#000',
+                  background: '#F5C542',
+                  boxShadow: `0 0 0 2px ${COLORS.surface}`,
+                }}
+              >
+                {unreadNotifs > 9 ? '9+' : unreadNotifs}
+              </span>
             )}
           </button>
 

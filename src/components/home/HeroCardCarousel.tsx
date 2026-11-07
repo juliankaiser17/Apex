@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { motion, useMotionValue, animate, type PanInfo } from 'framer-motion';
 import { Camera, Plus } from 'lucide-react';
 import type { CarCard } from '../../types/apex';
@@ -48,19 +48,22 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
   const [index, setIndex] = useState(0);
   const clampedIndex = Math.min(index, Math.max(0, cards.length - 1));
 
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState<number | null>(null);
   const dragX = useMotionValue(0);
 
+  // Callback ref (not a plain useRef) — the carousel's container only exists once the garage
+  // has a card to show, so a mount-time-only effect would miss it on the empty→populated
+  // transition (e.g. a guest scanning their first car without leaving Home). Re-running this
+  // effect whenever the DOM node itself changes keeps sizing correct across that transition.
   useLayoutEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const update = () => setContainerWidth(el.clientWidth);
+    if (!containerEl) return;
+    const update = () => setContainerWidth(containerEl.clientWidth);
     update();
     const ro = new ResizeObserver(update);
-    ro.observe(el);
+    ro.observe(containerEl);
     return () => ro.disconnect();
-  }, []);
+  }, [containerEl]);
 
   const heroCard = cards.length > 0 ? cards[clampedIndex] : null;
 
@@ -122,7 +125,7 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
   return (
     <section aria-label="Your garage highlights" className="flex flex-col gap-3">
       <div
-        ref={containerRef}
+        ref={setContainerEl}
         className="relative w-full flex items-center justify-center overflow-hidden"
         style={{ height: cardHeight ?? 320 }}
       >
