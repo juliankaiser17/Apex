@@ -76,18 +76,19 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
   const [photoFailed, setPhotoFailed] = useState(false);
   const currentUsername = useApexStore(s => s.user.username);
 
-  const pct = (val: number | undefined, max: number, invert = false) => {
+  // Fill fraction (0–1) per stat — matches the reference card's worked examples exactly
+  // (531 km/h → 20/20, 1,600 hp → 20/20, 2.5s → 17/20, 1,106 Nm → 18/20, 1,420 kg → 11/20).
+  const score = (val: number | undefined, fn: (v: number) => number): number => {
     if (typeof val !== 'number' || val <= 0) return -1;
-    const ratio = invert ? (max - Math.min(max, val)) / max : Math.min(max, val) / max;
-    return Math.min(100, Math.max(8, ratio * 100));
+    return Math.max(0, Math.min(1, fn(val))) * 100;
   };
 
   const allStats: StatSpec[] = [
-    { label: isMini ? 'SPEED' : 'TOP SPEED', value: card.topSpeedKmH ?? -1, unit: 'km/h', pct: pct(card.topSpeedKmH, 440) },
-    { label: 'POWER', value: card.horsepower ?? -1, unit: 'hp', pct: pct(card.horsepower, 1500) },
-    { label: '0–100', value: card.zeroToHundredSec ?? -1, unit: 's', pct: pct(card.zeroToHundredSec, 6, true), decimals: 1 },
-    { label: 'TORQUE', value: card.torqueNm ?? -1, unit: 'Nm', pct: pct(card.torqueNm, 1200) },
-    { label: 'WEIGHT', value: card.kerbWeightKg ?? -1, unit: 'kg', pct: pct(card.kerbWeightKg, 2200, true) },
+    { label: isMini ? 'SPEED' : 'TOP SPEED', value: card.topSpeedKmH ?? -1, unit: 'km/h', pct: score(card.topSpeedKmH, v => v / 530) },
+    { label: 'POWER', value: card.horsepower ?? -1, unit: 'hp', pct: score(card.horsepower, v => v / 1600) },
+    { label: '0–100', value: card.zeroToHundredSec ?? -1, unit: 's', pct: score(card.zeroToHundredSec, v => (6.5 - v) / (6.5 - 1.8)), decimals: 1 },
+    { label: 'TORQUE', value: card.torqueNm ?? -1, unit: 'Nm', pct: score(card.torqueNm, v => v / 1200) },
+    { label: 'WEIGHT', value: card.kerbWeightKg ?? -1, unit: 'kg', pct: score(card.kerbWeightKg, v => (2200 - v) / (2200 - 800)) },
   ].filter(s => s.pct >= 0);
   // Mini cards show only the first 3 stats (matches the design's compact row count).
   const stats = isMini ? allStats.slice(0, 3) : allStats;
@@ -106,13 +107,6 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
   const countryText = card.originCountry && !isMissing(card.originCountry) ? card.originCountry.toUpperCase() : null;
   const engineText = card.engine && !isMissing(card.engine) ? card.engine : null;
   const scarcityText = card.localRarity?.localXpModifier ? `×${card.localRarity.localXpModifier.toFixed(2)}` : null;
-
-  // Spec-grid cells — only fields backed by real data ever appear (never a placeholder).
-  const specCells = [
-    engineText && { label: 'ENGINE', value: engineText },
-    scarcityText && { label: 'SCARCITY', value: scarcityText },
-    yearsClean && { label: 'YEARS', value: yearsClean },
-  ].filter(Boolean) as { label: string; value: string }[];
 
   const valuation = useMemo(() => getEstimatedMarketValue({
     make: card.make,
@@ -277,14 +271,16 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
             </div>
 
             {/* Name block */}
-            <div className="absolute flex items-end justify-between gap-2" style={{ left: isMini ? 13 : 20, right: isMini ? 10 : 20, bottom: isMini ? 6 : 10 }}>
+            <div className="absolute flex items-end justify-between gap-2" style={{ left: isMini ? 13 : 23, right: isMini ? 10 : 23, bottom: isMini ? 6 : 10 }}>
               <div className="flex flex-col min-w-0">
                 <span
-                  className="font-apex-heading block"
+                  className={isMini ? 'font-apex-heading block' : 'font-apex-ui block'}
                   style={{
                     fontSize: isMini ? 8 : 10,
-                    letterSpacing: isMini ? '0.22em' : '0.24em',
-                    color: '#D8D9DD',
+                    fontWeight: isMini ? undefined : 600,
+                    letterSpacing: isMini ? '0.22em' : '3.8px',
+                    textTransform: isMini ? undefined : 'uppercase',
+                    color: isMini ? '#D8D9DD' : 'rgba(255,255,255,0.8)',
                     alignSelf: 'flex-start',
                     ...(isMini ? {} : { paddingBottom: 3, borderBottom: '1px solid rgba(233,211,163,0.6)' }),
                   }}
@@ -293,7 +289,7 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
                 </span>
                 <h2
                   className="font-apex-serif leading-none truncate"
-                  style={{ fontSize: isMini ? 23 : 42, color: '#FFFFFF', marginTop: isMini ? 0 : 2 }}
+                  style={{ fontSize: isMini ? 23 : 33, fontWeight: isMini ? undefined : 500, color: isMini ? '#FFFFFF' : '#F4F1EA', marginTop: isMini ? 0 : 5 }}
                 >
                   {bigName}
                 </h2>
@@ -307,66 +303,96 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
           </div>
 
           {/* Diamond divider */}
-          <div className="flex items-center gap-2" style={{ padding: isMini ? '8px 13px 6px 13px' : '10px 20px 6px 20px' }}>
+          <div className="flex items-center gap-2" style={{ padding: isMini ? '8px 13px 6px 13px' : '14px 23px 10px 23px' }}>
             <span className="flex-1 h-px" style={{ background: 'rgba(233,211,163,0.35)' }} />
             <span style={{ width: isMini ? 5 : 7, height: isMini ? 5 : 7, transform: 'rotate(45deg)', background: rarity.color }} />
             <span className="flex-1 h-px" style={{ background: 'rgba(233,211,163,0.35)' }} />
           </div>
 
-          {/* Stats */}
+          {/* Stats — 5 rows, 26.8pt pitch, discrete off-white segment bars (scaled from a 235pt-wide reference card). */}
           {stats.length > 0 && (
-            <div className="flex flex-col" style={{ padding: isMini ? '0 13px' : '0 20px', gap: isMini ? 3 : 0 }}>
-              {stats.map((s) => (
+            <div className="flex flex-col" style={{ padding: isMini ? '0 13px' : '0 23px', gap: isMini ? 3 : 0 }}>
+              {stats.map((s, rowIndex) => (
                 <div
                   key={s.label}
                   className="grid items-center"
                   style={{
                     gridTemplateColumns: isMini ? '38px 1fr 30px' : '82px 1fr 74px',
                     gap: isMini ? 5 : 8,
-                    height: isMini ? 15 : 16,
+                    height: isMini ? 15 : 27,
                   }}
                 >
-                  <span className="font-apex-heading" style={{ fontSize: isMini ? 8 : 10, letterSpacing: isMini ? '0.1em' : '0.14em', color: '#8E9097', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+                  <span
+                    className={isMini ? 'font-apex-heading' : 'font-apex-ui uppercase'}
+                    style={{
+                      fontSize: isMini ? 8 : 9.5,
+                      fontWeight: isMini ? undefined : 500,
+                      letterSpacing: isMini ? '0.1em' : '2px',
+                      color: isMini ? '#8E9097' : 'rgba(235,230,220,0.45)',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                    }}
+                  >
                     {s.label}
                   </span>
-                  <SegmentedStatBar pct={s.pct} color={rarity.textColor} width={isMini ? 34 : 116} height={isMini ? 6 : 8} />
-                  <span className="text-right font-semibold" style={{ fontSize: isMini ? 11 : 13, whiteSpace: 'nowrap' }}>
-                    {s.value.toFixed(s.decimals || 0)}
-                    {!isMini && <span style={{ fontSize: 11, fontWeight: 500, color: '#8E9097', marginLeft: 3 }}>{s.unit}</span>}
+                  <SegmentedStatBar
+                    pct={s.pct}
+                    color={isMini ? rarity.textColor : '#F2EEE6'}
+                    width={isMini ? 34 : 101}
+                    height={isMini ? 6 : 5}
+                    segments={isMini ? 10 : 20}
+                    gap={isMini ? 2 : 1.3}
+                    glow={isMini}
+                    revealDelayMs={rowIndex * 60}
+                  />
+                  <span
+                    className="text-right"
+                    style={{
+                      fontSize: isMini ? 11 : 12,
+                      fontWeight: 600,
+                      letterSpacing: isMini ? undefined : '-0.4px',
+                      color: isMini ? undefined : '#F4F1EA',
+                      fontVariantNumeric: isMini ? undefined : 'tabular-nums',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {isMini ? (
+                      s.value.toFixed(s.decimals || 0)
+                    ) : (
+                      `${s.value.toLocaleString(undefined, { minimumFractionDigits: s.decimals || 0, maximumFractionDigits: s.decimals || 0 })} ${s.unit}`
+                    )}
                   </span>
                 </div>
               ))}
             </div>
           )}
 
-          {/* Spec grid — full variant only, real data only */}
-          {!isMini && specCells.length > 0 && (
-            <div className="flex" style={{ margin: '6px 20px 0 20px', gap: 20 }}>
-              {specCells.map((cell, i) => (
-                <div
-                  key={cell.label}
-                  className="flex flex-col min-w-0"
-                  style={{ gap: 4, flex: 1, borderLeft: i > 0 ? `1px solid ${COLORS.borderStrong}` : 'none', paddingLeft: i > 0 ? 10 : 0 }}
-                >
-                  <span className="font-apex-heading" style={{ fontSize: 9, letterSpacing: '0.16em', color: '#8E9097' }}>{cell.label}</span>
-                  <span className="font-semibold truncate" style={{ fontSize: 13, lineHeight: 1.2 }}>{cell.value}</span>
-                </div>
-              ))}
+          {/* Reward — 33pt (scaled) below the stats block, baseline-aligned label + serif-italic XP value. */}
+          {!isMini && (
+            <div className="flex items-baseline justify-between" style={{ margin: '42px 23px 0 23px' }}>
+              <span className="font-apex-ui uppercase" style={{ fontSize: 9.5, fontWeight: 500, letterSpacing: '2px', color: 'rgba(235,230,220,0.45)' }}>
+                Reward
+              </span>
+              <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: 'italic', fontWeight: 500, fontSize: 22, color: '#F4F1EA', fontVariantNumeric: 'oldstyle-nums' }}>
+                +{formatNumber(xpValue)} <span style={{ fontSize: 14 }}>XP</span>
+              </span>
             </div>
           )}
+
 
           {/* Footer — bottom padding keeps content clear of the pointed tip below taperStart. */}
           <div className="flex flex-col items-center mt-auto" style={{ padding: isMini ? '9px 13px 85px 13px' : '0 20px 88px 20px' }}>
             {!isMini && <div className="w-full" style={{ marginTop: 6, paddingTop: 6, borderTop: `1px solid ${COLORS.borderStrong}` }} />}
             <div className="w-full flex items-baseline justify-between">
-              {!isMini && (
+              {!isMini ? (
                 <span className="font-apex-heading" style={{ fontSize: 10, letterSpacing: '0.16em', color: '#8E9097' }}>
                   SERIAL {serialNo}
                 </span>
+              ) : (
+                <span className="ml-auto" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: 'italic', fontWeight: 600, fontSize: 17, color: rarity.textColor }}>
+                  +{formatNumber(xpValue)} <span style={{ fontSize: 9 }}>XP</span>
+                </span>
               )}
-              <span className={isMini ? 'ml-auto' : ''} style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: 'italic', fontWeight: 600, fontSize: isMini ? 17 : 22, color: rarity.textColor }}>
-                +{formatNumber(xpValue)} <span style={{ fontSize: isMini ? 9 : 14 }}>XP</span>
-              </span>
             </div>
             {!isMini && (
               <span className="flex items-center gap-1.5 font-apex-heading" style={{ marginTop: 6, marginBottom: 2, fontSize: 9, letterSpacing: '0.16em', color: '#8E9097' }}>

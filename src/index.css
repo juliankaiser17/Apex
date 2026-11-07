@@ -180,6 +180,16 @@
   .apex-drift-particle { animation: none; opacity: 0; }
 }
 
+/* ═══ Stat bar segment reveal — cascades left to right on card mount ═══ */
+@keyframes apex-segment-reveal {
+  from { opacity: 0; transform: scaleX(0); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+.apex-segment-reveal { animation: apex-segment-reveal 160ms ease-out both; transform-origin: left center; }
+@media (prefers-reduced-motion: reduce) {
+  .apex-segment-reveal { animation: none; }
+}
+
 /* ═══ Hero card ambient halo — breathing pulse ═══ */
 @keyframes apex-pulse-glow {
   0%, 100% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.98); }
