@@ -44,15 +44,18 @@ export const TabBar: React.FC = React.memo(() => {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-30 select-none font-apex-ui pointer-events-none"
-      style={{
-        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)',
-        paddingTop: 36,
-        background: 'linear-gradient(180deg, transparent 0%, rgba(10,10,11,0.82) 45%, #0A0A0B 82%, #0A0A0B 100%)',
-      }}
+      className="fixed bottom-0 left-0 right-0 z-30 select-none font-apex-ui pointer-events-none px-4"
+      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 14px)' }}
       aria-label="Main Navigation"
     >
-      <div className="max-w-md mx-auto pointer-events-auto grid grid-cols-5 items-end px-5">
+      <div
+        className="max-w-md mx-auto pointer-events-auto grid grid-cols-5 items-center px-3 py-1.5 rounded-full"
+        style={{
+          background: COLORS.surface,
+          border: `1px solid ${COLORS.border}`,
+          boxShadow: '0 12px 32px rgba(0,0,0,0.5)',
+        }}
+      >
         {tabs.map((tab) => {
           const isActive = !tab.isCenter && activeTab === tab.id;
 
@@ -66,13 +69,13 @@ export const TabBar: React.FC = React.memo(() => {
                     setScannerOpen(true);
                   }}
                   aria-label="Scan a car"
-                  className="relative -mt-7 w-16 h-16 rounded-full active:scale-[0.92] transition-transform duration-150 cursor-pointer shrink-0 flex items-center justify-center"
+                  className="relative -mt-6 w-[62px] h-[62px] rounded-full active:scale-[0.92] transition-transform duration-150 cursor-pointer shrink-0 flex items-center justify-center"
                   style={{
                     backgroundColor: '#F5C542',
-                    boxShadow: `0 0 0 5px #0A0A0B, 0 0 24px 4px rgba(245,197,66,0.55)`,
+                    boxShadow: `0 0 0 5px ${COLORS.surface}, 0 0 22px 4px rgba(245,197,66,0.5)`,
                   }}
                 >
-                  <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#0A0A0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0A0A0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
                     <circle cx="12" cy="13" r="3.5" />
                   </svg>
@@ -91,19 +94,15 @@ export const TabBar: React.FC = React.memo(() => {
               }}
               aria-label={tab.label}
               aria-selected={isActive}
-              className="flex flex-col items-center justify-center gap-1.5 pb-1 min-h-[44px] cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1 py-1.5 min-h-[44px] cursor-pointer"
               style={{ color: isActive ? COLORS.text : COLORS.tabInactive }}
             >
-              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 {ICONS[tab.id]}
               </svg>
-              <span className="text-[9px] uppercase" style={{ letterSpacing: '0.1em', fontWeight: isActive ? 700 : 500 }}>
+              <span className="text-[11px]" style={{ fontWeight: isActive ? 600 : 500 }}>
                 {tab.label}
               </span>
-              <span
-                className="h-[2px] w-3 rounded-full"
-                style={{ background: isActive ? '#F5C542' : 'transparent' }}
-              />
             </button>
           );
         })}

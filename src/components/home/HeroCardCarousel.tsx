@@ -5,16 +5,31 @@ import type { CarCard } from '../../types/apex';
 import { useApexStore } from '../../store/useApexStore';
 import { RelicCard } from '../card/RelicCard';
 import { TornFrame } from '../card/TornFrame';
+import { HeroCardAura } from './HeroCardAura';
 import { getRarityToken, COLORS } from '../../utils/designTokens';
 import { RARITY_CONFIG } from '../../utils/rarity';
 import { sounds } from '../../utils/audio';
 import { hapticImpact, hapticTap } from '../../utils/haptics';
 import { SPRING_SETTLE } from '../../utils/animationConfig';
+import { TORN_CARD_W, TORN_CARD_H } from '../../utils/tornCardShape';
 
-const CARD_ASPECT = 440 / 300;
-/** Side cards peek at this fraction of the hero card's own scale (reference ≈ 0.56 / 0.80). */
-const SIDE_SCALE_RATIO = 0.56 / 0.8;
-const SIDE_OPACITY = 0.62;
+const CARD_ASPECT = TORN_CARD_H / TORN_CARD_W;
+const SIDE_SCALE_RATIO = 0.82;
+const SIDE_OPACITY = 0.55;
+const SIDE_TILT_DEG = 25;
+const PERSPECTIVE_PX = 900;
+
+/** Tracks window.innerWidth so the hero card can size itself off the viewport, not its container. */
+function useViewportWidth(): number | null {
+  const [width, setWidth] = useState<number | null>(() => (typeof window !== 'undefined' ? window.innerWidth : null));
+  useEffect(() => {
+    const update = () => setWidth(window.innerWidth);
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+  return width;
+}
 
 /**
  * Sorts the garage by rarity (rarest first), using the card's own rarityScore as a tiebreak
@@ -50,6 +65,7 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
 
   const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState<number | null>(null);
+  const viewportWidth = useViewportWidth();
   const dragX = useMotionValue(0);
 
   // Callback ref (not a plain useRef) — the carousel's container only exists once the garage
@@ -90,11 +106,12 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
   const rarity = getRarityToken(heroCard.rarity);
   const rarityLabel = RARITY_CONFIG[heroCard.rarity]?.label || heroCard.rarity;
 
-  const centerWidth = containerWidth ? Math.round(containerWidth * 0.64) : null;
+  // Active card: clamp(200px, 60vw, 260px) off the viewport, not the (padded) container.
+  const centerWidth = viewportWidth ? Math.round(Math.max(200, Math.min(260, viewportWidth * 0.6))) : null;
   const sideWidth = centerWidth ? Math.round(centerWidth * SIDE_SCALE_RATIO) : null;
   const cardHeight = centerWidth ? Math.round(centerWidth * CARD_ASPECT) : null;
-  // Side cards sit just past the hero's edge, mostly cropped by the container — only a sliver peeks in.
-  const gap = containerWidth && sideWidth ? Math.round(containerWidth / 2 - sideWidth * 0.22) : 0;
+  // Side cards sit mostly past the container's edge — only ~27% of each peeks in.
+  const gap = containerWidth && sideWidth ? Math.round(containerWidth / 2 + sideWidth * 0.23) : 0;
 
   const goTo = (next: number) => {
     const bounded = Math.max(0, Math.min(cards.length - 1, next));
@@ -135,24 +152,40 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
             drag="x"
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.2}
-            style={{ x: dragX }}
+            style={{ x: dragX, perspective: PERSPECTIVE_PX }}
             onDragEnd={handleDragEnd}
           >
             {slots.map(({ key, offset, card }) => {
               const isHero = offset === 0;
+              const tiltDeg = offset === -1 ? SIDE_TILT_DEG : offset === 1 ? -SIDE_TILT_DEG : 0;
+              const cardNode = card ? (
+                <RelicCard card={card} variant={isHero ? 'full' : 'mini'} intensity={isHero ? 1 : 0.3} />
+              ) : (
+                <div aria-label="Scan a car to unlock the next card" style={{ aspectRatio: `${TORN_CARD_W} / ${TORN_CARD_H}` }}>
+                  <TornFrame glowColor="transparent" insetPx={1.5} edgeBackground={COLORS.borderStrong}>
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-2">
+                      <Plus className="w-[18px] h-[18px]" style={{ color: '#C9CACF' }} strokeWidth={2} />
+                      <span className="text-[11px] font-semibold text-center px-2" style={{ color: COLORS.text }}>
+                        Card #{String(nextSlotNumber).padStart(3, '0')}
+                      </span>
+                    </div>
+                  </TornFrame>
+                </div>
+              );
               return (
                 <motion.div
                   key={key}
                   className="absolute cursor-pointer"
-                  style={{ width: centerWidth, transformOrigin: 'center' }}
+                  style={{ width: centerWidth, transformOrigin: 'center', filter: isHero ? undefined : 'brightness(0.6)' }}
                   initial={false}
                   animate={{
                     x: offset * gap,
                     scale: isHero ? 1 : SIDE_SCALE_RATIO,
                     opacity: isHero ? 1 : SIDE_OPACITY,
+                    rotateY: tiltDeg,
                     zIndex: isHero ? 2 : 1,
                   }}
-                  transition={SPRING_SETTLE}
+                  transition={{ ...SPRING_SETTLE, duration: 0.3 }}
                   onClick={() => {
                     if (!card) {
                       hapticImpact('medium');
@@ -169,19 +202,12 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
                     }
                   }}
                 >
-                  {card ? (
-                    <RelicCard card={card} variant={isHero ? 'full' : 'mini'} />
+                  {isHero && card ? (
+                    <HeroCardAura rgb={rarity.auraRgb} seed={card.id || `${card.make}-${card.model}`}>
+                      {cardNode}
+                    </HeroCardAura>
                   ) : (
-                    <div aria-label="Scan a car to unlock the next card" style={{ aspectRatio: '300 / 440' }}>
-                      <TornFrame glowColor="transparent" insetPx={1.5} edgeBackground={COLORS.borderStrong}>
-                        <div className="w-full h-full flex flex-col items-center justify-center gap-2">
-                          <Plus className="w-[18px] h-[18px]" style={{ color: '#C9CACF' }} strokeWidth={2} />
-                          <span className="text-[11px] font-semibold text-center px-2" style={{ color: COLORS.text }}>
-                            Card #{String(nextSlotNumber).padStart(3, '0')}
-                          </span>
-                        </div>
-                      </TornFrame>
-                    </div>
+                    cardNode
                   )}
                 </motion.div>
               );
