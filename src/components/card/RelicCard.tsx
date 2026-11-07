@@ -317,8 +317,8 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
                   key={s.label}
                   className="grid items-center"
                   style={{
-                    gridTemplateColumns: isMini ? '38px 1fr 30px' : '82px 1fr 74px',
-                    gap: isMini ? 5 : 8,
+                    gridTemplateColumns: isMini ? '38px 1fr 30px' : '82px 101px 71px',
+                    gap: isMini ? 5 : 0,
                     height: isMini ? 15 : 27,
                   }}
                 >

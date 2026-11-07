@@ -27,15 +27,51 @@ export function seededRandom(seed: string): () => number {
   };
 }
 
+/** Fixed seed for the distressed-edge texture — every card uses this exact same bite pattern. */
+const FIXED_EDGE_SEED = 'apex-shield-edge-v2';
+
 /**
- * The card's outline, in the 300x465 design box:
- * polygon(15% 0%, 85% 0%, 100% 9.5%, 100% 84%, 50% 100%, 0% 84%, 0% 9.5%)
+ * Subdivides each edge of a closed polygon and nudges each inserted point
+ * in/out along that edge's own normal by a small signed random amount — a
+ * faint "burnt paper" roughness, not a dramatic torn/zigzag edge. Corner
+ * vertices are left untouched so the chamfered-shield silhouette stays
+ * crisp; only the straight runs between them get the texture.
+ */
+function distressPerimeter(points: Point[], rand: () => number, segmentsPerEdge: number, jitterMin: number, jitterMax: number): Point[] {
+  const n = points.length;
+  const out: Point[] = [];
+  for (let i = 0; i < n; i++) {
+    const from = points[i];
+    const to = points[(i + 1) % n];
+    out.push(from);
+    const ex = to[0] - from[0];
+    const ey = to[1] - from[1];
+    const len = Math.hypot(ex, ey) || 1;
+    const nx = -ey / len;
+    const ny = ex / len;
+    for (let s = 1; s < segmentsPerEdge; s++) {
+      const t = s / segmentsPerEdge;
+      const x = from[0] + ex * t;
+      const y = from[1] + ey * t;
+      const sign = rand() < 0.5 ? -1 : 1;
+      const mag = (jitterMin + rand() * (jitterMax - jitterMin)) * sign;
+      out.push([x + nx * mag, y + ny * mag]);
+    }
+  }
+  return out;
+}
+
+/**
+ * The card's outline, in the 300x465 design box — a 7-point chamfered
+ * shield (polygon(15% 0%, 85% 0%, 100% 9.5%, 100% 84%, 50% 100%, 0% 84%,
+ * 0% 9.5%)) with a faint distressed-edge texture over the perimeter. One
+ * fixed shape, same bite pattern on every card.
  */
 export function generateCardPoints(): Point[] {
   const w = TORN_CARD_W;
   const h = TORN_CARD_H;
   const pct = (x: number, y: number): Point => [(x / 100) * w, (y / 100) * h];
-  return [
+  const basePts: Point[] = [
     pct(15, 0),
     pct(85, 0),
     pct(100, 9.5),
@@ -44,6 +80,8 @@ export function generateCardPoints(): Point[] {
     pct(0, 84),
     pct(0, 9.5),
   ];
+  const rand = seededRandom(FIXED_EDGE_SEED);
+  return distressPerimeter(basePts, rand, 5, 0.6, 2.2);
 }
 
 /** Moves every point toward the shape's center by a fixed pixel amount — an approximate inset/parallel outline. */
