@@ -1,0 +1,69 @@
+Proof that scripts/check-protected-diff.mjs fails on protected changes and passes again after a revert.
+Run 2026-11-11 in a THROWAWAY local clone (git clone --no-hardlinks C:\Dev\apex-new <scratchpad>\proofclone).
+The clone was deleted afterwards. The real working tree C:\Dev\apex-new was never modified.
+The output below is verbatim; the long scratchpad path is shortened to <proofclone>.
+
+$ git rev-parse HEAD
+91ba2d02e635b4027c38df5b6c26f5cfb17e93ed
+=== CLEAN PROOF CLONE ===
+note: GUARD_COMMIT not yet recorded in BASELINE.md; guard-tooling check skipped.
+check:protected  repo=<proofclone>
+  base=91ba2d02e635b4027c38df5b6c26f5cfb17e93ed  head=91ba2d02e635b4027c38df5b6c26f5cfb17e93ed
+  committed changes: 0, uncommitted: 0, untracked: 3
+  checksums: 693/693 protected files match PROTECTED_CHECKSUMS.txt
+  OK: no protected path changed.
+exit=0
+
+=== 1) COMMITTED edit to src/ai-engine/engine.ts ===
+$ echo "// proof" >> src/ai-engine/engine.ts && git commit -qam "proof: touch protected file"
+note: GUARD_COMMIT not yet recorded in BASELINE.md; guard-tooling check skipped.
+check:protected  repo=<proofclone>
+  base=91ba2d02e635b4027c38df5b6c26f5cfb17e93ed  head=c5453baaf75a49aeb0d24bdd8b7d58faa5a2cc0f
+  committed changes: 1, uncommitted: 0, untracked: 3
+  checksums: 692/693 protected files match PROTECTED_CHECKSUMS.txt
+
+PROTECTED PATHS CHANGED (2). Revert them with: git checkout 91ba2d02e635b4027c38df5b6c26f5cfb17e93ed -- <path>
+  [committed] M	src/ai-engine/engine.ts
+  [checksum] HASH-MISMATCH	src/ai-engine/engine.ts
+exit=1
+
+=== 2) + UNCOMMITTED edit, rename, delete, untracked new file ===
+$ echo "// x" >> src/store/useApexStore.ts; git mv eval/run.ts eval/run_renamed.ts; git rm -q scratch/cars_inventory.json; echo "x" > src/ai-engine/newfile.ts
+note: GUARD_COMMIT not yet recorded in BASELINE.md; guard-tooling check skipped.
+check:protected  repo=<proofclone>
+  base=91ba2d02e635b4027c38df5b6c26f5cfb17e93ed  head=c5453baaf75a49aeb0d24bdd8b7d58faa5a2cc0f
+  committed changes: 1, uncommitted: 3, untracked: 4
+  checksums: 689/693 protected files match PROTECTED_CHECKSUMS.txt
+
+PROTECTED PATHS CHANGED (12). Revert them with: git checkout 91ba2d02e635b4027c38df5b6c26f5cfb17e93ed -- <path>
+  [committed] M	src/ai-engine/engine.ts
+  [uncommitted] R100	eval/run.ts
+  [uncommitted] R100	eval/run_renamed.ts
+  [uncommitted] D	scratch/cars_inventory.json
+  [uncommitted] M	src/store/useApexStore.ts
+  [untracked] ??	src/ai-engine/newfile.ts
+  [checksum] DELETED	eval/run.ts
+  [checksum] DELETED	scratch/cars_inventory.json
+  [checksum] HASH-MISMATCH	src/ai-engine/engine.ts
+  [checksum] HASH-MISMATCH	src/store/useApexStore.ts
+  [checksum] NOT-IN-MANIFEST	src/ai-engine/newfile.ts
+  [checksum] NOT-IN-MANIFEST	eval/run_renamed.ts
+exit=1
+
+=== 3) REVERT (throwaway clone only): reset to base, remove stray file ===
+$ git reset -q --hard 91ba2d02e635b4027c38df5b6c26f5cfb17e93ed && rm -f src/ai-engine/newfile.ts
+note: GUARD_COMMIT not yet recorded in BASELINE.md; guard-tooling check skipped.
+check:protected  repo=<proofclone>
+  base=91ba2d02e635b4027c38df5b6c26f5cfb17e93ed  head=91ba2d02e635b4027c38df5b6c26f5cfb17e93ed
+  committed changes: 0, uncommitted: 0, untracked: 3
+  checksums: 693/693 protected files match PROTECTED_CHECKSUMS.txt
+  OK: no protected path changed.
+exit=0
+proof clone deleted
+
+Same check on the real branch C:\Dev\apex-new (ui/replace-v1, before the Phase 0 commit):
+  base=91ba2d02e635b4027c38df5b6c26f5cfb17e93ed  head=91ba2d02e635b4027c38df5b6c26f5cfb17e93ed
+  committed changes: 0, uncommitted: 0, untracked: 193
+  checksums: 693/693 protected files match PROTECTED_CHECKSUMS.txt
+  OK: no protected path changed.
+exit=0

@@ -1,0 +1,162 @@
+{
+  "ranAt": "2026-11-11T13:27:05.892Z",
+  "node": "v24.19.0",
+  "strippedEnvVars": [
+    "VERCEL_AUTOMATION_BYPASS_SECRET"
+  ],
+  "total": 15,
+  "passed": 12,
+  "failed": 3,
+  "results": [
+    {
+      "test": "scripts/test_web_crypto.ts",
+      "exit": 0,
+      "pass": true,
+      "ms": 2411,
+      "blockedNetwork": 0,
+      "passLines": 4,
+      "failLines": 0,
+      "timedOut": false
+    },
+    {
+      "test": "scripts/test_sha256_verification.ts",
+      "exit": 0,
+      "pass": true,
+      "ms": 5613,
+      "blockedNetwork": 0,
+      "passLines": 9,
+      "failLines": 0,
+      "timedOut": false
+    },
+    {
+      "test": "scripts/test_cross_scan_independence.ts",
+      "exit": 0,
+      "pass": true,
+      "ms": 4062,
+      "blockedNetwork": 0,
+      "passLines": 18,
+      "failLines": 0,
+      "timedOut": false
+    },
+    {
+      "test": "scripts/test_cloudflare_provider.ts",
+      "exit": 0,
+      "pass": true,
+      "ms": 4777,
+      "blockedNetwork": 0,
+      "passLines": 220,
+      "failLines": 0,
+      "timedOut": false
+    },
+    {
+      "test": "src/ai-engine/evaluation/evaluate_accuracy.ts",
+      "exit": 0,
+      "pass": true,
+      "ms": 2524,
+      "blockedNetwork": 0,
+      "passLines": 9,
+      "failLines": 0,
+      "timedOut": false
+    },
+    {
+      "test": "scripts/test_m4_csl_collapse_prevention.ts",
+      "exit": 1,
+      "pass": false,
+      "ms": 2680,
+      "blockedNetwork": 0,
+      "passLines": 43,
+      "failLines": 9,
+      "timedOut": false
+    },
+    {
+      "test": "scripts/test_real_world_forensics_regression.ts",
+      "exit": 0,
+      "pass": true,
+      "ms": 2370,
+      "blockedNetwork": 0,
+      "passLines": 25,
+      "failLines": 0,
+      "timedOut": false
+    },
+    {
+      "test": "scripts/test_registry_and_prompt_invariants.ts",
+      "exit": 1,
+      "pass": false,
+      "ms": 2832,
+      "blockedNetwork": 0,
+      "passLines": 64,
+      "failLines": 3,
+      "timedOut": false
+    },
+    {
+      "test": "scripts/test_fine_grained_regression.ts",
+      "exit": 1,
+      "pass": false,
+      "ms": 3306,
+      "blockedNetwork": 0,
+      "passLines": 2,
+      "failLines": 2,
+      "timedOut": false
+    },
+    {
+      "test": "scripts/test_empty_model_regression.ts",
+      "exit": 0,
+      "pass": true,
+      "ms": 2982,
+      "blockedNetwork": 0,
+      "passLines": 241,
+      "failLines": 0,
+      "timedOut": false
+    },
+    {
+      "test": "scripts/test_targeted_release_matrix.ts",
+      "exit": 0,
+      "pass": true,
+      "ms": 2587,
+      "blockedNetwork": 0,
+      "passLines": 6,
+      "failLines": 2,
+      "timedOut": false
+    },
+    {
+      "test": "scripts/test_candidate_coverage_audit.ts",
+      "exit": 0,
+      "pass": true,
+      "ms": 2299,
+      "blockedNetwork": 0,
+      "passLines": 0,
+      "failLines": 0,
+      "timedOut": false
+    },
+    {
+      "test": "scripts/smoke_critical_cases.ts",
+      "exit": 0,
+      "pass": true,
+      "ms": 2411,
+      "blockedNetwork": 0,
+      "passLines": 37,
+      "failLines": 0,
+      "timedOut": false
+    },
+    {
+      "test": "scripts/test_verified_specs_only.ts",
+      "exit": 0,
+      "pass": true,
+      "ms": 2383,
+      "blockedNetwork": 0,
+      "passLines": 0,
+      "failLines": 0,
+      "timedOut": false
+    },
+    {
+      "test": "scripts/runTests.ts",
+      "exit": 0,
+      "pass": true,
+      "ms": 2495,
+      "blockedNetwork": 0,
+      "passLines": 9,
+      "failLines": 0,
+      "timedOut": false
+    }
+  ]
+}

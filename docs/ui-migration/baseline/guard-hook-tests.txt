@@ -1,0 +1,59 @@
+Pipe-test of scripts/ui-migration/guard-hook.mjs (synthetic Claude Code hook payloads), 2026-11-11T13:23:52Z
+$ node scripts/ui-migration/test-guard-hook.mjs
+PASS  Edit protected engine.ts             expected=deny  got=deny  BLOCKED: src/ai-engine/engine.ts is a protected Scanner AI path (docs/ui-migration/PROTECT
+PASS  Write protected store                expected=deny  got=deny  BLOCKED: src/store/useApexStore.ts is a protected Scanner AI path (docs/ui-migration/PROTE
+PASS  Write new file inside ai-engine      expected=deny  got=deny  BLOCKED: src/ai-engine/new.ts is a protected Scanner AI path (docs/ui-migration/PROTECTED_
+PASS  Edit ScannerModal                    expected=deny  got=deny  BLOCKED: src/components/scanner/ScannerModal.tsx is a protected Scanner AI path (docs/ui-m
+PASS  Edit eval file                       expected=deny  got=deny  BLOCKED: eval/run.ts is a protected Scanner AI path (docs/ui-migration/PROTECTED_FILES.md)
+PASS  Edit vite.config.ts                  expected=deny  got=deny  BLOCKED: vite.config.ts is a protected Scanner AI path (docs/ui-migration/PROTECTED_FILES.
+PASS  Edit .env.local                      expected=deny  got=deny  BLOCKED: .env.local is a protected Scanner AI path (docs/ui-migration/PROTECTED_FILES.md).
+PASS  Edit guard tooling                   expected=ask   got=ask   scripts/check-protected-diff.mjs is guard tooling for the Scanner AI protection. Changes n
+PASS  Edit PROTECTED_FILES.md              expected=ask   got=ask   docs/ui-migration/PROTECTED_FILES.md is guard tooling for the Scanner AI protection. Chang
+PASS  Edit allowed UI file                 expected=allow got=allow 
+PASS  Write new feature file               expected=allow got=allow 
+PASS  Write PROGRESS.md                    expected=allow got=allow 
+PASS  Edit file outside repo               expected=allow got=allow 
+PASS  Bash: echo >> protected              expected=deny  got=deny  BLOCKED: command writes to protected path src/ai-engine/engine.ts.
+PASS  Bash: sed -i protected               expected=deny  got=deny  BLOCKED: `sed -i` would modify, move or delete protected path src/hooks/useScannerStateMac
+PASS  Bash: rm -rf src/ai-engine           expected=deny  got=deny  BLOCKED: `rm` would modify, move or delete protected path src/ai-engine.
+PASS  Bash: rm -rf src                     expected=deny  got=deny  BLOCKED: `rm` would modify, move or delete protected path src.
+PASS  Bash: mv eval file                   expected=deny  got=deny  BLOCKED: `mv` would modify, move or delete protected path eval/run.ts.
+PASS  Bash: absolute git-bash path         expected=deny  got=deny  BLOCKED: `rm` would modify, move or delete protected path src/data/vehicleDatabase.ts.
+PASS  Bash: cp onto protected              expected=deny  got=deny  BLOCKED: copy destination src/ai-engine/engine.ts is protected.
+PASS  Bash: cp from protected (read)       expected=allow got=allow 
+PASS  Bash: git checkout -- protected      expected=deny  got=deny  BLOCKED: `git checkout` would modify, move or delete protected path src/store/useApexStore
+PASS  Bash: sanctioned revert to base      expected=allow got=allow 
+PASS  Bash: prettier --write protected     expected=deny  got=deny  BLOCKED: `prettier` would modify, move or delete protected path src/ai-engine/types.ts.
+PASS  Bash: node writeFileSync protected   expected=deny  got=deny  BLOCKED: `writeFileSync` would modify, move or delete protected path src/types/apex.ts.
+PASS  PowerShell: Set-Content protected    expected=deny  got=deny  BLOCKED: `Set-Content` would modify, move or delete protected path src/api/analyze.ts.
+PASS  PowerShell: Remove-Item eval         expected=deny  got=deny  BLOCKED: `Remove-Item` would modify, move or delete protected path eval.
+PASS  Bash: git add -A                     expected=deny  got=deny  BLOCKED: never `git add -A` / `git add .` / `git add -u`. Stage explicit paths.
+PASS  Bash: git add .                      expected=deny  got=deny  BLOCKED: never `git add -A` / `git add .` / `git add -u`. Stage explicit paths.
+PASS  Bash: git push                       expected=deny  got=deny  BLOCKED: push/merge/clean/stash/rebase/reset --hard are not allowed in the UI migration (C
+PASS  Bash: git commit -am                 expected=deny  got=deny  BLOCKED: `git commit -a` stages everything. Stage explicit paths, then commit.
+PASS  Bash: git stash                      expected=deny  got=deny  BLOCKED: push/merge/clean/stash/rebase/reset --hard are not allowed in the UI migration (C
+PASS  Bash: gh pr create                   expected=deny  got=deny  BLOCKED: no pull requests, merges or releases. Stop and report to the owner.
+PASS  Bash: live gemini script             expected=deny  got=deny  BLOCKED: scripts/test_gemini25 is a live-network, paid, held-out-split or protected-file-w
+PASS  Bash: held-out benchmark             expected=deny  got=deny  BLOCKED: scripts/run_final_test_benchmark is a live-network, paid, held-out-split or prote
+PASS  Bash: build_api                      expected=deny  got=deny  BLOCKED: scripts/build_api is a live-network, paid, held-out-split or protected-file-writi
+PASS  Bash: cap sync                       expected=deny  got=deny  BLOCKED: `cap sync/copy/run/update` rewrites protected native assets.
+PASS  Bash: git add explicit paths         expected=allow got=allow 
+PASS  Bash: git commit -m                  expected=allow got=allow 
+PASS  Bash: offline scanner test           expected=allow got=allow 
+PASS  Bash: cat protected (read)           expected=allow got=allow 
+PASS  Bash: grep protected (read)          expected=allow got=allow 
+PASS  Bash: npm run build                  expected=allow got=allow 
+PASS  Bash: write guard via redirect       expected=ask   got=ask   Command writes to guard tooling docs/ui-migration/PROTECTED_CHECKSUMS.txt; needs owner app
+PASS  Read tool (not matched)              expected=allow got=allow 
+
+45/45 guard-hook cases passed
+exit=0
+
+Stop hook on the clean branch: $ echo '{}' | node scripts/ui-migration/guard-hook.mjs stop  -> (no output) exit=0
+
+Stop hook in a throwaway clone with 'echo "// x" >> src/hooks/useScannerStateMachine.ts':
+decision: block
+systemMessage: check:protected FAILED (see transcript).
+  [uncommitted] M	src/hooks/useScannerStateMachine.ts
+  [checksum] HASH-MISMATCH	src/hooks/useScannerStateMachine.ts
+(clone deleted afterwards)

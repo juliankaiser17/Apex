@@ -1,0 +1,26 @@
+# Baseline for the UI migration
+
+BASE_COMMIT: `91ba2d02e635b4027c38df5b6c26f5cfb17e93ed`
+
+| Item | Value |
+|---|---|
+| Base commit | `91ba2d02e635b4027c38df5b6c26f5cfb17e93ed`: "fix(cards): distressed edge texture + stats row column/bar width mismatch" (2026-11-07 23:33 UTC) |
+| Source branch | `main` (tracks `origin/main` of the owner's GitHub repo `apex-new`) |
+| Work branch | `ui/replace-v1` (created 2026-11-11T13:13Z from the base commit) |
+| Clone path | `C:\Dev\apex-new` (cloned by the owner on 2026-11-11) |
+| Recorded | 2026-11-11 |
+| Node / npm | v24.19.0 / 11.17.0 |
+| git | 2.55.0.windows.5, `core.autocrlf=true` (working tree is CRLF, index is LF) |
+| TypeScript / Vite / tsx | 6.0.3 / 8.1.5 / 4.21.0 |
+| Playwright | 1.63.0 (Chromium 1243 installed in the user cache) |
+| oxlint | 1.76.0 |
+| `node_modules` | Copied offline from the owner's ZIP folder (`package-lock.json` is byte-identical apart from line endings), not `npm ci` |
+
+## Clone vs. the owner's ZIP folder
+The ZIP folder is `C:\Users\DELL\Downloads\apex-new-main\apex-new-main`. Both trees were compared by content (CRLF normalised), excluding `node_modules`, `dist`, `.git`, `*.apk` and Android build outputs:
+- **Identical:** 1,047 files, covering all of `src/`, `api/`, `eval/`, `scripts/`, `scratch/`, `docs/` and `ios/`.
+- **Only in the ZIP:** `CLAUDE.md` and a full local Android native project (about 1,360 files: `MainActivity.java`, `AndroidManifest.xml`, res, gradle wrapper, `capacitor-cordova-android-plugins/`). That project is **not tracked in git**.
+- **Different:** only the generated web bundle in `android/app/src/main/assets/public/` (a different build hash).
+
+## Guard commit
+After the Phase 0 commit, its hash is recorded here as `GUARD_COMMIT`. Changes to the guard tooling are then checked against it.

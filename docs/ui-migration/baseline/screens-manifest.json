@@ -1,0 +1,267 @@
+{
+  "capturedAt": "2026-11-11T17:25:05.081Z",
+  "viewport": "390x844 @2x (isMobile, hasTouch)",
+  "network": "all non-localhost requests aborted",
+  "blockedHosts": {
+    "fonts.googleapis.com": 30,
+    "accounts.google.com": 30,
+    "a.tile.openstreetmap.org": 7,
+    "b.tile.openstreetmap.org": 6,
+    "c.tile.openstreetmap.org": 7,
+    "images.unsplash.com": 2
+  },
+  "screens": [
+    {
+      "screen": "01-onboarding-auth",
+      "file": "screens/01-onboarding-auth.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "02-home-empty",
+      "file": "screens/02-home-empty.png",
+      "status": "captured",
+      "note": "",
+      "reference": "Main.png",
+      "pageErrors": [],
+      "compare": "compare/02-home-empty__REF-Main__vs__CURRENT.png"
+    },
+    {
+      "screen": "03-home",
+      "file": "screens/03-home.png",
+      "status": "captured",
+      "note": "",
+      "reference": "Main.png",
+      "pageErrors": [],
+      "compare": "compare/03-home__REF-Main__vs__CURRENT.png"
+    },
+    {
+      "screen": "04-home-scrolled-230",
+      "file": "screens/04-home-scrolled-230.png",
+      "status": "captured",
+      "note": "",
+      "reference": "Main_scrolled.png",
+      "pageErrors": [],
+      "compare": "compare/04-home-scrolled-230__REF-Main_scrolled__vs__CURRENT.png"
+    },
+    {
+      "screen": "05-home-scrolled-430",
+      "file": "screens/05-home-scrolled-430.png",
+      "status": "captured",
+      "note": "",
+      "reference": "Main_scrolled_far.png",
+      "pageErrors": [],
+      "compare": "compare/05-home-scrolled-430__REF-Main_scrolled_far__vs__CURRENT.png"
+    },
+    {
+      "screen": "06-home-mastery-modal",
+      "file": "screens/06-home-mastery-modal.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "07-home-timed-quest-modal",
+      "file": "screens/07-home-timed-quest-modal.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "08-streak-modal",
+      "file": "screens/08-streak-modal.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "09-notifications",
+      "file": "screens/09-notifications.png",
+      "status": "captured",
+      "note": "",
+      "reference": "Notifications.png",
+      "pageErrors": [],
+      "compare": "compare/09-notifications__REF-Notifications__vs__CURRENT.png"
+    },
+    {
+      "screen": "10-settings",
+      "file": "screens/10-settings.png",
+      "status": "captured",
+      "note": "",
+      "reference": "Settings.png",
+      "pageErrors": [],
+      "compare": "compare/10-settings__REF-Settings__vs__CURRENT.png"
+    },
+    {
+      "screen": "11-map",
+      "file": "screens/11-map.png",
+      "status": "captured",
+      "note": "",
+      "reference": "Map.png",
+      "pageErrors": [],
+      "compare": "compare/11-map__REF-Map__vs__CURRENT.png"
+    },
+    {
+      "screen": "12-map-city-search",
+      "file": "screens/12-map-city-search.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "13-garage-empty",
+      "file": "screens/13-garage-empty.png",
+      "status": "captured",
+      "note": "",
+      "reference": "Garage.png",
+      "pageErrors": [],
+      "compare": "compare/13-garage-empty__REF-Garage__vs__CURRENT.png"
+    },
+    {
+      "screen": "14-garage",
+      "file": "screens/14-garage.png",
+      "status": "captured",
+      "note": "",
+      "reference": "Garage.png",
+      "pageErrors": [],
+      "compare": "compare/14-garage__REF-Garage__vs__CURRENT.png"
+    },
+    {
+      "screen": "15-card-detail-overview",
+      "file": "screens/15-card-detail-overview.png",
+      "status": "captured",
+      "note": "",
+      "reference": "CardTears.png",
+      "pageErrors": [],
+      "compare": "compare/15-card-detail-overview__REF-CardTears__vs__CURRENT.png"
+    },
+    {
+      "screen": "16-card-detail-specs",
+      "file": "screens/16-card-detail-specs.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "17-card-detail-mods",
+      "file": "screens/17-card-detail-mods.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "18-card-detail-history",
+      "file": "screens/18-card-detail-history.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "19-feed-activity",
+      "file": "screens/19-feed-activity.png",
+      "status": "captured",
+      "note": "",
+      "reference": "Feed.png",
+      "pageErrors": [],
+      "compare": "compare/19-feed-activity__REF-Feed__vs__CURRENT.png"
+    },
+    {
+      "screen": "20-feed-ranks",
+      "file": "screens/20-feed-ranks.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "21-feed-friends",
+      "file": "screens/21-feed-friends.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "22-feed-profile",
+      "file": "screens/22-feed-profile.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "23-feed-create-sheet",
+      "file": "screens/23-feed-create-sheet.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "24-scanner",
+      "file": "screens/24-scanner.png",
+      "status": "captured",
+      "note": "",
+      "reference": "Scanner.png",
+      "pageErrors": [],
+      "compare": "compare/24-scanner__REF-Scanner__vs__CURRENT.png"
+    },
+    {
+      "screen": "25-level-up",
+      "file": "screens/25-level-up.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "26-coin-shop",
+      "file": "screens/26-coin-shop.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "27-enthusiast",
+      "file": "screens/27-enthusiast.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "28-skin-shop",
+      "file": "screens/28-skin-shop.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "29-hunt-alert",
+      "file": "screens/29-hunt-alert.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    },
+    {
+      "screen": "30-hunt-screen",
+      "file": "screens/30-hunt-screen.png",
+      "status": "captured",
+      "note": "",
+      "reference": null,
+      "pageErrors": []
+    }
+  ]
+}

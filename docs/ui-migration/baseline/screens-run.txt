@@ -1,0 +1,33 @@
+captured 01-onboarding-auth
+captured 02-home-empty
+captured 03-home
+captured 04-home-scrolled-230
+captured 05-home-scrolled-430
+captured 06-home-mastery-modal
+captured 07-home-timed-quest-modal
+captured 08-streak-modal
+captured 09-notifications
+captured 10-settings
+captured 11-map
+captured 12-map-city-search
+captured 13-garage-empty
+captured 14-garage
+captured 15-card-detail-overview
+captured 16-card-detail-specs
+captured 17-card-detail-mods
+captured 18-card-detail-history
+captured 19-feed-activity
+captured 20-feed-ranks
+captured 21-feed-friends
+captured 22-feed-profile
+captured 23-feed-create-sheet
+captured 24-scanner
+captured 25-level-up
+captured 26-coin-shop
+captured 27-enthusiast
+captured 28-skin-shop
+captured 29-hunt-alert
+captured 30-hunt-screen
+
+30/30 captured. Blocked hosts: fonts.googleapis.com, accounts.google.com, a.tile.openstreetmap.org, b.tile.openstreetmap.org, c.tile.openstreetmap.org, images.unsplash.com
+exit=0

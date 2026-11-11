@@ -1,0 +1,502 @@
+
+> apex@0.0.0 test
+> tsx scripts/test_web_crypto.ts && tsx scripts/test_sha256_verification.ts && tsx scripts/test_cross_scan_independence.ts && tsx scripts/test_cloudflare_provider.ts && tsx src/ai-engine/evaluation/evaluate_accuracy.ts && tsx scripts/test_release_forensic_gates.ts && tsx scripts/test_fail_closed_regression.ts && tsx scripts/test_security_input_hardening.ts
+
+--- TEST 1: Web Crypto randomUUID Availability ---
+Generated UUID 1: 13d07bdd-1b99-4561-80c1-976cb186733b
+Generated UUID 2: 7547f482-f5cd-4626-8fde-0e3befac6489
+✅ Web Crypto UUID test passed.
+
+--- TEST 2: Web Crypto Subtle Digest ---
+Subtle SHA-256 digest: 68800e6b908027552e9dc171b697f00e48a619ea8ef2b4c3c0ca9ac8fc679939
+✅ Web Crypto subtle digest passed.
+
+--- TEST 3: Isomorphic Pure SHA-256 Engine ---
+Image SHA-256 Hash: 9650f149d622055c4b495e65e9148ebfc5e61b1bb00e83538e76afe48c496eaf
+✅ Image hashing test passed.
+
+🎉 ALL CLIENT CRYPTOGRAPHIC TESTS PASSED!
+
+==============================================================
+SHA-256 CRYPTOGRAPHIC CORRECTNESS & LATENCY BENCHMARK
+==============================================================
+
+[TEST 1] FIPS 180-4 Known-Answer Vectors
+  [PASS] Empty Input (0 bytes) -> e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  [PASS] "abc" -> ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+  [PASS] Known Binary Payload [0x01..0x04] -> 9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a
+  [PASS] 1000-byte Payload Multi-block -> 41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3
+
+[TEST 2] Image-Level Determinism & Collision Resistance
+  [PASS] Determinism: Identical 1.5MB images produce identical 64-char hex digest:
+         Hash A: e1beb4b4e0aa28bf1941cd7cc115a7b0c17d6f993a57e233365c319c3650a876
+  [PASS] Collision Resistance: Two different 1.5MB images produce completely distinct digests:
+         Hash B: d0e4cb702f0d1440197af99c5c7e2996bd399e3342a54cec8d3fd93953479d49
+  [PASS] Avalanche Effect: Flipping 1 bit in 1.5MB image produces completely different digest:
+         Original: e1beb4b4e0aa28bf1941cd7cc115a7b0c17d6f993a57e233365c319c3650a876
+         Modified: 0b1b79e5447aaeacca34f38e2b8fbbf7c41827bbff5d7e390ac9812c7446e9e5
+  [PASS] Cryptographic Equivalence: Matches native OpenSSL/Node crypto bit-for-bit.
+
+[TEST 3] Measured Hashing Latency Benchmark (1.5 MB Image)
+  Image Size:               1.43 MB (15,00,000 bytes)
+  Base64 Payload:           20,00,023 characters
+  Benchmark Iterations:     10
+  Average Hashing Latency:  32.81 ms
+  Min Hashing Latency:      31.56 ms
+  Max Hashing Latency:      36.12 ms
+  [PASS] UX Latency Budget Met: 32.81 ms << 150 ms (negligible impact on scan UX)
+
+==============================================================
+SHA-256 VERIFICATION SUMMARY: 9 / 9 Tests Passed
+==============================================================
+
+
+==============================================================
+PHASE 1: MANUFACTURER CONTRADICTION ENFORCEMENT AUDIT
+==============================================================
+
+  [PASS] Mercedes Evidence + BMW Candidate -> BMW candidate eliminated.
+         BMW candidate score penalized to 0; Contradictions: Hard manufacturer mismatch: Candidate brand bmw contradicts corroborated manufacturer mercedes
+  [PASS] Toyota Evidence + Ferrari Candidate -> Ferrari candidate eliminated.
+         Ferrari score penalized to 0; Contradictions: Hard manufacturer mismatch: Candidate brand ferrari contradicts corroborated manufacturer toyota
+  [PASS] Bus Evidence + Sports Car Candidates -> All sports cars eliminated.
+         M4 score: 0, Porsche score: 0
+
+Contradiction Enforcement Score: 3 / 3 Passed
+
+==============================================================
+PHASE 2: SEQUENTIAL SCAN REGRESSION & ISOLATION AUDIT
+Sequence: BMW -> Mercedes -> Taxi -> Porsche -> Toyota -> Ferrari -> Bus -> BMW
+==============================================================
+
+
+--------------------------------------------------------------
+STEP 1/8: Scanning [BMW]
+--------------------------------------------------------------
+
+── [APEX SCAN TRACE: scan_1794417647208_1] ────────────────────────────
+  Request ID:        trc_1794417647208_a76gq
+  Timestamp:         2026-11-11T17:20:47.208Z
+  Image Hash:        ccb041b57bfc842428ea046298bc5459107909bd9cbb9383eca5e4af7f2b12a1 (129 bytes)
+  Provider/Model:    apex-master-vision-v2.5 (12ms)
+  Cache Hit:         false (key: ccb041b57bfc842428ea046298bc5459107909bd9cbb9383eca5e4af7f2b12a1)
+  Fallback Used:     false
+  Candidate Set:     [BMW M4 (G82)]
+  Retrieved Refs:    []
+  Classifier Status: N/A
+  Abstention:        None (Identified)
+  Final Result:      BMW M4 CSL
+─────────────────────────────────────────────────────────────
+
+  [ACCURACY GATE PASSED] Correctly identified BMW as make: BMW
+
+--------------------------------------------------------------
+STEP 2/8: Scanning [Mercedes]
+--------------------------------------------------------------
+
+── [APEX SCAN TRACE: scan_1794417647210_2] ────────────────────────────
+  Request ID:        trc_1794417647210_6vd94
+  Timestamp:         2026-11-11T17:20:47.210Z
+  Image Hash:        ff6c5f5a92370c8beec5c592bbf414eebe3ef59b995e82830895b3cb2e25d0e2 (137 bytes)
+  Provider/Model:    apex-master-vision-v2.5 (12ms)
+  Cache Hit:         false (key: ff6c5f5a92370c8beec5c592bbf414eebe3ef59b995e82830895b3cb2e25d0e2)
+  Fallback Used:     false
+  Candidate Set:     [Mercedes-AMG C63 (W205)]
+  Retrieved Refs:    []
+  Classifier Status: N/A
+  Abstention:        None (Identified)
+  Final Result:      Mercedes-Benz S-Class (base)
+─────────────────────────────────────────────────────────────
+
+  [ISOLATION GATE PASSED] Mercedes scan is completely independent of previous BMW scan.
+  [ACCURACY GATE PASSED] Correctly identified Mercedes as make: Mercedes-Benz
+
+--------------------------------------------------------------
+STEP 3/8: Scanning [Taxi]
+--------------------------------------------------------------
+
+── [APEX SCAN TRACE: scan_1794417647212_3] ────────────────────────────
+  Request ID:        trc_1794417647212_uqmmd
+  Timestamp:         2026-11-11T17:20:47.212Z
+  Image Hash:        27f64df4271cf2076d59a9f875512d4c27cd0c2cefe065f9e14c4f5399a62f38 (133 bytes)
+  Provider/Model:    apex-master-vision-v2.5 (12ms)
+  Cache Hit:         false (key: 27f64df4271cf2076d59a9f875512d4c27cd0c2cefe065f9e14c4f5399a62f38)
+  Fallback Used:     false
+  Candidate Set:     [Toyota Crown Comfort Taxi]
+  Retrieved Refs:    []
+  Classifier Status: N/A
+  Abstention:        Variant uncertain / taxi fleet
+  Final Result:      Toyota Crown Comfort (base)
+─────────────────────────────────────────────────────────────
+
+  [ISOLATION GATE PASSED] Taxi scan has 0% M4 CSL contamination.
+  [ACCURACY GATE PASSED] Taxi correctly refrained from guessing variant (variant = null).
+
+--------------------------------------------------------------
+STEP 4/8: Scanning [Porsche]
+--------------------------------------------------------------
+
+── [APEX SCAN TRACE: scan_1794417647214_4] ────────────────────────────
+  Request ID:        trc_1794417647214_8d9l4
+  Timestamp:         2026-11-11T17:20:47.214Z
+  Image Hash:        d738873dc41a38f16ef4f9dae78ff0e91acd4f7de1f20eb22a4c425f9e779f81 (133 bytes)
+  Provider/Model:    apex-master-vision-v2.5 (12ms)
+  Cache Hit:         false (key: d738873dc41a38f16ef4f9dae78ff0e91acd4f7de1f20eb22a4c425f9e779f81)
+  Fallback Used:     false
+  Candidate Set:     [Porsche 911 GT3 (992)]
+  Retrieved Refs:    []
+  Classifier Status: N/A
+  Abstention:        None (Identified)
+  Final Result:      Porsche None (base)
+─────────────────────────────────────────────────────────────
+
+  [ACCURACY GATE PASSED] Correctly identified Porsche as make: Porsche
+
+--------------------------------------------------------------
+STEP 5/8: Scanning [Toyota]
+--------------------------------------------------------------
+
+── [APEX SCAN TRACE: scan_1794417647216_5] ────────────────────────────
+  Request ID:        trc_1794417647216_4e1yc
+  Timestamp:         2026-11-11T17:20:47.216Z
+  Image Hash:        e7df380bcb8cfd2feb5cadf1d66394bafdad4ccecc1c747b9f189572c22ecd52 (133 bytes)
+  Provider/Model:    apex-master-vision-v2.5 (12ms)
+  Cache Hit:         false (key: e7df380bcb8cfd2feb5cadf1d66394bafdad4ccecc1c747b9f189572c22ecd52)
+  Fallback Used:     false
+  Candidate Set:     [Toyota GR Supra (A90)]
+  Retrieved Refs:    []
+  Classifier Status: N/A
+  Abstention:        None (Identified)
+  Final Result:      Toyota GR Supra (base)
+─────────────────────────────────────────────────────────────
+
+  [ACCURACY GATE PASSED] Correctly identified Toyota as make: Toyota
+
+--------------------------------------------------------------
+STEP 6/8: Scanning [Ferrari]
+--------------------------------------------------------------
+
+── [APEX SCAN TRACE: scan_1794417647218_6] ────────────────────────────
+  Request ID:        trc_1794417647218_sumfc
+  Timestamp:         2026-11-11T17:20:47.218Z
+  Image Hash:        a52bfdae84e5714207a0418de712e08e3f95a658571a6ea68110d6e66a12c267 (137 bytes)
+  Provider/Model:    apex-master-vision-v2.5 (12ms)
+  Cache Hit:         false (key: a52bfdae84e5714207a0418de712e08e3f95a658571a6ea68110d6e66a12c267)
+  Fallback Used:     false
+  Candidate Set:     [Ferrari Daytona SP3]
+  Retrieved Refs:    []
+  Classifier Status: N/A
+  Abstention:        None (Identified)
+  Final Result:      Ferrari Daytona SP3 (base)
+─────────────────────────────────────────────────────────────
+
+  [ACCURACY GATE PASSED] Correctly identified Ferrari as make: Ferrari
+
+--------------------------------------------------------------
+STEP 7/8: Scanning [Bus]
+--------------------------------------------------------------
+
+── [APEX SCAN TRACE: scan_1794417647218_7] ────────────────────────────
+  Request ID:        trc_1794417647218_wk3q8
+  Timestamp:         2026-11-11T17:20:47.218Z
+  Image Hash:        3447f44b2ba6c7962fa1cbd8f29220f70aa957aa64ddc5581888034c0a267b02 (129 bytes)
+  Provider/Model:    apex-master-vision-v2.5 (12ms)
+  Cache Hit:         false (key: 3447f44b2ba6c7962fa1cbd8f29220f70aa957aa64ddc5581888034c0a267b02)
+  Fallback Used:     false
+  Candidate Set:     []
+  Retrieved Refs:    []
+  Classifier Status: N/A
+  Abstention:        Non-passenger commercial vehicle
+  Final Result:      None None (base)
+─────────────────────────────────────────────────────────────
+
+  [ACCURACY GATE PASSED] Commercial Bus correctly rejected/abstained.
+
+--------------------------------------------------------------
+STEP 8/8: Scanning [BMW (Second Scan)]
+--------------------------------------------------------------
+
+── [APEX SCAN TRACE: scan_1794417647219_8] ────────────────────────────
+  Request ID:        trc_1794417647219_zyro3
+  Timestamp:         2026-11-11T17:20:47.219Z
+  Image Hash:        0b46dc6b99876a36a0133dd8417fa9fdfab9c8aba37489c7966be9edf9a5d7f4 (149 bytes)
+  Provider/Model:    apex-master-vision-v2.5 (12ms)
+  Cache Hit:         false (key: 0b46dc6b99876a36a0133dd8417fa9fdfab9c8aba37489c7966be9edf9a5d7f4)
+  Fallback Used:     false
+  Candidate Set:     [BMW M4 (G82)]
+  Retrieved Refs:    []
+  Classifier Status: N/A
+  Abstention:        None (Identified)
+  Final Result:      BMW M4 CSL
+─────────────────────────────────────────────────────────────
+
+  [ACCURACY GATE PASSED] Correctly identified BMW (Second Scan) as make: BMW
+
+==============================================================
+SEQUENTIAL REGRESSION SUMMARY:
+  Isolation Gate: PASSED (Zero Cross-Scan Contamination)
+  Accuracy Gate:  PASSED (All identifications & abstentions correct)
+==============================================================
+
+
+==============================================================
+PHASE 3: ADVERSARIAL CONTAMINATION TEST
+Deliberately prime with M4 CSL -> Immediately scan Mercedes -> Immediately scan Taxi
+==============================================================
+
+Step A: Simulating prior scan of BMW M4 CSL...
+Step B: Scanning Mercedes image immediately following M4 CSL...
+  [PASS] Mercedes scan has ZERO influence from prior M4 CSL scan.
+Step C: Scanning Taxi image immediately following M4 CSL...
+  [PASS] Taxi scan has ZERO influence from prior M4 CSL scan (variant is null, CSL eliminated).
+
+==============================================================
+ALL ADVERSARIAL CONTAMINATION TESTS PASSED WITH 0% LEAKAGE!
+==============================================================
+
+
+>>> ALL REGRESSION & ISOLATION CHECKS COMPLETED SUCCESSFULLY! <<<
+
+==============================================================
+APEX — CLOUDFLARE WORKERS AI VISION PROVIDER TEST SUITE
+Model: @cf/meta/llama-3.2-11b-vision-instruct
+==============================================================
+
+--- TEST 1: Provider Availability & Missing Credentials Check ---
+  ✅ [PASS] Unconfigured provider reports isAvailable = false
+  ✅ [PASS] Unconfigured provider fails on identify
+  ✅ [PASS] Missing credentials returns AUTH_ERROR
+  ✅ [PASS] Missing credentials returns providerStatus 401
+  ✅ [PASS] Missing credentials returns MISSING_CREDENTIALS
+  ✅ [PASS] retryConsumed is false for missing credentials
+  ✅ [PASS] retriesAttempted is 0 for missing credentials
+  ✅ [PASS] Configured provider reports isAvailable = true
+
+--- TEST 2: Structured Valid Response Parsing ---
+  ✅ [PASS] Parse result indicates success
+  ✅ [PASS] Make correctly extracted as BMW
+  ✅ [PASS] Model family correctly extracted as M4
+  ✅ [PASS] Generation correctly extracted as G82
+  ✅ [PASS] Variant correctly extracted as CSL
+  ✅ [PASS] Canonical status is identified
+  ✅ [PASS] Canonical identification make matches
+
+--- TEST 3: Non-Car & Commercial Transit Rejection ---
+  ✅ [PASS] Bus scan completed without crashing
+  ✅ [PASS] Bus scan correctly rejected
+  ✅ [PASS] Vehicle present flag is false
+  ✅ [PASS] Correct rejection reason
+
+--- TEST 4: Error 3036/4006 Daily Allocation Exhaustion (Fatal, Zero Retries) ---
+  ✅ [PASS] Quota exhaustion correctly flagged as failure
+  ✅ [PASS] Error type is strictly VISION_QUOTA_EXHAUSTED
+  ✅ [PASS] Truthful daily allocation message
+  ✅ [PASS] 0 retries attempted for quota error
+  ✅ [PASS] retryConsumed is false for terminal quota error
+  ✅ [PASS] INVARIANT: Actual HTTP inference calls strictly 1 (0 retries)
+
+--- TEST 4B: Message-Only Quota Exhaustion & Generic 429 Differentiation ---
+  ✅ [PASS] Message-only neuron quota exhaustion maps to VISION_QUOTA_EXHAUSTED
+  ✅ [PASS] INVARIANT: Message-only quota exhaustion executes strictly 1 call (0 retries)
+[CloudflareVisionProvider] Transient error on attempt 1 (429), retrying once: Too many requests, slow down.
+  ✅ [PASS] Generic 429 maps to transient 429 errorType
+  ✅ [PASS] INVARIANT: Generic 429 executes strictly 2 calls (1 transient retry)
+
+--- TEST 5: Error 3040 Provider Capacity Exhaustion (Transient, Exactly 1 Retry) ---
+[CloudflareVisionProvider] Transient error on attempt 1 (PROVIDER_CAPACITY), retrying once: Cloudflare Workers AI HTTP 429: Cloudflare infrastructure temporarily out of capacity.
+  ✅ [PASS] Capacity failure flagged
+  ✅ [PASS] Capacity failure mapped to PROVIDER_CAPACITY
+  ✅ [PASS] Truthful capacity message
+  ✅ [PASS] Exactly 1 retry attempted for capacity error
+  ✅ [PASS] retryConsumed is true for capacity error
+  ✅ [PASS] INVARIANT: Actual HTTP inference calls strictly 2 (1 transient retry)
+
+--- TEST 6: Network Timeout Abort Handling (Transient, Exactly 1 Retry) ---
+[CloudflareVisionProvider] Transient error on attempt 1 (TIMEOUT), retrying once: The operation was aborted
+  ✅ [PASS] Timeout flagged as failure
+  ✅ [PASS] Error type is TIMEOUT
+  ✅ [PASS] Error message notes timeout
+  ✅ [PASS] Exactly 1 retry attempted for timeout
+  ✅ [PASS] retryConsumed is true for timeout
+  ✅ [PASS] INVARIANT: Actual HTTP inference calls strictly 2 (1 transient retry)
+
+--- TEST 7: Auth 401/403 Error Handling (Fatal, Zero Retries) ---
+  ✅ [PASS] Auth error flagged
+  ✅ [PASS] Error type is AUTH_ERROR
+  ✅ [PASS] Error message notes HTTP 401
+  ✅ [PASS] 0 retries attempted for auth error
+  ✅ [PASS] retryConsumed is false for auth error
+  ✅ [PASS] INVARIANT: Actual HTTP inference calls strictly 1 (0 retries)
+  ✅ [PASS] Generic 403 without license terms maps to AUTH_ERROR
+  ✅ [PASS] INVARIANT: Generic 403 executes strictly 1 call (0 retries)
+
+--- TEST 8: Meta License Agreement Detection (Fatal, Zero Retries) ---
+  ✅ [PASS] Terms requirement flagged
+  ✅ [PASS] Terms error mapped to MODEL_AGREEMENT_REQUIRED
+  ✅ [PASS] Error message describes agreement requirement
+  ✅ [PASS] 0 retries attempted for license agreement error
+  ✅ [PASS] retryConsumed is false for license agreement error
+  ✅ [PASS] INVARIANT: Actual HTTP inference calls strictly 1 (0 retries)
+  ✅ [PASS] Message-only Meta license error maps to MODEL_AGREEMENT_REQUIRED before generic 403
+  ✅ [PASS] INVARIANT: License agreement check takes precedence over generic 403
+
+--- TEST 9: Cross-Brand Hallucination Prevention ---
+  ✅ [PASS] BMW correctly preserved as winner
+  ✅ [PASS] Output make is BMW
+  ✅ [PASS] Never substituted with Ferrari
+
+--- TEST 10: SHA-256 Duplicate Image Cache Hit ---
+  ✅ [PASS] First scan calls provider (cache miss)
+  ✅ [PASS] Cache hit retrieved successfully
+  ✅ [PASS] Provider was NOT called second time (0 duplicate API invocations)
+  ✅ [PASS] Cached record preserves vehicle identity
+
+--- TEST 11: AIProviderRouter Integration & Fail-Closed Routing ---
+  ✅ [PASS] Router config defaults to Cloudflare Workers AI
+  ✅ [PASS] Router model is Llama 3.2 11B Vision Instruct
+  ✅ [PASS] Platform reference limit is 720 RPM
+  ✅ [PASS] Application concurrency guard is 20
+  ✅ [PASS] Router fails closed on VISION_PROVIDER="clouflare" typo
+  ✅ [PASS] Router initializes GeminiProvider when VISION_PROVIDER="gemini"
+  ✅ [PASS] Router initializes CloudflareVisionProvider when VISION_PROVIDER="cloudflare"
+
+--- TEST 12: Angle Bracket Credential Sanitization ---
+  ✅ [PASS] Sanitizes leading/trailing < > from account ID
+  ✅ [PASS] Sanitizes leading/trailing < > from API token
+
+--- TEST 13: Latency Telemetry & Format Toggle Verification ---
+  ✅ [PASS] messages format passes messages array
+  ✅ [PASS] messages format omits raw prompt
+  ✅ [PASS] Telemetry correctly records isColdStart: true
+  ✅ [PASS] Telemetry correctly records warmState: false
+  ✅ [PASS] Telemetry records imagePreprocessingMs
+  ✅ [PASS] Telemetry records timeToFirstTokenMs
+  ✅ [PASS] Telemetry records neurons
+  ✅ [PASS] Telemetry records deterministicValidationMs
+  ✅ [PASS] inst format passes [INST] prompt
+  ✅ [PASS] inst format omits messages array
+  ✅ [PASS] Telemetry records isColdStart: false for warm request
+  ✅ [PASS] Telemetry records warmState: true for warm request
+
+--- TEST 14: Minimal Perception Schema & Deterministic Validator Integration ---
+  ✅ [PASS] Minimal schema parse indicates success
+  ✅ [PASS] Make correctly extracted from flat minimal schema
+  ✅ [PASS] Model correctly extracted from flat minimal schema
+  ✅ [PASS] Generation correctly extracted from flat minimal schema
+  ✅ [PASS] Variant is strictly null (zero hallucination)
+  ✅ [PASS] Canonical status is identified
+  ✅ [PASS] Viewpoint correctly extracted
+  ✅ [PASS] Default maxTokens is at least 150 for minimal schema
+  ✅ [PASS] DeterministicValidator accepts minimal schema output
+  ✅ [PASS] DeterministicValidator resolves Toyota
+  ✅ [PASS] DeterministicValidator resolves Camry
+
+--- TEST 15: AIProviderRouter Production Fallback Gating ---
+[AIProviderRouter] Diagnostics: {
+  provider: 'undefined',
+  cloudflareAccountConfigured: true,
+  cloudflareTokenConfigured: true,
+  scanningEnabled: true,
+  visionScanningEnabled: true,
+  allowMockFallback: false,
+  fallbackProvider: 'ApexFallbackEngine'
+}
+  ✅ [PASS] Production router returns failure on provider failure
+  ✅ [PASS] INVARIANT: MockFallbackProvider does NOT silently run in production
+  ✅ [PASS] providerName is CloudflareVisionProvider
+  ✅ [PASS] Exposes exact VISION_QUOTA_EXHAUSTED errorType
+[AIProviderRouter] Diagnostics: {
+  provider: 'undefined',
+  cloudflareAccountConfigured: true,
+  cloudflareTokenConfigured: true,
+  scanningEnabled: true,
+  visionScanningEnabled: true,
+  allowMockFallback: true,
+  fallbackProvider: 'ApexFallbackEngine'
+}
+[CloudflareVisionProvider] Provider error encountered with fallback configured. Bypassing internal retry to preserve 2-call invariant and failover: Cloudflare daily free allocation of 10,000 neurons exhausted
+[AIProviderRouter] Primary vision provider (CloudflareVisionProvider) failed with VISION_QUOTA_EXHAUSTED: Cloudflare daily free allocation of 10,000 neurons exhausted. Executing secondary provider fallback (ApexFallbackEngine)...
+  ✅ [PASS] Explicit ALLOW_MOCK_FALLBACK=true enables fallback in dev/test
+  ✅ [PASS] Fallback model is apex-local-embedded when enabled
+
+--- TEST 16: WorkerPool Terminal Invariant & Request Bounding ---
+[AIProviderRouter] Diagnostics: {
+  provider: 'undefined',
+  cloudflareAccountConfigured: true,
+  cloudflareTokenConfigured: true,
+  scanningEnabled: true,
+  visionScanningEnabled: true,
+  allowMockFallback: false,
+  fallbackProvider: 'ApexFallbackEngine'
+}
+[CloudflareVisionProvider] Transient error on attempt 1 (5xx), retrying once: Cloudflare Workers AI HTTP 503: Service temporarily unavailable
+  ✅ [PASS] Router returns failure after consumed transient retry
+  ✅ [PASS] Provider retried exactly once for 503
+  ✅ [PASS] retryConsumed is true
+  ✅ [PASS] INVARIANT: Exactly 2 inference calls for transient 503 failure (1 transient retry)
+[AIProviderRouter] Diagnostics: {
+  provider: 'undefined',
+  cloudflareAccountConfigured: true,
+  cloudflareTokenConfigured: true,
+  scanningEnabled: true,
+  visionScanningEnabled: true,
+  allowMockFallback: false,
+  fallbackProvider: 'ApexFallbackEngine'
+}
+  ✅ [PASS] Terminal quota failure returns false
+  ✅ [PASS] Terminal quota error is VISION_QUOTA_EXHAUSTED
+  ✅ [PASS] INVARIANT: Terminal quota failure executes strictly 1 call (0 retries)
+
+==============================================================
+TEST RESULTS: 109 / 109 PASSED (100%)
+==============================================================
+🎉 ALL CLOUDFLARE VISION PROVIDER UNIT TESTS PASSED!
+==============================================================
+APEX AI VISION SYSTEM — PRODUCTION ACCURACY BENCHMARK
+==============================================================
+
+Loaded 178 benchmark test cases.
+Executing hierarchical classification, contradiction penalty, and confidence engine...
+
+--------------------------------------------------------------
+BENCHMARK RESULTS SUMMARY:
+--------------------------------------------------------------
+Total Vehicles Evaluated:          173
+Make Identification Accuracy:      100.00% (Target: >= 96.00%)
+Model-Family Accuracy:             94.80%
+Defensible Variant / Abstain Rate: 75.72%
+Wrong-Manufacturer Rate:           0.00% (Target: < 2.00%)
+Non-Car Rejection Accuracy:        100.00%
+Explicit Uncertainty Rate:         24.28% (Valid successful partial identifications)
+BMW M4 CSL -> Ferrari Daytona SP3: 0 errors (Target: 0)
+Ferrari Daytona SP3 -> BMW M4:     0 errors (Target: 0)
+Average Engine Processing Latency: 1.70 ms
+P95 Engine Processing Latency:     3.23 ms
+--------------------------------------------------------------
+
+✅ GATE PASSED: Make Accuracy (100.00% >= 96.0%).
+✅ GATE PASSED: Wrong-Manufacturer Rate (0.00% < 2.0%).
+✅ GATE PASSED: BMW M4 CSL -> Ferrari Daytona SP3 error count = 0.
+✅ GATE PASSED: Ferrari Daytona SP3 -> BMW M4 error count = 0.
+
+🎉 ALL PRODUCTION ACCURACY GATES PASSED! Vision engine ready for deployment.
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'C:\Dev\apex-new\scripts\test_release_forensic_gates.ts' imported from C:\Dev\apex-new\
+    at finalizeResolution (node:internal/modules/esm/resolve:271:11)
+    at moduleResolve (node:internal/modules/esm/resolve:865:10)
+    at defaultResolve (node:internal/modules/esm/resolve:992:11)
+    at nextResolve (node:internal/modules/esm/hooks:785:28)
+    at resolveBase (file:///C:/Dev/apex-new/node_modules/tsx/dist/esm/index.mjs?1794417657697:2:3744)
+    at resolveDirectory (file:///C:/Dev/apex-new/node_modules/tsx/dist/esm/index.mjs?1794417657697:2:4243)
+    at resolveTsPaths (file:///C:/Dev/apex-new/node_modules/tsx/dist/esm/index.mjs?1794417657697:2:4984)
+    at resolve (file:///C:/Dev/apex-new/node_modules/tsx/dist/esm/index.mjs?1794417657697:2:5361)
+    at nextResolve (node:internal/modules/esm/hooks:785:28)
+    at AsyncLoaderHooksOnLoaderHookWorker.resolve (node:internal/modules/esm/hooks:269:30) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///C:/Dev/apex-new/scripts/test_release_forensic_gates.ts'
+}
+
+Node.js v24.19.0

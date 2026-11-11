@@ -1,0 +1,5 @@
+npm-test | exit=1 | 31s | npm test
+typecheck | exit=0 | 15s | npx --no-install tsc -b
+lint | exit=0 | 11s | npm run lint
+utils-tests | exit=1 | 253s | node node_modules/tsx/dist/cli.mjs --import file:///C:/Dev/apex-new/scripts/ui-migration/no-network.mjs src/utils/__tests__/executeTests.ts
+build | exit=0 | 17s | npm run build
