@@ -35,8 +35,9 @@ The repo is `C:\Dev\apex-new`, branch `ui/replace-v1`, base `91ba2d02e635b4027c3
 9. **Baseline screens.** 30/30 captured offline (`baseline/screens/`), with 12 side-by-sides against the references (`baseline/compare/`). All 30 were reviewed on a contact sheet and 6 at full size.
 10. **Docs written:** `PARITY_MATRIX.md` (58 rows), `DECISIONS.md` (D0-1 to D0-7, including the brief-vs-repo conflicts), `OPEN_QUESTIONS.md` (brief section 16 plus OQ-1 to OQ-11), `SECURITY_NOTES.md` (S-1 to S-5).
 
+11. **Committed.** The Phase 0 commit is `a612603` (explicit paths; the pre-commit `check:protected` passed). `GUARD_COMMIT` is recorded in `BASELINE.md`. Not committed (owner decision): the design pack copies, the logo duplicate, the mp4 and the xlsx. The per-test scanner `.log` files are excluded by the repo's `*.log` gitignore rule; `scanner/summary.json` and `scanner-run.txt` are committed.
+
 ### Remaining before the Phase 0 gate closes
-- **Commit the Phase 0 files** with explicit paths. This is blocked on a git author identity (none is configured). After the commit, record `GUARD_COMMIT` in `BASELINE.md`.
 - **Live in-session proof of the deny rules and hook.** This session started outside `C:\Dev\apex-new`, so `.claude/settings.json` was not loaded here.
   1. Open Claude Code in `C:\Dev\apex-new`.
   2. Ask it to edit `src/ai-engine/engine.ts`. Expect a refusal.
