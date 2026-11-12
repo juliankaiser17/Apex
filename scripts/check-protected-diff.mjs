@@ -3,8 +3,8 @@
 // Checks, in order:
 //   1. committed changes   git diff --name-status -M <BASE>...HEAD
 //   2. uncommitted changes git diff --name-status -M HEAD   (staged + unstaged)
-//   3. untracked files under protected globs
-//   4. guard tooling changed since GUARD_COMMIT (if recorded in BASELINE.md)
+//   3. untracked files under protected or guard globs
+//   4. guard tooling changed since GUARD_COMMIT (fails if guard files exist but GUARD_COMMIT is missing)
 //   5. SHA-256 of every protected file vs docs/ui-migration/PROTECTED_CHECKSUMS.txt
 // Usage: node scripts/check-protected-diff.mjs [--repo <dir>] [--base <hash>] [--no-checksums] [--quiet]
 import fs from 'node:fs';
@@ -44,7 +44,10 @@ for (const [kind, list] of [['committed', committed], ['uncommitted', uncommitte
 
 // 3
 const untracked = git(repo, ['ls-files', '-z', '--others', '--exclude-standard']).split('\0').filter(Boolean);
-for (const p of untracked) if (isProtected(p)) add('untracked', '??', p);
+for (const p of untracked) {
+  if (isProtected(p)) add('untracked', '??', p);
+  else if (isGuard(p)) add('guard-tooling', '??', p); // a new file under a guard glob is not seen by the GUARD_COMMIT diff
+}
 
 // 4
 if (baseline.guard) {

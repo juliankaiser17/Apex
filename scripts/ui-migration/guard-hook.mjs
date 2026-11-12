@@ -3,14 +3,34 @@
 //   node guard-hook.mjs pre   -> PreToolUse  (Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell)
 //   node guard-hook.mjs stop  -> Stop        (runs check:protected; blocks the stop if it fails)
 // Decisions are printed as hook JSON. Protected paths -> deny. Guard tooling -> ask (owner approval).
-// Any internal error -> ask (fail toward a human decision, never silently allow).
+// Fail safe: any internal error, unreadable input, missing library or timeout -> ask (pre) / block (stop),
+// never a silent allow.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { SCRIPT_REPO_ROOT, BASELINE_MD, loadMatchers, readBaseline, toRepoRel } from './protected-lib.mjs';
+import { fileURLToPath } from 'node:url';
 
-const REPO = SCRIPT_REPO_ROOT;
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const mode = process.argv[2] || 'pre';
+let stopActive = false;
+
+function fail(e) {
+  const msg = (e && e.message) || String(e);
+  if (mode === 'stop') {
+    process.stdout.write(JSON.stringify(stopActive
+      ? { systemMessage: `guard-hook stop error: ${msg}` }
+      : { decision: 'block', reason: `guard-hook stop error (${msg}); check:protected could not be confirmed.`, systemMessage: 'guard-hook stop error' }));
+    process.exit(0);
+  }
+  out('ask', `guard-hook error (${msg}); asking instead of allowing.`);
+}
+process.on('uncaughtException', fail);
+process.on('unhandledRejection', fail);
+if (mode !== 'stop') setTimeout(() => fail(new Error('no decision within 15 s')), 15000);
+
+// loaded dynamically so a missing or broken library becomes "ask", not a crash that Claude Code ignores
+const lib = await import('./protected-lib.mjs').catch(loadError => ({ loadError }));
+const { BASELINE_MD, loadMatchers, readBaseline, toRepoRel } = lib;
 
 const LIVE_SCRIPTS = [
   'check_gemini_raw', 'debug_gemini_raw', 'test_flash_latest', 'test_gemini25', 'test_gemini25_pro', 'test_gemini36',
@@ -29,6 +49,20 @@ const LIVE_SCRIPTS = [
 
 const MUTATING = /(^|[\s;&|(`$])(rm|rmdir|mv|cp|truncate|touch|chmod|chown|ln|install|dd|unlink|patch|rimraf|del|erase|move|copy|ren|robocopy|xcopy|Set-Content|Add-Content|Clear-Content|Out-File|Remove-Item|Move-Item|Copy-Item|Rename-Item|New-Item|prettier|eslint|biome|jscodeshift)(?=[\s;&|)]|$)|\bsed\s+(-[a-zA-Z]*i|--in-place)|\bperl\s+-[a-zA-Z]*i|\bgit\s+(checkout|restore|rm|mv|apply|am|cherry-pick|revert|update-index)\b|\boxlint\b[^;&|]*--fix|\b(writeFile|appendFile|writeFileSync|appendFileSync|createWriteStream|write_text|write_bytes|unlinkSync|rmSync|renameSync|copyFileSync)\b|\bcodemod\b/i;
 const COPY_ONLY = /^(cp|copy|Copy-Item|robocopy|xcopy)$/i;
+
+// Ways to skip or disable the git pre-commit hook (check:protected). Each one -> ask.
+// git options before the subcommand: -C dir, -c k=v, --git-dir[=| ]path, --work-tree, --namespace, -p, --no-pager, …
+const GIT_OPTS = String.raw`(?:\s+(?:-[Cc]\s+\S+|--(?:git-dir|work-tree|namespace|attr-source)(?:=|\s+)\S+|--?[\w-]+(?:=\S+)?))*`;
+const GIT = String.raw`\bgit(?:\.exe)?["']?${GIT_OPTS}\s+`; // `git`, `git.exe`, "…\git.exe", then options, then the subcommand
+const SKIP_HOOKS = [
+  [new RegExp(String.raw`${GIT}commit\b[^;&|]*\s(--no-verify|-[a-zA-Z]*n[a-zA-Z]*)(?=\s|$)`), '`git commit --no-verify` / `-n`'],
+  [/hooksPath\b/i, '`core.hooksPath` (git -c, git config, --config-env)'],
+  [/\bGIT_CONFIG(_PARAMETERS|_COUNT|_KEY_\d+|_VALUE_\d+|_GLOBAL|_SYSTEM)?\b/, 'Injecting git config through GIT_CONFIG*'],
+  [/\binclude(If\.\S+)?\.path\b/i, 'A git config `include.path`'],
+  [new RegExp(String.raw`${GIT}config\b[^;&|]*\s(--edit|-e)(?=\s|$)`), '`git config --edit`'],
+  [new RegExp(String.raw`${GIT}(commit-tree|update-ref|cherry-pick|revert|am|filter-branch|filter-repo|fast-import|replace)(?=\s|$)`),
+    'Creating or rewriting commits outside `git commit` (commit-tree, update-ref, cherry-pick, revert, am, filter-*, fast-import, replace)'],
+];
 
 function out(decision, reason) {
   process.stdout.write(JSON.stringify({
@@ -58,6 +92,7 @@ function classifyPath(rel, matchers) {
   if (matchers.isProtected(rel)) return 'protected';
   if (matchers.isGuard(rel)) return 'guard';
   if (rel === BASELINE_MD) return 'guard'; // holds BASE_COMMIT / GUARD_COMMIT: owner approval (ask)
+  if (rel === '.git' || rel === '.git/config' || rel.startsWith('.git/hooks')) return 'guard'; // pre-commit hook / hooksPath
   // a directory that contains protected files (e.g. `rm -rf src/ai-engine` or `src`)
   if (rel === '.' || matchers.protectedGlobs.some(g => g.startsWith(rel.replace(/\/+$/, '') + '/'))) return 'protected-dir';
   return null;
@@ -81,14 +116,15 @@ function preToolUse(input) {
 
   if (tool === 'Bash' || tool === 'PowerShell') {
     const cmd = String(ti.command || '');
-    // --no-verify / -n skips the pre-commit check:protected: ask, but only after every deny check below has run
-    const noVerify = /\bgit\s+commit\b[^;&|]*\s(--no-verify|-[a-zA-Z]*n[a-zA-Z]*)(?=\s|$)/.test(cmd);
-    const done = () => (noVerify ? out('ask', '`git commit --no-verify` / `-n` skips the pre-commit check:protected; needs owner approval every time.') : process.exit(0));
-    if (/\bgit\s+add\s+(?:[^;&|]*\s)?(-A|--all|-u|--update|\.|:\/|\*)(?=\s|$)/.test(cmd))
+    // anything that skips or disables the pre-commit check:protected: ask, but only after every deny check below has run
+    const skipHooks = SKIP_HOOKS.find(([re]) => re.test(cmd));
+    const done = () => (skipHooks ? out('ask', `${skipHooks[1]} skips or can disable the pre-commit check:protected; needs owner approval every time.`) : process.exit(0));
+    // deny patterns accept git options before the subcommand (git -C . push, git -c x=y push, git --git-dir .git push)
+    if (new RegExp(String.raw`${GIT}add\s+(?:[^;&|]*\s)?(-A|--all|-u|--update|\.|:\/|\*)(?=\s|$)`).test(cmd))
       out('deny', 'BLOCKED: never `git add -A` / `git add .` / `git add -u`. Stage explicit paths.');
-    if (/\bgit\s+(push|merge|clean|stash|rebase)\b/.test(cmd) || /\bgit\s+reset\s+--hard\b/.test(cmd))
+    if (new RegExp(String.raw`${GIT}(push|merge|clean|stash|rebase)\b`).test(cmd) || new RegExp(String.raw`${GIT}reset\b[^;&|]*\s--hard\b`).test(cmd))
       out('deny', 'BLOCKED: push/merge/clean/stash/rebase/reset --hard are not allowed in the UI migration (CLAUDE.md rules 3-4).');
-    if (/\bgit\s+commit\b[^;&|]*\s(--all|-[a-zA-Z]*a[a-zA-Z]*)(?=\s|$)/.test(cmd))
+    if (new RegExp(String.raw`${GIT}commit\b[^;&|]*\s(--all|-[a-zA-Z]*a[a-zA-Z]*)(?=\s|$)`).test(cmd))
       out('deny', 'BLOCKED: `git commit -a` stages everything. Stage explicit paths, then commit.');
     if (/\bgh\s+(pr\s+(create|merge)|release)\b/.test(cmd))
       out('deny', 'BLOCKED: no pull requests, merges or releases. Stop and report to the owner.');
@@ -151,9 +187,9 @@ function preToolUse(input) {
 }
 
 function stop(input) {
-  const r = spawnSync(process.execPath, [path.join(REPO, 'scripts', 'check-protected-diff.mjs')], { cwd: REPO, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [path.join(REPO, 'scripts', 'check-protected-diff.mjs')], { cwd: REPO, encoding: 'utf8', timeout: 100000 });
   if (r.status === 0) process.exit(0);
-  const report = `${r.stdout || ''}${r.stderr || ''}`.trim();
+  const report = `${r.stdout || ''}${r.stderr || ''}${r.error ? `\n(checker did not finish: ${r.error.message})` : ''}`.trim();
   if (input.stop_hook_active) {
     process.stdout.write(JSON.stringify({ systemMessage: `check:protected is still FAILING:\n${report}` }));
     process.exit(0);
@@ -170,16 +206,20 @@ let raw = '';
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', d => (raw += d));
 process.stdin.on('end', () => {
-  let input = {};
-  try { input = raw.trim() ? JSON.parse(raw) : {}; } catch { /* ignore */ }
   try {
-    if (mode === 'stop') stop(input);
-    else preToolUse(input);
-  } catch (e) {
     if (mode === 'stop') {
-      process.stdout.write(JSON.stringify({ systemMessage: `guard-hook stop error: ${e.message}` }));
-      process.exit(0);
+      let input = {};
+      try { input = raw.trim() ? JSON.parse(raw) : {}; } catch { /* stop() runs the checker either way */ }
+      stopActive = !!input.stop_hook_active;
+      stop(input);
+    } else {
+      if (lib.loadError) throw new Error(`cannot load protected-lib.mjs: ${lib.loadError.message}`);
+      let input;
+      try { input = JSON.parse(raw); } catch { throw new Error('hook input is not valid JSON'); }
+      if (!input || typeof input.tool_name !== 'string') throw new Error('hook input has no tool_name');
+      preToolUse(input);
     }
-    out('ask', `guard-hook error (${e.message}); asking instead of allowing.`);
+  } catch (e) {
+    fail(e);
   }
 });

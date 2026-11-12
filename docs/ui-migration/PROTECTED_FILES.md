@@ -146,7 +146,7 @@ scripts/verify_image_pipeline_hotfix.ts
 ```
 
 ## Guard tooling (changes need owner approval)
-These files enforce the protection. They are new in Phase 0, so the checker compares them against `GUARD_COMMIT` in `BASELINE.md` (the Phase 0 commit) instead of the base commit. If guard files exist but `GUARD_COMMIT` is missing, the check fails.
+These files enforce the protection. They are new in Phase 0, so the checker compares them against `GUARD_COMMIT` in `BASELINE.md` (the Phase 0 commit) instead of the base commit. If guard files exist but `GUARD_COMMIT` is missing, the check fails. A new untracked file under a guard glob also fails it. The PreToolUse hook asks before any edit to `BASELINE.md`, `.git/config` or `.git/hooks/`, and before any command that skips or disables the pre-commit hook.
 
 ```guard
 docs/ui-migration/db/**
