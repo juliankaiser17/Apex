@@ -63,11 +63,11 @@ Use this brief **together with** `APEX_UI_REPLACEMENT_PROMPT.md` and the design 
 3. Both gear taps open the **new Settings** (`png/Settings.png`, `png/Settings_full_length.png`, `source_dc/Settings.dc.html`, main prompt 8.8). Delete the route to the old settings. Search for every navigation call to the old screen and remove or redirect it.
 **Acceptance.** Test: tap gear on Home and open Settings; assert the new Settings is rendered (username field, driver title row, KMH/MPH, privacy radios); assert no old-settings component is reachable.
 
-### F05 — Streak modal does not match the theme (MEDIUM) — NO MOCKUP
+### F05 — Streak modal does not match the theme (MEDIUM) — mockup: `png/StreakModal.png`
 **Required (build from text; owner will supply a mockup).** Bottom sheet or full-height modal using the sheet pattern (`--surface`, accent hairline top border, handle, scrim). Content, top to bottom: title "Daily streak"; large streak number in Barlow Condensed 48 px with the amber flame icon (`#f5c542`, glow `drop-shadow(0 0 6px rgba(245,197,66,.8))`); caps label "Day N"; a 7-day strip (or month calendar) with claimed days = accent dot + check, today = accent ring, future = hairline circle; the claimable bonus (XP and coins, server values) with a primary **Claim** button (idempotent claim, loading → success states per motion spec 4A.3); streak-freeze section (count owned, how it protects); milestone multipliers list (next milestone highlighted). All numbers are server values. Keep every existing function; change only the look.
 **Acceptance.** Uses tokens only (no hard-coded colors), 44 px targets, focus trap, reduced-motion safe, claim flow test.
 
-### F06 — Too few quests and missions (MEDIUM)
+### F06 — Too few quests and missions (MEDIUM) — mockup: `png/QuestsAll.png`
 **Symptom.** The quests/missions lists feel empty.
 **Required.**
 1. The UI must handle long lists: group by difficulty, show up to 6 per group with "Show all" (expands in place), virtualize if a list exceeds 30 items.
@@ -75,7 +75,7 @@ Use this brief **together with** `APEX_UI_REPLACEMENT_PROMPT.md` and the design 
 3. Empty state when truly none: "No quests right now. New ones arrive daily." (no fake items).
 **Acceptance.** Test with 0, 3 and 40 quests per group renders correctly; "Show all" works; the list does not jank (see F14).
 
-### F07 — Post composer ("+" next to profile): laggy, stuffed, too few controls (HIGH) — NO MOCKUP
+### F07 — Post composer ("+" next to profile): laggy, stuffed, too few controls (HIGH) — mockup: `png/PostComposer.png`
 **Symptom.** Opens slowly, text crammed, almost no options.
 **Lag requirements.** Open within **100 ms** of the tap (first frame). Lazy-load the composer chunk on first intent (pointerdown on the "+" / Upload button) and keep it mounted-but-hidden afterwards. No `backdrop-filter` blur over the whole screen, no layout-affecting animation, no heavy work on mount (no image decoding or preview generation before the user picks media). Use the sheet motion (translateY 250 ms, scrim 200 ms).
 **Layout (full-height sheet).** Sticky header: close (44 px), title "New post" (Barlow Condensed 22 px), **Post** primary button (right, disabled until valid). Content scrolls with **20 px side padding and 20 px vertical rhythm**; every row is **≥ 56 px**, label caps 10 px above the control, helper text 11 px muted.
@@ -94,6 +94,7 @@ Use this brief **together with** `APEX_UI_REPLACEMENT_PROMPT.md` and the design 
 
 ### F08 — Map: "cars nearby" pop-up cannot be scrolled or dismissed (HIGH)
 **Symptom.** A small panel of nearby cars sits at the bottom and cannot be rolled down.
+**Mockups:** `png/MapSheet_Peek.png`, `png/MapSheet_Half.png`, `png/MapSheet_Full.png`.
 **Required.** Replace with a proper **draggable bottom sheet** with three snap points: **peek** (about 120 px: handle + title + count), **half** (50% of the viewport) and **full** (85%, leaving the search field visible). Rules: drag by handle or header; flick with velocity to the next snap; the list inside scrolls only when the sheet is at **full**; at the top of the list, pulling down collapses the sheet; `overscroll-behavior: contain`; the map remains pannable above the sheet; the sheet never covers the bottom bar (offset by its height); Android back collapses one step; tapping a car in the list pans the map to its marker and opens the hunt/spot sheet from the design (`png/Map.png`). Use pointer events or Framer Motion `drag="y"` with constraints and velocity-based snapping; no `touch-action` conflicts with the map (set `touch-action: none` only on the handle).
 **Acceptance.** Interaction tests: drag peek→half→full→peek; scroll the list at full; collapse by pulling down at list top; hardware back; works at 320×640 and 430×932.
 
@@ -101,14 +102,14 @@ Use this brief **together with** `APEX_UI_REPLACEMENT_PROMPT.md` and the design 
 **Required.** Tapping Share opens the approved share sheet (`source_dc/Feed.dc.html`, main prompt 8.5): **Share to story**, **Send to a friend**, **Copy link**, plus **More…** which opens the native share sheet. Implementation: Capacitor Share plugin on device, `navigator.share` on supporting web, clipboard fallback with a toast "Link copied". The link is a canonical post URL with an opaque ID (not user email/IDs) that resolves for logged-out viewers to a safe preview. **Share to story** uses the canvas export renderer (main prompt 5.6) or the existing story export, whichever exists; verify the output visually. Show success/failure feedback; never fail silently.
 **Acceptance.** Tests with the plugin mocked (success, cancel, error) and the clipboard fallback; the sheet opens within 100 ms; the Share button has an accessible name.
 
-### F10 — Rank, Friends and Profile screens do not match the theme (HIGH) — NO MOCKUP
+### F10 — Rank, Friends and Profile screens do not match the theme (HIGH) — mockups: `png/Rank.png`, `png/Friends.png`, `png/Chat.png`, `png/Profile.png`
 **Required (build from text; owner will supply mockups).** Restyle with the tokens and these patterns; keep all functionality.
 - **Leaderboards (Rank):** header "Rank" (Barlow Condensed 30 px); segmented control Global / Country / City / Friends (44 px tall); **your row pinned** at the top in a glass card; list rows 64 px: rank numeral (Barlow Condensed 22 px, the top three ranks use pearl `#efe6da`, gold `#c8a97a` and rare blue `#7ea6c9`; all others `--text`), avatar 40 px, @handle (14 px) + sub label (11 px muted), score right-aligned (Barlow Condensed 18 px). Hairline dividers, no card backgrounds per row.
 - **Friends:** header with search (44 px input), tabs Friends / Requests (with count), rows 64 px with avatar, handle, status (online / last seen, only if the user allows), actions as 32 px pills (44 px target): **Message**, **Follow/Following**; requests show **Accept** (accent) / **Decline** (outline). DMs use the same bubble style as Comments (accent for mine, `--surface` for theirs).
 - **Profile:** header cover area with avatar 88 px (accent ring, soft glow), @handle, driver title (Barlow Condensed 20 px, accent), level ring/badge, stats strip (Spots, Garage, Streak), **rarest cards** row (3 mini cards, tier shapes), recent posts grid (3 columns, 1:1), Follow/Message buttons for other users; for yourself an **Edit profile** button that opens the new Settings.
 **Acceptance.** Visual diff files; every old style (fonts, colors, radii, white pills) removed; tests for tab switching and list rendering (0, 1, 200 rows, virtualized).
 
-### F11 — Card details (History, Overview, Specs, Mods): too little info and laggy (HIGH) — NO MOCKUP
+### F11 — Card details (History, Overview, Specs, Mods): too little info and laggy (HIGH) — mockups: `png/CardDetail_Overview.png`, `png/CardDetail_Specs.png`, `png/CardDetail_Mods.png`, `png/CardDetail_History.png`
 **Symptom.** Tabs are sparse and switching is slow.
 **Required structure.** Full-screen card detail (opened from Garage Inspect, Home hero, Feed attachments): top = the card (`MiniCard` at reveal size, tap to flip), below it a segmented control **Overview · Specs · Mods · History** (44 px tall), content below. All data real; unknown = "Unavailable".
 - **Overview:** make, model, generation/variant, body style, country, years; tier + rarity score + local rarity band and multiplier; first spotted (date), spotted by, sightings count (if available), location label (privacy-safe), AI match label (only if the pipeline exposes it); XP awarded; serial; market value ("Unavailable" unless verified).
@@ -134,8 +135,8 @@ Use this brief **together with** `APEX_UI_REPLACEMENT_PROMPT.md` and the design 
 
 ---
 
-## 2. SCREENS WITHOUT MOCKUPS (design pending)
-Streak modal, Post composer, Card details (four tabs), Rank/Leaderboards, Friends and DMs, Profile, Map nearby sheet states and quest/mission long lists were **not** in the approved design pack. Until the owner provides mockups, build them from the specs above with the design tokens, keep all values tokenized, and note each assumption in `DECISIONS.md`. Do not copy the old look.
+## 2. MOCKUPS FOR THE SCREENS ABOVE
+Mockups for every screen that previously had none are now in the design pack (`ADDITIONS_INDEX.md`): card details (4 tabs), post composer, streak sheet, rank, friends, chat, profile, map nearby sheet (peek / half / full) and all quests. Port them 1:1 like the other screens; the text specs above still define behavior and data rules. Data in the mockups is sample data.
 
 ## 3. ORDER OF WORK
 F04 → F03 → F09 → F08 → F12 → F01 → F02 → F07 → F11 → F14 → F10 → F05 → F13 → F06.

@@ -81,11 +81,27 @@ Both attempts were built to write nothing even if unguarded. `engine.ts` SHA-256
 
 `check:protected` is `OK` again from commit Y onward.
 
-**Found during X (pre-existing in the Phase 0 guard; not fixed; owner to decide):**
-1. The hook allows (instead of asking) when its stdin is not valid JSON; the header says errors should ask.
-2. The guard-tooling check diffs only tracked files against `GUARD_COMMIT`, so a new untracked file under a guard glob (e.g. `docs/ui-migration/db/**`) is not flagged.
-3. `git -c core.hooksPath=… commit` also bypasses the pre-commit hook and is not caught.
-4. False positive: a command containing the word `move` plus a protected directory name (e.g. a commit message `docs(...): move …`) is denied. Workaround: `git commit -F <message file>`.
+**Found during X (pre-existing in the Phase 0 guard):**
+1. FIXED in X2: the hook allowed (instead of asking) when its stdin was not valid JSON.
+2. FIXED in X2: a new untracked file under a guard glob was not flagged.
+3. FIXED in X2: `git -c core.hooksPath=… commit` and other ways to skip the pre-commit hook were not caught.
+4. NOT FIXED (owner decision): a command containing the word `move` plus a protected directory name (e.g. a commit message `docs(...): move …`) is denied. Workaround: always `git commit -F <message file>`.
+
+### Guard change 2 (owner-approved 2026-11-13)
+| Commit | Hash | Notes |
+|---|---|---|
+| X2 | `d4f18cc` | `--no-verify`, owner-approved once. Gaps 1–3 above, plus a push bypass found while testing: `git -C . push` (git options before the subcommand) passed both the hook and `.claude/settings.json`. Now denied for push/merge/clean/stash/rebase/`reset --hard`/`add -A -u .`/`commit -a`; settings.json got matching `git -* <cmd>` rules plus missing rebase/`add -u` rules (settings rule proven live before the hook fix). `test:guard`: 107/107 hook cases, 4/4 `check:protected` cases on a throwaway clone. |
+| Y2 | `fa96a23` | `GUARD_COMMIT` → `d4f18cc44c59bcec1575e8d354edc60aa59df2b4`; pre-commit hook passed. |
+
+**Still open (not fixed):** a git alias can stand in for a denied command (e.g. `git -c alias.p=push p`). If Node can't start or Claude Code kills the hook, Claude Code treats that as a non-blocking error; the Stop hook and `check:protected` remain the backstop. Gitignored files (e.g. `.env.local`) are deliberately not flagged.
+
+**Guard work stopped here (owner, 2026-11-13).**
+
+### New mockups for screens that had none (owner, 2026-11-13)
+- `design-source/ADDITIONS_INDEX.md` lists 14 screens: CardDetail Overview / Specs / Mods / History, Chat, Friends, MapSheet Peek / Half / Full, PostComposer, Profile, QuestsAll, Rank, StreakModal. All 28 files are present (`png/<name>.png` + `html/<name>.html`; the HTML uses `../fonts/` and `../assets/`).
+- `APEX_UI_FIX_BRIEF.md` now points to them. They are the visual spec for those fix-brief items, ported 1:1; the brief's text still defines behavior and data rules; mockup data is sample data.
+- Full-length PNGs show the whole scrolling page; the app shows the top 844 px first.
+- Like the rest of `design-source/`, they stay local and untracked (owner decision, 2026-11-11).
 
 ### Working-tree state before X/Y/Z (historical)
 - **Modified, uncommitted:** `DECISIONS.md`, `OPEN_QUESTIONS.md`, `PROGRESS.md`, `SECURITY_NOTES.md` (the pending docs edits) and `PROTECTED_FILES.md` (see commit X).
@@ -134,6 +150,7 @@ Both attempts were built to write nothing even if unguarded. `engine.ts` SHA-256
   - 2b: `showRecordedCardInGarage` (no repeat XP or quests for recorded scans);
   - wiring the live `DiscoveryReveal.tsx:262` to the guard.
 - Then plan Phase 1.
+- **Update 2026-11-13 (owner):** next is Phase P1 (tokens, fonts, primitives, motion, dev gallery), plan first. The app-side fixes 2a / 2b / reveal wiring are not dropped; they are still pending.
 
 ## Motion coverage (filled from P1 onward)
 | Screen / area | Implemented | Files | Evidence |
