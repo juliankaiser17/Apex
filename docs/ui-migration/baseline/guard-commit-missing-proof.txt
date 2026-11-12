@@ -1,0 +1,27 @@
+# check:protected fails when GUARD_COMMIT is missing (commit Z proof, 2026-11-12T13:17Z)
+# Throwaway local clone of C:/Dev/apex-new at 29a2908f45af78f275f2b86c6a89f4ca056ccc6b (branch ui/replace-v1).
+# The clone was deleted afterwards. No network was used (git clone of a local path).
+
+## 1. Control: unmodified clone
+$ grep GUARD_COMMIT: docs/ui-migration/BASELINE.md
+GUARD_COMMIT: `f36870183ddf6577b14d1e564dde9ae77f08727c`
+$ node scripts/check-protected-diff.mjs
+check:protected  repo=C:\Users\DELL\AppData\Local\Temp\claude\b17858cd31b7c155\d5bed517-e74a-4103-be57-38026eb0c256\scratchpad\gc-proof-clone
+  base=91ba2d02e635b4027c38df5b6c26f5cfb17e93ed  head=29a2908f45af78f275f2b86c6a89f4ca056ccc6b
+  committed changes: 82, uncommitted: 0, untracked: 0
+  checksums: 693/693 protected files match PROTECTED_CHECKSUMS.txt
+  OK: no protected path changed.
+exit=0
+
+## 2. GUARD_COMMIT line removed from BASELINE.md (clone only)
+$ grep -c GUARD_COMMIT: docs/ui-migration/BASELINE.md
+0
+$ node scripts/check-protected-diff.mjs
+check:protected  repo=C:\Users\DELL\AppData\Local\Temp\claude\b17858cd31b7c155\d5bed517-e74a-4103-be57-38026eb0c256\scratchpad\gc-proof-clone
+  base=91ba2d02e635b4027c38df5b6c26f5cfb17e93ed  head=29a2908f45af78f275f2b86c6a89f4ca056ccc6b
+  committed changes: 82, uncommitted: 1, untracked: 0
+  checksums: 693/693 protected files match PROTECTED_CHECKSUMS.txt
+
+PROTECTED PATHS CHANGED (1). Revert them with: git checkout 91ba2d02e635b4027c38df5b6c26f5cfb17e93ed -- <path>
+  [guard-tooling] NO-GUARD_COMMIT	docs/ui-migration/BASELINE.md (GUARD_COMMIT missing; 10 guard files present)
+exit=1

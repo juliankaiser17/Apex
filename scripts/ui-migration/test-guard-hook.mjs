@@ -54,6 +54,13 @@ const cases = [
   ['Bash: npm run build', { tool_name: 'Bash', cwd: REPO, tool_input: { command: 'npm run build' } }, 'allow'],
   ['Bash: write guard via redirect', { tool_name: 'Bash', cwd: REPO, tool_input: { command: 'echo x > docs/ui-migration/PROTECTED_CHECKSUMS.txt' } }, 'ask'],
   ['Read tool (not matched)', { tool_name: 'Read', tool_input: { file_path: abs('src/ai-engine/engine.ts') } }, 'allow'],
+  // commit X (2026-11-12): BASELINE.md holds GUARD_COMMIT; --no-verify skips the pre-commit check
+  ['Edit BASELINE.md', { tool_name: 'Edit', tool_input: { file_path: abs('docs/ui-migration/BASELINE.md') } }, 'ask'],
+  ['Write BASELINE.md', { tool_name: 'Write', tool_input: { file_path: abs('docs/ui-migration/BASELINE.md') } }, 'ask'],
+  ['Bash: redirect into BASELINE.md', { tool_name: 'Bash', cwd: REPO, tool_input: { command: 'echo x >> docs/ui-migration/BASELINE.md' } }, 'ask'],
+  ['Bash: git commit --no-verify', { tool_name: 'Bash', cwd: REPO, tool_input: { command: 'git commit --no-verify -m x' } }, 'ask'],
+  ['Bash: git commit -n', { tool_name: 'Bash', cwd: REPO, tool_input: { command: 'git commit -n -m x' } }, 'ask'],
+  ['Bash: git commit -n then push (deny wins)', { tool_name: 'Bash', cwd: REPO, tool_input: { command: 'git commit -n -m x && git push' } }, 'deny'],
 ];
 
 let fail = 0;
