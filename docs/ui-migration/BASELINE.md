@@ -23,6 +23,8 @@ The ZIP folder is `C:\Users\DELL\Downloads\apex-new-main\apex-new-main`. Both tr
 - **Different:** only the generated web bundle in `android/app/src/main/assets/public/` (a different build hash).
 
 ## Guard commit
-GUARD_COMMIT: `a6126030f19a832c023956c4fe785ff561c4bb8b`
+GUARD_COMMIT: `f36870183ddf6577b14d1e564dde9ae77f08727c`
 
-This is the Phase 0 commit (2026-11-11, author Julian). From here on, `check:protected` also fails if any file in the `guard` block of `PROTECTED_FILES.md` differs from this commit. Changing the guard tooling needs the owner's approval, plus a new GUARD_COMMIT recorded here.
+Moved from the Phase 0 commit `a6126030f19a832c023956c4fe785ff561c4bb8b` to commit X (the guard change) with the owner's approval, 2026-11-12.
+
+Originally this was the Phase 0 commit (2026-11-11, author Julian). From here on, `check:protected` also fails if any file in the `guard` block of `PROTECTED_FILES.md` differs from this commit. Changing the guard tooling needs the owner's approval, plus a new GUARD_COMMIT recorded here.
