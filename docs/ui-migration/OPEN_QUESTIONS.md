@@ -3,7 +3,84 @@
 Answer inline (or tell Claude Code); each answer is moved into `DECISIONS.md`.
 
 ## From brief section 16
-1. **Mint timing.** `ScannerModal.tsx:599` calls `onScanCompleted(newCard)` automatically on resolve, and that action calls RPC `record_car_scan` (`useApexStore.ts` ~3025). It is not after a user confirm. Separately, `DiscoveryReveal.tsx:262` ("Add to Garage") and `PostComposer.tsx:53` call `addCardToGarage`, a second path. To verify in P3: is it duplicate-safe (image-hash dedupe), or does it create a second row? Default if unanswered: label it "View in garage".
+1. **RESOLVED 2026-11-11 → DECISIONS D1 (Option B now, Option A later as a scanner-side task).** The original analysis is kept below for reference.
+
+   **Mint timing. Conflict with the product intent (owner, 2026-11-11: "the USER decides to add it to their garage; Add to garage is intentional").**
+
+   **What the code does (read-only; base `91ba2d0`):**
+   - `ScannerModal.tsx:599-600`: on every resolved scan, `onScanCompleted(newCard)` runs automatically, before any user action, followed by `onIdentificationSuccess(newCard)`.
+   - `useApexStore.ts:3025-3108`, `onScanCompleted`, calls `supabase.rpc('record_car_scan', {...})` with:
+     `p_make, p_model, p_year_estimate, p_color, p_image_url, p_city, p_country, p_latitude, p_longitude, p_horsepower, p_top_speed_kmh, p_caption (always null), p_image_hash, p_canonical_vehicle_id, p_geography_bucket, p_scanner_status, p_ai_confidence, p_local_rarity_enabled`.
+   - On success it reads `success, card_id, xp_earned` and then:
+     - sets `card.id = rpcResult.card_id` and `serverRecorded = true`;
+     - awards XP on the client (`processXpGain`) and `totalSpots + 1`;
+     - advances daily quests (localStorage).
+
+     It does **not** add the card to the local `state.garage`.
+   - `useApexStore.ts:2303-2710`, `addCardToGarage` (the "Add to Garage" button, `DiscoveryReveal.tsx:262`, and `PostComposer.tsx:53`):
+     - If the card is `serverRecorded`, it skips the RPC (only inserting into `posts` when publishing).
+     - Otherwise it calls `record_car_scan` itself and reads `xp_earned, global_rarity|rarity, card_id, local_rarity_*`.
+     - Either way it prepends the card to `state.garage` and persists it to localStorage, applies XP (`processXpGain`) and quests (`processQuestScan`) **again**, and evaluates badges.
+     - When authenticated, it upserts **`garage`** with `onConflict: 'id'` and these columns: `id, user_id, make, model, year_estimate, year, color, rarity, card_number, image_url, city, country, latitude, longitude, horsepower, top_speed_kmh, xp_earned, is_minted (true), scanned_at, body_style, confidence, specs (JSON: imageHash, generation, trim, productionYears, discontinuedStatus, engine, torqueNm, zeroToHundredSec, kerbWeightKg, originCountry, interestingFact, briefHistory, modsDetected, rarityScore, privacyLevel, marketValueLowUsd, marketValueHighUsd)`.
+     - It optionally inserts `posts (user_id, car_id, caption, likes_count, comments_count)`.
+   - `useApexStore.ts:1810-1970`, `initializeSession`: on every authenticated launch it loads **all** `garage` rows for the user and merges them into the visible garage.
+
+   **What `record_car_scan` writes: CONFIRMED from the live definition** (owner-supplied, 2026-11-11: `docs/ui-migration/db/record_car_scan.sql`; `SECURITY DEFINER`, requires `auth.uid()`):
+   | Step (SQL lines) | Operation | Table : columns |
+   |---|---|---|
+   | 2 (59–62) | `SELECT … FOR UPDATE` (row lock) | `profiles` (whole row) |
+   | 5 (83–99) | **duplicate check:** `COUNT(*)` where `user_id = me AND image_hash = p_image_hash AND scanned_at > now() − 24 h`, only if the hash is longer than 8 characters. If found, it returns `{success:false, duplicate:true, xp_earned:0}` and writes nothing. | `garage` (read) |
+   | 6 (102–214), only if local-rarity-eligible (flag on, bucket ≠ `global`, status identified/probable, confidence ≥ 0.70) | INSERT … `ON CONFLICT DO NOTHING` | `sighting_contributions` : `user_id, canonical_vehicle_id, geography_bucket_id, image_hash, contribution_weight, dedupe_key, scanner_status, ai_confidence, model_version` |
+   | same | INSERT … `ON CONFLICT (geography_bucket_id, canonical_vehicle_id) DO UPDATE` | `vehicle_local_rarity_aggregates` : `geography_bucket_id, coarse_area_name, canonical_vehicle_id, make, model_family, weighted_observation_count, unique_contributor_count, active_sighting_days, bucket_total_mass, local_prevalence, local_rarity_score, local_rarity_tier, confidence_state, confidence_score, model_version, last_sighting_at, updated_at` |
+   | 8 (230–241) | **INSERT: the garage row is minted at scan time** | `garage` : `id, user_id, make, model, year_estimate, color, rarity, card_number, image_url, horsepower, top_speed_kmh, city, country, latitude, longitude, xp_awarded, caption, image_hash` |
+   | 9 (250–259) | UPDATE | `profiles` : `xp, level, total_spots, rarest_find, updated_at` |
+   | 10 (264–270) | INSERT | `scan_receipts` : `user_id, card_id, make, model, rarity, xp_earned, client_ip, ai_confidence, image_hash` |
+   | 10 (272–276) | INSERT | `economy_ledger` : `user_id, currency_type ('xp'), amount, reason ('car_scan'), reference_id (card id), balance_after` |
+
+   - **Returns:** `success, card_id, card_number, rarity, global_rarity, rarity_score, xp_earned, local_bonus_xp, local_modifier, confidence_state, coarse_area, new_xp, new_level`.
+   - **Not done, contrary to the docs:** it does **not** increment `profiles.daily_scans_count` and has **no cooldown**. `v_last_scan_time` and `v_daily_scans` are declared but never used. See B-6.
+   - **Dead client branch:** the client's local-rarity branch in `addCardToGarage` reads `local_rarity_tier`, `local_xp_modifier`, … which are never returned, so it never runs.
+
+   **Where the duplicate check lives:**
+   - Only in step 5 above: a per-user, 24-hour, `garage.image_hash` count.
+   - The only unique hash index is `sighting_contributions (user_id, image_hash)` (partial, length > 8), and it is only written for local-rarity-eligible scans.
+   - `garage` has `PRIMARY KEY (id)` and `FOREIGN KEY (user_id)` only, so nothing at the table level stops duplicate rows with different ids (for example the direct client upserts in B-3 and B-4).
+
+   **Schema drift: the function probably fails on every call (see B-5, HIGH).** The live `garage` columns the owner pasted (22: `id, user_id, make, model, year_estimate, color, rarity, image_url, city, country, latitude, longitude, horsepower, top_speed_kmh, xp_earned, is_minted, card_number, scanned_at, year, confidence, specs, body_style`) do **not** include `image_hash`, `xp_awarded` or `caption`.
+
+   **Does this change the recommendation? The UI design does not; the priorities do.**
+   - The reveal still branches on the real result: "Saved to your garage" + "View in garage" when recorded, "Add to garage" otherwise (D1).
+   - Until the drift is fixed, practically every scan takes the "Add to garage" path, which matches the product intent.
+   - The client duplicate guard (2a) is the only dedupe that actually runs today, so it is high priority.
+   - Option A (scanner-side, with the cofounder) should start by fixing the drift.
+
+   **Also found (pre-existing; not changed):**
+   - There is **no client-side duplicate guard**. The `alreadyInGarage` guard claimed in `docs/program/TRACK_F_FUNCTIONAL_AUDIT_REPORT.md:27` does not exist, and nothing compares `imageHash`. Repeated "Add to Garage" taps prepend the card again (same id) and re-apply client XP and quests.
+   - Client XP and quests are applied twice per added card: once in `onScanCompleted` and once in `addCardToGarage`.
+
+   **Options (owner to choose; none touch a protected file without your approval):**
+   - **A. Server change, scanner-owner task (recommended if "user decides" is firm).** Change `record_car_scan`, or add a second RPC, so the scan records only the receipt, daily count, dedupe and XP. A separate `add_card_to_garage(scan_id)` then creates the `garage` row when the user taps "Add to garage", idempotent per scan id. This needs a migration plus edits to the protected `useApexStore.ts` and the RPC. It is outside the UI work and needs your explicit approval and someone with the schema.
+   - **B. Keep the server behaviour; make the UI honest.** The reveal says the card is already saved and shows **"View in garage"** (the brief's default). "Add to garage" disappears; a **"Remove"** action uses the existing soft delete (`scheduleCardDeletion`, 3-day grace). No protected file changes, but it departs from "the user decides".
+   - **C. Hide un-added cards on the client only.** Keep a local "claimed" list and hide server rows the user never claimed. Not recommended: there is no `claimed` column, so the list is lost on reinstall or another device, the XP and daily count are already awarded, and it still needs store changes.
+
+   **Owner to confirm the drift (read-only SQL in the Supabase editor):**
+   ```sql
+   SELECT column_name FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'garage' ORDER BY ordinal_position;
+   SELECT count(*), max(created_at) FROM scan_receipts;
+   SELECT count(*), max(created_at) FROM economy_ledger WHERE reason = 'car_scan';
+   ```
+   If `image_hash` / `xp_awarded` / `caption` are absent and the two counts are zero (or stale), the RPC is failing in production.
+
+1b. **What happens today to a scanned card the user does NOT add** (read-only; nothing changed):
+   - **In this session:** the card exists only in React state (`createdCard` in `useScannerStateMachine.ts:69`). "Continue Scanning" and closing the scanner (`ScannerModal.tsx:672-676` → `resetScanner()` → `setCreatedCard(null)`) discard it. It is not written to localStorage or IndexedDB and is not in `state.garage`, so it is gone from the UI.
+   - **Already persisted anyway:**
+     - daily-quest progress (localStorage, always);
+     - when the RPC succeeded (signed in, online): client XP and `totalSpots`, plus on the server the `garage` row, `profiles` XP/level/total_spots/rarest_find, `scan_receipts`, `economy_ledger` and (if eligible) the local-rarity rows. The daily count is **not** incremented (B-6).
+     - Per B-5, the RPC probably fails on every call today, so in practice this branch rarely, if ever, happens.
+   - **Signed-in users:** on the next app launch `initializeSession` loads all `garage` rows, so the card **most likely reappears in the Garage** even though the user never added it.
+   - **Guests / offline / RPC failure:** `serverRecorded = false` and nothing is saved except quest progress, so the card is lost for good.
+   - **Related fake-data defaults:** when server rows are merged, missing values are filled with invented defaults (`useApexStore.ts:1935-1955`: market value 30,000–45,000 USD, 0–100 = 3.8 s, rarity `rare`, XP 250). The P3 adapter (`toCardModel`) must not trust them and must show "Unavailable" instead.
 2. **Report/block, notifications and follow endpoints.**
    - Follow (`follows`), friend requests, likes, comments and DMs exist in Supabase.
    - Reports go to **localStorage only** and there is no notifications table (the notification store is local, seeded with 2 static items).
@@ -34,3 +111,111 @@ Answer inline (or tell Claude Code); each answer is moved into `DECISIONS.md`.
 - **OQ-9 Pre-existing failures.** 3 offline scanner tests already fail on `main`. They are left untouched (protected); do you want them looked at in a separate, scanner-owned task?
 - **OQ-10 Trademark/name.** Any constraint on the "APEX" name and mark before the icons are replaced in P11 (brief section 8.11)?
 - **OQ-11 Profile access from Feed.** The design removes the profile icon from Feed (fix brief F04). Where should Profile be reachable from?
+
+## Known bugs (pre-existing, in protected files; reported, NOT changed)
+
+### B-1 Invented default values (violate "no fake data"; the new card adapter must show "Unavailable" instead)
+**Card construction at scan time** (`src/components/scanner/ScannerModal.tsx`, protected):
+| Line | Field | Invented value |
+|---|---|---|
+| 462, 544 | bodyStyle | `'Coupe'` |
+| 537, 540 | yearEstimate / releasedYear | `2023` |
+| 554 | interestingFact | `'Engineered with precision.'` |
+| 561 / 562 | city / country | `'Tokyo'` / `'Japan'` (when the user has no city) |
+| 569 | privacyLevel | `'public_blurred'` (fixed) |
+| 570 | aiConfidence | `0.95` when the pipeline returns none |
+| 571 | identificationStatus | **`'identified'` when the pipeline returns no status**. This presents a guess as an identification (invariant #2). |
+
+**Server garage rows → client cards** (`src/store/useApexStore.ts`, protected; `initializeSession` loader):
+| Line | Field | Invented value |
+|---|---|---|
+| 1929, 1930 | yearEstimate / releasedYear | `'2023'` |
+| 1933 | color | `'Standard'` |
+| 1934 | bodyStyle | `'Coupe'` |
+| 1935 | rarity | **`'rare'`** |
+| 1936 | rarityScore | `75` |
+| 1940 | zeroToHundredSec | `3.8` |
+| 1943 | originCountry | `'Global'` |
+| 1944 | interestingFact | `'Precision engineering.'` |
+| 1951 / 1952 | city / country | `'Local Area'` / `'Global'` |
+| 1953 | xpEarned | `250` |
+| 1954 / 1955 | marketValueLowUsd / HighUsd | **`30000` / `45000`** |
+| 1960 | aiConfidence | `0.95` |
+
+**Payloads written to the server with defaults** (`src/store/useApexStore.ts`):
+- **Guest-card sync** (lines 1981–1997): year `'2023'`, color `'Standard'`, `card_number` random `#APX-xxxxxx` (1985), city/country `'Local Area'`/`'Global'`, `xp_earned` `250`, body style `'Coupe'`, confidence `0.95`.
+- **`addCardToGarage` upsert** (lines 2630–2646): the same set (2630–2632, 2634 random card number, 2636–2637, 2642 `xp_earned` 250, 2645, 2646).
+- **`record_car_scan` arguments:**
+  - `p_scanner_status` falls back to `'identified'` (2425, 3068);
+  - `p_ai_confidence` falls back to `0.95` (2426, 3069);
+  - city/country fall back to `'Local Area'`/`'Global'` (2415–2416, 3058–3059).
+- **Default user card number** (line 663): random `#APX-xxxxxx`. The brief requires the serial to be "derived from the user's garage sequence; never random".
+- **Leaderboard profile** (lines 537–538): city/country `'Global'`.
+
+### B-2 (HIGH) Garage delete/restore is broken for signed-in users: `garage.pending_deletion_until` does not exist
+**What happens:**
+- The live `garage` table has no `pending_deletion_until` column (owner-supplied column list, 2026-11-11).
+- `scheduleCardDeletion` (`useApexStore.ts:2782-2784`) and `cancelCardDeletion` (2817-2819) update that column. The update fails, and the error is never checked (`await` without reading `error`), so it fails silently.
+- The deletion mark exists only in the local copy. The `initializeSession` loader (1922–1961) lets the server row replace the local copy (1967), so after a relaunch the mark is gone and the card shows as normal.
+- `purgeExpiredDeletedCards` (2825, called at 2152) only deletes cards with a local mark, so a "removed" card is **never deleted** and returns after relaunch.
+
+**Decision (owner, 2026-11-11):**
+- "Remove" is hidden on the new reveal (D1), and no device-only workaround will be built.
+- The fix (add the column, a migration, map it in the loader) is a separate server task with the cofounder.
+
+**Every place that promises "restore within 3 days" (must not be shown as a working promise until fixed):**
+| Where | Location | Promise |
+|---|---|---|
+| Live UI | `src/components/garage/DeleteCardConfirmModal.tsx:50, 56, 76, 92` | "3-DAY GRACE PERIOD DELETION", "72-hour grace period… cancel and restore it anytime", "Expires in 3 days", "Schedule Deletion (3 Days Grace)" |
+| Live UI | `src/components/garage/Card3DDetail.tsx:146-192` (Restore button, grace banner "… remaining · Tap Restore to cancel", "Cancel Deletion"), `:158` (button title "3-day grace period") | restore countdown |
+| Live UI | `src/components/garage/GarageScreen.tsx:43` | pending-deletion badge on the card tile |
+| Design spec (P4) | `design-source/source_dc/Garage.dc.html:54` ("Delete card — restorable for 3 days"), `:84` ("N cards · 3 days to restore"); brief section 8.4 ("Recently deleted… restore") | P4 must not ship this copy until the server fix lands; owner decision at P4 |
+| Store/legal docs | `docs/store/PRIVACY_POLICY_DRAFT.md:75` ("held in a 3-day recovery holding state before being permanently erased"); `docs/store/DATA_FLOW_AUDIT.md:99` | **Privacy risk:** server rows of deleted cards are never erased. These docs need review before any store submission. |
+
+### B-3 Guest cards reach the server without server validation
+On sign-in, unrecorded local cards are upserted directly into `garage` (`useApexStore.ts:1972–2050`). This bypasses `record_car_scan`, so there is no image-hash dedupe, no daily-count increment and no server rarity/XP. The values are client-calculated or defaulted (B-1). This is for the Option A scanner-side task.
+
+### B-4 No client-side duplicate guard; double XP and quests on add
+**What happens:**
+- `addCardToGarage` prepends the card without checking id or `imageHash` (2553). The `alreadyInGarage` guard claimed in `docs/program/TRACK_F_FUNCTIONAL_AUDIT_REPORT.md:27` does not exist.
+- For a recorded scan it applies `processXpGain` and `processQuestScan` again (2556, 2569). `onScanCompleted` already applied them (3087, 3119).
+- For any scan, quests advance in `onScanCompleted` and again on add.
+
+**Effect:** device-only. The server XP is not double-counted, and a re-add upserts the same row id.
+
+**Plan:** app-side guard in new code (planned; see PROGRESS).
+
+### B-5 (HIGH) `record_car_scan` and the live `garage` table have drifted: the RPC probably fails on every call
+**What happens:**
+- The function reads `garage.image_hash` (duplicate check, SQL lines 84–88) and inserts `garage.xp_awarded`, `garage.caption` and `garage.image_hash` (lines 233–241).
+- None of those columns exists in the live table (owner-supplied list of 22 columns).
+- `p_image_hash` is always longer than 8 characters: a 64-character SHA-256 from `ScannerModal.tsx:517`, or the `hash_<make>_<model>_<id>` fallback. So step 5 runs on every call and should raise `column "image_hash" does not exist`, which rolls the whole transaction back.
+
+**Effect if confirmed:**
+- `serverRecorded` is never true, so the server writes no scan receipts, no economy-ledger entries, no profile XP from scans and no server dedupe.
+- Every card goes through the `addCardToGarage` fallback: client-calculated XP plus a direct `garage` upsert. That upsert's 22 columns match the live table exactly, which suggests the table was shaped around the client upsert.
+
+**Confirm:** run the queries under #1. **Fix:** the server task with the cofounder (part of Option A), not UI work.
+
+### B-6 (HIGH, cost) The per-user daily scan cap is never enforced
+- `src/api/analyze.ts:597-604` (protected) enforces `USER_DAILY_SCAN_CAP` against `profiles.daily_scans_count`.
+- `record_car_scan` doesn't increment that counter (see #1), and no code in this repo writes it. The repo only reads it: `src/api/analyze.ts:597-604`, `api/analyze.js:41144-41148`, `src/store/useApexStore.ts:1785-1786, 2105`.
+- **Not verifiable here:** a database trigger could still increment it. Owner to check:
+  ```sql
+  SELECT tgrelid::regclass, tgname, pg_get_triggerdef(oid) FROM pg_trigger
+   WHERE NOT tgisinternal AND tgrelid IN ('profiles'::regclass, 'garage'::regclass, 'scan_receipts'::regclass);
+  SELECT count(*) FILTER (WHERE daily_scans_count > 0) AS users_with_count FROM profiles;
+  ```
+- If there is no such trigger, the cap never triggers. A user can run unlimited paid AI scans, limited only by the global budget and provider quotas.
+- `docs/program/FINAL_REPORT.md:496`, `OWNER_WALKTHROUGH.md:42` and `scripts/dynamic_security_test_runner.mjs` (3-second cooldown) describe behaviour this function version doesn't have.
+- Also logged as SECURITY_NOTES S-6. Server-side fix.
+
+### B-7 (MEDIUM) Reveal tier and garage tier can differ; the reveal reads a card that changes later
+**What happens:**
+- The server tier comes from `derive_authoritative_rarity(...)` (SQL line 77) and is stored in `garage.rarity`.
+- `onScanCompleted` ignores `rpcResult.rarity` and keeps the client tier, so the reveal can show one tier and the Garage another after relaunch. This happens only when the RPC succeeds (B-5).
+- `ScannerModal.tsx:599` doesn't await `onScanCompleted`. The reveal gets the card object immediately, and `serverRecorded`, `id` and `cloudSyncError` are set on that same object later, without a re-render.
+
+**Handling in the new P3 reveal:**
+- It must treat "recording" as pending until those fields settle, and must not claim "Saved" before `serverRecorded === true`.
+- It cannot be fixed in the protected file; the approach goes in the P3 plan.

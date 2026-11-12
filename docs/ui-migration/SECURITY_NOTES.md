@@ -19,3 +19,12 @@ These were noticed during the UI migration. Security behaviour is **not** change
 
 ## S-5 Environment
 `VERCEL_AUTOMATION_BYPASS_SECRET` is set in the developer shell, but nothing in the repo uses it. `test:scanner` strips it.
+
+## S-6 Per-user daily AI scan cap is not enforced (high, cost/abuse)
+- `/api/analyze` checks `profiles.daily_scans_count`, but nothing increments it: the live `record_car_scan` doesn't (`docs/ui-migration/db/record_car_scan.sql`).
+- No code in this repo increments it either. Unless a database trigger does (owner to check; query in OPEN_QUESTIONS B-6), the `USER_DAILY_SCAN_CAP` limit never triggers, so a signed-in user can run unlimited paid scans, subject only to the global budget and provider quotas.
+- **Owner decision:** server-side fix with the cofounder. Not changed here. See OPEN_QUESTIONS B-6.
+
+## S-7 Deleted cards are never erased on the server (privacy)
+- Because `garage.pending_deletion_until` doesn't exist, server rows of cards a user deletes are never removed. See OPEN_QUESTIONS B-2.
+- `docs/store/PRIVACY_POLICY_DRAFT.md:75` promises permanent erasure after 3 days. Review it before any store submission.

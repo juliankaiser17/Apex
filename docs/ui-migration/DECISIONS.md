@@ -53,5 +53,27 @@ Consequence: the new UI reads the store through selectors and changes state only
 ### D0-6 Baseline screenshots are offline
 `capture-baseline.mjs` aborts every non-localhost request. Production Supabase, map tiles, Google Fonts, the GSI script and geocoding are therefore unavailable in the baseline shots, so old-UI fonts that load from Google Fonts show fallbacks. A tiny labelled fixture garage (F40, Jesko Absolut, using the design pack's matched photos) is seeded through localStorage. No app file was changed for this.
 
+### D1 Mint timing: Option B now, Option A later (owner decision, 2026-11-11; resolves OPEN_QUESTIONS #1)
+- **Reveal, scan recorded** (signed in, online; `card.serverRecorded === true` after `onScanCompleted`):
+  - show "Saved to your garage";
+  - only a primary **"View in garage"** button.
+  - The reveal must **not** call `addCardToGarage` for a recorded scan.
+  - **"Remove" is hidden** (owner, 2026-11-11): `garage.pending_deletion_until` doesn't exist, so the 3-day soft delete never persists (OPEN_QUESTIONS B-2, HIGH). No device-only workaround will be built. It returns after the server fix (column, migration, loader mapping) done with the cofounder.
+  - "Saved" may only be shown once `card.serverRecorded === true`; that value is set asynchronously (B-7).
+- **`record_car_scan` confirmed from the live definition** (`docs/ui-migration/db/record_car_scan.sql`): it mints the `garage` row at scan time and writes `profiles`, `scan_receipts` and `economy_ledger` (plus the local-rarity tables when eligible). Its duplicate check is a per-user, 24-hour `garage.image_hash` count. It probably fails on every call because of schema drift (B-5), so in practice most scans take the "Add to garage" path.
+- **Reveal, scan not recorded** (guest, offline, or RPC failure): keep the existing `addCardToGarage` path with an honest label. The behaviour found (read-only, 2026-11-11):
+  - `addCardToGarage` calls `record_car_scan` again; it fails for guests.
+  - The card is then added on the device only (localStorage), with client-calculated XP and quest progress.
+  - For signed-in users, it also directly upserts the `garage` row.
+  - A guest's cards are uploaded to their account on the next sign-in by a direct `garage` upsert (`useApexStore.ts:1972-2050`). That upload bypasses `record_car_scan`, so it skips the server dedupe and daily count.
+  - Proposed label for guests: **"Add to garage"** plus the note "Saved on this device. Sign in to keep it in your account." For a signed-in user whose recording failed: **"Add to garage"** (retries the RPC).
+- **App-side fixes:** planned first, separate commits, offline tests, no protected files.
+  - (a) duplicate guard on card id / image hash;
+  - (b) no repeated XP or quests on add for recorded scans.
+  - **Confirmed (read-only):** the double XP and quests are **device-only**. The client never writes `xp/level/coins` to `profiles` (`useApexStore.ts:1844`: protected by `protect_profile_stats_trigger`). Quests are local only. Missions are verified server-side by counting `garage` rows (`src/api/missions/claim.ts`), and a re-add upserts the same row id, so no second row is created.
+  - **One server write does occur:** a re-add of a recorded card upserts its `garage` row and overwrites the server's `xp_earned` with the client value (`useApexStore.ts:2642`). This is reported, not a count.
+- **Fake defaults:** the loader is not changed now. The new card adapter shows "Unavailable" for every missing or defaulted value. The defaults are listed as bugs in OPEN_QUESTIONS (B-1).
+- **Option A:** split `record_car_scan` so the garage row is created only on tap. This is a later, separate scanner-side task; it needs `supabase/schema.sql` committed and the cofounder's review. **Not started.**
+
 ### D0-7 Line endings
 The clone uses `core.autocrlf=true`. Checksums hash text files with CRLF→LF normalisation, so a checkout cannot cause false alarms. Binary files are hashed raw.

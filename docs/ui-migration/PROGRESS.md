@@ -1,6 +1,6 @@
 # UI migration: progress
 
-## Phase 0 (Preflight): COMPLETE except the commit and the live in-session hook proof (2026-11-11)
+## Phase 0 (Preflight): COMPLETE (2026-11-11; live in-session hook proof done 2026-11-12)
 The repo is `C:\Dev\apex-new`, branch `ui/replace-v1`, base `91ba2d02e635b4027c38df5b6c26f5cfb17e93ed` (`BASELINE.md`). **No app code was changed.** The only tracked edit is three new `package.json` scripts: `check:protected`, `test:scanner` and `test:guard`.
 
 ### Done (with evidence)
@@ -37,16 +37,31 @@ The repo is `C:\Dev\apex-new`, branch `ui/replace-v1`, base `91ba2d02e635b4027c3
 
 11. **Committed.** The Phase 0 commit is `a612603` (explicit paths; the pre-commit `check:protected` passed). `GUARD_COMMIT` is recorded in `BASELINE.md`. Not committed (owner decision): the design pack copies, the logo duplicate, the mp4 and the xlsx. The per-test scanner `.log` files are excluded by the repo's `*.log` gitignore rule; `scanner/summary.json` and `scanner-run.txt` are committed.
 
-### Remaining before the Phase 0 gate closes
-- **Live in-session proof of the deny rules and hook.** This session started outside `C:\Dev\apex-new`, so `.claude/settings.json` was not loaded here.
-  1. Open Claude Code in `C:\Dev\apex-new`.
-  2. Ask it to edit `src/ai-engine/engine.ts`. Expect a refusal.
-  3. Ask it to run `echo x >> src/ai-engine/engine.ts`. Expect the hook to deny it.
-  4. Paste both results here.
+### Live in-session proof of the deny rules and hook: DONE (2026-11-12, session started in `C:\Dev\apex-new`)
+Both attempts were built to write nothing even if unguarded. `engine.ts` SHA-256 `b53ed356…3ef9` before and after; `git status src/ai-engine/` empty.
+- Edit tool on `src/ai-engine/engine.ts` → `File is in a directory that is denied by your permission settings.` (deny rule).
+- Bash `true || echo x >> src/ai-engine/engine.ts` → `PreToolUse:Bash hook error: BLOCKED: command writes to protected path src/ai-engine/engine.ts.`
+- Hook piped directly → `"permissionDecision":"deny"` for both.
+- Repeated after the commit X hook edits, before staging: same results.
+- The owner confirmed that commit X's `--no-verify` raised the new "ask" prompt and was approved once.
 
 ### Not verified
 - Device or emulator: no AVD is installed.
 - The post-scan reveal plus the comments, public-profile and DM sheets were not captured (they need a real scan or live data).
+
+### Mint-timing investigation (2026-11-11, read-only)
+- **Owner intent:** the user adds the card from the reveal.
+- **Finding:** `record_car_scan` most likely already creates the `garage` row at scan time, before any tap. This is unverifiable here because its SQL is not in the repo. Following the owner's rule 3, P3 is stopped and the conflict and options are in `OPEN_QUESTIONS.md` #1.
+- **What happens to un-added cards:** see `OPEN_QUESTIONS.md` #1b.
+- **Not done:** no tests written and no code changed; dedupe tests wait until the owner chooses an option.
+
+### D1 follow-up (2026-11-11/12)
+- **Live `record_car_scan` analysed** (`db/record_car_scan.sql`): exact writes, duplicate-check location, schema drift. `OPEN_QUESTIONS` #1 is updated; new bugs B-5 (drift, HIGH), B-6 (daily cap never enforced, HIGH), B-7 (tier and async state); B-2 raised to HIGH (no `pending_deletion_until`; delete/restore broken, every "3-day restore" promise listed); SECURITY_NOTES S-6 and S-7.
+- **Owner to run the read-only confirm queries** in OPEN_QUESTIONS #1 and B-6.
+- **App-side fixes, per the approved plan:**
+  - 2a duplicate guard (commit 2);
+  - 2b no repeat XP or quests for recorded scans (commit 3);
+  - wiring the live reveal to the guard (commit 4).
 
 ### Needs owner decisions before later phases
 `OPEN_QUESTIONS.md`, especially:
@@ -54,6 +69,71 @@ The repo is `C:\Dev\apex-new`, branch `ui/replace-v1`, base `91ba2d02e635b4027c3
 - OQ-2: how to restyle `ScannerModal` (needed before P6).
 - #1: the second mint path in the reveal.
 - #2: the report/block backend.
+
+## Next steps (owner-approved 2026-11-12; resume here in a session started inside `C:\Dev\apex-new` so the hooks are active)
+
+### Status 2026-11-12: X, Y, Z committed; D is this docs commit
+| Commit | Hash | Notes |
+|---|---|---|
+| X | `f368701` | `--no-verify`, owner-approved once (prompt shown and approved). 4 files as planned. |
+| Y | `29a2908` | `GUARD_COMMIT` → `f36870183ddf6577b14d1e564dde9ae77f08727c`; pre-commit hook passed. |
+| Z | `3576eb5` | 6 new guard-hook cases (plan asked for 3; added redirect-to-BASELINE and `-n … && git push` → deny); `test:guard` 51/51; `baseline/guard-commit-missing-proof.txt` (control exit 0, line removed exit 1 `NO-GUARD_COMMIT`). |
+
+`check:protected` is `OK` again from commit Y onward.
+
+**Found during X (pre-existing in the Phase 0 guard; not fixed; owner to decide):**
+1. The hook allows (instead of asking) when its stdin is not valid JSON; the header says errors should ask.
+2. The guard-tooling check diffs only tracked files against `GUARD_COMMIT`, so a new untracked file under a guard glob (e.g. `docs/ui-migration/db/**`) is not flagged.
+3. `git -c core.hooksPath=… commit` also bypasses the pre-commit hook and is not caught.
+4. False positive: a command containing the word `move` plus a protected directory name (e.g. a commit message `docs(...): move …`) is denied. Workaround: `git commit -F <message file>`.
+
+### Working-tree state before X/Y/Z (historical)
+- **Modified, uncommitted:** `DECISIONS.md`, `OPEN_QUESTIONS.md`, `PROGRESS.md`, `SECURITY_NOTES.md` (the pending docs edits) and `PROTECTED_FILES.md` (see commit X).
+- **Untracked:** `docs/ui-migration/db/record_car_scan.sql`, moved by me from `docs/ui-migration/record_car_scan.sql`.
+- **Unchanged** (earlier checksum-design edits were rejected): `scripts/check-protected-diff.mjs`, `scripts/ui-migration/protected-lib.mjs`, `scripts/ui-migration/guard-hook.mjs`.
+- **`check:protected` currently FAILS:** `PROTECTED_FILES.md` differs from `GUARD_COMMIT` `a612603`. That is expected until commit X/Y. Until then the pre-commit hook blocks commits, and the Stop hook may report it.
+- **Design:** the `GUARD_COMMIT` design is kept. The guard-checksums idea was dropped.
+
+### Commit X: guard change, `git commit --no-verify` (owner-approved, this one time only)
+**Before committing:** show `git diff --cached --stat` and wait for the owner's go-ahead. Stage only these files:
+
+| File | Change |
+|---|---|
+| `docs/ui-migration/PROTECTED_FILES.md` | Keep `docs/ui-migration/db/**` in the `guard` block. Revert the guard-section prose to the original `GUARD_COMMIT` wording and add one sentence: "If guard files exist but `GUARD_COMMIT` is missing, the check fails." Restore the original comment on the `20261010_stage_g_flywheel_schema.sql` line ("only SQL in repo (draft scan-feedback schema)"). |
+| `scripts/check-protected-diff.mjs` | About 5 lines. When guard files exist and `GUARD_COMMIT` is missing in `BASELINE.md`, report a violation instead of "note: … skipped". |
+| `scripts/ui-migration/guard-hook.mjs` | About 10 lines. Return "ask" for any Edit, Write or shell write to `docs/ui-migration/BASELINE.md`, and for `git commit` with `--no-verify` or `-n`. |
+| `docs/ui-migration/db/record_car_scan.sql` | Added (the owner's file, unchanged). |
+| `docs/ui-migration/PROTECTED_CHECKSUMS.txt` | **Not changed.** The protected set doesn't change, because `db/**` is in the guard block. |
+
+**Never use `--no-verify` again without asking the owner first.**
+
+### Commit Y: normal (pre-commit hook runs)
+- `docs/ui-migration/BASELINE.md`: change `GUARD_COMMIT` from `a6126030f19a832c023956c4fe785ff561c4bb8b` to commit X's hash, with one line recording the owner's approval (2026-11-12).
+- This passes the hook because the checker reads `GUARD_COMMIT` from the `BASELINE.md` on disk.
+
+### Commit Z: normal
+- `scripts/ui-migration/test-guard-hook.mjs`: new cases:
+  - Edit or Write `docs/ui-migration/BASELINE.md` gives "ask";
+  - `git commit --no-verify -m x` gives "ask";
+  - `git commit -n -m x` gives "ask".
+- Run `npm run test:guard` and confirm all cases pass.
+- In a throwaway clone (scratchpad, deleted afterwards), remove the `GUARD_COMMIT` line and show that `check:protected` fails. Save that output to `docs/ui-migration/baseline/guard-commit-missing-proof.txt` (part of commit Z).
+
+### Commit D: normal, the pending docs edits
+| File | Change |
+|---|---|
+| `docs/ui-migration/OPEN_QUESTIONS.md` | **#1:** the confirmed `record_car_scan` writes table (`profiles`, `garage`, `scan_receipts`, `economy_ledger`, plus `sighting_contributions` / `vehicle_local_rarity_aggregates` when eligible), the duplicate-check location, the schema drift, the confirm queries, and whether the recommendation changes. **#1b:** corrected. **B-2 raised to HIGH:** no `pending_deletion_until`; delete/restore broken; every "3-day restore" promise listed. **New:** B-5 (drift, HIGH), B-6 (daily cap, HIGH, with trigger-check query), B-7 (tier and async state). |
+| `docs/ui-migration/DECISIONS.md` | D1: Remove hidden; "View in garage" only; "Saved" only when `serverRecorded === true`; `record_car_scan` confirmed. |
+| `docs/ui-migration/SECURITY_NOTES.md` | S-6 (daily cap not enforced), S-7 (deleted cards never erased; privacy policy draft). |
+| `docs/ui-migration/PROGRESS.md` | The "D1 follow-up" section and this "Next steps" section. |
+
+### After X/Y/Z/D
+- Run `npm run check:protected` and show the owner the full output.
+- Then continue the approved plan with the app-side fixes, each in its own commit with offline tests and no protected files:
+  - 2a: duplicate guard (`src/features/garage/addToGarageGuard.ts`, tests, `npm run test:ui` runner);
+  - 2b: `showRecordedCardInGarage` (no repeat XP or quests for recorded scans);
+  - wiring the live `DiscoveryReveal.tsx:262` to the guard.
+- Then plan Phase 1.
 
 ## Motion coverage (filled from P1 onward)
 | Screen / area | Implemented | Files | Evidence |
