@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  SCRIPT_REPO_ROOT, CHECKSUMS_TXT, loadMatchers, readBaseline, listWorkingFiles, hashFile, git,
+  SCRIPT_REPO_ROOT, CHECKSUMS_TXT, BASELINE_MD, loadMatchers, readBaseline, listWorkingFiles, hashFile, git,
 } from './ui-migration/protected-lib.mjs';
 
 const argv = process.argv.slice(2);
@@ -50,7 +50,12 @@ for (const p of untracked) if (isProtected(p)) add('untracked', '??', p);
 if (baseline.guard) {
   const guardDiff = parseNameStatusZ(git(repo, ['diff', '--name-status', '-z', '-M', baseline.guard]));
   for (const e of guardDiff) for (const p of e.paths) if (isGuard(p)) add('guard-tooling', e.status, p);
-} else log('note: GUARD_COMMIT not yet recorded in BASELINE.md; guard-tooling check skipped.');
+} else {
+  // guard files present but no GUARD_COMMIT: fail, so the guard cannot be switched off by deleting the record
+  const guardFiles = listWorkingFiles(repo).filter(isGuard);
+  if (guardFiles.length) add('guard-tooling', 'NO-GUARD_COMMIT', `${BASELINE_MD} (GUARD_COMMIT missing; ${guardFiles.length} guard files present)`);
+  else log('note: no guard files and no GUARD_COMMIT; guard-tooling check skipped.');
+}
 
 // 5
 let checksumSummary = 'skipped (--no-checksums)';

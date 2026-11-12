@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { SCRIPT_REPO_ROOT, loadMatchers, readBaseline, toRepoRel } from './protected-lib.mjs';
+import { SCRIPT_REPO_ROOT, BASELINE_MD, loadMatchers, readBaseline, toRepoRel } from './protected-lib.mjs';
 
 const REPO = SCRIPT_REPO_ROOT;
 const mode = process.argv[2] || 'pre';
@@ -57,6 +57,7 @@ function classifyPath(rel, matchers) {
   if (rel == null || rel === '') return null;
   if (matchers.isProtected(rel)) return 'protected';
   if (matchers.isGuard(rel)) return 'guard';
+  if (rel === BASELINE_MD) return 'guard'; // holds BASE_COMMIT / GUARD_COMMIT: owner approval (ask)
   // a directory that contains protected files (e.g. `rm -rf src/ai-engine` or `src`)
   if (rel === '.' || matchers.protectedGlobs.some(g => g.startsWith(rel.replace(/\/+$/, '') + '/'))) return 'protected-dir';
   return null;
@@ -80,6 +81,9 @@ function preToolUse(input) {
 
   if (tool === 'Bash' || tool === 'PowerShell') {
     const cmd = String(ti.command || '');
+    // --no-verify / -n skips the pre-commit check:protected: ask, but only after every deny check below has run
+    const noVerify = /\bgit\s+commit\b[^;&|]*\s(--no-verify|-[a-zA-Z]*n[a-zA-Z]*)(?=\s|$)/.test(cmd);
+    const done = () => (noVerify ? out('ask', '`git commit --no-verify` / `-n` skips the pre-commit check:protected; needs owner approval every time.') : process.exit(0));
     if (/\bgit\s+add\s+(?:[^;&|]*\s)?(-A|--all|-u|--update|\.|:\/|\*)(?=\s|$)/.test(cmd))
       out('deny', 'BLOCKED: never `git add -A` / `git add .` / `git add -u`. Stage explicit paths.');
     if (/\bgit\s+(push|merge|clean|stash|rebase)\b/.test(cmd) || /\bgit\s+reset\s+--hard\b/.test(cmd))
@@ -124,7 +128,7 @@ function preToolUse(input) {
         const verb = (mut[2] || mut[0]).trim();
         // sanctioned revert of a protected file to the base commit
         if (/\bgit\s+(checkout|restore)\b/.test(cmd) && base && cmd.includes(base.slice(0, 7)))
-          process.exit(0);
+          done();
         // copying FROM a protected file is a read; only block when the destination (last path token) is protected
         if (COPY_ONLY.test(verb)) {
           const pathToks = (cmd.match(/"[^"]*"|'[^']*'|[^\s;&|<>()`]+/g) || [])
@@ -134,14 +138,14 @@ function preToolUse(input) {
           const dc = classifyPath(destRel, matchers);
           if (dc === 'protected' || dc === 'protected-dir') out('deny', `BLOCKED: copy destination ${destRel} is protected.`);
           if (dc === 'guard') out('ask', `Copy destination ${destRel} is guard tooling; needs owner approval.`);
-          process.exit(0);
+          done();
         }
         const prot = hits.find(h => h.c !== 'guard');
         if (prot) out('deny', `BLOCKED: \`${verb}\` would modify, move or delete protected path ${prot.rel}.`);
         out('ask', `Command may modify guard tooling ${hits[0].rel}; needs owner approval.`);
       }
     }
-    process.exit(0);
+    done();
   }
   process.exit(0);
 }

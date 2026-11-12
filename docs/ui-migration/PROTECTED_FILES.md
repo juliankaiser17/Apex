@@ -146,9 +146,10 @@ scripts/verify_image_pipeline_hotfix.ts
 ```
 
 ## Guard tooling (changes need owner approval)
-These files enforce the protection. They are new in Phase 0, so the checker compares them against `GUARD_COMMIT` in `BASELINE.md` (the Phase 0 commit) instead of the base commit.
+These files enforce the protection. They are new in Phase 0, so the checker compares them against `GUARD_COMMIT` in `BASELINE.md` (the Phase 0 commit) instead of the base commit. If guard files exist but `GUARD_COMMIT` is missing, the check fails.
 
 ```guard
+docs/ui-migration/db/**
 docs/ui-migration/PROTECTED_FILES.md
 docs/ui-migration/PROTECTED_CHECKSUMS.txt
 scripts/check-protected-diff.mjs
