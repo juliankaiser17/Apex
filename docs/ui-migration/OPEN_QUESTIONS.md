@@ -110,7 +110,7 @@ Answer inline (or tell Claude Code); each answer is moved into `DECISIONS.md`.
 - **OQ-8 Unboxing.** `UnboxingReveal.tsx` (11 phases) is never rendered. Should the reveal pop sit on the live `DiscoveryReveal` path only, or should the 11-phase sequence be brought back?
 - **OQ-9 Pre-existing failures.** 3 offline scanner tests already fail on `main`. They are left untouched (protected); do you want them looked at in a separate, scanner-owned task?
 - **OQ-10 Trademark/name.** Any constraint on the "APEX" name and mark before the icons are replaced in P11 (brief section 8.11)?
-- **OQ-11 Profile access from Feed.** The design removes the profile icon from Feed (fix brief F04). Where should Profile be reachable from?
+- **OQ-11 Profile access from Feed. RESOLVED 2026-11-13 → DECISIONS D3.** The design removes the profile icon from Feed (fix brief F04). Where should Profile be reachable from?
 
 ## Known bugs (pre-existing, in protected files; reported, NOT changed)
 

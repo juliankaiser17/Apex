@@ -73,7 +73,7 @@
 
 **Not verified:** device or emulator (none installed); the 100-card grid frame budget waits for P2 (no cards yet).
 
-**Owner to-do from P1:** add the SIL OFL licence texts for the 4 fonts (D-P1-3); confirm D-P1-2 (error shake) and D-P1-6 (modal and toast fade).
+**Owner to-do from P1:** add the SIL OFL licence texts for the 4 fonts before the release (D-P1-3; owner will do it). D-P1-2 and D-P1-6 were approved on 2026-11-13; OQ-11 is resolved by D3.
 
 ## Phase 0 (Preflight): COMPLETE (2026-11-11; live in-session hook proof done 2026-11-12)
 The repo is `C:\Dev\apex-new`, branch `ui/replace-v1`, base `91ba2d02e635b4027c38df5b6c26f5cfb17e93ed` (`BASELINE.md`). **No app code was changed.** The only tracked edit is three new `package.json` scripts: `check:protected`, `test:scanner` and `test:guard`.

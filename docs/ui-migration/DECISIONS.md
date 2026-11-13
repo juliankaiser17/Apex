@@ -86,8 +86,8 @@ The clone uses `core.autocrlf=true`. Checksums hash text files with CRLF→LF no
 - **Evidence the old UI's CSS is unchanged:** `node scripts/ui-migration/check-css-isolation.mjs` compiles `src/index.css` with and without the import line (same class candidates) and fails if the import adds or changes anything except `.apex-ui` blocks, `ui-` utilities and `--*-ui-*` aliases (Tailwind also scans the docs, so a doc that mentions `bg-ui-accent` generates that utility). Negative test: a theme defining an unprefixed `--color-accent` is reported (old `bg-accent`, `text-accent`, `border-accent`, `border-t-accent` would change) with exit 1. The first build, before any doc mentioned a `ui-` class, was 161,834 bytes without the two `.apex-ui` blocks, equal to the baseline's 161.83 kB; the JS chunk stays 1,447.92 kB.
 - A theme key must never have the same name as the variable it points to: `--font-card-display: var(--font-card-display)` was emitted on `:root` as a self-referencing variable. Found and fixed before commit (keys are now `--font-ui-card-*`).
 
-### D-P1-2 Error state of the primary button (proposed in brief 4A.3; not mocked)
-Background cross-fades to `--danger` and holds 400 ms, with a 3-cycle horizontal shake of ±4 px over 300 ms (`@keyframes shake` in `src/ui/motion.css`); the error text is announced through `aria-live="assertive"`. Owner to confirm.
+### D-P1-2 Error state of the primary button (proposed in brief 4A.3; not mocked) — APPROVED by the owner, 2026-11-13
+Background cross-fades to `--danger` and holds 400 ms, with a 3-cycle horizontal shake of ±4 px over 300 ms (`@keyframes shake` in `src/ui/motion.css`); the error text is announced through `aria-live="assertive"`.
 
 ### D-P1-3 Fonts: the design pack's files, self-hosted, under "Apex …" family names
 - The 10 WOFF2 files in `src/ui/fonts/` are byte-identical copies of `design-source/fonts/` (Latin subsets, Fontsource builds of Barlow, Barlow Condensed, Cormorant Garamond and Manrope). No npm install and no CDN.
@@ -100,8 +100,8 @@ The brief's global `*` reduced-motion rule (4A.7) is applied as `.apex-ui *`, pl
 ### D-P1-5 Keyframe names
 The 13 keyframes use the brief's names. Tailwind already defines `spin` with the same body (`to { transform: rotate(360deg) }`); no other name collides with the old CSS. The Motion board's A/B copies (`popA`/`popB`, …) are a replay trick of the design canvas; the gallery replays by remounting instead.
 
-### D-P1-6 Motion for primitives the mockups don't specify (Modal, Toast)
-Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in out); toasts fade over 200 ms. No scale or slide. Owner to confirm.
+### D-P1-6 Motion for primitives the mockups don't specify (Modal, Toast) — APPROVED by the owner, 2026-11-13
+Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in out); toasts fade over 200 ms. No scale or slide.
 
 ### D-P1-7 Where two mockups disagree, or the board breaks a 4A rule
 - **Segmented control:** layout from the screens (Settings "Speed units": 36 px items, 16 px padding, 4 px gap; Home "Quests & missions": full width, 44 px items, glass background) and the sliding 220 ms thumb from the Motion board (the screens show a static per-item fill).
@@ -124,3 +124,12 @@ Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in
 - **"Allow comments":** hidden behind `featureFlags.commentSettings` (off) until a backend stores it. **"Blocked users":** shown, with the local list and Unblock; the sheet says blocking applies on this device.
 - **Driver titles:** the app's real 8 titles (same list as `ProfileCustomizationModal`); the mockup's level requirements are sample data and are not shown.
 - **Wiring:** `App.tsx` renders the new screen (lazy chunk) instead of `ProfileSettingsModal` only when `NEW_UI` is on; with it off, the old modal is unchanged. Both gears (Home header and `HeaderBar`) already open it through `setSettingsModalOpen`; deleting the old route waits for the cutover (the old screen is the fallback while `NEW_UI` is off).
+
+### D3 Where Profile opens from (owner, 2026-11-13; resolves OQ-11)
+- **Your own Profile** opens from the profile card at the top of Settings (avatar and username) and from the level card on Home.
+- **Another user's profile** opens when you tap their avatar (Feed posts, comments, friends, rank, etc.).
+- Feed has no profile icon (fix brief F04). The Settings profile card and the Home level card get this action when Profile (item 4) and Home (item 13) are built; until then they keep their current behaviour.
+
+### Owner to-dos carried forward (2026-11-13)
+- **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
+- **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
