@@ -219,3 +219,6 @@ On sign-in, unrecorded local cards are upserted directly into `garage` (`useApex
 **Handling in the new P3 reveal:**
 - It must treat "recording" as pending until those fields settle, and must not claim "Saved" before `serverRecorded === true`.
 - It cannot be fixed in the protected file; the approach goes in the P3 plan.
+
+### B-8 (LOW) Map location privacy is not saved
+`locationDisplayMode` (`exact` / `radius` / `hidden`) lives only in memory (`useApexStore.ts:1001`, `:1129`, protected): it resets to `radius` on every app start, and it only affects how the user's own live position is drawn on the map. The new Settings shows it honestly (D2). Persisting it, and the delayed-location behaviour the mockup describes, are store/backend tasks.

@@ -196,6 +196,30 @@ test('network: nothing but the old index.html CDN links was attempted', async ({
   assert(other.length === 0, `unexpected hosts: ${other.join(', ')}`);
 });
 
+// ── item 1: new Settings screen (fix brief F04 acceptance, first half) ──
+test('settings: the new screen renders its sections and binds real settings', async ({ page }) => {
+  await page.goto(page.url().replace(/\/dev\/ui.*/, '/dev/ui?screen=settings'));
+  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 20000 });
+  for (const sel of ['#settings-username', 'button[aria-expanded]:has-text("Driver title")', '[role="radiogroup"][aria-label="Speed units"]', '[role="radiogroup"][aria-label="Privacy"]', 'button:has-text("Sign out")', 'button:has-text("Delete account")'])
+    assert((await page.locator(sel).count()) === 1, `missing ${sel}`);
+  assert((await page.locator('text=Allow comments').count()) === 0, '"Allow comments" must stay hidden (no backend, D2)');
+  assert((await page.locator('text=15-minute').count()) === 0, 'mockup delay copy must not be shown (D2)');
+  await page.click('[role="radiogroup"][aria-label="Speed units"] [role="radio"]:has-text("MPH")');
+  const units = await page.evaluate(() => window.useApexStore.getState().user.speedUnits);
+  assert(units === 'mph', `speed units in the store: ${units}`);
+  await page.click('[role="radio"]:has-text("Hidden")');
+  const mode = await page.evaluate(() => window.useApexStore.getState().locationDisplayMode);
+  assert(mode === 'hidden', `location mode in the store: ${mode}`);
+  await page.click('button[aria-expanded]:has-text("Driver title")');
+  await page.click('button[aria-pressed]:has-text("Midnight Scout")');
+  const title = await page.evaluate(() => window.useApexStore.getState().user.driverTitle);
+  assert(title === 'Midnight Scout', `driver title in the store: ${title}`);
+  await page.click('button:has-text("Delete account")');
+  await page.waitForSelector('[role="dialog"]:has-text("Delete your account?")', { timeout: 2000 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role="dialog"]:has-text("Delete your account?")', { state: 'detached', timeout: 2000 });
+});
+
 // ── runner ──
 const env = await startOffline();
 let failed = 0;

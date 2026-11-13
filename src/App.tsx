@@ -18,6 +18,9 @@ import { SkinShopModal } from './components/premium/SkinShopModal';
 import { HuntScreen } from './components/hunts/HuntScreen';
 import { Card3DDetail } from './components/garage/Card3DDetail';
 import { ProfileSettingsModal } from './components/profile/ProfileSettingsModal';
+import { isNewUiEnabled } from './ui/flags';
+// New UI (docs/ui-migration item 1): loaded only when NEW_UI is on
+const NewSettingsScreen = React.lazy(() => import('./features/settings/SettingsScreen'));
 import { LevelUpModal } from './components/common/LevelUpModal';
 import { DailyStreakModal } from './components/common/DailyStreakModal';
 import { NotificationCenterModal } from './components/common/NotificationCenterModal';
@@ -292,10 +295,16 @@ export const App: React.FC = () => {
       <ActiveHuntNotification />
 
       {/* Profile & Privacy Settings Modal */}
-      <ProfileSettingsModal
-        isOpen={settingsModalOpen}
-        onClose={() => setSettingsModalOpen(false)}
-      />
+      {isNewUiEnabled() ? (
+        <React.Suspense fallback={null}>
+          <NewSettingsScreen open={settingsModalOpen} onClose={() => setSettingsModalOpen(false)} />
+        </React.Suspense>
+      ) : (
+        <ProfileSettingsModal
+          isOpen={settingsModalOpen}
+          onClose={() => setSettingsModalOpen(false)}
+        />
+      )}
 
       {/* Daily Streak & Rewards Box */}
       <DailyStreakModal />

@@ -1,0 +1,246 @@
+/**
+ * Sections of the new Settings screen, ported from png/Settings_full_length.png / source_dc/Settings.dc.html.
+ * Bound to the existing store actions only (the store is protected; OQ-1). DECISIONS D2.
+ */
+import { useEffect, useState, type ReactNode } from 'react';
+import { motion } from 'framer-motion';
+import { ChevronRight } from 'lucide-react';
+import { useApexStore } from '../../store/useApexStore';
+import { sounds } from '../../utils/audio';
+import { isHapticsEnabled } from '../../utils/haptics';
+import { Button, Modal, RadioGroup, Segmented, Sheet, Toggle, toast, useAsyncButton, tokens } from '../../ui';
+import { featureFlags } from '../../ui/flags';
+import { DRIVER_TITLES, USERNAME_RE, settingsCopy as t, type LocationMode } from './settingsData';
+
+const caps = { fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--text-muted)', margin: '30px 0 4px' } as const;
+const rowBtn = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: 0, background: 'none', border: 0, borderTop: '1px solid var(--hairline)', color: 'var(--text)', textAlign: 'left', cursor: 'pointer' } as const;
+
+export function SectionLabel({ children }: { children: ReactNode }) {
+  return <div style={caps}>{children}</div>;
+}
+
+function Row({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 60, borderTop: '1px solid var(--hairline)' }}>
+      <div>
+        <div style={{ fontSize: 14 }}>{title}</div>
+        {desc && <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>{desc}</div>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function ProfileSection() {
+  const user = useApexStore(s => s.user);
+  const updateUserProfile = useApexStore(s => s.updateUserProfile);
+  const [name, setName] = useState(user.username ?? '');
+  const [open, setOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false); // offline or broken URL: show the initial instead
+  useEffect(() => setName(user.username ?? ''), [user.username]);
+
+  const saveName = () => {
+    const next = name.trim().replace(/^@/, '');
+    if (next === (user.username ?? '')) return;
+    if (!USERNAME_RE.test(next)) {
+      toast(t.usernameInvalid, 'error');
+      setName(user.username ?? '');
+      return;
+    }
+    updateUserProfile({ username: next });
+    toast(t.usernameSaved, 'success');
+  };
+  const title = user.driverTitle || DRIVER_TITLES[0];
+  const initial = (user.displayName || user.username || '?').charAt(0);
+
+  return (
+    <>
+      <SectionLabel>{t.profile}</SectionLabel>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 6 }}>
+        <div
+          aria-hidden="true"
+          className="ui-display"
+          style={{ width: 68, height: 68, borderRadius: '50%', border: '1.5px solid var(--accent)', background: 'var(--surface-raised)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, color: 'var(--accent)', boxShadow: 'var(--profile-glow)', flex: 'none', overflow: 'hidden' }}
+        >
+          {user.avatarUrl && !avatarFailed ? (
+            <img src={user.avatarUrl} alt="" onError={() => setAvatarFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : (
+            initial
+          )}
+        </div>
+        <div style={{ flex: 1 }}>
+          <label htmlFor="settings-username" className="ui-caps" style={{ fontSize: 9 }}>
+            {t.username}
+          </label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, height: 44, padding: '0 14px', background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 'var(--r-panel)' }}>
+            <span style={{ color: 'var(--text-muted)' }}>@</span>
+            <input
+              id="settings-username"
+              value={name}
+              onChange={e => setName(e.target.value)}
+              onBlur={saveName}
+              onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              style={{ flex: 1, minWidth: 0, height: 40, background: 'none', border: 0, color: 'var(--text)', font: '500 14px var(--font-body)' }}
+            />
+          </div>
+        </div>
+      </div>
+      <button type="button" className="ui-press" aria-expanded={open} aria-controls="settings-titles" onClick={() => setOpen(o => !o)} style={{ ...rowBtn, minHeight: 60, marginTop: 14 }}>
+        <div>
+          <div style={{ fontSize: 14 }}>{t.driverTitle}</div>
+          <div className="ui-display" style={{ fontSize: 18, color: 'var(--accent)', marginTop: 3 }}>{title}</div>
+        </div>
+        {/* chevron 0 → 90° over 200 ms (4B Settings, proposed) */}
+        <ChevronRight size={14} strokeWidth={1.5} color="var(--text-muted)" aria-hidden="true" style={{ transform: `rotate(${open ? 90 : 0}deg)`, transition: `transform 200ms ${tokens.motion.ease.out}` }} />
+      </button>
+      {open && (
+        <motion.div id="settings-titles" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: tokens.motion.bezier.out as [number, number, number, number] }} style={{ marginBottom: 6 }}>
+          {DRIVER_TITLES.map(name => (
+            <button
+              key={name}
+              type="button"
+              className="ui-press"
+              aria-pressed={name === title}
+              onClick={() => {
+                updateUserProfile({ driverTitle: name });
+                setOpen(false);
+                toast(t.saved, 'success');
+              }}
+              style={{ ...rowBtn, minHeight: 52, paddingLeft: 16 }}
+            >
+              <span style={{ fontSize: 13 }}>{name}</span>
+              <span aria-hidden="true" style={{ color: 'var(--accent)', fontSize: 13, marginRight: 4, opacity: name === title ? 1 : 0 }}>✓</span>
+            </button>
+          ))}
+        </motion.div>
+      )}
+    </>
+  );
+}
+
+export function PreferencesSection() {
+  const user = useApexStore(s => s.user);
+  const updateUserProfile = useApexStore(s => s.updateUserProfile);
+  const sound = user.soundEffectsEnabled !== false;
+  const haptics = user.hapticsEnabled !== undefined ? user.hapticsEnabled : isHapticsEnabled();
+  return (
+    <>
+      <SectionLabel>{t.preferences}</SectionLabel>
+      <Row title={t.speedUnits}>
+        <Segmented
+          aria-label={t.speedUnits}
+          value={user.speedUnits || 'kmh'}
+          onChange={units => updateUserProfile({ speedUnits: units })}
+          options={[{ value: 'kmh', label: 'KMH' }, { value: 'mph', label: 'MPH' }]}
+        />
+      </Row>
+      <Row title={t.sound} desc={t.soundDesc}>
+        <Toggle
+          checked={sound}
+          aria-label={t.sound}
+          onChange={next => {
+            updateUserProfile({ soundEffectsEnabled: next }); // also calls setSoundEnabled
+            if (next) sounds.playTargetLock();
+          }}
+        />
+      </Row>
+      <Row title={t.haptics} desc={t.hapticsDesc}>
+        <Toggle checked={haptics} aria-label={t.haptics} onChange={next => updateUserProfile({ hapticsEnabled: next })} />
+      </Row>
+    </>
+  );
+}
+
+export function PrivacySection() {
+  const mode = useApexStore(s => s.locationDisplayMode) as LocationMode;
+  const setMode = useApexStore(s => s.setLocationDisplayMode);
+  return (
+    <>
+      <SectionLabel>{t.privacy}</SectionLabel>
+      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>{t.privacyDesc}</div>
+      <RadioGroup aria-label={t.privacy} value={mode} onChange={setMode} options={t.locationOptions} />
+      {featureFlags.commentSettings && (
+        <Row title={t.allowComments} desc={t.allowCommentsDesc}>
+          <Toggle checked={false} disabled aria-label={t.allowComments} onChange={() => {}} />
+        </Row>
+      )}
+      <BlockedUsersRow />
+    </>
+  );
+}
+
+function BlockedUsersRow() {
+  const blocked = useApexStore(s => s.user.blockedUsers) ?? [];
+  const unblock = useApexStore(s => s.unblockUser);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="ui-press" onClick={() => setOpen(true)} style={{ ...rowBtn, minHeight: 60, borderBottom: '1px solid var(--hairline)', fontSize: 14 }}>
+        <span>{t.blockedUsers}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 13 }}>
+          {blocked.length}
+          <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
+        </span>
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} label={t.blockedUsers}>
+        <div className="ui-caps" style={{ marginBottom: 8 }}>{t.blockedUsers}</div>
+        {blocked.length === 0 && <p style={{ margin: '8px 0', fontSize: 13, color: 'var(--text-muted)' }}>{t.blockedEmpty}</p>}
+        {blocked.map(id => (
+          <div key={id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, borderTop: '1px solid var(--hairline)' }}>
+            <span style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis' }}>{id}</span>
+            <Button variant="outline" onClick={() => unblock(id)}>
+              {t.unblock}
+            </Button>
+          </div>
+        ))}
+        <p style={{ margin: '12px 0 0', fontSize: 11, color: 'var(--text-muted)' }}>{t.blockedLocalNote}</p>
+      </Sheet>
+    </>
+  );
+}
+
+export function AccountSection({ onClose }: { onClose: () => void }) {
+  const logoutUser = useApexStore(s => s.logoutUser);
+  const deleteAccount = useApexStore(s => s.deleteAccount);
+  const [confirm, setConfirm] = useState(false);
+  const [status, run] = useAsyncButton(async () => {
+    await deleteAccount();
+    setConfirm(false);
+    onClose();
+  });
+  const accountRow = { display: 'block', width: '100%', minHeight: 56, padding: 0, background: 'none', border: 0, borderTop: '1px solid var(--hairline)', font: '500 14px var(--font-body)', textAlign: 'left', cursor: 'pointer' } as const;
+  return (
+    <>
+      <SectionLabel>{t.account}</SectionLabel>
+      <button
+        type="button"
+        className="ui-press"
+        style={{ ...accountRow, color: 'var(--text)' }}
+        onClick={() => {
+          logoutUser();
+          onClose();
+        }}
+      >
+        {t.signOut}
+      </button>
+      <button type="button" className="ui-press" style={{ ...accountRow, color: 'var(--danger)', borderBottom: '1px solid var(--hairline)' }} onClick={() => setConfirm(true)}>
+        {t.deleteAccount}
+      </button>
+      <Modal open={confirm} onClose={() => status === 'idle' && setConfirm(false)} labelledBy="settings-delete-title">
+        <h2 id="settings-delete-title" className="ui-display" style={{ margin: 0, fontSize: 22 }}>{t.deleteTitle}</h2>
+        <p style={{ margin: '8px 0 16px', fontSize: 13, color: 'var(--text-muted)' }}>{t.deleteBody}</p>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <Button variant="outline" onClick={() => setConfirm(false)} disabled={status !== 'idle'}>
+            {t.cancel}
+          </Button>
+          <Button status={status} onClick={run} style={{ background: 'var(--danger)' }}>
+            {t.confirmDelete}
+          </Button>
+        </div>
+      </Modal>
+    </>
+  );
+}

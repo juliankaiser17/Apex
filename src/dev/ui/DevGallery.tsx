@@ -3,7 +3,7 @@
  * each with Replay. A 390 px column like the mockups. The header shows the NEW_UI flag, a reduced-motion switch
  * (the app-setting path, data-reduce-motion) and a live count of running infinite animations (the 4A.2 budget).
  */
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState, type JSX } from 'react';
 import { Toggle, ToastHost, UiRoot, tokens } from '../../ui';
 import { isNewUiEnabled } from '../../ui/flags';
 import { ButtonStatesDemo, ControlsDemo, LikeDemo, PressDemo, ScanDemo, SheetDemo, SkeletonDemo } from './MotionDemos';
@@ -61,7 +61,23 @@ function TokensDemo() {
   );
 }
 
+/** /dev/ui?screen=<name>: a new screen on its own, over the store's default (guest) state, for screenshots and tests. */
+const SettingsScreen = lazy(() => import('../../features/settings/SettingsScreen'));
+const SCREENS: Record<string, () => JSX.Element> = {
+  settings: () => (
+    <Suspense fallback={null}>
+      <SettingsScreen open onClose={() => {}} />
+    </Suspense>
+  ),
+};
+
 export function DevGallery() {
+  const screen = new URLSearchParams(window.location.search).get('screen');
+  if (screen && SCREENS[screen]) return SCREENS[screen]();
+  return <Gallery />;
+}
+
+function Gallery() {
   const [reduce, setReduce] = useState(false);
   const infinite = useInfiniteCount();
   return (

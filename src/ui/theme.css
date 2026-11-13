@@ -91,6 +91,8 @@
   --sheet-border: rgba(255, 210, 63, 0.35);
   --sheet-handle: rgba(238, 238, 236, 0.25);
   --scan-glow: 0 0 24px rgba(255, 210, 63, 0.35);
+  --profile-glow: 0 0 22px rgba(255, 210, 63, 0.3);
+  --header-fade: linear-gradient(var(--bg) 66%, transparent);
 
   /* §4.2 type */
   --font-display: 'Apex Barlow Condensed', 'Arial Narrow', sans-serif;

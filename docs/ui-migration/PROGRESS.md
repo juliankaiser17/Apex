@@ -4,7 +4,7 @@
 | # | Item | Size | Status |
 |---|---|---|---|
 | 0 | P1 commit (d): `test:ui:e2e`, contrast check, gallery visual diff | S | **Done** (commit (d), 2026-11-13) |
-| 1 | Header icons and Settings (F04) | M | **Next** |
+| 1 | Header icons and Settings (F04) | M | **In progress:** first half done (new Settings screen behind `NEW_UI`, D2). Next: second half (see "Session log") |
 | 2 | Notifications and hunts drawer (F03) | M | Queued |
 | 3 | Streak sheet (F05) | S | Queued |
 | 4 | Profile (F10) | M | Queued |
@@ -18,6 +18,31 @@
 | 10 | Card details | L | Queued |
 | 11 | P3 scan → card adapter and reveal (Option B, fixes 2a/2b, reveal wiring) | L | Queued |
 | 12–19 | Garage, Home, Feed, Scanner skin, Map, Logo, audit, switch-over | — | Queued |
+
+## Session log
+### 2026-11-13 (2 h, `APEX_SESSION_PROMPT.md`)
+**Item 0 (P1 commit (d)): done** in `f512cfd` (see the P1 section below).
+
+**Item 1, first half: new Settings screen** (`src/features/settings/`; this commit):
+- **Visual diff:** `visual-diff/settings.md`, with screenshots next to `png/Settings.png` and `Settings_full_length.png`.
+- **Wiring:** `App.tsx` renders it instead of `ProfileSettingsModal` when `NEW_UI` is on (lazy chunk); with `NEW_UI` off, nothing changes.
+- **Owner decisions D2:** honest privacy copy; "Allow comments" behind a flag (off); blocked users local only; old functions kept as extra rows (second half).
+- **Test:** `test:ui:e2e` 19/19, including the new Settings test.
+- **New tool:** `scripts/ui-migration/capture-screen.mjs` (any screen next to its reference PNG) and the dev route `/dev/ui?screen=settings`.
+- **New finding:** B-8, map location privacy is not saved.
+
+**Gate at the end:** tsc 0, lint 0, build 0 (main JS 1,448.67 kB, +0.75 kB; Settings chunk 22.1 kB JS + 17.5 kB CSS), `test:guard` 107/107, contrast 27/27, CSS isolation OK, scanner 12/15 = baseline, `check:protected` OK.
+
+**Exact next step (item 1, second half):**
+1. Add the old screen's functions to the new Settings as extra rows and sections in the mockup's style (D2):
+   - coins and Enthusiast (`toggleCoinShop`, `toggleEnthusiastModal`);
+   - stats (`computeAuthoritativeStats`);
+   - local rarity (`setLocalRarityEnabled`, `setLocalRarityXpEnabled`, `useLocalRarity` permission state);
+   - account email and sign-in status;
+   - Privacy Policy and Terms links;
+   - clear cache (`clearStorageCache`).
+2. Build the shared `AppHeader` for Home (`APEX` lockup + city tag, streak pill, bell, 20 px gear) and the Feed header ("Feed" + Upload, no profile icon; OQ-11). Add the F04 test: tapping the gear opens the new Settings.
+3. Extend `visual-diff/settings.md`; commit.
 
 ## Phase P1 (tokens, fonts, primitives, motion, dev gallery): COMPLETE (2026-11-13)
 **Commits:**

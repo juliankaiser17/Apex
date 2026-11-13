@@ -14,6 +14,15 @@ export function isNewUiEnabled(): boolean {
   }
 }
 
+/**
+ * Features shown in the mockups that have no backend yet. They stay hidden (off) until one exists, so nothing
+ * pretends to work (APEX_SESSION_PROMPT §3.4). DECISIONS D2.
+ */
+export const featureFlags = {
+  /** Settings "Allow comments": no setting is stored anywhere. */
+  commentSettings: false,
+} as const;
+
 export function setNewUiEnabled(on: boolean): void {
   try {
     if (on) localStorage.setItem(STORAGE_KEY, '1');

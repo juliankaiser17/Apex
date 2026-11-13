@@ -115,3 +115,12 @@ Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in
 - **Evidence:** the production build contains no gallery code (0 matches for `dev/ui`, `mountDevGallery`, `DevGallery`, `UI gallery`), and its main chunk is byte-identical to the build before the change (`index-BP19dqMf.js`, 1,447.92 kB).
 - **Boot watchdog:** the brief's 7 s watchdog does not exist in the repo (see D0-4); nothing was changed or removed.
 - `src/ui/flags.ts`: `NEW_UI` is off by default; on with `VITE_NEW_UI=true` or `localStorage["apex.newUi"]="1"`. Nothing reads it before P3.
+
+## Work queue item 1: Settings (2026-11-13)
+
+### D2 New Settings screen: what it shows where the mockup and the app differ (owner decisions, 2026-11-13)
+- **Privacy:** the mockup's three radio rows and layout, bound to the existing `locationDisplayMode` (`exact` / `radius` / `hidden`), with honest descriptions. The setting only changes how the user's own live position shows on the map, and no delay exists, so the mockup's "shown after a 15-minute / 5-minute delay" is not shown until a backend implements it.
+- **Old functions the mockup doesn't show** (coins and Enthusiast, stats, local-rarity toggles, account email and sign-in status, Privacy Policy / Terms, clear cache): kept as extra rows and sections in the mockup's row style. Built in item 1's second half.
+- **"Allow comments":** hidden behind `featureFlags.commentSettings` (off) until a backend stores it. **"Blocked users":** shown, with the local list and Unblock; the sheet says blocking applies on this device.
+- **Driver titles:** the app's real 8 titles (same list as `ProfileCustomizationModal`); the mockup's level requirements are sample data and are not shown.
+- **Wiring:** `App.tsx` renders the new screen (lazy chunk) instead of `ProfileSettingsModal` only when `NEW_UI` is on; with it off, the old modal is unchanged. Both gears (Home header and `HeaderBar`) already open it through `setSettingsModalOpen`; deleting the old route waits for the cutover (the old screen is the fallback while `NEW_UI` is off).
