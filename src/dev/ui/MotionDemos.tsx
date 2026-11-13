@@ -49,9 +49,18 @@ export function PressDemo() {
 
 export function LikeDemo() {
   const [liked, setLiked] = useState(false);
+  const [count, setCount] = useState(1248);
   return (
     <Demo id="demo-like" label="Like · pop + burst" note="Heart scales 1 → 1.34 → 1 in 380 ms; six accent particles travel 26 px and fade in 500 ms. Unlike has no burst.">
-      <LikeButton liked={liked} count={1248} subject="this post" onToggle={next => setLiked(next)} />
+      <LikeButton
+        liked={liked}
+        count={count}
+        subject="this post"
+        onToggle={next => {
+          setLiked(next);
+          setCount(c => c + (next ? 1 : -1));
+        }}
+      />
     </Demo>
   );
 }

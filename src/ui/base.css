@@ -7,7 +7,7 @@
   color: var(--text);
   font-family: var(--font-body);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: normal; /* the mockups use the browser default; set 1.45 explicitly where a mockup does */
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }

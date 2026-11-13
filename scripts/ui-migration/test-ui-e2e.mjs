@@ -1,0 +1,226 @@
+#!/usr/bin/env node
+// P1 browser tests for the new UI primitives on the dev gallery (/dev/ui). Brief 4A.8 and section 10.
+// Offline: Vite on 127.0.0.1 and every non-localhost request aborted (offline-browser.mjs). No scanner, no network.
+// Usage: npm run test:ui:e2e   (exit 1 if any test fails)
+import { startOffline } from './offline-browser.mjs';
+
+const tests = [];
+const test = (name, fn, opts = {}) => tests.push({ name, fn, opts });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function assert(cond, msg) {
+  if (!cond) throw new Error(msg);
+}
+
+const infiniteRunning = page =>
+  page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity).length);
+// infinite animations are paused off-screen (usePauseOffscreen), so bring the looping demos into view first
+const showLoops = async page => {
+  await page.locator('#demo-scan').scrollIntoViewIfNeeded();
+  await sleep(400);
+};
+
+const DEMOS = ['demo-tokens', 'demo-button', 'demo-press', 'demo-like', 'demo-scan', 'demo-controls', 'demo-sheet', 'demo-skeleton', 'screen-main-quests', 'screen-settings', 'screen-feed-post', 'demo-overlays', 'demo-progress'];
+
+test('gallery renders every demo with no console errors', async ({ page, errors }) => {
+  const ids = await page.$$eval('section[data-demo], section[id]', els => els.map(e => e.id));
+  for (const id of DEMOS) assert(ids.includes(id), `missing demo #${id}`);
+  assert(errors.length === 0, `console errors: ${errors.join(' | ')}`);
+});
+
+test('infinite animations run without reduced motion (sanity)', async ({ page }) => {
+  await showLoops(page);
+  const n = await infiniteRunning(page);
+  assert(n >= 3, `expected the scan button loops to run, got ${n}`);
+});
+
+test('reduced motion (OS setting): no running infinite animations', async ({ page }) => {
+  await page.click('[data-testid="btn-success"]'); // a spinner too
+  await showLoops(page);
+  const n = await infiniteRunning(page);
+  assert(n === 0, `${n} infinite animations still running`);
+}, { context: { reducedMotion: 'reduce' } });
+
+test('reduced motion (app setting): no running infinite animations', async ({ page }) => {
+  await page.click('[data-testid="reduce-motion"]');
+  await showLoops(page);
+  const n = await infiniteRunning(page);
+  assert(n === 0, `${n} infinite animations still running`);
+});
+
+test('scan button pauses while the Scanner is open and when off-screen', async ({ page }) => {
+  await showLoops(page);
+  const scanRunning = () =>
+    page.evaluate(() => document.querySelector('.ui-scan').getAnimations({ subtree: true }).filter(a => a.playState === 'running').length);
+  assert((await scanRunning()) === 3, 'scan button should run 3 animations (breathing + 2 rings)');
+  await page.click('[data-testid="scan-pause"]');
+  await sleep(100);
+  assert((await scanRunning()) === 0, 'scan animations still running while "Scanner open"');
+  await page.click('[data-testid="scan-pause"]');
+  await sleep(100);
+  assert((await scanRunning()) === 3, 'scan animations did not resume');
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await sleep(400);
+  const paused = await page.getAttribute('.ui-scan', 'data-paused');
+  assert(paused === 'true', `off-screen scan button not paused (data-paused=${paused})`);
+});
+
+test('primary button: idle → loading → success → idle, width constant', async ({ page }) => {
+  const btn = page.locator('[data-testid="btn-success"]');
+  const w = async () => (await btn.boundingBox()).width;
+  const status = () => btn.getAttribute('data-status');
+  const w0 = await w();
+  await btn.click();
+  await page.waitForSelector('[data-testid="btn-success"][aria-busy="true"]', { timeout: 1000 });
+  const w1 = await w();
+  await page.waitForSelector('[data-testid="btn-success"][data-status="success"]', { timeout: 3000 });
+  const w2 = await w();
+  const label = (await btn.textContent()).trim();
+  await page.waitForSelector('[data-testid="btn-success"][data-status="idle"]', { timeout: 3000 });
+  const w3 = await w();
+  assert([w1, w2, w3].every(x => Math.abs(x - w0) < 0.5), `width changed: ${w0} → ${w1} → ${w2} → ${w3}`);
+  assert(label === '✓ Done', `success label was "${label}"`);
+  assert((await status()) === 'idle', 'did not return to idle');
+});
+
+test('outline button keeps its natural width through loading (locked, not fixed)', async ({ page }) => {
+  const btn = page.locator('[data-testid="btn-outline"]');
+  const w0 = (await btn.boundingBox()).width;
+  await btn.click();
+  await page.waitForSelector('[data-testid="btn-outline"][aria-busy="true"]', { timeout: 1000 });
+  const w1 = (await btn.boundingBox()).width;
+  assert(Math.abs(w1 - w0) < 0.5, `width changed while loading: ${w0} → ${w1}`);
+});
+
+test('error state: danger + shake, announced, then idle', async ({ page }) => {
+  await page.click('[data-testid="btn-error"]');
+  await page.waitForSelector('[data-testid="btn-error"][data-status="error"]', { timeout: 3000 });
+  const anim = await page.$eval('[data-testid="btn-error"]', el => el.getAnimations().map(a => a.animationName));
+  const live = await page.$eval('[data-testid="btn-error"] + [aria-live]', el => el.textContent);
+  assert(anim.includes('shake'), `no shake animation (got ${anim})`);
+  assert(live && live.length > 0, 'error was not announced');
+  await page.waitForSelector('[data-testid="btn-error"][data-status="idle"]', { timeout: 3000 });
+});
+
+test('disabled button ignores presses', async ({ page }) => {
+  await page.click('[data-testid="btn-disabled"]', { force: true });
+  assert((await page.getAttribute('[data-testid="btn-disabled"]', 'data-status')) === 'idle', 'disabled button changed state');
+  assert((await page.getAttribute('[data-testid="btn-disabled"]', 'aria-disabled')) === 'true', 'aria-disabled missing');
+});
+
+test('like: pop on every toggle, burst only on like', async ({ page }) => {
+  const like = page.locator('#demo-like .ui-like-btn');
+  await like.click();
+  const burst = await page.locator('#demo-like [data-burst] .ui-like-particle').count();
+  const pop = await page.locator('#demo-like svg[data-pop="true"]').count();
+  assert((await like.getAttribute('aria-pressed')) === 'true', 'not liked');
+  assert(burst === 6, `expected 6 burst particles, got ${burst}`);
+  assert(pop === 1, 'no pop on like');
+  assert((await page.textContent('#demo-like .ui-like-count')) === '1,249', 'count did not go up');
+  await like.click();
+  assert((await page.locator('#demo-like [data-burst]').count()) === 0, 'unlike showed a burst');
+  assert((await page.locator('#demo-like svg[data-pop="true"]').count()) === 1, 'no pop on unlike');
+});
+
+test('switch: aria-checked flips and the knob moves 19 px (transform, not left)', async ({ page }) => {
+  await page.click('[data-testid="toggle"]');
+  await sleep(350);
+  const checked = await page.getAttribute('[data-testid="toggle"]', 'aria-checked');
+  const t = await page.$eval('[data-testid="toggle"] .ui-switch-knob', el => new DOMMatrix(getComputedStyle(el).transform).m41);
+  assert(checked === 'true', 'switch not checked');
+  assert(Math.abs(t - 19) < 0.5, `knob translateX ${t}`);
+});
+
+test('segmented thumb slides to the selected option', async ({ page }) => {
+  await page.click('#demo-controls [role="radio"]:has-text("MPH")');
+  await sleep(300);
+  const x = await page.$eval('#demo-controls .ui-seg-thumb', el => new DOMMatrix(getComputedStyle(el).transform).m41);
+  const checked = await page.getAttribute('#demo-controls [role="radio"]:has-text("MPH")', 'aria-checked');
+  assert(checked === 'true' && x > 20, `thumb x=${x}, aria-checked=${checked}`);
+});
+
+test('tabs underline moves under the selected tab', async ({ page }) => {
+  await page.click('#screen-main-quests [role="tab"]:has-text("Hard")');
+  await sleep(300);
+  const { x, left, scale, width } = await page.$eval('#screen-main-quests', root => {
+    const tab = [...root.querySelectorAll('.ui-tab')].find(t => t.textContent === 'Hard');
+    const m = new DOMMatrix(getComputedStyle(root.querySelector('.ui-tabs-line')).transform);
+    return { x: m.m41, left: tab.offsetLeft, scale: m.a, width: tab.offsetWidth };
+  });
+  assert(Math.abs(x - left) < 1 && Math.abs(scale - width) < 1, `underline at ${x}/${scale}, tab at ${left}/${width}`);
+});
+
+test('sheet: opens, traps focus, Escape closes, focus returns', async ({ page }) => {
+  await page.click('[data-testid="sheet-open"]');
+  await page.waitForSelector('[role="dialog"]', { timeout: 2000 });
+  await sleep(300);
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+  const inside = await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'));
+  assert(inside, 'focus left the sheet');
+  assert((await page.getAttribute('[role="dialog"]', 'aria-modal')) === 'true', 'aria-modal missing');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role="dialog"]', { state: 'detached', timeout: 2000 });
+  const back = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+  assert(back === 'sheet-open', `focus returned to ${back}`);
+});
+
+test('sheet: Android back (history back) closes the top layer only', async ({ page }) => {
+  await page.click('[data-testid="sheet-open"]');
+  await page.waitForSelector('[role="dialog"]', { timeout: 2000 });
+  await page.goBack();
+  await page.waitForSelector('[role="dialog"]', { state: 'detached', timeout: 2000 });
+  assert(new URL(page.url()).pathname === '/dev/ui', `navigated away to ${page.url()}`);
+});
+
+test('drawer and modal close with Escape', async ({ page }) => {
+  for (const id of ['drawer-open', 'modal-open']) {
+    await page.click(`[data-testid="${id}"]`);
+    await page.waitForSelector('[role="dialog"]', { timeout: 2000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[role="dialog"]', { state: 'detached', timeout: 2000 });
+  }
+});
+
+test('fonts: the four self-hosted families load', async ({ page }) => {
+  const res = await page.evaluate(async () => {
+    const faces = ["600 16px 'Apex Barlow Condensed'", "500 14px 'Apex Barlow'", "italic 500 16px 'Apex Cormorant Garamond'", "500 16px 'Apex Manrope'"];
+    await Promise.all(faces.map(f => document.fonts.load(f)));
+    return faces.map(f => [f, document.fonts.check(f)]);
+  });
+  const missing = res.filter(([, ok]) => !ok).map(([f]) => f);
+  assert(missing.length === 0, `not loaded: ${missing.join(', ')}`);
+});
+
+test('network: nothing but the old index.html CDN links was attempted', async ({ blocked }) => {
+  const allowed = new Set(['fonts.googleapis.com', 'fonts.gstatic.com', 'accounts.google.com']);
+  const other = [...blocked].filter(h => !allowed.has(h));
+  assert(other.length === 0, `unexpected hosts: ${other.join(', ')}`);
+});
+
+// ── runner ──
+const env = await startOffline();
+let failed = 0;
+try {
+  for (const t of tests) {
+    const ctx = await env.newContext(t.opts.context ?? {});
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('console', m => m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text()) && errors.push(m.text()));
+    page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+    try {
+      await page.goto(`${env.origin}/dev/ui`, { waitUntil: 'load' });
+      await page.waitForSelector('[data-demo="demo-progress"]', { timeout: 20000 });
+      await sleep(300);
+      await t.fn({ page, errors, blocked: env.blocked });
+      console.log(`PASS  ${t.name}`);
+    } catch (e) {
+      failed++;
+      console.log(`FAIL  ${t.name}\n      ${e.message.split('\n')[0]}`);
+    } finally {
+      await ctx.close();
+    }
+  }
+} finally {
+  await env.close();
+}
+console.log(`\n${tests.length - failed}/${tests.length} ui e2e tests passed`);
+process.exit(failed ? 1 : 0);

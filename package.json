@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "check:protected": "node scripts/check-protected-diff.mjs",
     "test:scanner": "node scripts/ui-migration/run-scanner-tests.mjs",
-    "test:guard": "node scripts/ui-migration/test-guard-hook.mjs"
+    "test:guard": "node scripts/ui-migration/test-guard-hook.mjs",
+    "test:ui:e2e": "node scripts/ui-migration/test-ui-e2e.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",

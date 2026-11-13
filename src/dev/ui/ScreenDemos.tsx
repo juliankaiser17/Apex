@@ -9,6 +9,8 @@ import { Avatar, Button, Chip, Drawer, IconButton, LikeButton, Modal, ProgressBa
 import { Demo } from './Demo';
 
 const caps = { fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--text-muted)' } as const;
+/** Feed's count format (1,248 → "1.2k"). */
+const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n));
 
 function Row({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
   return (
@@ -88,9 +90,10 @@ export function QuestsDemo() {
 export function FeedPostDemo() {
   const [following, setFollowing] = useState(false);
   const [liked, setLiked] = useState(false);
+  const [likes, setLikes] = useState(1248);
   return (
     <Demo id="screen-feed-post" label="In context · Feed post (Feed.png)" note="Post header (avatar, follow pill, more) and like, from Feed.dc.html." replay={false}>
-      <div style={{ margin: '0 -20px' }}>
+      <div data-shot style={{ margin: '0 -20px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 8px 6px 16px' }}>
           <Avatar name="@nightdrive" decorative />
           <div style={{ flex: 1 }}>
@@ -105,7 +108,16 @@ export function FeedPostDemo() {
           </IconButton>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px 0 8px' }}>
-          <LikeButton liked={liked} count={48} subject="post by @nightdrive" onToggle={setLiked} />
+          <LikeButton
+            liked={liked}
+            count={likes}
+            formatCount={compact}
+            subject="post by @nightdrive"
+            onToggle={next => {
+              setLiked(next);
+              setLikes(c => c + (next ? 1 : -1));
+            }}
+          />
         </div>
       </div>
     </Demo>

@@ -44,14 +44,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   forwarded,
 ) {
   const inner = useRef<HTMLButtonElement | null>(null);
-  const [lockedWidth, setLockedWidth] = useState<number | null>(null);
+  const idleWidth = useRef<number | null>(null);
   const busy = status !== 'idle';
 
-  // lock the idle width before the label is swapped for the spinner / success text
+  // Record the width after every idle render, i.e. before the label can be swapped for the spinner / success text.
+  // On the render that turns busy, the previous idle width is still in the ref and gets locked.
   useLayoutEffect(() => {
-    if (busy && lockedWidth === null && inner.current) setLockedWidth(inner.current.getBoundingClientRect().width);
-    if (!busy && lockedWidth !== null) setLockedWidth(null);
-  }, [busy, lockedWidth]);
+    if (!busy && inner.current) idleWidth.current = inner.current.getBoundingClientRect().width;
+  });
+  const lockedWidth = busy ? idleWidth.current : null;
 
   const setRef = useCallback(
     (el: HTMLButtonElement | null) => {
@@ -109,13 +110,13 @@ export function useAsyncButton(action: () => Promise<unknown>): [ButtonStatus, (
   const [status, setStatus] = useState<ButtonStatus>('idle');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alive = useRef(true);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    alive.current = true; // StrictMode mounts, unmounts and mounts again: reset on every mount
+    return () => {
       alive.current = false;
       if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+    };
+  }, []);
   const run = useCallback(() => {
     if (status !== 'idle') return;
     setStatus('loading');

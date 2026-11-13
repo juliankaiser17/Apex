@@ -1,5 +1,55 @@
 # UI migration: progress
 
+## Work queue (from `APEX_SESSION_PROMPT.md`; update every session)
+| # | Item | Size | Status |
+|---|---|---|---|
+| 0 | P1 commit (d): `test:ui:e2e`, contrast check, gallery visual diff | S | **Done** (commit (d), 2026-11-13) |
+| 1 | Header icons and Settings (F04) | M | **Next** |
+| 2 | Notifications and hunts drawer (F03) | M | Queued |
+| 3 | Streak sheet (F05) | S | Queued |
+| 4 | Profile (F10) | M | Queued |
+| 5 | Rank / leaderboards (F10) | M | Queued |
+| 6 | Friends and Chat (F10) | M | Queued |
+| 7 | Post composer (F07) | L | Queued |
+| 8 | Share sheet (F09) | S | Queued |
+| 8b | Map "cars nearby" sheet (F08) | M | Queued |
+| 8c | Home typography, quests spacing, all-quests screen (F01, F02, F06) | M | Queued |
+| 9 | P2 card system (also: Dial and Pips, moved from P1, D-P1-7) | L | Queued |
+| 10 | Card details | L | Queued |
+| 11 | P3 scan → card adapter and reveal (Option B, fixes 2a/2b, reveal wiring) | L | Queued |
+| 12–19 | Garage, Home, Feed, Scanner skin, Map, Logo, audit, switch-over | — | Queued |
+
+## Phase P1 (tokens, fonts, primitives, motion, dev gallery): COMPLETE (2026-11-13)
+**Commits:**
+- (a) `d82737e`: tokens, fonts, motion CSS, CSS isolation check;
+- (b) `5989641`: primitives;
+- (c) `37f48fd`: gallery `/dev/ui` and the `NEW_UI` flag;
+- (d): this commit, tests, contrast, visual diff, fixes.
+
+**Gate (brief §13 P1), all run on 2026-11-13:**
+| Check | Result |
+|---|---|
+| `npx tsc -b` | exit 0 |
+| `npm run lint` | exit 0; no warnings from `src/ui`, `src/dev` or the new scripts; boundary lint passed |
+| `npm run build` | exit 0. JS 1,447.92 kB (baseline 1,447.92 kB, **±0**). CSS 163.36 kB (baseline 161.83 kB, **+1.53 kB**: the `.apex-ui` token blocks and `ui-` utilities generated from docs). The gallery is not in `dist` (0 matches for `dev/ui`, `DevGallery`, `mountDevGallery`). |
+| `npm run test:ui:e2e` | **18/18** (offline): every demo renders with no console errors; no running infinite animations under OS reduced motion or the app setting; scan button pauses while "Scanner open" and off-screen; button idle → loading → success → idle with constant width (primary and outline); error shake + announcement; disabled ignores presses; like pop on every toggle and burst only on like; switch knob 19 px by transform; segmented thumb; tabs underline; sheet focus trap, Escape, focus return, Android back; drawer and modal Escape; the 4 fonts load; no network beyond the old `index.html` CDN links. |
+| `node scripts/ui-migration/check-contrast.mjs` | 27/27 WCAG pairs pass (lowest: muted on surface-raised 5.35:1); `tokens.ts` matches the CSS (29 colors, 6 rarity, 20 durations, 3 easings). |
+| `node scripts/ui-migration/check-css-isolation.mjs` | OK: the theme import changes no CSS outside `.apex-ui` (with a documented negative test, D-P1-1). |
+| Visual diff | `visual-diff/Motion-controls.md`: 10 comparisons with `Motion.png`, `Main_full_length.png`, `Settings_full_length.png` and `Feed.png`; deviations listed, all allowed. |
+| `npm run test:scanner -- --compare …` | 12/15, matches the baseline (same 3 pre-existing failures). |
+| `npm run test:guard` | 107/107 hook cases, 4/4 check cases. |
+| `npm run check:protected` | OK, 693/693. |
+
+**Bugs the e2e tests and the visual diff found (fixed in (d)):**
+1. **Overlay history:** under React StrictMode, a sheet's history push/back/push left a stray `back()`, so a later close went one entry too far (out of the app on Android). The overlay stack now reconciles history once per task.
+2. **`useAsyncButton`:** stuck in loading under StrictMode. Its "alive" flag was not reset on remount.
+3. **Button width lock:** it measured after the spinner had replaced the label, so outline buttons shrank. It now records the idle width before the swap.
+4. **Line height:** the new UI's base was 1.45 where the mockups use `normal`, making Settings rows 2–3 px taller.
+
+**Not verified:** device or emulator (none installed); the 100-card grid frame budget waits for P2 (no cards yet).
+
+**Owner to-do from P1:** add the SIL OFL licence texts for the 4 fonts (D-P1-3); confirm D-P1-2 (error shake) and D-P1-6 (modal and toast fade).
+
 ## Phase 0 (Preflight): COMPLETE (2026-11-11; live in-session hook proof done 2026-11-12)
 The repo is `C:\Dev\apex-new`, branch `ui/replace-v1`, base `91ba2d02e635b4027c38df5b6c26f5cfb17e93ed` (`BASELINE.md`). **No app code was changed.** The only tracked edit is three new `package.json` scripts: `check:protected`, `test:scanner` and `test:guard`.
 
@@ -155,4 +205,6 @@ Both attempts were built to write nothing even if unguarded. `engine.ts` SHA-256
 ## Motion coverage (filled from P1 onward)
 | Screen / area | Implemented | Files | Evidence |
 |---|---|---|---|
-| (all rows of brief section 4B) | no | — | Not started |
+| Every screen: press feedback, focus ring, skeletons, sheet + scrim, reduced motion | Primitives only (P1); applied per screen from item 1 on | `src/ui/motion.css`, `primitives.css`, `Button.tsx`, `Sheet.tsx`, `Skeleton.tsx` | `test:ui:e2e` (sheet, reduced motion, button states); no screen uses them yet |
+| Bottom bar: scan button breathing + 2 rings, paused while Scanner open / off-screen / reduced motion | Primitive only (P1); the bar itself comes with Home (item 13) | `src/ui/ScanButton.tsx`, `usePauseOffscreen.ts` | `test:ui:e2e` (pause while "Scanner open", off-screen, reduced motion) |
+| Home, Scanner, Card reveal, Garage, Feed, Notifications, Settings, Map, screens without mockups, screen and tab changes | no | — | Not started (items 1–19) |
