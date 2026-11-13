@@ -109,3 +109,9 @@ Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in
 - **Hover:** the board's `.btn` class lifts every button on hover. The brief's text gives the lift and brightness to the primary button only, a brighter border to outline buttons, and "no hover lift" to icon buttons. Following the brief's text; hover only exists on pointer devices.
 - **Avatar background:** Feed uses `#1d1d21`; the brief's token for avatars is `--surface-raised` `#1b1d21`. Using the token (a 2/255 difference); noted in the visual diff.
 - **Dial and Pips:** the brief lists them under `src/ui/`, but no mockup shows them outside the card faces. They move to P2 and are built from the card mockups.
+
+### D-P1-8 Dev gallery entry and the NEW_UI flag
+- `/dev/ui` is mounted from `src/main.tsx` through a dynamic import guarded by `import.meta.env.DEV`. The existing boot gains one guard, `if (!devGallery) preloadAuthStorage()…`, so the app (store session, Supabase) does not start on the gallery page. On every other path the boot runs as before.
+- **Evidence:** the production build contains no gallery code (0 matches for `dev/ui`, `mountDevGallery`, `DevGallery`, `UI gallery`), and its main chunk is byte-identical to the build before the change (`index-BP19dqMf.js`, 1,447.92 kB).
+- **Boot watchdog:** the brief's 7 s watchdog does not exist in the repo (see D0-4); nothing was changed or removed.
+- `src/ui/flags.ts`: `NEW_UI` is off by default; on with `VITE_NEW_UI=true` or `localStorage["apex.newUi"]="1"`. Nothing reads it before P3.

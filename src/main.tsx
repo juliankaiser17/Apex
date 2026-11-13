@@ -10,9 +10,14 @@ if (typeof window !== 'undefined') {
   (window as any).useApexStore = useApexStore;
 }
 
+// Dev-only UI gallery (docs/ui-migration P1). import.meta.env.DEV is false in production builds, so this
+// branch and the gallery chunk are removed there; on /dev/ui the app itself is not started.
+const devGallery = import.meta.env.DEV && window.location.pathname.startsWith('/dev/ui');
+if (devGallery) void import('./dev/ui/mount').then(m => m.mountDevGallery(document.getElementById('root')!));
+
 // Pre-load Supabase auth tokens from native Preferences into memory
 // BEFORE React renders, so supabase.auth.getSession() finds them.
-preloadAuthStorage().then(() => {
+if (!devGallery) preloadAuthStorage().then(() => {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <App />
