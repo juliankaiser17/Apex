@@ -27,6 +27,7 @@ export const color = {
   outlineBorder: 'rgba(238, 238, 236, 0.25)',
   outlineBorderHover: 'rgba(238, 238, 236, 0.5)',
   chipBorder: 'rgba(238, 238, 236, 0.2)',
+  radioOff: 'rgba(238, 238, 236, 0.3)',
   switchOff: '#2a2a2e',
   segmentedThumb: 'rgba(255, 210, 63, 0.2)',
   spinnerRing: 'rgba(10, 11, 13, 0.25)',
@@ -59,6 +60,7 @@ export const colorVar: Record<keyof typeof color, string> = {
   outlineBorder: '--outline-border',
   outlineBorderHover: '--outline-border-hover',
   chipBorder: '--chip-border',
+  radioOff: '--radio-off',
   switchOff: '--switch-off',
   segmentedThumb: '--segmented-thumb',
   spinnerRing: '--spinner-ring',
@@ -121,11 +123,12 @@ export const motion = {
     glowPulse: 3200,
     sheen: 4200,
     spinner: 700,
+    shake: 300,
+    progress: 400,
   },
   /** Button success hold (Motion board: 1.2 s loading + 1.4 s success in the demo). */
   successHold: 1400,
   errorHold: 400,
-  shake: 300,
   stagger: 60,
   staggerCap: 12,
 } as const;
@@ -150,4 +153,6 @@ export const durationVar: Record<keyof typeof motion.duration, string> = {
   glowPulse: '--d-glow-pulse',
   sheen: '--d-sheen',
   spinner: '--d-spinner',
+  shake: '--d-shake',
+  progress: '--d-progress',
 };

@@ -99,3 +99,13 @@ The brief's global `*` reduced-motion rule (4A.7) is applied as `.apex-ui *`, pl
 
 ### D-P1-5 Keyframe names
 The 13 keyframes use the brief's names. Tailwind already defines `spin` with the same body (`to { transform: rotate(360deg) }`); no other name collides with the old CSS. The Motion board's A/B copies (`popA`/`popB`, …) are a replay trick of the design canvas; the gallery replays by remounting instead.
+
+### D-P1-6 Motion for primitives the mockups don't specify (Modal, Toast)
+Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in out); toasts fade over 200 ms. No scale or slide. Owner to confirm.
+
+### D-P1-7 Where two mockups disagree, or the board breaks a 4A rule
+- **Segmented control:** layout from the screens (Settings "Speed units": 36 px items, 16 px padding, 4 px gap; Home "Quests & missions": full width, 44 px items, glass background) and the sliding 220 ms thumb from the Motion board (the screens show a static per-item fill).
+- **Switch knob:** the board animates `left: 3px ↔ 22px`. 4A.2 forbids animating `left`, so the knob moves with `translateX(19px)`: the same positions and timing (240 ms, spring ease).
+- **Hover:** the board's `.btn` class lifts every button on hover. The brief's text gives the lift and brightness to the primary button only, a brighter border to outline buttons, and "no hover lift" to icon buttons. Following the brief's text; hover only exists on pointer devices.
+- **Avatar background:** Feed uses `#1d1d21`; the brief's token for avatars is `--surface-raised` `#1b1d21`. Using the token (a 2/255 difference); noted in the visual diff.
+- **Dial and Pips:** the brief lists them under `src/ui/`, but no mockup shows them outside the card faces. They move to P2 and are built from the card mockups.

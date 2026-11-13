@@ -82,6 +82,7 @@
   --outline-border: rgba(238, 238, 236, 0.25);
   --outline-border-hover: rgba(238, 238, 236, 0.5);
   --chip-border: rgba(238, 238, 236, 0.2);
+  --radio-off: rgba(238, 238, 236, 0.3);
   --switch-off: #2a2a2e;
   --segmented-thumb: rgba(255, 210, 63, 0.2);
   --spinner-ring: rgba(10, 11, 13, 0.25);

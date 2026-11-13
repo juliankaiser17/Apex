@@ -29,6 +29,9 @@
   --d-glow-pulse: 3200ms;
   --d-sheen: 4200ms;
   --d-spinner: 700ms;
+  /* proposed (not mocked): error shake (D-P1-2) and progress fill (4B "screens without mockups") */
+  --d-shake: 300ms;
+  --d-progress: 400ms;
 }
 
 /* 4A.1 named keyframes, defined once */

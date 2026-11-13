@@ -1,0 +1,20 @@
+/** Public surface of the new UI primitives (brief §9). Import from 'src/ui', not from the individual files. */
+export { UiRoot, useLayerHost } from './UiRoot';
+export { Button, useAsyncButton, type ButtonStatus, type ButtonProps } from './Button';
+export { IconButton } from './IconButton';
+export { Chip } from './Chip';
+export { Segmented, type SegmentedOption } from './Segmented';
+export { Tabs, type TabOption } from './Tabs';
+export { Toggle } from './Toggle';
+export { RadioGroup, type RadioOption } from './RadioGroup';
+export { Sheet, Drawer } from './Sheet';
+export { Modal } from './Modal';
+export { Avatar } from './Avatar';
+export { ProgressBar } from './ProgressBar';
+export { Skeleton, SkeletonCardRow } from './Skeleton';
+export { ToastHost, toast } from './Toast';
+export { LikeButton } from './LikeButton';
+export { ScanButton } from './ScanButton';
+export { usePauseOffscreen } from './usePauseOffscreen';
+export { fontsReady } from './fonts';
+export * as tokens from './tokens';

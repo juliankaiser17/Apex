@@ -1,0 +1,624 @@
+/*
+ * Styles of the new UI primitives (src/ui/*.tsx). Values: brief §4A.3 and the mockups
+ * (source_dc/Motion.dc.html for buttons, like, scan button, switch, chips, sheet, skeleton;
+ *  Settings.dc.html for the compact segmented control, radios and switch rows;
+ *  Main.dc.html for the quests segmented tabs and the filter underline tabs; Feed.dc.html for the follow pill).
+ * Tokens only: no raw hex here (colors come from theme.css).
+ */
+
+/* ── Button ─────────────────────────────────────────────── */
+.apex-ui .ui-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: var(--r-button);
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition:
+    transform var(--d-press-out) var(--ease-out),
+    filter var(--d-hover),
+    background-color var(--d-scrim),
+    border-color var(--d-hover);
+}
+.apex-ui .ui-btn--lg {
+  height: 52px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+}
+.apex-ui .ui-btn--block {
+  display: flex;
+  width: 100%;
+}
+.apex-ui .ui-btn--primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.apex-ui .ui-btn--primary[data-status='success'] {
+  background: var(--success);
+}
+.apex-ui .ui-btn--primary[data-status='error'] {
+  background: var(--danger);
+}
+.apex-ui .ui-btn--outline {
+  background: none;
+  color: var(--text);
+  border: 1px solid var(--outline-border);
+}
+.apex-ui .ui-btn--outline[data-status='success'] {
+  border-color: var(--success);
+  color: var(--success);
+}
+.apex-ui .ui-btn--outline[data-status='error'] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.apex-ui .ui-btn:active:not([aria-disabled='true']):not([aria-busy='true']) {
+  transform: scale(0.97);
+  transition-duration: var(--d-press-in);
+}
+.apex-ui .ui-btn[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+.apex-ui .ui-btn[data-status='error'] {
+  animation: shake var(--d-shake) var(--ease-out) 1;
+}
+@media (hover: hover) {
+  .apex-ui .ui-btn--primary:hover:not([aria-disabled='true']):not([aria-busy='true']) {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+  }
+  .apex-ui .ui-btn--outline:hover:not([aria-disabled='true']) {
+    border-color: var(--outline-border-hover);
+  }
+}
+/* spinner: 18 px, 2 px ring, 700 ms linear; replaces the label while the width stays locked */
+.apex-ui .ui-spinner {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--spinner-ring);
+  border-top-color: var(--on-accent);
+  animation: spin var(--d-spinner) linear infinite;
+}
+.apex-ui .ui-btn--outline .ui-spinner {
+  border-color: var(--outline-border);
+  border-top-color: var(--text);
+}
+
+/* ── IconButton: 44 px target, same press, no hover lift ──── */
+.apex-ui .ui-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  border-radius: 50%;
+  transition: transform var(--d-press-out) var(--ease-out), border-color var(--d-hover);
+}
+.apex-ui .ui-icon-btn--outline {
+  border: 1px solid var(--outline-border);
+}
+.apex-ui .ui-icon-btn:active:not([aria-disabled='true']) {
+  transform: scale(0.97);
+  transition-duration: var(--d-press-in);
+}
+.apex-ui .ui-icon-btn[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ── Chip (filter): 32 px, pill, 180 ms cross-fade ───────── */
+.apex-ui .ui-chip {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--chip-border);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--d-chip),
+    border-color var(--d-chip),
+    color var(--d-chip),
+    transform var(--d-press-out) var(--ease-out);
+}
+.apex-ui .ui-chip[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}
+/* Chip (follow pill, Feed): 30 px pill inside a 44 px hit area */
+.apex-ui .ui-chip-hit {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform var(--d-press-out) var(--ease-out);
+}
+.apex-ui .ui-chip-hit .ui-pill {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 15px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 1px solid var(--accent);
+  transition: background-color var(--d-chip), border-color var(--d-chip), color var(--d-chip);
+}
+.apex-ui .ui-chip-hit[aria-pressed='true'] .ui-pill {
+  background: transparent;
+  color: var(--text-muted);
+  border-color: var(--outline-border);
+}
+.apex-ui .ui-chip:active,
+.apex-ui .ui-chip-hit:active {
+  transform: scale(0.97);
+  transition-duration: var(--d-press-in);
+}
+
+/* ── Segmented: sliding thumb 220 ms ─────────────────────── */
+.apex-ui .ui-seg {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  --seg-pad: 3px;
+  --seg-gap: 4px;
+  gap: var(--seg-gap);
+  padding: var(--seg-pad);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 9px;
+}
+.apex-ui .ui-seg--fill {
+  --seg-pad: 4px;
+  --seg-gap: 6px;
+  background: var(--surface-glass);
+  border-radius: var(--r-card);
+}
+.apex-ui .ui-seg-thumb {
+  position: absolute;
+  top: var(--seg-pad);
+  bottom: var(--seg-pad);
+  left: var(--seg-pad);
+  width: calc((100% - 2 * var(--seg-pad) - (var(--seg-n) - 1) * var(--seg-gap)) / var(--seg-n));
+  border-radius: var(--r-button);
+  background: var(--segmented-thumb);
+  transform: translateX(calc(var(--seg-i) * (100% + var(--seg-gap))));
+  transition: transform var(--d-segmented) var(--ease-out);
+  pointer-events: none;
+}
+.apex-ui .ui-seg--fill .ui-seg-thumb {
+  background: var(--accent-soft);
+}
+.apex-ui .ui-seg-item {
+  position: relative;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-button);
+  background: none;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: transform var(--d-press-out) var(--ease-out);
+}
+.apex-ui .ui-seg--fill .ui-seg-item {
+  height: 44px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+/* labels change color instantly (4A.3) */
+.apex-ui .ui-seg-item[aria-checked='true'],
+.apex-ui .ui-seg-item[aria-selected='true'] {
+  color: var(--text);
+}
+.apex-ui .ui-seg-item:active {
+  transform: scale(0.97);
+  transition-duration: var(--d-press-in);
+}
+
+/* ── Tabs (filter underline): slides 220 ms ──────────────── */
+.apex-ui .ui-tabs {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid var(--hairline);
+}
+.apex-ui .ui-tab {
+  height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color var(--d-chip), transform var(--d-press-out) var(--ease-out);
+}
+.apex-ui .ui-tab[aria-selected='true'] {
+  color: var(--accent);
+}
+.apex-ui .ui-tab:active {
+  transform: scale(0.97);
+  transition-duration: var(--d-press-in);
+}
+.apex-ui .ui-tabs-line {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 1px;
+  height: 1px;
+  background: var(--accent);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.apex-ui .ui-tabs-line[data-ready='true'] {
+  transition: transform var(--d-segmented) var(--ease-out);
+}
+
+/* ── Toggle (switch): knob 240 ms spring, track 200 ms ───── */
+.apex-ui .ui-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 56px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.apex-ui .ui-switch-track {
+  position: relative;
+  display: block;
+  width: 46px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--switch-off);
+  transition: background-color var(--d-scrim);
+}
+.apex-ui .ui-switch[aria-checked='true'] .ui-switch-track {
+  background: var(--accent);
+}
+.apex-ui .ui-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform var(--d-switch) var(--ease-spring);
+}
+/* left 3px -> 22px, as a transform (4A.2: never animate left) */
+.apex-ui .ui-switch[aria-checked='true'] .ui-switch-knob {
+  transform: translateX(19px);
+}
+.apex-ui .ui-switch[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ── Radio rows (Settings privacy) ───────────────────────── */
+.apex-ui .ui-radio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform var(--d-press-out) var(--ease-out);
+}
+.apex-ui .ui-radio:active {
+  transform: scale(0.97);
+  transition-duration: var(--d-press-in);
+}
+.apex-ui .ui-radio-label {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 14px;
+}
+.apex-ui .ui-radio-desc {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+.apex-ui .ui-radio-ring {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--radio-off);
+  transition: border-color var(--d-chip);
+}
+.apex-ui .ui-radio-dot {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity var(--d-chip);
+}
+.apex-ui .ui-radio[aria-checked='true'] .ui-radio-ring {
+  border-color: var(--accent);
+}
+.apex-ui .ui-radio[aria-checked='true'] .ui-radio-dot {
+  opacity: 1;
+}
+
+/* ── Sheet / Drawer / Modal ──────────────────────────────── */
+.apex-ui .ui-layers {
+  position: relative;
+  z-index: 100;
+}
+.apex-ui .ui-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+}
+.apex-ui .ui-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: var(--sheet-max-height);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--sheet-border);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  color: var(--text);
+  outline: none;
+  touch-action: none;
+}
+.apex-ui .ui-sheet--full {
+  max-height: calc(100% - 24px - env(safe-area-inset-top));
+}
+.apex-ui .ui-sheet-handle {
+  flex: none;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--sheet-handle);
+  margin: 0 auto 12px;
+}
+.apex-ui .ui-sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.apex-ui .ui-modal {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: min(360px, calc(100% - 40px));
+  max-height: calc(100% - 80px);
+  overflow-y: auto;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-card);
+  color: var(--text);
+  outline: none;
+}
+
+/* ── Avatar ──────────────────────────────────────────────── */
+.apex-ui .ui-avatar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  border: 1px solid var(--hairline);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.apex-ui .ui-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ── ProgressBar: scaleX from the left, 400 ms (proposed in 4B; never width) ── */
+.apex-ui .ui-progress {
+  position: relative;
+  overflow: hidden;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--hairline);
+}
+.apex-ui .ui-progress-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform var(--d-progress) var(--ease-out);
+}
+
+/* ── Skeleton: 1.4 s linear sweep ────────────────────────── */
+.apex-ui .ui-skeleton {
+  display: block;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-highlight) 50%, var(--skeleton-base) 75%);
+  background-size: 300px 100%;
+  animation: shimmer var(--d-shimmer) linear infinite;
+}
+
+/* ── Toast ───────────────────────────────────────────────── */
+.apex-ui .ui-toast-host {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.apex-ui .ui-toast {
+  max-width: calc(100% - 40px);
+  padding: 10px 14px;
+  border-radius: var(--r-panel);
+  background: var(--surface-raised);
+  border: 1px solid var(--hairline);
+  color: var(--text);
+  font-size: 13px;
+  pointer-events: auto;
+}
+.apex-ui .ui-toast[data-tone='error'] {
+  border-color: var(--danger);
+}
+.apex-ui .ui-toast[data-tone='success'] {
+  border-color: var(--success);
+}
+
+/* ── Like: pop 380 ms + six-particle burst 500 ms ────────── */
+.apex-ui .ui-like {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.apex-ui .ui-like-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform var(--d-press-out) var(--ease-out);
+}
+.apex-ui .ui-like-btn:active {
+  transform: scale(0.97);
+  transition-duration: var(--d-press-in);
+}
+.apex-ui .ui-like-btn svg {
+  fill: none;
+  stroke: var(--text);
+}
+.apex-ui .ui-like-btn[aria-pressed='true'] svg {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.apex-ui .ui-like-btn svg[data-pop='true'] {
+  animation: pop var(--d-pop) var(--ease-out);
+}
+.apex-ui .ui-like-particle {
+  position: absolute;
+  left: 22px;
+  top: 22px;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: none;
+  animation: burst 500ms ease-out both;
+}
+.apex-ui .ui-like-count {
+  font-size: 13px;
+}
+
+/* ── Scan button: breathing glow + two rings, 2.4 s ──────── */
+.apex-ui .ui-scan {
+  position: relative;
+  width: 54px;
+  height: 54px;
+}
+.apex-ui .ui-scan-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  opacity: 0;
+  animation: ringp var(--d-breathe) ease-out infinite;
+  pointer-events: none;
+}
+.apex-ui .ui-scan-ring--2 {
+  animation-delay: 1.2s;
+}
+.apex-ui .ui-scan-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: var(--bg);
+  cursor: pointer;
+  box-shadow: var(--scan-glow);
+  animation: breathe var(--d-breathe) ease-in-out infinite;
+  transition: transform var(--d-press-out) var(--ease-out);
+}
+.apex-ui .ui-scan-btn:active {
+  transform: scale(0.97);
+  transition-duration: var(--d-press-in);
+}
+.apex-ui .ui-scan-dot {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--accent);
+}
