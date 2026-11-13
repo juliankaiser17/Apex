@@ -77,3 +77,25 @@ Consequence: the new UI reads the store through selectors and changes state only
 
 ### D0-7 Line endings
 The clone uses `core.autocrlf=true`. Checksums hash text files with CRLF→LF normalisation, so a checkout cannot cause false alarms. Binary files are hashed raw.
+
+## Phase P1 (2026-11-13)
+
+### D-P1-1 Tokens are scoped to `.apex-ui`; Tailwind utilities are prefixed `ui-`
+- The brief's variables (`--bg`, `--accent`, …) live on `.apex-ui`, the new UI's root element, not on `:root`. The old UI already uses `bg-accent` / `text-accent` / `border-accent`, so the Tailwind theme keys are prefixed (`--color-ui-accent` → `bg-ui-accent`).
+- `src/ui/theme.css` is imported from `src/index.css` (one line) because `@theme` must be part of the Tailwind compilation. This is a second existing file touched in P1, besides `src/main.tsx`.
+- **Evidence the old UI's CSS is unchanged:** `node scripts/ui-migration/check-css-isolation.mjs` compiles `src/index.css` with and without the import line (same class candidates) and fails if the import adds or changes anything except `.apex-ui` blocks, `ui-` utilities and `--*-ui-*` aliases (Tailwind also scans the docs, so a doc that mentions `bg-ui-accent` generates that utility). Negative test: a theme defining an unprefixed `--color-accent` is reported (old `bg-accent`, `text-accent`, `border-accent`, `border-t-accent` would change) with exit 1. The first build, before any doc mentioned a `ui-` class, was 161,834 bytes without the two `.apex-ui` blocks, equal to the baseline's 161.83 kB; the JS chunk stays 1,447.92 kB.
+- A theme key must never have the same name as the variable it points to: `--font-card-display: var(--font-card-display)` was emitted on `:root` as a self-referencing variable. Found and fixed before commit (keys are now `--font-ui-card-*`).
+
+### D-P1-2 Error state of the primary button (proposed in brief 4A.3; not mocked)
+Background cross-fades to `--danger` and holds 400 ms, with a 3-cycle horizontal shake of ±4 px over 300 ms (`@keyframes shake` in `src/ui/motion.css`); the error text is announced through `aria-live="assertive"`. Owner to confirm.
+
+### D-P1-3 Fonts: the design pack's files, self-hosted, under "Apex …" family names
+- The 10 WOFF2 files in `src/ui/fonts/` are byte-identical copies of `design-source/fonts/` (Latin subsets, Fontsource builds of Barlow, Barlow Condensed, Cormorant Garamond and Manrope). No npm install and no CDN.
+- These fonts are under the SIL Open Font License 1.1, which allows bundling them in the app; the licence text should ship with the app. The pack doesn't include it and there is no network access here. **Owner to add the OFL texts** (or approve installing the `@fontsource/*` packages, which include them).
+- The family names are `Apex Barlow`, `Apex Barlow Condensed`, `Apex Cormorant Garamond` and `Apex Manrope`. The old UI declares its own `Barlow Condensed` (Google CDN in `index.html`) and `Cormorant Garamond` (`public/fonts/`) faces; reusing those names would let the new faces replace the old UI's fonts while both UIs coexist.
+
+### D-P1-4 Reduced motion is scoped to the new UI until cutover
+The brief's global `*` reduced-motion rule (4A.7) is applied as `.apex-ui *`, plus `.apex-ui[data-reduce-motion='true']` for the app's own setting. Applying it to `*` now would change the old UI's motion. It becomes global at the P12 cutover.
+
+### D-P1-5 Keyframe names
+The 13 keyframes use the brief's names. Tailwind already defines `spin` with the same body (`to { transform: rotate(360deg) }`); no other name collides with the old CSS. The Motion board's A/B copies (`popA`/`popB`, …) are a replay trick of the design canvas; the gallery replays by remounting instead.

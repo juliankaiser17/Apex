@@ -1,0 +1,151 @@
+/*
+ * Apex new UI motion (brief §4A). Values match design-source/source_dc/Motion.dc.html.
+ * Mirrored in src/ui/tokens.ts (`motion`). Rules (4A.2): animate transform and opacity only; the only exceptions are
+ * filter: drop-shadow (card glow pulse) and box-shadow (scan-button breathing). At most 3 infinite animations per
+ * screen; pause them off-screen / backgrounded (src/ui/usePauseOffscreen.ts). No global will-change.
+ */
+
+.apex-ui {
+  /* 4A.1 easing */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* 4A.1 durations */
+  --d-press-in: 60ms;
+  --d-press-out: 90ms;
+  --d-hover: 150ms;
+  --d-chip: 180ms;
+  --d-scrim: 200ms;
+  --d-segmented: 220ms;
+  --d-sheet: 250ms;
+  --d-switch: 240ms;
+  --d-pop: 380ms;
+  --d-enter: 380ms;
+  --d-flip: 600ms;
+  --d-reveal-rise: 900ms;
+  --d-reveal-flash: 600ms;
+  --d-shimmer: 1400ms;
+  --d-breathe: 2400ms;
+  --d-glow-pulse: 3200ms;
+  --d-sheen: 4200ms;
+  --d-spinner: 700ms;
+}
+
+/* 4A.1 named keyframes, defined once */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 14px rgba(255, 210, 63, 0.22); }
+  50% { box-shadow: 0 0 30px rgba(255, 210, 63, 0.55); }
+}
+@keyframes ringp {
+  0% { transform: scale(0.9); opacity: 0.6; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.34); }
+  100% { transform: scale(1); }
+}
+@keyframes burst {
+  0% { transform: rotate(var(--r, 0deg)) translateY(0); opacity: 1; }
+  100% { transform: rotate(var(--r, 0deg)) translateY(-26px); opacity: 0; }
+}
+@keyframes enter {
+  from { opacity: 0; transform: translateY(18px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rise {
+  0% { opacity: 0; transform: translateY(70px) scale(0.74); }
+  60% { opacity: 1; transform: translateY(-8px) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes flash {
+  0% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+@keyframes ring {
+  0% { transform: scale(0.5); opacity: 0.8; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+@keyframes sheen {
+  0% { transform: translateX(-160%) skewX(-12deg); }
+  55%, 100% { transform: translateX(330%) skewX(-12deg); }
+}
+@keyframes pulseGold {
+  0%, 100% { filter: drop-shadow(0 0 10px rgba(200, 169, 122, 0.35)) drop-shadow(0 0 26px rgba(200, 169, 122, 0.18)); }
+  50% { filter: drop-shadow(0 0 16px rgba(200, 169, 122, 0.75)) drop-shadow(0 0 44px rgba(200, 169, 122, 0.42)); }
+}
+@keyframes pulseMythic {
+  0%, 100% { filter: drop-shadow(0 0 10px rgba(233, 201, 217, 0.4)) drop-shadow(0 0 28px rgba(159, 208, 232, 0.3)); }
+  50% { filter: drop-shadow(0 0 16px rgba(233, 201, 217, 0.8)) drop-shadow(0 0 46px rgba(159, 208, 232, 0.55)); }
+}
+@keyframes shimmer {
+  0% { background-position: -300px 0; }
+  100% { background-position: 300px 0; }
+}
+/* proposed (4A.3 error state, not mocked; DECISIONS D-P1-2): 3 cycles of ±4 px in 300 ms */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  16.6%, 50%, 83.3% { transform: translateX(-4px); }
+  33.3%, 66.6% { transform: translateX(4px); }
+}
+
+/* 4A.3 shared press feedback: buttons, chips, rows .97; cards .98. 60 ms in, 90 ms out. */
+.apex-ui .ui-press {
+  transition: transform var(--d-press-out) var(--ease-out);
+}
+.apex-ui .ui-press:active:not([aria-disabled='true']) {
+  transform: scale(0.97);
+  transition-duration: var(--d-press-in);
+}
+.apex-ui .ui-press-card:active:not([aria-disabled='true']) {
+  transform: scale(0.98);
+}
+/* focus-visible: 2 px accent outline, 2 px offset, no animation */
+.apex-ui :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.apex-ui :focus:not(:focus-visible) {
+  outline: none;
+}
+/* hover only on pointer devices (4A.2 rule 3) */
+@media (hover: hover) {
+  .apex-ui .ui-hover-lift:hover:not([aria-disabled='true']) {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+  }
+}
+
+/* 4A.7 reduced motion: the global rule (scoped to the new UI while both UIs coexist), then specific replacements */
+@media (prefers-reduced-motion: reduce) {
+  .apex-ui,
+  .apex-ui *,
+  .apex-ui *::before,
+  .apex-ui *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  /* no infinite animations: static glow, no sheen, no breathing, no skeleton sweep */
+  .apex-ui .ui-infinite {
+    animation: none !important;
+  }
+}
+/* the same behavior when the app's own "remove animations" setting is on (Android) */
+.apex-ui[data-reduce-motion='true'],
+.apex-ui[data-reduce-motion='true'] * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+.apex-ui[data-reduce-motion='true'] .ui-infinite {
+  animation: none !important;
+}
+/* paused off-screen, backgrounded, or while the Scanner is open (usePauseOffscreen sets data-paused) */
+.apex-ui [data-paused='true'],
+.apex-ui [data-paused='true'] .ui-infinite {
+  animation-play-state: paused !important;
+}

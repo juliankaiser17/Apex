@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./ui/theme.css"; /* new UI tokens, scoped to .apex-ui (docs/ui-migration, P1) */
 
 /* ═══ APEX REDESIGN — bundled fonts (public/fonts/) ═══ */
 @font-face {

@@ -1,0 +1,119 @@
+/*
+ * Apex new UI: design tokens (brief §4.1–4.3; control values from design-source/source_dc/Motion.dc.html).
+ * Mirrored in src/ui/tokens.ts (scripts/ui-migration/check-contrast.mjs fails if the two drift).
+ *
+ * Scoping, so the old UI cannot change while NEW_UI is off:
+ *  - the variables live on `.apex-ui` (the new UI's root element), not on :root;
+ *  - Tailwind utilities are prefixed `ui-` (bg-ui-accent, text-ui-muted, rounded-ui-pill, font-ui-display,
+ *    font-ui-card-display), because the old UI already uses `bg-accent` / `text-accent` / `border-accent`.
+ *  - a theme key must never have the same name as the variable it points to: Tailwind would emit a
+ *    self-referencing variable on :root.
+ * Imported once from src/index.css (it must be part of the Tailwind compilation for @theme).
+ */
+
+@theme inline {
+  --color-ui-bg: var(--bg);
+  --color-ui-surface: var(--surface);
+  --color-ui-surface-glass: var(--surface-glass);
+  --color-ui-surface-raised: var(--surface-raised);
+  --color-ui-hairline: var(--hairline);
+  --color-ui-text: var(--text);
+  --color-ui-muted: var(--text-muted);
+  --color-ui-accent: var(--accent);
+  --color-ui-on-accent: var(--on-accent);
+  --color-ui-accent-soft: var(--accent-soft);
+  --color-ui-scrim: var(--scrim);
+  --color-ui-danger: var(--danger);
+  --color-ui-success: var(--success);
+  --color-ui-warn: var(--warn);
+  --color-ui-streak: var(--streak);
+  --color-ui-common: var(--rarity-common);
+  --color-ui-uncommon: var(--rarity-uncommon);
+  --color-ui-rare: var(--rarity-rare);
+  --color-ui-epic: var(--rarity-epic);
+  --color-ui-legendary: var(--rarity-legendary);
+  --color-ui-mythic: var(--rarity-mythic);
+
+  --font-ui-display: var(--font-display);
+  --font-ui-body: var(--font-body);
+  --font-ui-card-display: var(--font-card-display);
+  --font-ui-card-text: var(--font-card-text);
+
+  --radius-ui-button: var(--r-button);
+  --radius-ui-panel: var(--r-panel);
+  --radius-ui-card: var(--r-card);
+  --radius-ui-pill: var(--r-pill);
+  --radius-ui-sheet: var(--r-sheet);
+}
+
+.apex-ui {
+  /* §4.1 colors */
+  --bg: #0a0b0d;
+  --surface: #14161a;
+  --surface-glass: rgba(20, 22, 26, 0.78);
+  --surface-raised: #1b1d21;
+  --hairline: rgba(238, 238, 236, 0.1);
+  --text: #eeeeec;
+  --text-muted: #8e9199;
+  --accent: #ffd23f;
+  --on-accent: #0a0b0d;
+  --accent-soft: rgba(255, 210, 63, 0.16);
+  --scrim: rgba(0, 0, 0, 0.62);
+  --danger: #e0909e;
+  --success: #7fae94;
+  --warn: #d9a441;
+  --streak: #f5c542;
+  --streak-pill-bg: rgba(245, 197, 66, 0.14);
+  --streak-pill-border: rgba(245, 197, 66, 0.45);
+  --streak-pill-text: #f8d676;
+
+  /* rarity: functional colors, never decoration; never change with the accent theme */
+  --rarity-common: #9b978d;
+  --rarity-uncommon: #7fae94;
+  --rarity-rare: #7ea6c9;
+  --rarity-epic: #a48bc9;
+  --rarity-legendary: #c8a97a;
+  --rarity-mythic: #efe6da;
+  --mythic-prism-1: #e9c9d9;
+  --mythic-prism-2: #9fd0e8;
+  --mythic-prism-3: #c9b8f0;
+
+  /* control values from the Motion board (Motion.dc.html) */
+  --outline-border: rgba(238, 238, 236, 0.25);
+  --outline-border-hover: rgba(238, 238, 236, 0.5);
+  --chip-border: rgba(238, 238, 236, 0.2);
+  --switch-off: #2a2a2e;
+  --segmented-thumb: rgba(255, 210, 63, 0.2);
+  --spinner-ring: rgba(10, 11, 13, 0.25);
+  --skeleton-base: #14161a;
+  --skeleton-highlight: #1f2227;
+  --sheet-border: rgba(255, 210, 63, 0.35);
+  --sheet-handle: rgba(238, 238, 236, 0.25);
+  --scan-glow: 0 0 24px rgba(255, 210, 63, 0.35);
+
+  /* §4.2 type */
+  --font-display: 'Apex Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-body: 'Apex Barlow', system-ui, sans-serif;
+  --font-card-display: 'Apex Cormorant Garamond', Georgia, serif;
+  --font-card-text: 'Apex Manrope', system-ui, sans-serif;
+
+  /* §4.3 shape and spacing */
+  --r-button: 6px;
+  --r-panel: 8px;
+  --r-card: 10px;
+  --r-pill: 16px;
+  --r-sheet: 16px;
+  --gutter: 20px;
+  --touch: 44px;
+  --sheet-max-height: 70%;
+}
+
+/*
+ * Accent themes (brief §4.1): a theme overrides only --accent, --accent-soft and --on-accent.
+ * The theme list is OQ-7 (decided in P9); this is the hook it will use, e.g. <div class="apex-ui" data-accent="…">.
+ */
+.apex-ui[data-accent] {
+  --accent: var(--theme-accent, #ffd23f);
+  --accent-soft: var(--theme-accent-soft, rgba(255, 210, 63, 0.16));
+  --on-accent: var(--theme-on-accent, #0a0b0d);
+}

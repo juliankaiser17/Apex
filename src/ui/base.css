@@ -1,0 +1,63 @@
+/*
+ * Root styles of the new UI. Everything inside an element with class `apex-ui` uses the new system;
+ * nothing outside it changes. Type scale from brief §4.2.
+ */
+.apex-ui {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+.apex-ui button {
+  font: inherit;
+  color: inherit;
+}
+
+/* Display: Barlow Condensed 600, uppercase, .02em (page titles 30, section headings 20–26) */
+.apex-ui .ui-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+}
+/* Micro-labels ("caps"): Barlow 9–10 px, uppercase, .2em, muted */
+.apex-ui .ui-caps {
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--text-muted);
+}
+/* Button labels: Barlow 11–12 px, 600, uppercase, .1–.16em */
+.apex-ui .ui-button-label {
+  font-family: var(--font-body);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 11px;
+}
+/* Card system: never mixed with the UI system inside one component */
+.apex-ui .card-display {
+  font-family: var(--font-card-display);
+  font-style: italic;
+  font-weight: 500;
+}
+.apex-ui .card-text {
+  font-family: var(--font-card-text);
+}
+.apex-ui .ui-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
