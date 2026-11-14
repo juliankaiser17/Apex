@@ -151,8 +151,14 @@ Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in
 - **Mark all read** is disabled when nothing is unread; the dots fade out over 180 ms (4B).
 - **Empty states:** "No notifications yet." / "No live hunts right now." / "Nothing from the community yet." (no fake items).
 - **Wiring:** `App.tsx` mounts the new drawer (lazy chunk, mounted closed so it is loaded before the first tap) instead of `NotificationCenterModal` only when `NEW_UI` is on. Both bells open it through `setNotificationModalOpen`.
-- **Not done here:** push-notification deep links into drawer entries (main prompt 8.6) need a push payload format that the app doesn't define yet; logged as OQ-12.
+- **Not done here:** push-notification deep links into drawer entries (main prompt 8.6) need a push payload format that the app doesn't define yet; logged as OQ-12, resolved by D6.
+
+### D6 Push notifications: not in this update (owner decision, 2026-11-14; resolves OQ-12)
+- **This update ships in-app notifications only** (the drawer, D5). No push sending, receiving or deep-link handling is built, and the drawer must not pretend that push exists.
+- The existing onboarding permission prompt for notifications is left as it is (no change requested).
+- **Push is a later backend task** with the cofounder: who sends pushes (server or Supabase function), the payload format, and deep links from a push into the matching drawer entry (tab and item). Listed under the owner's to-dos below. Main prompt 8.6's "push deep-links into the same drawer entries" is deferred until then.
 
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
+- **Push notifications (later backend task, owner and cofounder; D6, 2026-11-14):** (1) a sender (server or Supabase function) and when it sends (hunt started nearby, likes, comments, new followers, mentions); (2) the payload format, for example `{ kind: 'hunt' | 'community', id }`; (3) the app side: register the device token, receive the push, and open the drawer (`setNotificationModalOpen(true)`) on the matching tab and entry. Not part of the UI migration.
