@@ -22,6 +22,18 @@ import { isNewUiEnabled } from './ui/flags';
 import { LazyNewHeaderBar } from './features/header/lazy';
 // New UI (docs/ui-migration item 1): loaded only when NEW_UI is on
 const NewSettingsScreen = React.lazy(() => import('./features/settings/SettingsScreen'));
+// Item 2 (F03): mounted (closed) at startup when NEW_UI is on, so the chunk is loaded before the first bell tap
+const NewNotificationsDrawer = React.lazy(() => import('./features/notifications/NotificationsDrawer'));
+
+function NewNotificationsDrawerHost() {
+  const open = useApexStore(s => s.notificationModalOpen);
+  const setOpen = useApexStore(s => s.setNotificationModalOpen);
+  return (
+    <React.Suspense fallback={null}>
+      <NewNotificationsDrawer open={open} onClose={() => setOpen(false)} />
+    </React.Suspense>
+  );
+}
 import { LevelUpModal } from './components/common/LevelUpModal';
 import { DailyStreakModal } from './components/common/DailyStreakModal';
 import { NotificationCenterModal } from './components/common/NotificationCenterModal';
@@ -318,7 +330,7 @@ export const App: React.FC = () => {
       <DailyStreakModal />
 
       {/* Notification Center & Active Hunts Drawer */}
-      <NotificationCenterModal />
+      {isNewUiEnabled() ? <NewNotificationsDrawerHost /> : <NotificationCenterModal />}
 
       {/* Dedicated Full-Screen Hunt Experience */}
       <HuntScreen

@@ -271,6 +271,97 @@ test('header (F04): Feed shows "Feed" + Upload, no profile icon; Upload opens th
   await page.waitForSelector('button[aria-label="Close creation menu"]', { timeout: 3000 });
 });
 
+// ── item 2: Notifications & hunts drawer (fix brief F03 acceptance: open, switch tabs, mark all read) ──
+// Test-only store state: one live Legendary hunt with an unread hunt notification, plus the store's seeded items.
+const seedHunts = page =>
+  page.evaluate(() => {
+    const s = window.useApexStore.getState();
+    const hunt = {
+      id: 'hunt-fixture-1', cardId: 'fixture-card', carName: 'Ferrari F40', make: 'Ferrari', model: 'F40', rarity: 'legendary',
+      latApprox: 48.1478, lngApprox: 11.575, radiusKm: 1, startedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 272000).toISOString(), participantsCount: 3, city: 'Fixture', imageUrl: '', status: 'active',
+    };
+    window.useApexStore.setState({
+      user: { ...s.user, latitude: 48.137, longitude: 11.575 },
+      activeHunts: [hunt],
+      notifications: [
+        { id: 'notif-hunt-fixture', title: 'Hunt live', message: 'Ferrari F40 nearby', type: 'hunt', timestamp: 'now', read: false, huntId: hunt.id },
+        ...s.notifications,
+      ],
+    });
+  });
+
+test('notifications (F03): bell opens the new drawer; tabs filter; countdown ticks; mark all read', async ({ page, errors }) => {
+  await bootApp(page);
+  await seedHunts(page);
+  await page.click('[data-testid="app-header"] button[aria-label^="Notifications"]');
+  const drawer = page.locator('[role="dialog"][aria-labelledby="ntf-title"]');
+  await drawer.waitFor({ timeout: 5000 });
+  assert((await page.locator('text=Clear all').count()) === 1, 'Clear all (old function) missing');
+  // All: both sections
+  assert((await drawer.locator('[data-testid="hunt-card"]').count()) === 1, 'All: hunt card missing');
+  assert((await drawer.locator('[data-testid="community-row"]').count()) >= 1, 'All: community rows missing');
+  const label = await drawer.locator('[data-testid="hunt-card"] >> text=/Legendary hunt · 1\\.2 km/i').count();
+  assert(label === 1, 'tier + distance label not "Legendary hunt · 1.2 km"');
+  const c1 = await drawer.locator('[data-testid="hunt-countdown"]').textContent();
+  await page.waitForTimeout(1200);
+  const c2 = await drawer.locator('[data-testid="hunt-countdown"]').textContent();
+  assert(/^\d\d:\d\d left$/.test(c1) && c1 !== c2, `countdown did not tick: "${c1}" → "${c2}"`);
+  // Tabs
+  await drawer.locator('[role="tab"]:has-text("Hunts")').click();
+  assert((await drawer.locator('[data-testid="community-row"]').count()) === 0, 'Hunts tab shows community rows');
+  assert((await drawer.locator('[data-testid="hunt-card"]').count()) === 1, 'Hunts tab lost the hunt');
+  await drawer.locator('[role="tab"]:has-text("Community")').click();
+  assert((await drawer.locator('[data-testid="hunt-card"]').count()) === 0, 'Community tab shows hunts');
+  assert((await drawer.locator('[role="tab"][aria-selected="true"]').textContent()) === 'Community', 'tab selection');
+  await drawer.locator('[role="tab"]:has-text("All")').click();
+  // Mark all read
+  assert((await drawer.locator('[data-testid="ntf-new"]').textContent()) === '2 new', 'expected "2 new"');
+  await drawer.locator('button:has-text("Mark all read")').click();
+  await page.waitForTimeout(400); // dots fade out over 180 ms
+  assert((await drawer.locator('[data-testid="ntf-new"]').count()) === 0, '"N new" still shown');
+  assert((await drawer.locator('.ntf-dot').count()) === 0, 'unread dots still shown');
+  const unread = await page.evaluate(() => window.useApexStore.getState().notifications.filter(n => !n.read).length);
+  assert(unread === 0, `store unread: ${unread}`);
+  // the old NotificationCenterModal titles itself with an <h3>; the new drawer uses <h2 id="ntf-title">
+  assert((await page.locator('h3:has-text("Notifications")').count()) === 0, 'old NotificationCenterModal rendered');
+  assert((await page.locator('h2#ntf-title').count()) === 1, 'new drawer title missing');
+  // Escape closes
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'detached', timeout: 3000 });
+  const open = await page.evaluate(() => window.useApexStore.getState().notificationModalOpen);
+  assert(open === false, 'store still has the drawer open');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('notifications (F03): Join closes the drawer and opens the existing hunt flow', async ({ page }) => {
+  await bootApp(page);
+  await seedHunts(page);
+  await page.evaluate(() => window.useApexStore.getState().setNotificationModalOpen(true));
+  const drawer = page.locator('[role="dialog"][aria-labelledby="ntf-title"]');
+  await drawer.waitFor({ timeout: 5000 });
+  await drawer.locator('button[aria-label="Join the hunt for Ferrari F40"]').click();
+  await drawer.waitFor({ state: 'detached', timeout: 3000 });
+  const state = await page.evaluate(() => {
+    const s = window.useApexStore.getState();
+    return { modal: s.activeHuntModal?.id, read: s.notifications.find(n => n.id === 'notif-hunt-fixture')?.read };
+  });
+  assert(state.modal === 'hunt-fixture-1', `activeHuntModal: ${state.modal}`);
+  assert(state.read === true, 'hunt notification not marked read on Join');
+});
+
+test('notifications (F03): empty tab shows honest copy, no fake items', async ({ page }) => {
+  await bootApp(page);
+  await page.evaluate(() => window.useApexStore.setState({ activeHunts: [], notifications: [] }));
+  await page.evaluate(() => window.useApexStore.getState().setNotificationModalOpen(true));
+  const drawer = page.locator('[role="dialog"][aria-labelledby="ntf-title"]');
+  await drawer.waitFor({ timeout: 5000 });
+  assert((await drawer.locator('[data-testid="ntf-empty"]').textContent()) === 'No notifications yet.', 'All empty copy');
+  await drawer.locator('[role="tab"]:has-text("Hunts")').click();
+  assert((await drawer.locator('[data-testid="ntf-empty"]').textContent()) === 'No live hunts right now.', 'Hunts empty copy');
+  assert((await drawer.locator('button:has-text("Mark all read")').isDisabled()), 'Mark all read should be disabled with nothing unread');
+});
+
 // ── runner ──
 const env = await startOffline();
 let failed = 0;

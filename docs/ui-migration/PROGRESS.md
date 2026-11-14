@@ -5,8 +5,8 @@
 |---|---|---|---|
 | 0 | P1 commit (d): `test:ui:e2e`, contrast check, gallery visual diff | S | **Done** (commit (d), 2026-11-13) |
 | 1 | Header icons and Settings (F04) | M | **Done** (2026-11-14; second half: extra Settings rows, shared header, F04 tests). Old-settings route deletion deferred to item 19 (D4) |
-| 2 | Notifications and hunts drawer (F03) | M | **Next** |
-| 3 | Streak sheet (F05) | S | Queued |
+| 2 | Notifications and hunts drawer (F03) | M | **Done** (2026-11-14). Push deep links wait for a backend (OQ-12) |
+| 3 | Streak sheet (F05) | S | **Next** |
 | 4 | Profile (F10) | M | Queued |
 | 5 | Rank / leaderboards (F10) | M | Queued |
 | 6 | Friends and Chat (F10) | M | Queued |
@@ -33,7 +33,17 @@
 **Gate at the end:** tsc 0, lint 0, build 0, `test:ui:e2e` 21/21, `test:guard` 107/107 + 4/4, contrast 27/27, CSS isolation OK, scanner 12/15 = baseline, `check:protected` OK (693/693).
 - **Build note:** Vite now puts framer-motion in its own shared chunk (`proxy-*.js`, 604.31 kB), so "main JS" is no longer comparable with earlier sessions. Eager JS from `dist/index.html`: index 838.55 + proxy 604.31 + dist 7.79 + definitions 0.19 = **1,450.84 kB**. CSS 163.47 kB. New lazy chunks: AppHeader 6.77, NewHeaderBar 0.30, ui 11.91, Settings 16.46 kB.
 
-**Exact next step: item 2 (Notifications and hunts drawer, F03, `png/Notifications.png`, `source_dc/Notifications.dc.html`).** Read F03 in the fix brief. Build `src/features/notifications/` behind `NEW_UI`, opened by the header bell (`setNotificationModalOpen`). Visual diff, e2e test, commit. Then item 3 (Streak sheet, S).
+**Item 2 (same session, extra time): done** (its own commit).
+- **Notifications & hunts drawer** (`src/features/notifications/`: `NotificationsDrawer`, `HuntCard`, `CommunityRow`, `notificationsData.ts`, `notifications.css`), behind `NEW_UI`, lazy chunk mounted closed. It uses the `Drawer` and `Tabs` primitives (250 ms slide, 200 ms scrim, focus trap, Escape and Android back, 220 ms underline).
+- **Data (D5):** live hunts from the store's `activeHunts`, with tier, distance, a real countdown and Join → existing `openHuntModal`. Community rows are the local notifications (type icon; no Follow back, because there are no follow events). Kept: item tap, Mark all read, Clear all. Honest empty states.
+- **Visual diff:** `visual-diff/notifications.md` (new `scripts/ui-migration/capture-notifications.mjs`). Hunt cards match the reference to the pixel after a content-box fix.
+- **Tests:** 3 new e2e tests: (1) the bell opens the new drawer, tabs filter, the countdown ticks, Mark all read clears the dots and the store, Escape closes it, and the old drawer is not rendered; (2) Join closes the drawer and opens the hunt flow; (3) empty states. `test:ui:e2e` 24/24.
+- **New question:** OQ-12, push deep links (no payload or sender exists).
+
+**Gate at the end:** tsc 0, lint 0, build 0, `test:ui:e2e` 24/24, `test:guard` 107/107 + 4/4, contrast 27/27, CSS isolation OK, scanner 12/15 = baseline, `check:protected` OK (693/693).
+- **Build:** eager JS index 838.98 (+0.43) + proxy 604.31 + 7.98 = 1,451.27 kB. CSS 163.47 kB (unchanged). Drawer chunk 8.54 kB JS + 0.95 kB CSS.
+
+**Exact next step: item 3 (Streak sheet, F05, `png/StreakModal.png`, `html/StreakModal.html`).** Read F05. Read the old `DailyStreakModal` (claim flow, streak freeze, milestones) and keep every function. Build `src/features/streak/` behind `NEW_UI` with the `Sheet` primitive, opened by the header streak pill (`setStreakModalOpen`). Visual diff, claim-flow e2e test, commit. Then item 4 (Profile).
 
 ### 2026-11-13 (2 h, `APEX_SESSION_PROMPT.md`)
 **Item 0 (P1 commit (d)): done** in `f512cfd` (see the P1 section below).

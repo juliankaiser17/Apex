@@ -1,0 +1,58 @@
+/* Notifications drawer geometry (source_dc/Notifications.dc.html): top at 96 px (≈88% of 844), radius 18, flush
+   content with its own padding, only the list scrolls. Colours stay on the tokens (--surface, --sheet-border). */
+.apex-ui .ui-sheet.ntf-drawer {
+  height: calc(100% - 96px);
+  max-height: none;
+  padding: 0;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.6);
+}
+.apex-ui .ntf-drawer .ui-sheet-handle {
+  margin: 10px auto 0;
+}
+.apex-ui .ntf-drawer .ui-sheet-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.apex-ui .ntf-tabs {
+  gap: 22px;
+  padding: 0 24px;
+}
+.apex-ui .ntf-tabs .ui-tab {
+  letter-spacing: 0.12em;
+}
+.apex-ui .ntf-tabs .ui-tab[aria-selected='true'] {
+  color: var(--text);
+}
+.apex-ui .ntf-tabs .ui-tabs-line {
+  height: 1.5px;
+}
+.apex-ui .ntf-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  padding: 18px 24px calc(40px + env(safe-area-inset-bottom));
+}
+.apex-ui .ntf-dot {
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  margin-top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(255, 210, 63, 0.8);
+}
+.apex-ui .ntf-caps {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}

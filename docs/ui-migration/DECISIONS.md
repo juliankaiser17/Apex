@@ -140,6 +140,19 @@ Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in
 - **Headers are lazy chunks**, preloaded at boot only when `NEW_UI` is on (`src/features/header/lazy.ts`). A static import pulled the new UI kit into the main bundle (+18.8 kB JS) for everyone.
 - **Bar background:** transparent at the top, fading to `#0a0b0d` over 60 px of scroll (the mockup's `barBg`; its curve isn't in the source).
 
+## Work queue item 2: Notifications & hunts drawer (2026-11-14)
+
+### D5 What the drawer shows where the mockup and the data differ (routine; no owner decision needed)
+- **Live hunts = the store's `activeHunts`** that are `active` and not yet expired (they disappear when the countdown ends). Tier from `rarity` (tier colour), distance from the user's and the hunt's positions, shown only when both are known; photo from `imageUrl`, with the mockup's tier-tinted silhouette when there is none or it fails. Countdown from `expiresAt`, ticking once a second, numbers only (4B).
+- **Join** marks the hunt's notifications read, closes the drawer and calls the existing `openHuntModal(hunt)`, the same flow as the hunt alert (`ActiveHuntNotification`). No new hunt logic; the hunt rules stay where they are.
+- **Hunt notifications with no live hunt behind them** keep the old drawer's behaviour: shown as a hunt card with the notification's time instead of a countdown; Join does what the old Join did (mark read, close, go to the item's tab).
+- **Community = every other notification.** The local store has no actor, avatar or thumbnail (OPEN_QUESTIONS #2), so the avatar circle shows the type icon and the bold lead is the title. **Follow back** is not shown: no follow events exist in the data. It appears when a backend sends them (with the Feed follow pill, item 14).
+- **Kept from the old drawer:** tapping an item (mark read, close, then open the streak modal for streak/reward items or switch to `actionTab`), Mark all read, and **Clear all** (muted caps button at the end of the list).
+- **Mark all read** is disabled when nothing is unread; the dots fade out over 180 ms (4B).
+- **Empty states:** "No notifications yet." / "No live hunts right now." / "Nothing from the community yet." (no fake items).
+- **Wiring:** `App.tsx` mounts the new drawer (lazy chunk, mounted closed so it is loaded before the first tap) instead of `NotificationCenterModal` only when `NEW_UI` is on. Both bells open it through `setNotificationModalOpen`.
+- **Not done here:** push-notification deep links into drawer entries (main prompt 8.6) need a push payload format that the app doesn't define yet; logged as OQ-12.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

@@ -111,6 +111,7 @@ Answer inline (or tell Claude Code); each answer is moved into `DECISIONS.md`.
 - **OQ-9 Pre-existing failures.** 3 offline scanner tests already fail on `main`. They are left untouched (protected); do you want them looked at in a separate, scanner-owned task?
 - **OQ-10 Trademark/name.** Any constraint on the "APEX" name and mark before the icons are replaced in P11 (brief section 8.11)?
 - **OQ-11 Profile access from Feed. RESOLVED 2026-11-13 → DECISIONS D3.** The design removes the profile icon from Feed (fix brief F04). Where should Profile be reachable from?
+- **OQ-12 Push deep links into the notifications drawer (main prompt 8.6; 2026-11-14).** The app uses the push-notifications plugin only to ask for permission during onboarding; nothing receives or routes a push payload, and there is no server that sends pushes or a payload format. The new drawer is ready to be opened (`setNotificationModalOpen(true)`) and could select a tab or entry. Needs a backend decision: who sends pushes and with what payload (for example `{ kind: 'hunt' | 'community', id }`). Not blocking item 2.
 
 ## Known bugs (pre-existing, in protected files; reported, NOT changed)
 
