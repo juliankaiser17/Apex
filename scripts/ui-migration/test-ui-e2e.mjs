@@ -220,6 +220,57 @@ test('settings: the new screen renders its sections and binds real settings', as
   await page.waitForSelector('[role="dialog"]:has-text("Delete your account?")', { state: 'detached', timeout: 2000 });
 });
 
+// ── item 1, second half: shared header and gear routing (fix brief F04 acceptance) ──
+// The real app at "/", offline, onboarded fixture user, NEW_UI on. Nothing is pressed that reaches the scanner.
+const bootApp = async page => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('apex_onboarding_v2_completed', 'true');
+      localStorage.setItem('apex_user_session', JSON.stringify({ id: 'fixture-user', username: 'fixture_spotter', displayName: 'Fixture Spotter' }));
+      localStorage.setItem('apex.newUi', '1');
+    } catch { /* ignore */ }
+  });
+  await page.goto(page.url().replace(/\/dev\/ui.*/, '/'), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !!window.useApexStore, null, { timeout: 30000 });
+  await page.waitForSelector('[data-testid="app-header"]', { timeout: 20000 });
+};
+
+test('header (F04): Home gear opens the NEW Settings; the old screen is not reachable', async ({ page, errors }) => {
+  await bootApp(page);
+  const header = page.locator('[data-testid="app-header"]');
+  for (const sel of ['text=APEX', 'button[aria-label^="Daily streak"]', 'button[aria-label^="Notifications"]', '[data-testid="header-gear"]'])
+    assert((await header.locator(sel).count()) === 1, `header missing ${sel}`);
+  assert((await page.locator('button[aria-label="Your profile"]').count()) === 0, 'old profile icon is still rendered');
+  await page.click('[data-testid="header-gear"]');
+  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+  for (const sel of ['#settings-username', 'button[aria-expanded]:has-text("Driver title")', '[role="radiogroup"][aria-label="Speed units"]', '[role="radiogroup"][aria-label="Privacy"]'])
+    assert((await page.locator(sel).count()) === 1, `new Settings missing ${sel}`);
+  assert((await page.locator('text=Settings & Preferences').count()) === 0, 'old ProfileSettingsModal rendered');
+  // Extra rows for the old screen's functions (D2)
+  for (const sel of ['[data-testid="settings-coins"]', '[data-testid="settings-membership"]', '[data-testid="settings-stats"]', '[data-testid="settings-email"]', 'a:has-text("Privacy Policy")', 'a:has-text("Terms of Use")', 'button:has-text("Clear cache")', '[role="switch"][aria-label="Local sighting rarity"]'])
+    assert((await page.locator(sel).count()) === 1, `extra row missing ${sel}`);
+  const before = await page.evaluate(() => window.useApexStore.getState().localRarityEnabled);
+  await page.click('[role="switch"][aria-label="Local sighting rarity"]');
+  const after = await page.evaluate(() => window.useApexStore.getState().localRarityEnabled);
+  assert(after === !before, `local rarity toggle: ${before} → ${after}`);
+  await page.click('[data-testid="settings-coins"]');
+  await page.waitForSelector('[data-testid="new-settings"]', { state: 'detached', timeout: 3000 });
+  const shop = await page.evaluate(() => window.useApexStore.getState().coinShopOpen);
+  assert(shop === true, `coin shop did not open (coinShopOpen: ${shop})`);
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('header (F04): Feed shows "Feed" + Upload, no profile icon; Upload opens the create sheet', async ({ page }) => {
+  await bootApp(page);
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('social'));
+  const feed = page.locator('[data-testid="feed-header"]');
+  await feed.waitFor({ timeout: 10000 });
+  assert((await feed.locator('h1:has-text("Feed")').count()) === 1, 'Feed title missing');
+  assert((await page.locator('button[aria-label="Your profile"]').count()) === 0, 'profile icon still on Feed');
+  await feed.locator('button[aria-label="Upload a photo or video"]').click();
+  await page.waitForSelector('button[aria-label="Close creation menu"]', { timeout: 3000 });
+});
+
 // ── runner ──
 const env = await startOffline();
 let failed = 0;

@@ -13,13 +13,13 @@ import { featureFlags } from '../../ui/flags';
 import { DRIVER_TITLES, USERNAME_RE, settingsCopy as t, type LocationMode } from './settingsData';
 
 const caps = { fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--text-muted)', margin: '30px 0 4px' } as const;
-const rowBtn = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: 0, background: 'none', border: 0, borderTop: '1px solid var(--hairline)', color: 'var(--text)', textAlign: 'left', cursor: 'pointer' } as const;
+export const rowBtn = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: 0, background: 'none', border: 0, borderTop: '1px solid var(--hairline)', color: 'var(--text)', textAlign: 'left', cursor: 'pointer' } as const;
 
 export function SectionLabel({ children }: { children: ReactNode }) {
   return <div style={caps}>{children}</div>;
 }
 
-function Row({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
+export function Row({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 60, borderTop: '1px solid var(--hairline)' }}>
       <div>
@@ -202,6 +202,26 @@ function BlockedUsersRow() {
   );
 }
 
+/** Email and sign-in status from the old screen (D2). Only what the store knows: no guessed provider or sync claim. */
+function AccountInfoRows() {
+  const authStatus = useApexStore(s => s.authStatus);
+  const authEmail = useApexStore(s => s.authUser?.email);
+  const userEmail = useApexStore(s => s.user.email);
+  const email = authEmail || userEmail;
+  const session = authStatus === 'AUTH_LOADING' ? t.sessionLoading : authStatus === 'AUTHENTICATED' || authEmail ? t.sessionCloud : t.sessionLocal;
+  const value = { fontSize: 13, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 210 } as const;
+  return (
+    <>
+      <Row title={t.email}>
+        <span data-testid="settings-email" style={value}>{email || t.emailGuest}</span>
+      </Row>
+      <Row title={t.session}>
+        <span style={value}>{session}</span>
+      </Row>
+    </>
+  );
+}
+
 export function AccountSection({ onClose }: { onClose: () => void }) {
   const logoutUser = useApexStore(s => s.logoutUser);
   const deleteAccount = useApexStore(s => s.deleteAccount);
@@ -215,6 +235,7 @@ export function AccountSection({ onClose }: { onClose: () => void }) {
   return (
     <>
       <SectionLabel>{t.account}</SectionLabel>
+      <AccountInfoRows />
       <button
         type="button"
         className="ui-press"

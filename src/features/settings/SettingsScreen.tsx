@@ -11,6 +11,7 @@ import { ChevronLeft } from 'lucide-react';
 import { IconButton, ToastHost, UiRoot } from '../../ui';
 import { pushLayer } from '../../ui/overlayStack';
 import { AccountSection, PreferencesSection, PrivacySection, ProfileSection } from './SettingsSections';
+import { AboutSection, LocalRaritySection, MembershipSection, StatsSection } from './SettingsExtras';
 import { settingsCopy as t } from './settingsData';
 
 export interface SettingsScreenProps {
@@ -55,6 +56,11 @@ function SettingsLayer({ onClose }: { onClose: () => void }) {
             <ProfileSection />
             <PreferencesSection />
             <PrivacySection />
+            {/* Extra sections for the old screen's functions (D2), below the mocked ones; Account stays last as in the mockup. */}
+            <LocalRaritySection />
+            <MembershipSection onClose={() => close.current()} />
+            <StatsSection />
+            <AboutSection />
             <AccountSection onClose={() => close.current()} />
             <div className="ui-caps" style={{ textAlign: 'center', fontSize: 9, marginTop: 28 }}>
               {t.footer}

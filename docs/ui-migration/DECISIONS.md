@@ -130,6 +130,16 @@ Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in
 - **Another user's profile** opens when you tap their avatar (Feed posts, comments, friends, rank, etc.).
 - Feed has no profile icon (fix brief F04). The Settings profile card and the Home level card get this action when Profile (item 4) and Home (item 13) are built; until then they keep their current behaviour.
 
+### D4 Item 1, second half: routine choices (2026-11-14; no owner decision needed)
+- **Extra Settings sections placement:** below the mocked Profile / Preferences / Privacy sections, Account last (as in the mockup), so the top 844 px still matches `png/Settings.png`. Order: Local rarity, Coins & membership, Stats, About, Account (Email, Session, Sign out, Delete).
+- **Honest account rows:** the old screen's "Account provider" (guessed from a gmail address) and "Cloud Sync: Connected & Active" (always shown) are dropped; Email and Session show only what the store knows.
+- **Coins and membership rows close Settings first**, then open the old coin shop / Enthusiast modal: those are z-50 overlays inside `#root`, and the new Settings is a z-60 layer portaled to `body`, so they would open underneath it.
+- **Feed Upload bridge:** the Feed create sheet is local state in the old `SocialScreen`, and the store is protected (OQ-1), so the new header sends a window event (`src/features/header/feedUpload.ts`); `SocialScreen` got one `useEffect` listener. It never fires with `NEW_UI` off. Removed when Feed is rebuilt (item 14).
+- **Which tabs get which header with `NEW_UI` on:** Home = `AppHeader` (inside `HomeScreen`, replaces `HomeHeader`); Feed (`social`) = `FeedHeader`; `profile` tab = `AppHeader`; Garage keeps the old `HeaderBar` (search and filter) until item 12; Map has none.
+- **Old Settings route not deleted yet:** F04 says to delete it, but the old screen is the fallback while `NEW_UI` is off (D2). With `NEW_UI` on, every gear opens the new screen, and the e2e test asserts the old one is not rendered. The route is deleted at the switch-over (item 19).
+- **Headers are lazy chunks**, preloaded at boot only when `NEW_UI` is on (`src/features/header/lazy.ts`). A static import pulled the new UI kit into the main bundle (+18.8 kB JS) for everyone.
+- **Bar background:** transparent at the top, fading to `#0a0b0d` over 60 px of scroll (the mockup's `barBg`; its curve isn't in the source).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

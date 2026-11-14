@@ -4,8 +4,8 @@
 | # | Item | Size | Status |
 |---|---|---|---|
 | 0 | P1 commit (d): `test:ui:e2e`, contrast check, gallery visual diff | S | **Done** (commit (d), 2026-11-13) |
-| 1 | Header icons and Settings (F04) | M | **In progress:** first half done (new Settings screen behind `NEW_UI`, D2). Next: second half (see "Session log") |
-| 2 | Notifications and hunts drawer (F03) | M | Queued |
+| 1 | Header icons and Settings (F04) | M | **Done** (2026-11-14; second half: extra Settings rows, shared header, F04 tests). Old-settings route deletion deferred to item 19 (D4) |
+| 2 | Notifications and hunts drawer (F03) | M | **Next** |
 | 3 | Streak sheet (F05) | S | Queued |
 | 4 | Profile (F10) | M | Queued |
 | 5 | Rank / leaderboards (F10) | M | Queued |
@@ -20,6 +20,21 @@
 | 12–19 | Garage, Home, Feed, Scanner skin, Map, Logo, audit, switch-over | — | Queued |
 
 ## Session log
+### 2026-11-14 (1–2 h, `APEX_SESSION_PROMPT.md`)
+**Item 1, second half: done** (this commit). Item 1 is complete.
+- **Settings extra sections** (`src/features/settings/SettingsExtras.tsx`; D2, D4): Local rarity (2 switches), Coins & membership, Stats (`computeAuthoritativeStats`), About (Privacy Policy, Terms, Clear cache); Email and Session rows at the top of Account. Below the mocked sections; the top screenshot is byte-identical to the last session's.
+- **Shared header** (`src/features/header/`): `AppHeader` (APEX + city, streak pill, bell + badge, designed 20 px gear, pinned hero name) replaces `HomeHeader` on Home; `FeedHeader` ("Feed" + Upload, no profile icon) on Feed; `AppHeader` on the profile tab; Garage keeps the old bar. Lazy chunks, preloaded only with `NEW_UI` on. With `NEW_UI` off, nothing changes.
+- **Touched old files (flag-guarded, minimal):** `App.tsx` (header switch), `HomeScreen.tsx` (header switch), `SocialScreen.tsx` (one listener for Upload, D4).
+- **Visual diff:** `visual-diff/header.md` (new, with `scripts/ui-migration/capture-header.mjs`), `visual-diff/settings.md` (extended).
+- **Tests:** 2 new F04 e2e tests on the real app: the Home gear opens the new Settings (username, driver title, KMH/MPH, privacy radios; old screen not rendered; the extra rows exist; the local-rarity switch writes the store; Coins closes Settings and opens the shop), and Feed shows "Feed" + Upload, no profile icon, and Upload opens the create sheet.
+- **Fixed during the visual diff:** stats showed "0 Hp" (display caps + capitalize); units are lowercase now.
+- **Fixed during the gate:** a static header import put the new UI kit into the main bundle (+18.8 kB); now lazy.
+
+**Gate at the end:** tsc 0, lint 0, build 0, `test:ui:e2e` 21/21, `test:guard` 107/107 + 4/4, contrast 27/27, CSS isolation OK, scanner 12/15 = baseline, `check:protected` OK (693/693).
+- **Build note:** Vite now puts framer-motion in its own shared chunk (`proxy-*.js`, 604.31 kB), so "main JS" is no longer comparable with earlier sessions. Eager JS from `dist/index.html`: index 838.55 + proxy 604.31 + dist 7.79 + definitions 0.19 = **1,450.84 kB**. CSS 163.47 kB. New lazy chunks: AppHeader 6.77, NewHeaderBar 0.30, ui 11.91, Settings 16.46 kB.
+
+**Exact next step: item 2 (Notifications and hunts drawer, F03, `png/Notifications.png`, `source_dc/Notifications.dc.html`).** Read F03 in the fix brief. Build `src/features/notifications/` behind `NEW_UI`, opened by the header bell (`setNotificationModalOpen`). Visual diff, e2e test, commit. Then item 3 (Streak sheet, S).
+
 ### 2026-11-13 (2 h, `APEX_SESSION_PROMPT.md`)
 **Item 0 (P1 commit (d)): done** in `f512cfd` (see the P1 section below).
 

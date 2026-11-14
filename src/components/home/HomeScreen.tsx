@@ -8,6 +8,8 @@ import { getProgressToNextLevel } from '../../utils/mastery';
 import { MasteryTierModal } from './MasteryTierModal';
 import { TimedQuestConfirmModal } from './TimedQuestConfirmModal';
 import { HomeHeader } from './HomeHeader';
+import { LazyAppHeader } from '../../features/header/lazy';
+import { isNewUiEnabled } from '../../ui/flags';
 import { HeroCardCarousel } from './HeroCardCarousel';
 import { AmbientGlow } from './AmbientGlow';
 import { COLORS } from '../../utils/designTokens';
@@ -120,11 +122,21 @@ export const HomeScreen: React.FC = () => {
   return (
     <div className="relative flex-1 w-full font-apex-ui" style={{ background: '#0A0A0B', color: COLORS.text }}>
       <AmbientGlow />
-      <HomeHeader
-        pinTriggerRef={heroInfoRef}
-        pinnedTitle={pinnedHeroName}
-        onPinnedTitleClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      />
+      {isNewUiEnabled() ? (
+        <React.Suspense fallback={null}>
+          <LazyAppHeader
+            pinTriggerRef={heroInfoRef}
+            pinnedTitle={pinnedHeroName}
+            onPinnedTitleClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          />
+        </React.Suspense>
+      ) : (
+        <HomeHeader
+          pinTriggerRef={heroInfoRef}
+          pinnedTitle={pinnedHeroName}
+          onPinnedTitleClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        />
+      )}
 
       <div className="relative pb-40 px-5 space-y-3" style={{ zIndex: 1 }}>
         {/* ─── DRIVER LEVEL / COCKPIT PANEL ─── */}

@@ -19,6 +19,7 @@ import { HuntScreen } from './components/hunts/HuntScreen';
 import { Card3DDetail } from './components/garage/Card3DDetail';
 import { ProfileSettingsModal } from './components/profile/ProfileSettingsModal';
 import { isNewUiEnabled } from './ui/flags';
+import { LazyNewHeaderBar } from './features/header/lazy';
 // New UI (docs/ui-migration item 1): loaded only when NEW_UI is on
 const NewSettingsScreen = React.lazy(() => import('./features/settings/SettingsScreen'));
 import { LevelUpModal } from './components/common/LevelUpModal';
@@ -242,7 +243,14 @@ export const App: React.FC = () => {
       {!scannerOpen && <AmbientBackground />}
 
       {/* Top Status Header (Omitted while scanner active) */}
-      {!scannerOpen && <HeaderBar />}
+      {!scannerOpen &&
+        (isNewUiEnabled() ? (
+          <React.Suspense fallback={null}>
+            <LazyNewHeaderBar />
+          </React.Suspense>
+        ) : (
+          <HeaderBar />
+        ))}
 
       {/* Main Tab Viewport (Omitted while scanner active to prevent rendering beneath viewfinder) */}
       {!scannerOpen && (

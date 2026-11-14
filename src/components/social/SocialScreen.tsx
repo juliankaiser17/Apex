@@ -36,6 +36,7 @@ import { hapticImpact, hapticTap } from '../../utils/haptics';
 import { getProgressToNextLevel } from '../../utils/mastery';
 import { computeAuthoritativeStats } from '../../utils/userStats';
 import { COLORS } from '../../utils/designTokens';
+import { onFeedUploadRequest } from '../../features/header/feedUpload';
 
 export const SocialScreen: React.FC = () => {
   const user = useApexStore(s => s.user);
@@ -63,6 +64,8 @@ export const SocialScreen: React.FC = () => {
   
   // New Social Flow States
   const [isCreationSheetOpen, setIsCreationSheetOpen] = useState(false);
+  // NEW_UI Feed header "Upload" opens this sheet (src/features/header/feedUpload.ts); never fires with NEW_UI off.
+  useEffect(() => onFeedUploadRequest(() => setIsCreationSheetOpen(true)), []);
   const [isMediaComposerOpen, setIsMediaComposerOpen] = useState(false);
   const [composerInitialPhoto, setComposerInitialPhoto] = useState<string | null>(null);
   const [selectedUserForProfile, setSelectedUserForProfile] = useState<{ userId?: string; username?: string } | null>(null);

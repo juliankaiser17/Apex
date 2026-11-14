@@ -56,7 +56,42 @@ export const settingsCopy = {
   cancel: 'Cancel',
   confirmDelete: 'Delete account',
   saved: 'Saved',
+  // Old screen's functions the mockup doesn't show, kept as extra rows in the mockup's style (D2)
+  localRarity: 'Local rarity',
+  localRarityRow: 'Local sighting rarity',
+  localRarityDesc: 'Rarity from verified sightings in your area (about 12–25 km²)',
+  localRarityNoLocation: 'Needs location access',
+  localXp: 'Local XP bonus',
+  localXpDesc: 'Up to +50% XP for locally rare spots',
+  coinsMembership: 'Coins & membership',
+  coins: 'Coins',
+  coinsDesc: 'Add coins',
+  membership: 'Membership',
+  membershipActive: 'Enthusiast',
+  membershipFree: 'Free',
+  membershipActiveDesc: 'Active',
+  membershipFreeDesc: 'Upgrade to Enthusiast',
+  stats: 'Stats',
+  statLabels: { spotted: 'Spotted', unique: 'Unique', badges: 'Badges', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', highestTier: 'Highest tier', topSpeed: 'Top speed', totalHp: 'Total HP' },
+  about: 'About',
+  privacyPolicy: 'Privacy Policy',
+  terms: 'Terms of Use',
+  clearCache: 'Clear cache',
+  clearCacheDesc: 'Removes temporary crops and cached map places',
+  cacheCleared: 'Cache cleared',
+  email: 'Email',
+  emailGuest: 'Guest (this device only)',
+  session: 'Session',
+  sessionLoading: 'Checking…',
+  sessionCloud: 'Signed in, synced',
+  sessionLocal: 'This device only',
   footer: 'Apex · Beta',
 } as const;
 
 export const USERNAME_RE = /^[a-z0-9_.]{3,24}$/i;
+
+/** Same URLs as the old screen (ProfileSettingsModal). */
+export const LEGAL_LINKS = {
+  privacy: 'https://apex-spotter.vercel.app/privacy.html',
+  terms: 'https://apex-spotter.vercel.app/terms.html',
+} as const;
