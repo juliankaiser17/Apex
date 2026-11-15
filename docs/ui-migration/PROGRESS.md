@@ -6,7 +6,7 @@
 | 0 | P1 commit (d): `test:ui:e2e`, contrast check, gallery visual diff | S | **Done** (commit (d), 2026-11-13) |
 | 1 | Header icons and Settings (F04) | M | **Done** (2026-11-14; second half: extra Settings rows, shared header, F04 tests). Old-settings route deletion deferred to item 19 (D4) |
 | 2 | Notifications and hunts drawer (F03) | M | **Done** (2026-11-14). In-app only; push is a later backend task (owner, D6) |
-| 3 | Streak sheet (F05) | S | **Done** (2026-11-15). Freeze row hidden behind a flag: owner decision B-9 |
+| 3 | Streak sheet (F05) | S | **Done** (2026-11-15). Freeze row stays hidden behind a flag (owner, D8) |
 | 4 | Profile (F10) | M | **Next** |
 | 5 | Rank / leaderboards (F10) | M | Queued |
 | 6 | Friends and Chat (F10) | M | Queued |

@@ -224,7 +224,7 @@ On sign-in, unrecorded local cards are upserted directly into `garage` (`useApex
 ### B-8 (LOW) Map location privacy is not saved
 `locationDisplayMode` (`exact` / `radius` / `hidden`) lives only in memory (`useApexStore.ts:1001`, `:1129`, protected): it resets to `radius` on every app start, and it only affects how the user's own live position is drawn on the map. The new Settings shows it honestly (D2). Persisting it, and the delayed-location behaviour the mockup describes, are store/backend tasks.
 
-### B-9 (MEDIUM) Streak freezes do not exist in practice — **owner decision needed for the streak sheet (item 3)**
+### B-9 (MEDIUM) Streak freezes do not exist in practice — **RESOLVED 2026-11-15 → DECISIONS D8 (option A: keep the row hidden)**
 **What the code does (read-only; all in the protected `src/store/useApexStore.ts` and `src/utils/streak.ts`):**
 - `purchaseStreakFreeze` (`useApexStore.ts:1460`) takes 250 coins and adds 1 to `user.streakFreezes`. **Nothing in `src/` calls it**: no screen sells a freeze.
 - `getAuthoritativeStreak` supports `options.hasStreakFreeze` (`streak.ts:95`: a missed day is forgiven), but `claimDailyStreak` (`useApexStore.ts:1087`) never passes it, and nothing ever lowers `streakFreezes`. So an owned freeze never protects a streak.

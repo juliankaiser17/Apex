@@ -173,6 +173,10 @@ Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in
 - **Wiring:** `App.tsx` mounts the new sheet (lazy chunk, mounted closed) instead of `DailyStreakModal` only when `NEW_UI` is on.
 - **Known overlap:** a claim that raises a level opens the old Level Up modal over the sheet (existing behaviour). It stays until that modal is rebuilt.
 
+### D8 Streak freezes stay hidden (owner decision, 2026-11-15; resolves OPEN_QUESTIONS B-9)
+- The streak sheet's freeze row stays behind `featureFlags.streakFreeze` (off). No store change now.
+- It goes live only after a separate, owner-approved task makes freezes real in the protected store (use `hasStreakFreeze` in the claim, consume a freeze, sync the count) and a screen sells them.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
