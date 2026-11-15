@@ -6,8 +6,8 @@
 | 0 | P1 commit (d): `test:ui:e2e`, contrast check, gallery visual diff | S | **Done** (commit (d), 2026-11-13) |
 | 1 | Header icons and Settings (F04) | M | **Done** (2026-11-14; second half: extra Settings rows, shared header, F04 tests). Old-settings route deletion deferred to item 19 (D4) |
 | 2 | Notifications and hunts drawer (F03) | M | **Done** (2026-11-14). In-app only; push is a later backend task (owner, D6) |
-| 3 | Streak sheet (F05) | S | **Next** |
-| 4 | Profile (F10) | M | Queued |
+| 3 | Streak sheet (F05) | S | **Done** (2026-11-15). Freeze row hidden behind a flag: owner decision B-9 |
+| 4 | Profile (F10) | M | **Next** |
 | 5 | Rank / leaderboards (F10) | M | Queued |
 | 6 | Friends and Chat (F10) | M | Queued |
 | 7 | Post composer (F07) | L | Queued |
@@ -20,6 +20,26 @@
 | 12–19 | Garage, Home, Feed, Scanner skin, Map, Logo, audit, switch-over | — | Queued |
 
 ## Session log
+### 2026-11-15 (1–2 h, `APEX_SESSION_PROMPT.md`)
+Start: branch `ui/replace-v1` at `cc4e2d3`, `check:protected` OK (693/693).
+
+**Item 3 (Streak sheet, F05): done** (this commit).
+- **Daily streak sheet** (`src/features/streak/`: `StreakSheet`, `streakData.ts`, `streak.css`), behind `NEW_UI`, lazy chunk mounted closed. `Sheet` primitive from 120 px (250 ms slide, 200 ms scrim, drag, focus trap, Escape, Android back). Opened by the header streak pill, streak/reward notifications and the once-a-day popup, all through the existing `streakModalOpen`.
+- **Data (D7):** running streak from `getAuthoritativeStreak`; this calendar week's strip; today's real reward with a live countdown to midnight; Claim calls the existing `claimDailyStreak` (button loading → success, then disabled "Claimed today" with tomorrow's reward); milestones are the six real streak badges.
+- **Hidden behind `featureFlags.streakFreeze` (off):** the streak-freeze row. Freezes cannot be bought anywhere and never protect a streak (new **B-9**, owner decision needed).
+- **Not carried over (D7):** the old 7-tile reward track, the "Mythic Crate" label, the "XP streak multiplier" sentence (not true) and the confetti.
+- **Touched old files (flag-guarded, minimal):** `App.tsx` (lazy host + `NEW_UI ? new : old`), `src/ui/flags.ts` (one flag).
+- **Visual diff:** `visual-diff/streak.md` (new `scripts/ui-migration/capture-streak.mjs`): title, flame, count, week strip and bonus panel at the reference's pixel positions; deviations listed.
+- **Tests:** 2 new e2e tests on the real app: (1) the pill opens the new sheet (old modal not rendered, focus inside), count 12, week strip states, real reward, ticking countdown, milestones (2 reached, 14 next), no freeze row, Claim → success → store 12 → 13 days and +200 coins once, second press and direct call change nothing, Escape closes; (2) the store flag opens it for a new user (0, day-1 bonus), Close closes it. `test:ui:e2e` 26/26.
+- **Test harness:** the e2e boot and the header / notifications capture scripts now mark the once-a-day streak popup as already shown, so the new sheet cannot open over other screens' tests.
+- **Found, not changed (pre-existing):** in dev, the once-a-day streak popup never opens: under React StrictMode its effect in `App.tsx` runs twice, the first run stores "shown today" and its timer is cancelled. Production builds have no StrictMode double run. The same pattern can lose the popup in production if the user fields change within its 1.2 s delay. Old code; left as it is.
+- **Known overlap:** a claim that raises a level opens the old Level Up modal over the new sheet (existing behaviour).
+
+**Gate at the end:** tsc 0, lint 0, build 0, `test:ui:e2e` 26/26, `test:guard` 107/107 + 4/4, contrast 27/27, CSS isolation OK, scanner 12/15 = baseline, `check:protected` OK (693/693).
+- **Build:** eager JS index 839.39 (+0.41) + proxy 604.32 + 7.98 = 1,451.69 kB. CSS 163.47 kB (unchanged). Streak chunk 7.23 kB JS + 2.08 kB CSS.
+
+**Exact next step: item 4 (Profile, F10, `png/Profile.png`, `html/Profile.html`).** Read F10 and D3 (own Profile opens from the Settings profile card and the Home level card; others' from their avatar). Read the old profile screens (own profile tab, public profile sheet, badges) and keep every function. Build `src/features/profile/` behind `NEW_UI`, with a sized placeholder for the mini cards until item 9. Visual diff, e2e test, commit. Then item 5 (Rank).
+
 ### 2026-11-14 (1–2 h, `APEX_SESSION_PROMPT.md`)
 **Item 1, second half: done** (this commit). Item 1 is complete.
 - **Settings extra sections** (`src/features/settings/SettingsExtras.tsx`; D2, D4): Local rarity (2 switches), Coins & membership, Stats (`computeAuthoritativeStats`), About (Privacy Policy, Terms, Clear cache); Email and Session rows at the top of Account. Below the mocked sections; the top screenshot is byte-identical to the last session's.

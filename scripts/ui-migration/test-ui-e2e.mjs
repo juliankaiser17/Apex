@@ -228,6 +228,8 @@ const bootApp = async page => {
       localStorage.setItem('apex_onboarding_v2_completed', 'true');
       localStorage.setItem('apex_user_session', JSON.stringify({ id: 'fixture-user', username: 'fixture_spotter', displayName: 'Fixture Spotter' }));
       localStorage.setItem('apex.newUi', '1');
+      // The app can open the streak sheet once a day by itself; keep it out of the other screens' tests.
+      localStorage.setItem('apex_last_streak_popup_fixture-user', new Date().toDateString());
     } catch { /* ignore */ }
   });
   await page.goto(page.url().replace(/\/dev\/ui.*/, '/'), { waitUntil: 'domcontentloaded' });
@@ -360,6 +362,90 @@ test('notifications (F03): empty tab shows honest copy, no fake items', async ({
   await drawer.locator('[role="tab"]:has-text("Hunts")').click();
   assert((await drawer.locator('[data-testid="ntf-empty"]').textContent()) === 'No live hunts right now.', 'Hunts empty copy');
   assert((await drawer.locator('button:has-text("Mark all read")').isDisabled()), 'Mark all read should be disabled with nothing unread');
+});
+
+// ── item 3: Daily streak sheet (fix brief F05 acceptance: claim flow) ──
+const STREAK_DIALOG = '[role="dialog"][aria-labelledby="stk-title"]';
+/** FIXTURE: a 12-day streak last claimed yesterday, so today's bonus (day 13 → reward track day 6) is claimable. */
+const seedStreak = page =>
+  page.evaluate(() => {
+    const s = window.useApexStore.getState();
+    window.useApexStore.setState({ user: { ...s.user, streakDays: 12, streakLastAt: new Date(Date.now() - 86400000).toISOString(), coins: 100 } });
+  });
+const streakState = page =>
+  page.evaluate(() => {
+    const s = window.useApexStore.getState();
+    return { days: s.user.streakDays, coins: s.user.coins, open: s.streakModalOpen };
+  });
+const upper = async loc => (await loc.innerText()).trim().toUpperCase();
+
+test('streak (F05): pill opens the new sheet; week strip, bonus, milestones; claim once; Escape closes', async ({ page, errors }) => {
+  await bootApp(page);
+  await seedStreak(page);
+  await page.click('[data-testid="app-header"] button[aria-label^="Daily streak"]');
+  const sheet = page.locator(STREAK_DIALOG);
+  await sheet.waitFor({ timeout: 5000 });
+  assert((await page.locator('text=Daily Spotting Streak').count()) === 0, 'old DailyStreakModal rendered');
+  assert(await page.evaluate(sel => document.querySelector(sel).contains(document.activeElement), STREAK_DIALOG), 'focus is not inside the sheet');
+  assert((await sheet.locator('[data-testid="stk-count"]').innerText()) === '12', 'streak count is not 12');
+  // week strip: 7 days, today is the ring, the days of this week before today are claimed (the streak covers them)
+  const todayIdx = (new Date().getDay() + 6) % 7;
+  const days = await sheet.locator('[data-testid="stk-day"]').evaluateAll(els => els.map(e => ({ state: e.dataset.state, today: e.getAttribute('aria-current') === 'date' })));
+  assert(days.length === 7, `week strip has ${days.length} days`);
+  assert(days.findIndex(d => d.today) === todayIdx && days[todayIdx].state === 'today', `today is not the ring: ${JSON.stringify(days)}`);
+  assert(days.filter(d => d.state === 'claimed').length === todayIdx, `claimed days: ${JSON.stringify(days)}`);
+  assert(days.slice(todayIdx + 1).every(d => d.state === 'open'), 'a future day is not open');
+  // bonus: the engine's reward for day 13 (track day 6), live reset countdown
+  const reward = sheet.locator('[data-testid="stk-reward"]');
+  assert((await upper(reward)) === '+1,000 XP · 200 COINS', `reward: ${await upper(reward)}`);
+  const reset = sheet.locator('[data-testid="stk-reset"]');
+  const r1 = await reset.innerText();
+  await sleep(1200);
+  const r2 = await reset.innerText();
+  assert(/^Resets in \d\d:\d\d:\d\d$/.test(r1) && r1 !== r2, `reset countdown did not tick: "${r1}" → "${r2}"`);
+  // milestones: the real streak badges; 3 and 7 reached, 14 is next; no freeze row (flag off, B-9)
+  const ms = await sheet.locator('[data-testid="stk-milestone"]').evaluateAll(els => els.map(e => `${e.dataset.state}:${e.innerText.replace(/\s+/g, ' ').trim()}`));
+  assert(ms.length === 6 && ms.filter(m => m.startsWith('reached')).length === 2, `milestones: ${ms.join(' | ')}`);
+  assert(/^next:14 days.*NEXT · 12 \/ 14/i.test(ms[2]), `next milestone: ${ms[2]}`);
+  assert((await sheet.locator('text=/streak freeze/i').count()) === 0, 'freeze row shown although freezes do not work (B-9)');
+  // claim: loading → success, store updated once
+  const claim = sheet.locator('[data-testid="stk-claim"]');
+  assert((await upper(claim)) === 'CLAIM', `Claim label: ${await upper(claim)}`);
+  const box = await claim.boundingBox();
+  assert(box.height >= 44, `Claim is ${box.height} px high`);
+  await claim.click();
+  await sheet.locator('[data-testid="stk-claim"][data-status="success"]').waitFor({ timeout: 2000 });
+  let st = await streakState(page);
+  assert(st.days === 13 && st.coins === 300, `after claim: ${JSON.stringify(st)}`);
+  assert((await sheet.locator('[data-testid="stk-count"]').innerText()) === '13', 'count did not become 13');
+  assert((await sheet.locator('[data-testid="stk-day"][aria-current="date"]').getAttribute('data-state')) === 'claimed', 'today is not marked claimed');
+  assert((await upper(reward)) === '+2,500 XP · 500 COINS', `tomorrow's reward (track day 7): ${await upper(reward)}`);
+  assert(/^Available in \d\d:\d\d:\d\d$/.test(await reset.innerText()), 'claimed-state countdown');
+  // idempotent: after the success hold the button is disabled; a second press and a direct call change nothing
+  await sheet.locator('[data-testid="stk-claim"][data-status="idle"][aria-disabled="true"]').waitFor({ timeout: 4000 });
+  assert((await upper(claim)) === 'CLAIMED TODAY', `claimed label: ${await upper(claim)}`);
+  await claim.click({ force: true });
+  const again = await page.evaluate(() => window.useApexStore.getState().claimDailyStreak().alreadyClaimed);
+  st = await streakState(page);
+  assert(again === true && st.days === 13 && st.coins === 300, `second claim changed state: ${JSON.stringify(st)}`);
+  await page.keyboard.press('Escape');
+  await sheet.waitFor({ state: 'detached', timeout: 3000 });
+  assert((await streakState(page)).open === false, 'store still says the sheet is open');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+// The once-a-day popup and streak notifications open the sheet through this store flag. (The popup itself cannot be
+// tested in dev: under StrictMode its effect in App.tsx runs twice and cancels its own timer; pre-existing.)
+test('streak (F05): the store flag opens the new sheet, not the old modal; a new user sees 0 and the day-1 bonus; Close closes it', async ({ page }) => {
+  await bootApp(page);
+  await page.evaluate(() => window.useApexStore.getState().setStreakModalOpen(true));
+  const sheet = page.locator(STREAK_DIALOG);
+  await sheet.waitFor({ timeout: 5000 });
+  assert((await page.locator('text=Daily Spotting Streak').count()) === 0, 'old DailyStreakModal rendered');
+  assert((await sheet.locator('[data-testid="stk-count"]').innerText()) === '0', 'a user with no streak does not show 0');
+  assert((await upper(sheet.locator('[data-testid="stk-reward"]'))) === '+100 XP · 25 COINS', 'day 1 reward');
+  await sheet.locator('button[aria-label="Close"]').click();
+  await sheet.waitFor({ state: 'detached', timeout: 3000 });
 });
 
 // ── runner ──

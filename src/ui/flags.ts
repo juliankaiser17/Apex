@@ -21,6 +21,12 @@ export function isNewUiEnabled(): boolean {
 export const featureFlags = {
   /** Settings "Allow comments": no setting is stored anywhere. */
   commentSettings: false,
+  /**
+   * Streak sheet "N streak freezes · Get more": the store can sell a freeze (`purchaseStreakFreeze`), but nothing
+   * ever uses one (`claimDailyStreak` never passes `hasStreakFreeze`), so the row would promise protection that
+   * does not exist. OPEN_QUESTIONS B-9.
+   */
+  streakFreeze: false,
 } as const;
 
 export function setNewUiEnabled(on: boolean): void {

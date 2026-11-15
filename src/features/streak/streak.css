@@ -1,0 +1,108 @@
+/* Daily streak sheet geometry (html/StreakModal.html): top at 120 px, flush content with its own 20 px gutter, only
+   the body scrolls. Colours stay on the tokens; the two glows are derived from --streak and --accent. */
+.apex-ui .ui-sheet.stk-sheet {
+  height: calc(100% - 120px);
+  max-height: none;
+  padding: 0;
+}
+.apex-ui .stk-sheet .ui-sheet-handle {
+  margin: 10px auto 0;
+}
+.apex-ui .stk-sheet .ui-sheet-body {
+  flex: 1;
+  min-height: 0;
+  scrollbar-width: none;
+  line-height: 1.4; /* the mockup's base; the new UI's is normal */
+  padding: 14px 20px calc(24px + env(safe-area-inset-bottom));
+}
+.apex-ui .stk-flame {
+  flex: none;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--streak) 80%, transparent));
+}
+.apex-ui .stk-count {
+  font: 600 64px/0.9 var(--font-display);
+}
+.apex-ui .stk-caps {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.apex-ui .stk-week {
+  display: flex;
+  justify-content: space-between;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.apex-ui .stk-week li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.apex-ui .stk-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--radio-off);
+  color: var(--on-accent);
+  transition: background-color var(--d-chip), border-color var(--d-chip);
+}
+.apex-ui .stk-day[data-state='claimed'] {
+  background: var(--accent);
+  border: 2px solid var(--accent);
+}
+.apex-ui .stk-day[data-state='today'] {
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.apex-ui .stk-bonus {
+  margin-top: 22px;
+  padding: 16px 18px;
+  background: var(--surface-glass);
+  border: 1px solid var(--sheet-border);
+  border-radius: var(--r-card);
+}
+.apex-ui .stk-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  border-top: 1px solid var(--hairline);
+  font-size: 14px;
+}
+.apex-ui .stk-mark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--radio-off);
+  color: var(--on-accent);
+}
+.apex-ui .stk-mark[data-state='reached'] {
+  background: var(--success);
+  border: 0;
+}
+.apex-ui .stk-mark[data-state='next'] {
+  border-color: var(--accent);
+}
+.apex-ui .stk-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 15px;
+  border: 1px solid var(--outline-border);
+  color: var(--text-muted);
+  font: 600 11px var(--font-body);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}

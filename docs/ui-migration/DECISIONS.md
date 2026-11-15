@@ -158,6 +158,21 @@ Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in
 - The existing onboarding permission prompt for notifications is left as it is (no change requested).
 - **Push is a later backend task** with the cofounder: who sends pushes (server or Supabase function), the payload format, and deep links from a push into the matching drawer entry (tab and item). Listed under the owner's to-dos below. Main prompt 8.6's "push deep-links into the same drawer entries" is deferred until then.
 
+## Work queue item 3: Daily streak sheet (2026-11-15)
+
+### D7 What the streak sheet shows where the mockup and the data differ (routine, except the freeze row: owner, see B-9)
+- **Streak number:** the running streak (`getAuthoritativeStreak`): the stored count if it was claimed today or yesterday, otherwise 0. The old modal showed the count the user *would* reach after claiming, and never less than 1.
+- **"Best N":** not shown. No best streak is stored anywhere.
+- **Week strip:** the current calendar week, Mon–Sun, as in the mockup. A day is "claimed" when the running streak covers it; today is the accent ring until it is claimed; other days are hairline circles. This replaces the old modal's 7-tile reward track (Day 1–7 with each day's XP and coins).
+- **Bonus panel:** today's real reward from `STREAK_REWARDS` and a live countdown to local midnight. **After the claim (not mocked):** "Tomorrow's bonus" with tomorrow's real reward and "Available in hh:mm:ss"; the button goes loading → success ("Claimed", 1.4 s) and then stays disabled as "Claimed today". So the upcoming reward is still visible, one day ahead instead of the whole track.
+- **"Mythic Crate" (old day-7 label):** dropped. Day 7 pays XP and coins like every other day; no crate exists.
+- **Confetti on claim (old modal):** dropped. Brief 4B allows only the shared motion set on this screen; the claim feedback is the button's success state and the day circle filling in.
+- **Milestones:** the app's six real streak badges (3, 7, 14, 30, 60, 100 days; `APEX_BADGE_DEFINITIONS`, read-only import) with the badge name on the right. The mockup's "×1.10 XP" multipliers are sample data: the app has no streak XP multiplier (the old modal's sentence "increase your XP streak multiplier" was not true and is gone).
+- **Streak freezes:** the row is built but hidden behind `featureFlags.streakFreeze` (off), like "Allow comments" (D2). Reason and the owner's options: OPEN_QUESTIONS B-9.
+- **Kept from the old modal:** opened by the streak pill, by streak/reward notifications and by the once-a-day popup (all through `streakModalOpen`); the same `claimDailyStreak` action; close by button, scrim, drag, Escape and Android back.
+- **Wiring:** `App.tsx` mounts the new sheet (lazy chunk, mounted closed) instead of `DailyStreakModal` only when `NEW_UI` is on.
+- **Known overlap:** a claim that raises a level opens the old Level Up modal over the sheet (existing behaviour). It stays until that modal is rebuilt.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

@@ -45,6 +45,7 @@ try {
       localStorage.setItem('apex_onboarding_v2_completed', 'true');
       localStorage.setItem('apex_user_session', JSON.stringify({ id: 'fixture-user', username: 'fixture_spotter', displayName: 'Fixture Spotter', streakDays: 3 }));
       localStorage.setItem('apex.newUi', '1');
+      localStorage.setItem('apex_last_streak_popup_fixture-user', new Date().toDateString()); // no daily streak popup
     } catch { /* ignore */ }
   });
   const page = await ctx.newPage();

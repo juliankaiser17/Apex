@@ -223,3 +223,16 @@ On sign-in, unrecorded local cards are upserted directly into `garage` (`useApex
 
 ### B-8 (LOW) Map location privacy is not saved
 `locationDisplayMode` (`exact` / `radius` / `hidden`) lives only in memory (`useApexStore.ts:1001`, `:1129`, protected): it resets to `radius` on every app start, and it only affects how the user's own live position is drawn on the map. The new Settings shows it honestly (D2). Persisting it, and the delayed-location behaviour the mockup describes, are store/backend tasks.
+
+### B-9 (MEDIUM) Streak freezes do not exist in practice — **owner decision needed for the streak sheet (item 3)**
+**What the code does (read-only; all in the protected `src/store/useApexStore.ts` and `src/utils/streak.ts`):**
+- `purchaseStreakFreeze` (`useApexStore.ts:1460`) takes 250 coins and adds 1 to `user.streakFreezes`. **Nothing in `src/` calls it**: no screen sells a freeze.
+- `getAuthoritativeStreak` supports `options.hasStreakFreeze` (`streak.ts:95`: a missed day is forgiven), but `claimDailyStreak` (`useApexStore.ts:1087`) never passes it, and nothing ever lowers `streakFreezes`. So an owned freeze never protects a streak.
+- The streak-freeze count has no column in the `profiles` select list (`useApexStore.ts:1785`), so it is device-only.
+
+**Effect on the new sheet:** the mockup's row "2 streak freezes · Protects your streak if you miss a day · Get more" would promise protection that does not happen and sell something for coins that does nothing. The row is built but hidden behind `featureFlags.streakFreeze` (off) (DECISIONS D7).
+
+**Options (owner):**
+- **A. Keep it hidden** until the store uses freezes (pass `hasStreakFreeze`, consume one, sync the count). That is a change to a protected file, for a separate task with your approval.
+- **B. Show the count only**, with no "Get more" and no protection sentence. Not recommended: it shows a number that means nothing yet.
+- **C. Approve the store change now** (small: about 10 lines in `claimDailyStreak`), then the row goes live as mocked.

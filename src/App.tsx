@@ -34,6 +34,18 @@ function NewNotificationsDrawerHost() {
     </React.Suspense>
   );
 }
+// Item 3 (F05): mounted (closed) at startup when NEW_UI is on, so the chunk is loaded before the first tap on the streak pill
+const NewStreakSheet = React.lazy(() => import('./features/streak/StreakSheet'));
+
+function NewStreakSheetHost() {
+  const open = useApexStore(s => s.streakModalOpen);
+  const setOpen = useApexStore(s => s.setStreakModalOpen);
+  return (
+    <React.Suspense fallback={null}>
+      <NewStreakSheet open={open} onClose={() => setOpen(false)} />
+    </React.Suspense>
+  );
+}
 import { LevelUpModal } from './components/common/LevelUpModal';
 import { DailyStreakModal } from './components/common/DailyStreakModal';
 import { NotificationCenterModal } from './components/common/NotificationCenterModal';
@@ -327,7 +339,7 @@ export const App: React.FC = () => {
       )}
 
       {/* Daily Streak & Rewards Box */}
-      <DailyStreakModal />
+      {isNewUiEnabled() ? <NewStreakSheetHost /> : <DailyStreakModal />}
 
       {/* Notification Center & Active Hunts Drawer */}
       {isNewUiEnabled() ? <NewNotificationsDrawerHost /> : <NotificationCenterModal />}
