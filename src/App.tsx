@@ -46,6 +46,8 @@ function NewStreakSheetHost() {
     </React.Suspense>
   );
 }
+// Item 4 (F10): the `profile` tab's screen when NEW_UI is on
+const NewProfileScreen = React.lazy(() => import('./features/profile/ProfileScreen'));
 import { LevelUpModal } from './components/common/LevelUpModal';
 import { DailyStreakModal } from './components/common/DailyStreakModal';
 import { NotificationCenterModal } from './components/common/NotificationCenterModal';
@@ -301,7 +303,13 @@ export const App: React.FC = () => {
           )}
           {activeTab === 'profile' && (
             <ModuleErrorBoundary moduleName="Spotter Profile">
-              <SocialScreen />
+              {isNewUiEnabled() ? (
+                <React.Suspense fallback={null}>
+                  <NewProfileScreen />
+                </React.Suspense>
+              ) : (
+                <SocialScreen />
+              )}
             </ModuleErrorBoundary>
           )}
         </main>

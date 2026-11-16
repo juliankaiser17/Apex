@@ -27,6 +27,11 @@ export const featureFlags = {
    * does not exist. OPEN_QUESTIONS B-9.
    */
   streakFreeze: false,
+  /**
+   * Profile header "share" icon: profiles have no link or share target yet. It appears with the share sheet
+   * (work queue item 8).
+   */
+  profileShare: false,
 } as const;
 
 export function setNewUiEnabled(on: boolean): void {

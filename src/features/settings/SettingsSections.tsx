@@ -34,6 +34,8 @@ export function Row({ title, desc, children }: { title: string; desc?: string; c
 export function ProfileSection() {
   const user = useApexStore(s => s.user);
   const updateUserProfile = useApexStore(s => s.updateUserProfile);
+  const setSettingsModalOpen = useApexStore(s => s.setSettingsModalOpen);
+  const setActiveTab = useApexStore(s => s.setActiveTab);
   const [name, setName] = useState(user.username ?? '');
   const [open, setOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false); // offline or broken URL: show the initial instead
@@ -57,17 +59,24 @@ export function ProfileSection() {
     <>
       <SectionLabel>{t.profile}</SectionLabel>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 6 }}>
-        <div
-          aria-hidden="true"
-          className="ui-display"
-          style={{ width: 68, height: 68, borderRadius: '50%', border: '1.5px solid var(--accent)', background: 'var(--surface-raised)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, color: 'var(--accent)', boxShadow: 'var(--profile-glow)', flex: 'none', overflow: 'hidden' }}
+        {/* D3: the profile card opens your own Profile (the app's `profile` tab); Settings closes first. */}
+        <button
+          type="button"
+          aria-label={t.viewProfile}
+          data-testid="settings-avatar"
+          className="ui-display ui-press"
+          onClick={() => {
+            setSettingsModalOpen(false);
+            setActiveTab('profile');
+          }}
+          style={{ width: 68, height: 68, padding: 0, cursor: 'pointer', borderRadius: '50%', border: '1.5px solid var(--accent)', background: 'var(--surface-raised)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, color: 'var(--accent)', boxShadow: 'var(--profile-glow)', flex: 'none', overflow: 'hidden' }}
         >
           {user.avatarUrl && !avatarFailed ? (
             <img src={user.avatarUrl} alt="" onError={() => setAvatarFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           ) : (
             initial
           )}
-        </div>
+        </button>
         <div style={{ flex: 1 }}>
           <label htmlFor="settings-username" className="ui-caps" style={{ fontSize: 9 }}>
             {t.username}

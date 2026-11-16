@@ -37,6 +37,7 @@ import { getProgressToNextLevel } from '../../utils/mastery';
 import { computeAuthoritativeStats } from '../../utils/userStats';
 import { COLORS } from '../../utils/designTokens';
 import { onFeedUploadRequest } from '../../features/header/feedUpload';
+import { takePendingSocialSubTab } from '../../features/profile/socialNav';
 
 export const SocialScreen: React.FC = () => {
   const user = useApexStore(s => s.user);
@@ -56,7 +57,8 @@ export const SocialScreen: React.FC = () => {
   const cancelFriendRequest = useApexStore(s => s.cancelFriendRequest);
   const setSelectedCardForDetail = useApexStore(s => s.setSelectedCardForDetail);
 
-  const [subTab, setSubTab] = useState<'activity' | 'leaderboard' | 'friends' | 'profile'>('activity');
+  // NEW_UI Profile "Rank" opens this screen on a sub-tab (src/features/profile/socialNav.ts); null with NEW_UI off.
+  const [subTab, setSubTab] = useState<'activity' | 'leaderboard' | 'friends' | 'profile'>(() => takePendingSocialSubTab() ?? 'activity');
   const [selectedCard, setSelectedCard] = useState<CarCard | null>(null);
   const [selectedPostForComments, setSelectedPostForComments] = useState<FeedPost | null>(null);
   const [leaderboardFilter, setLeaderboardFilter] = useState<'global' | 'city' | 'country' | 'friends'>('global');

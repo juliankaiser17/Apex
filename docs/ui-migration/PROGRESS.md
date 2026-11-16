@@ -7,8 +7,8 @@
 | 1 | Header icons and Settings (F04) | M | **Done** (2026-11-14; second half: extra Settings rows, shared header, F04 tests). Old-settings route deletion deferred to item 19 (D4) |
 | 2 | Notifications and hunts drawer (F03) | M | **Done** (2026-11-14). In-app only; push is a later backend task (owner, D6) |
 | 3 | Streak sheet (F05) | S | **Done** (2026-11-15). Freeze row stays hidden behind a flag (owner, D8) |
-| 4 | Profile (F10) | M | **Next** |
-| 5 | Rank / leaderboards (F10) | M | Queued |
+| 4 | Profile (F10) | M | **In progress** (2026-11-16): your own Profile done; other users' profile is the second half. OQ-13 open (not blocking) |
+| 5 | Rank / leaderboards (F10) | M | Queued (after item 4's second half) |
 | 6 | Friends and Chat (F10) | M | Queued |
 | 7 | Post composer (F07) | L | Queued |
 | 8 | Share sheet (F09) | S | Queued |
@@ -20,6 +20,26 @@
 | 12–19 | Garage, Home, Feed, Scanner skin, Map, Logo, audit, switch-over | — | Queued |
 
 ## Session log
+### 2026-11-16 (2 h, `APEX_SESSION_PROMPT.md`)
+Start: branch `ui/replace-v1` at `1770da5`, `check:protected` OK (693/693).
+
+**Item 4 (Profile, F10), first half: your own Profile, done** (this commit).
+- **Profile screen** (`src/features/profile/`: `ProfileScreen`, `profileData.ts`, `MiniCardPlaceholder`, `socialNav.ts`, `profile.css`), behind `NEW_UI`, lazy chunk. It is the app's existing `profile` tab; own icon row (gear), 88 px avatar, @handle, driver title, level bar, stats strip, Edit profile / Rank, rarest cards, badges, posts grid.
+- **Entry (D3):** the avatar in the Settings profile card opens it (Settings closes first).
+- **Data (D9):** level table, authoritative stats, running streak, the app's leaderboard row, the three highest-tier cards (sized placeholders until item 9), unlocked badges, own posts. Followers only for a signed-in account when the count can be read (not verified live). Honest empty states.
+- **Hidden behind `featureFlags.profileShare` (off):** the share icon (comes with the share sheet, item 8).
+- **Old overlays kept for their functions (lazy):** badge showcase, post comments.
+- **Touched old files (flag-guarded, minimal):** `App.tsx` (lazy screen + `NEW_UI ? new : old` on the `profile` tab), `SocialScreen.tsx` (initial sub-tab from the Rank bridge; one line + import), `src/ui/flags.ts` (one flag), `NewHeaderBar.tsx` (no bar on the profile tab), Settings (`SettingsSections.tsx`, `settingsData.ts`: avatar is a button).
+- **Visual diff:** `visual-diff/profile.md` (new `scripts/ui-migration/capture-profile.mjs`): gear, avatar, stats strip, buttons, rarest row, chips and grid at the reference's positions; 8 deviations listed. Settings re-captured: byte-identical.
+- **Tests:** 3 new e2e tests on the real app: (1) Settings avatar opens the new Profile (old one not rendered, no other header), real handle / title / level / XP / stats, rarest = mythic, legendary, epic at 99 × 152, tap opens the card detail, badges, own posts only in a square 3-column grid, Edit profile and gear open the new Settings, Rank opens Ranks, Garage → opens the Garage; (2) a new user's empty states, no Followers tile, no share icon, a chip opens the badge showcase; (3) 1 and 200 posts. `test:ui:e2e` 29/29.
+- **Fixed on the way:** a one-line effect returned `window.scrollTo`'s result as its cleanup, which crashed the screen ("destroy is not a function"); the screen's root CSS selector did not match its own element.
+- **New questions:** OQ-13 (old profile functions the mockup does not show), OQ-14 (rank "#1" for a new user).
+
+**Gate at the end:** tsc 0, lint 0 (no warnings in the new files), build 0, `test:ui:e2e` 29/29, `test:guard` 107/107 + 4/4, contrast 27/27, CSS isolation OK, scanner 12/15 = baseline, `check:protected` OK (693/693).
+- **Build:** Vite regrouped the shared chunk again (index 967.40 + jsx-runtime 474.83 + 7.79 + 1.39 + 0.19); eager JS from `dist/index.html` = **1,451.60 kB** (−0.09). CSS 163.47 kB (unchanged). Profile chunk 10.44 kB JS + 4.52 kB CSS.
+
+**Exact next step: item 4, second half (other users' profile).** Read the rest of `PublicProfileModal.tsx` (follow, friend request send / accept / cancel, message, report and block via `ModerationModal`, cars grid). Split `ProfileScreen` into a shared view plus two containers (own / public), build the public one as a full-screen layer with Follow / Message in place of Edit profile / Rank, and wire `SocialScreen`'s `selectedUserForProfile` to it behind `NEW_UI`. Remove the old modal's invented fallback profile ("level 8, Yokohama"): show "Unavailable" instead. Visual diff, e2e test, commit. Then item 5 (Rank); point the Profile's Rank button at it and drop `socialNav.ts`.
+
 ### 2026-11-15 (1–2 h, `APEX_SESSION_PROMPT.md`)
 Start: branch `ui/replace-v1` at `cc4e2d3`, `check:protected` OK (693/693).
 

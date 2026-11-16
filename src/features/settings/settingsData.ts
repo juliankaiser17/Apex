@@ -25,6 +25,7 @@ export const settingsCopy = {
   title: 'Settings',
   back: 'Back',
   profile: 'Profile',
+  viewProfile: 'View your profile',
   username: 'Username',
   usernameSaved: 'Username saved',
   usernameInvalid: 'Use 3–24 letters, numbers, dots or underscores.',

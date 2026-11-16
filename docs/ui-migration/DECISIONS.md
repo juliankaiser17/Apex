@@ -177,6 +177,23 @@ Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in
 - The streak sheet's freeze row stays behind `featureFlags.streakFreeze` (off). No store change now.
 - It goes live only after a separate, owner-approved task makes freezes real in the protected store (use `hasStreakFreeze` in the claim, consume a freeze, sync the count) and a screen sells them.
 
+## Work queue item 4: Profile (2026-11-16)
+
+### D9 Your own Profile: where it lives and what it shows where the mockup and the data differ (routine; open points are OQ-13)
+- **Where:** the app's existing `profile` tab (`setActiveTab('profile')`, an existing store action that nothing called before). With `NEW_UI` on, `App.tsx` renders the new screen there instead of the old `SocialScreen`. As in the mockup it has its own icon row, no back button, and the tab bar below with no tab selected; the global header renders nothing on this tab.
+- **Entry (D3):** the avatar in the Settings profile card is now a button ("View your profile"): it closes Settings and opens the tab. The look of Settings is unchanged (re-captured: screenshots byte-identical). The Home level card gets the same action with Home (item 13).
+- **Level bar:** `getProgressToNextLevel` (level, XP in level, XP needed); "Max level" at level 100.
+- **Stats:** Spots = `computeAuthoritativeStats().totalCarsSpotted`; Garage = cards in the garage; Streak = the running streak (same rule as the streak sheet, D7).
+- **Followers:** the store keeps no follower count. For a signed-in account the screen reads a count from the existing `follows` table (count only; a skeleton while loading). For a guest, offline or on an error the tile is not shown and the strip has three tiles (the fix brief's text lists Spots, Garage, Streak). **Not verified against the live database** (offline rule).
+- **Edit profile and the gear** open the new Settings (F10).
+- **Rank · #N:** N is the user's row in the app's own leaderboard (`leaderboards`, the same list the old Ranks tab shows); "Rank" alone if the list has no such row. The button opens the old Ranks sub-tab of the Feed screen through a small bridge (`src/features/profile/socialNav.ts`; `SocialScreen` reads it for its initial sub-tab: one line, null with `NEW_UI` off). It points to the new Rank screen after item 5.
+- **Rarest cards:** the three highest tiers in the garage (ties: rarity score, then newest), as sized placeholders until item 9; a tap opens the existing card detail (`setSelectedCardForDetail`). "Garage →" opens the Garage tab.
+- **Badges:** the unlocked badges as chips (first 6, then "+N more"); any chip opens the old badge showcase (`BadgesModal`, lazy), which keeps its function until it is rebuilt.
+- **Posts:** the user's own posts (same filter as the old screen), 3 columns, square, lazy images, `content-visibility: auto`; a tap opens the old comments sheet (`CommentsModal`, lazy), as before.
+- **Share icon:** hidden behind `featureFlags.profileShare` (off) until the share sheet (item 8); profiles have no link yet.
+- **Not on the new screen (not mocked):** display name, bio, city, "Dream Machine", the mastery tier pill, the six-tile finds grid (Unique / Rare / Epic / Legendary / Badges; Settings → Stats shows the stats), "Customize Profile" and "Post Media". The old Feed "Profile" sub-tab is unchanged, so all of these are still reachable there. See OQ-13.
+- **Second half (next session):** other users' profiles (Follow / Message, friend request, report and block) in the new style; until then avatars open the old `PublicProfileModal`.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

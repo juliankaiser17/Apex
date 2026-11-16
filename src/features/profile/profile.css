@@ -1,0 +1,290 @@
+/* New Profile screen (png/Profile.png, html/Profile.html). Scoped to the new UI root. */
+.apex-ui.pf-screen {
+  position: relative;
+  flex: 1;
+  min-height: 100dvh;
+  /* App.tsx pads the page by 110 px for the tab bar; the mockup's own 110 px end spacer takes its place. */
+  margin-bottom: -110px;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 14px/1.4 var(--font-body);
+  overflow: hidden;
+}
+.apex-ui .pf-glow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 300px;
+  background: radial-gradient(90% 70% at 50% 0%, rgba(255, 210, 63, 0.14), transparent 70%);
+  pointer-events: none;
+}
+.apex-ui .pf-col {
+  position: relative;
+  max-width: 520px;
+  margin: 0 auto;
+}
+.apex-ui .pf-top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100px;
+  padding: 48px 12px 0 8px;
+  box-sizing: border-box;
+}
+.apex-ui .pf-icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+.apex-ui .pf-pad {
+  padding: 0 20px;
+}
+.apex-ui .pf-id {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: -10px;
+}
+.apex-ui .pf-avatar {
+  width: 88px;
+  height: 88px;
+  font-size: 34px;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 26px rgba(255, 210, 63, 0.3);
+}
+.apex-ui .pf-handle {
+  margin: 14px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.apex-ui .pf-title {
+  margin-top: 4px;
+  font-size: 22px;
+  line-height: 1.05;
+  color: var(--accent);
+}
+.apex-ui .pf-level {
+  width: 100%;
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.apex-ui .pf-level-n {
+  font: 600 15px var(--font-display);
+  color: var(--accent);
+}
+.apex-ui .pf-bar {
+  flex: 1;
+  height: 3px;
+  background: rgba(238, 238, 236, 0.14);
+}
+.apex-ui .pf-xp {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.apex-ui .pf-stats {
+  display: flex;
+  margin-top: 18px;
+  padding: 12px 0;
+  background: var(--surface-glass);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+}
+.apex-ui .pf-stat {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.apex-ui .pf-stat + .pf-stat {
+  border-left: 1px solid var(--hairline);
+}
+.apex-ui .pf-stat-v {
+  font: 600 22px var(--font-display);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 26px;
+}
+.apex-ui .pf-cap {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.apex-ui .pf-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.apex-ui .pf-actions > * {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+.apex-ui .pf-sec {
+  margin-top: 28px;
+}
+.apex-ui .pf-lbl {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+/* 44 px target around a 10 px caps link, without moving the label row */
+.apex-ui .pf-link {
+  margin: -15px -12px;
+  padding: 15px 12px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--accent);
+}
+.apex-ui .pf-rarest {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+.apex-ui .pf-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.apex-ui .pf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.apex-ui .pf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 16px;
+  border: 1px solid var(--chip-border);
+  background: none;
+  font: 600 11px var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+  max-width: 100%;
+  cursor: pointer;
+}
+.apex-ui .pf-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.apex-ui .pf-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+}
+.apex-ui .pf-post {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: var(--surface);
+  cursor: pointer;
+  /* long grids: rows far below the fold are not laid out or painted until they come near */
+  content-visibility: auto;
+  contain-intrinsic-size: 116px;
+}
+.apex-ui .pf-post img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.apex-ui .pf-post-video {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  color: var(--text);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+}
+.apex-ui .pf-end {
+  height: 110px;
+}
+
+/* Sized stand-in for the mini card until the card system lands (work queue item 9). */
+.apex-ui .pf-mini {
+  position: relative;
+  width: 99px;
+  height: 152px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--tier) 55%, transparent);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.apex-ui .pf-mini-tier {
+  padding: 8px 9px 0;
+  font: 500 7px var(--font-card-text);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--tier);
+}
+.apex-ui .pf-mini-photo {
+  margin-top: 6px;
+  height: 48px;
+  background: var(--surface-raised);
+  flex: none;
+}
+.apex-ui .pf-mini-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.apex-ui .pf-mini-make {
+  padding: 8px 9px 0;
+  font: 500 6px var(--font-card-text);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.apex-ui .pf-mini-model {
+  padding: 2px 9px 0;
+  font: italic 500 15px/1.05 var(--font-card-display);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.apex-ui .pf-mini-xp {
+  margin-top: auto;
+  padding: 0 9px 9px;
+  font: italic 500 11px var(--font-card-display);
+  color: var(--tier);
+  text-align: right;
+}

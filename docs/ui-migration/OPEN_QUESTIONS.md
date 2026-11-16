@@ -113,6 +113,14 @@ Answer inline (or tell Claude Code); each answer is moved into `DECISIONS.md`.
 - **OQ-11 Profile access from Feed. RESOLVED 2026-11-13 → DECISIONS D3.** The design removes the profile icon from Feed (fix brief F04). Where should Profile be reachable from?
 - **OQ-12 Push deep links into the notifications drawer (main prompt 8.6; 2026-11-14). RESOLVED 2026-11-14 → DECISIONS D6: no push in this update; in-app notifications only; push is a later backend task with the cofounder.** The app uses the push-notifications plugin only to ask for permission during onboarding; nothing receives or routes a push payload, and there is no server that sends pushes or a payload format. The new drawer is ready to be opened (`setNotificationModalOpen(true)`) and could select a tab or entry. Needs a backend decision: who sends pushes and with what payload (for example `{ kind: 'hunt' | 'community', id }`). Not blocking item 2.
 
+- **OQ-13 Profile: old functions the mockup does not show (2026-11-16; DECISIONS D9). Not blocking.** The new Profile follows `png/Profile.png`. These exist only on the old Feed "Profile" sub-tab, which is left as it is until you decide:
+  - **(a) "Customize Profile"** (old `ProfileCustomizationModal`: display name, bio, photo, accent colour, favourite car). Proposed: a "Profile appearance" row in the new Settings (the D2 pattern), restyled later. Or do you want a mockup for it?
+  - **(b) Display name, bio, city and "Dream Machine"** are not on the mocked Profile. Keep them off (proposed, 1:1 with the mockup), or add a line under the title?
+  - **(c) Badge showcase** (`BadgesModal`, 100+ badges) has no mockup; the new badge chips open the old one. Restyle it in the style audit (item 18), or will there be a mockup?
+  - **(d) "Post Media"** on the old profile: the Feed header's Upload does the same. Proposed: no button on Profile.
+  - Once (a)–(d) are answered, the old Feed "Profile" sub-tab is pointed at the new Profile.
+- **OQ-14 Rank number for a new user (2026-11-16).** The app's own leaderboard (`computeLeaderboard`, protected store) puts a brand-new user with 0 XP at "#1" in the offline fixture, so the Profile button reads "Rank · #1". The number is what the old Ranks tab shows too. To be looked at with Rank (item 5): where the list comes from and whether a rank should be shown before it is loaded from the server.
+
 ## Known bugs (pre-existing, in protected files; reported, NOT changed)
 
 ### B-1 Invented default values (violate "no fake data"; the new card adapter must show "Unavailable" instead)

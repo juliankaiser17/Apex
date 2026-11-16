@@ -448,6 +448,107 @@ test('streak (F05): the store flag opens the new sheet, not the old modal; a new
   await sheet.waitFor({ state: 'detached', timeout: 3000 });
 });
 
+// ── Profile (item 4, fix brief F10): the real app, NEW_UI on ──
+const openProfile = async page => {
+  await page.click('[data-testid="header-gear"]');
+  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+  await page.click('[data-testid="settings-avatar"]'); // D3: the Settings profile card opens your own Profile
+  await page.waitForSelector('[data-testid="new-profile"]', { timeout: 10000 });
+};
+// FIXTURE store state (test only): 5 cards of mixed tiers, 2 unlocked badges, `posts` own posts + 1 from someone else
+const seedProfile = (page, posts = 2) =>
+  page.evaluate(n => {
+    const s = window.useApexStore.getState();
+    const card = (id, model, rarity, rarityScore) => ({ id, make: 'Fixture', model, rarity, rarityScore, xpEarned: 100, imageUrl: '', cardNumber: `#FIXTURE-${id}`, createdAt: '2026-11-01T00:00:00Z' });
+    const user = { ...s.user, level: 5, xp: 10, streakDays: 12, streakLastAt: new Date(Date.now() - 86400000).toISOString(), driverTitle: 'Midnight Scout' };
+    const post = (id, u) => ({ id, user: { id: u.id, username: u.username, avatarUrl: '', level: 1 }, mediaType: 'image', mediaUrl: '', caption: `FIXTURE ${id}`, likesCount: 0, commentsCount: 0, isLiked: false, createdAt: '2026-11-01T00:00:00Z' });
+    window.useApexStore.setState({
+      user,
+      garage: [card('c-common', 'Common', 'common', 5), card('c-epic', 'Epic', 'epic', 80), card('c-mythic', 'Mythic', 'mythic', 99), card('c-rare', 'Rare', 'rare', 60), card('c-legendary', 'Legendary', 'legendary', 95)],
+      badges: s.badges.map((b, i) => ({ ...b, isUnlocked: i < 2 })),
+      feedPosts: [...Array.from({ length: n }, (_, i) => post(`own-${i}`, user)), post('other-1', { id: 'someone-else', username: 'someone_else' })],
+    });
+  }, posts);
+
+test('profile (F10): Settings avatar opens the NEW Profile; real data; rarest cards, badges, posts; Edit profile, Garage, Rank', async ({ page, errors }) => {
+  await bootApp(page);
+  await seedProfile(page);
+  await openProfile(page);
+  assert((await page.locator('[data-testid="new-settings"]').count()) === 0, 'Settings did not close');
+  assert((await page.locator('text=Customize Profile').count()) === 0, 'old profile screen rendered');
+  assert((await page.locator('[data-testid="app-header"], [data-testid="feed-header"]').count()) === 0, 'another header is shown above the Profile');
+  const pf = page.locator('[data-testid="new-profile"]');
+  assert((await pf.locator('[data-testid="pf-handle"]').innerText()) === '@fixture_spotter', 'handle');
+  assert((await upper(pf.locator('[data-testid="pf-title"]'))) === 'MIDNIGHT SCOUT', 'driver title');
+  assert((await pf.locator('[data-testid="pf-level"]').innerText()) === 'L5', 'level');
+  assert(/^10 \/ [\d,]+ XP$/.test(await pf.locator('[data-testid="pf-xp"]').innerText()), `xp text: ${await pf.locator('[data-testid="pf-xp"]').innerText()}`);
+  // stats: real values; no Followers tile for a guest (the count cannot be known)
+  const stats = await pf.locator('[data-testid="pf-stats"] [data-stat]').evaluateAll(els => els.map(e => `${e.dataset.stat}:${e.querySelector('dd').innerText.trim()}`));
+  assert(stats.join(' ') === 'spots:5 garage:5 streak:12d', `stats: ${stats.join(' ')}`);
+  // rarest cards: the three highest tiers, in order; a tap opens the card detail through the existing store action
+  const minis = pf.locator('[data-testid="pf-mini"]');
+  const tiers = await minis.evaluateAll(els => els.map(e => e.dataset.tier));
+  assert(tiers.join(',') === 'mythic,legendary,epic', `rarest tiers: ${tiers}`);
+  const box = await minis.first().boundingBox();
+  assert(Math.round(box.width) === 99 && Math.round(box.height) === 152, `mini card box ${box.width}×${box.height}`);
+  await minis.first().click();
+  assert((await page.evaluate(() => window.useApexStore.getState().selectedCardForDetail?.id)) === 'c-mythic', 'tap did not open the mythic card');
+  await page.evaluate(() => window.useApexStore.getState().setSelectedCardForDetail(null));
+  // badges: the unlocked ones; posts: only the user's own, 3 columns, square
+  assert((await pf.locator('[data-testid="pf-badge"]').count()) === 2, 'badge chips');
+  assert((await upper(pf.locator('[data-testid="pf-posts-h"]'))) === 'POSTS · 2', 'posts label');
+  const tiles = await pf.locator('[data-testid="pf-post"]').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; }));
+  assert(tiles.length === 2 && tiles.every(t => t[1] === t[2]) && tiles[1][0] - tiles[0][0] === tiles[0][1] + 3, `post tiles: ${JSON.stringify(tiles)}`);
+  // Edit profile and the gear open the NEW Settings
+  for (const id of ['pf-edit', 'pf-gear']) {
+    await pf.locator(`[data-testid="${id}"]`).click();
+    await page.waitForSelector('[data-testid="new-settings"]', { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-testid="new-settings"]', { state: 'detached', timeout: 3000 });
+  }
+  const edit = await pf.locator('[data-testid="pf-edit"]').boundingBox();
+  assert(edit.height >= 44, `Edit profile is ${edit.height} px high`);
+  // Rank opens the leaderboard (the old Feed sub-tab until item 5); Garage → opens the Garage tab
+  await pf.locator('[data-testid="pf-rank"]').click();
+  await page.waitForSelector('[role="tab"][aria-selected="true"]:has-text("Ranks")', { timeout: 5000 });
+  assert((await page.evaluate(() => window.useApexStore.getState().activeTab)) === 'social', 'Rank did not open the Feed tab');
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('profile'));
+  await page.locator('[data-testid="pf-garage"]').click();
+  assert((await page.evaluate(() => window.useApexStore.getState().activeTab)) === 'garage', 'Garage link did not open the Garage');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('profile (F10): a new user sees honest empty states; a badge chip opens the badge showcase', async ({ page, errors }) => {
+  await bootApp(page);
+  await page.evaluate(() => { const s = window.useApexStore.getState(); window.useApexStore.setState({ garage: [], feedPosts: [], badges: s.badges.map(b => ({ ...b, isUnlocked: false })) }); });
+  await openProfile(page);
+  const pf = page.locator('[data-testid="new-profile"]');
+  for (const text of ['No cards yet. Scan a car to start your garage.', 'No badges yet.', 'No posts yet.'])
+    assert((await pf.locator(`text=${text}`).count()) === 1, `missing empty state "${text}"`);
+  assert((await pf.locator('[data-testid="pf-mini"], [data-testid="pf-post"], [data-testid="pf-badge"]').count()) === 0, 'fake items in an empty profile');
+  assert((await pf.locator('[data-stat="streak"] dd').innerText()) === '0d', 'streak of a new user');
+  assert((await pf.locator('[data-stat="followers"]').count()) === 0, 'Followers tile shown for a guest');
+  assert((await pf.locator('button[aria-label="Share profile"]').count()) === 0, 'share icon shown although profiles cannot be shared yet');
+  await pf.locator('[data-testid="pf-badges-all"]').click();
+  await page.waitForSelector('text=Apex Hall of Trophies', { timeout: 8000 }); // the old showcase (lazy chunk), kept until it is rebuilt
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('profile (F10): 1 and 200 posts render as a 3-column grid with lazy images', async ({ page }) => {
+  await bootApp(page);
+  await seedProfile(page, 1);
+  await openProfile(page);
+  const pf = page.locator('[data-testid="new-profile"]');
+  assert((await pf.locator('[data-testid="pf-post"]').count()) === 1, '1 post');
+  await seedProfile(page, 200);
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="pf-post"]').length === 200, null, { timeout: 5000 });
+  assert((await upper(pf.locator('[data-testid="pf-posts-h"]'))) === 'POSTS · 200', 'posts label for 200');
+  const cols = await pf.locator('[data-testid="pf-post"]').evaluateAll(els => new Set(els.map(e => Math.round(e.getBoundingClientRect().left))).size);
+  assert(cols === 3, `${cols} columns`);
+  const cv = await pf.locator('[data-testid="pf-post"]').first().evaluate(e => getComputedStyle(e).contentVisibility);
+  assert(cv === 'auto', `content-visibility is ${cv}`);
+});
+
 // ── runner ──
 const env = await startOffline();
 let failed = 0;
