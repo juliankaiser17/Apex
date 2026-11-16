@@ -1,23 +1,31 @@
 # UI migration: progress
 
 ## Work queue (from `APEX_SESSION_PROMPT.md`; update every session)
+**Scope changed by the owner on 2026-11-16 (DECISIONS D11).** The rows from 4b on replace the old queue (old items 5–19).
+
 | # | Item | Size | Status |
 |---|---|---|---|
 | 0 | P1 commit (d): `test:ui:e2e`, contrast check, gallery visual diff | S | **Done** (commit (d), 2026-11-13) |
-| 1 | Header icons and Settings (F04) | M | **Done** (2026-11-14; second half: extra Settings rows, shared header, F04 tests). Old-settings route deletion deferred to item 19 (D4) |
+| 1 | Header icons and Settings (F04) | M | **Done** (2026-11-14). Old-settings code is not deleted: there is no full cutover any more (D4, D11) |
 | 2 | Notifications and hunts drawer (F03) | M | **Done** (2026-11-14). In-app only; push is a later backend task (owner, D6) |
 | 3 | Streak sheet (F05) | S | **Done** (2026-11-15). Freeze row stays hidden behind a flag (owner, D8) |
-| 4 | Profile (F10) | M | **In progress** (2026-11-16): your own Profile done, with name / bio / dream car when set (D10). Left: Settings "Profile appearance" row, then drop the old Feed "Profile" sub-tab under `NEW_UI` (D10); other users' profile |
-| 5 | Rank / leaderboards (F10) | M | Queued (after item 4). Includes "Unranked" for a user with no XP or spots (D10) |
+| 4 | Your own Profile (F10) | M | **Done** (2026-11-16): name / bio / dream car when set, Settings "Profile appearance" row, one profile under `NEW_UI` (D9, D10) |
+| 4b | Other users' profile (F10) | M | **Next** |
+| 5 | Rank / leaderboards (F10), incl. "Unranked" for a user with no XP or spots (D10) | M | Queued |
 | 6 | Friends and Chat (F10) | M | Queued |
 | 7 | Post composer (F07) | L | Queued |
-| 8 | Share sheet (F09) | S | Queued |
+| 8 | Share sheet (F09); then show the Profile's share icon (`featureFlags.profileShare`) | S | Queued |
 | 8b | Map "cars nearby" sheet (F08) | M | Queued |
-| 8c | Home typography, quests spacing, all-quests screen (F01, F02, F06) | M | Queued |
-| 9 | P2 card system (also: Dial and Pips, moved from P1, D-P1-7) | L | Queued |
-| 10 | Card details | L | Queued |
-| 11 | P3 scan → card adapter and reveal (Option B, fixes 2a/2b, reveal wiring) | L | Queued |
-| 12–19 | Garage, Home, Feed, Scanner skin, Map, Logo, audit, switch-over | — | Queued |
+| 8c | Home fixed in place: type scale (F01), quests spacing (F02), all-quests screen (F06). No Home redesign | M | Queued |
+| 9 | New card system (brief §5, F12; also Dial and Pips, D-P1-7), swapped into every place cards appear today; then the Profile placeholders | L | Queued |
+| 10 | Card details tabs (F11) | L | Queued |
+| 11 | App-side fixes 2a (duplicate guard) and 2b (no repeat XP or quests for a recorded scan) | S | Queued |
+| 12 | Map lighter: base, roads, labels brighter; markers stay clear; before / after | S | Queued. The before / after needs real map tiles: see OQ-15 (d) |
+| 13 | Scanner: "3 scans left today" overlaps "Live Viewfinder"; layout only | S | Queued. **Protected file: show the exact change and ask first**; scanner suite must match 12/15 |
+| 14 | Performance on a Samsung Galaxy A54: measure first, then fix lag (card after a scan, flips, sheets, scrolling) | M | Queued. No phone or emulator on this PC: the owner tests on the phone from a checklist |
+| 15 | Release: `NEW_UI` on for the finished screens, device test checklist, release build | M | Queued. The owner publishes (no push, merge or release from here) |
+
+**Dropped for now (D11):** new Home, Garage redesign, Feed redesign, Scanner skin, Map restyle beyond item 12, logo / app icon / splash, full cutover. Those screens keep the old UI.
 
 ## Session log
 ### 2026-11-16 (2 h, `APEX_SESSION_PROMPT.md`)
@@ -51,6 +59,14 @@ Start: branch `ui/replace-v1` at `1770da5`, `check:protected` OK (693/693).
 - **Visual diff:** `visual-diff/profile/settings-appearance.png`; the Settings and Profile captures re-taken byte-identical.
 - **Test:** 1 new e2e test: the row is ≥ 44 px, opens the window, Settings closes, a bio saved there is in the store and on the Profile, and the Feed tabs are Activity / Ranks / Friends on both layouts. `test:ui:e2e` 30/30.
 - **Found, not changed (B-10):** the old Customize window overwrites the favourite car with the showcase card on every save.
+
+**The flaky `test:ui:e2e` run (owner: "run 5 times saving full output, identify it, fix it"): not reproduced, so not identified and not fixed.**
+- 5 runs with the full output saved: 29/29 each. 2 more runs after the new tests: 30/30. 2 runs with all 16 CPU cores loaded: 30/30 each. A 45 s idle check on Home and Feed showed no late console errors. That is 1 failure (the 28/29 above, output not kept) in about 15 complete runs.
+- Under the artificial load one run did not start at all (`browserType.launch: spawn EPERM`, the browser could not be launched; no test ran). That is the machine, not a test.
+- **What changed:** the runner (`scripts/ui-migration/test-ui-e2e.mjs`) now saves evidence for every failing test in `docs/ui-migration/test-runs/ui-e2e-<time>/` (untracked): `NN-failure.txt` (test name, URL, elapsed ms, stack, console errors) and `NN-failure.png`, and prints the path. Checked with a deliberate failing test (30/31, both files written), which was then removed.
+- **If it shows again:** the test's name and screenshot are in that folder; fix that test then.
+
+**Scope change (owner, D11), its own commit together with the runner change.** The Work queue table above, section 4 of `APEX_SESSION_PROMPT.md` and DECISIONS D11 carry the new queue (4b … 15) and the dropped list. New open points: OQ-15 (a)–(d). New bug logged: B-10.
 
 **Exact next step: item 4b, other users' profile.** Read the rest of `PublicProfileModal.tsx` (follow, friend request send / accept / cancel, message, report and block via `ModerationModal`, cars grid). Split `ProfileScreen` into a shared view plus two containers (own / public), build the public one as a full-screen layer with Follow / Message in place of Edit profile / Rank, and wire `SocialScreen`'s `selectedUserForProfile` to it behind `NEW_UI`. Remove the old modal's invented fallback profile ("level 8, Yokohama"): show "Unavailable" instead. Visual diff, e2e test, commit. Then item 5 (Rank); point the Profile's Rank button at it and drop `socialNav.ts`.
 

@@ -208,6 +208,41 @@ Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in
 - **OQ-14:** a user with no XP or spots shows **"Unranked"**, not "#1". To be handled in item 5 (Rank), on the Rank screen and on the Profile's Rank button. Until then the Profile button still shows the app leaderboard's number.
 - **How I read (b) for later screens (my reading, not the owner's words):** when a mockup leaves out something the user wrote themselves, the default is to show it small and only when set, and to ask, not to hide it. Applies next to other users' profiles (item 4, second half).
 
+## Scope change (2026-11-16)
+
+### D11 New work queue; redesigns of Home, Garage, Feed and Scanner dropped for now (owner decision, 2026-11-16)
+**The queue, in order** (replaces old items 5–19; the table is in `PROGRESS.md` and section 4 of `APEX_SESSION_PROMPT.md`):
+- **4b** other users' profile.
+- **5** Rank, including "Unranked" for new users (D10).
+- **6** Friends + Chat.
+- **7** Post composer.
+- **8** Share sheet.
+- **8b** Map nearby sheet.
+- **8c** Home fixed **in place**: F01 type scale, F02 quests spacing, F06 all-quests screen. No Home redesign.
+- **9** New card system (brief §5, F12), swapped into every place cards appear today.
+- **10** Card details tabs (F11).
+- **11** Fixes 2a / 2b.
+- **12** Map lighter: brighten the base, roads and labels; markers stay clear; before / after.
+- **13** Scanner: "3 scans left today" overlaps "Live Viewfinder". Layout only. It is a protected file: show the owner the exact change and ask first; the scanner suite must match 12/15.
+- **14** Performance on a Samsung Galaxy A54: measure first, then fix lag (card appearing after a scan, flips, sheets, scrolling); tell the owner what to test on the phone.
+- **15** Release: `NEW_UI` on for the finished screens, device test checklist, release build.
+
+**Dropped for now:** the new Home, the Garage and Feed redesigns, the Scanner skin, any Map restyle beyond item 12, the logo, and the full cutover.
+
+**What this changes in earlier decisions (my reading of the consequences; the owner's words are the list above):**
+- **Mixed UI at release.** Home, Garage, Feed, Scanner and Map keep the old UI, with the fixes above. The new header, Settings, notifications drawer, streak sheet, Profile, Rank, Friends / Chat, composer, share sheet, map sheet, cards and card details are the new UI. The old tab bar stays (the new bottom bar was part of the new Home).
+- **Old code is not deleted.** The old Settings route (D4), the old streak / notification modals and the Feed Upload bridge (D4) were to go at the cutover; they stay as the `NEW_UI`-off fallback. The reduced-motion rule stays scoped to the new UI (D-P1-4).
+- **Garage** keeps the old bar with search and filter (D4); its cards change with item 9.
+- **Feed:** "Follow back" in the notifications drawer was tied to the Feed rebuild (D5); it stays off.
+- **Scanner:** OQ-2 (how to restyle `ScannerModal`) is not needed now. Item 13 is a single approved layout change to a protected file; it also needs the protected checksum updated with the owner's approval, like the guard commits.
+- **Logo:** D0-2 (which logo set ships) and OQ-10 (trademark) are parked.
+- **Item 11** is the two app-side fixes only (duplicate guard on add; no repeat XP or quests for a recorded scan), including the call from the existing reveal's "Add to Garage" button, without which 2a has no effect.
+- **Item 12:** the before / after needs real map tiles, which the offline capture cannot load (D0-6). See OQ-15 (d).
+- **Item 14:** no phone or emulator is installed on this PC. Measuring here means the desktop browser with CPU throttling; the real numbers come from the owner's phone with a checklist.
+- **Item 15:** the release build is prepared here; the owner publishes it (no push, merge or release from Claude Code).
+- **D10 (c)** named "the style audit (item 18)" for the badge showcase; that item no longer exists. See OQ-15 (a).
+- **Open points this leaves:** OQ-15 (a)–(d).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

@@ -2,6 +2,8 @@
 // P1 browser tests for the new UI primitives on the dev gallery (/dev/ui). Brief 4A.8 and section 10.
 // Offline: Vite on 127.0.0.1 and every non-localhost request aborted (offline-browser.mjs). No scanner, no network.
 // Usage: npm run test:ui:e2e   (exit 1 if any test fails)
+import fs from 'node:fs';
+import path from 'node:path';
 import { startOffline } from './offline-browser.mjs';
 
 const tests = [];
@@ -590,6 +592,7 @@ test('profile (F10): 1 and 200 posts render as a 3-column grid with lazy images'
 
 // ── runner ──
 const env = await startOffline();
+const failDir = path.join(env.repo, 'docs/ui-migration/test-runs', `ui-e2e-${new Date().toISOString().replace(/[:.]/g, '-')}`);
 let failed = 0;
 try {
   for (const t of tests) {
@@ -598,6 +601,7 @@ try {
     const errors = [];
     page.on('console', m => m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text()) && errors.push(m.text()));
     page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+    const startedAt = Date.now();
     try {
       await page.goto(`${env.origin}/dev/ui`, { waitUntil: 'load' });
       await page.waitForSelector('[data-demo="demo-progress"]', { timeout: 20000 });
@@ -607,6 +611,15 @@ try {
     } catch (e) {
       failed++;
       console.log(`FAIL  ${t.name}\n      ${e.message.split('\n')[0]}`);
+      // Keep the evidence of every failure, so an intermittent one is identified the first time it shows again
+      // (2026-11-16: one unexplained 28/29 run whose output was not kept). Untracked folder, never committed.
+      try {
+        const n = String(tests.indexOf(t) + 1).padStart(2, '0');
+        fs.mkdirSync(failDir, { recursive: true });
+        fs.writeFileSync(path.join(failDir, `${n}-failure.txt`), [`test: ${t.name}`, `url: ${page.url()}`, `after: ${Date.now() - startedAt} ms`, '', String(e.stack || e.message), '', 'console errors:', ...errors].join('\n'));
+        await page.screenshot({ path: path.join(failDir, `${n}-failure.png`) }).catch(() => {});
+        console.log(`      evidence: ${path.relative(env.repo, failDir).replace(/\\/g, '/')}/${n}-failure.txt (+ .png)`);
+      } catch { /* evidence is best effort; the FAIL line above stands */ }
     } finally {
       await ctx.close();
     }

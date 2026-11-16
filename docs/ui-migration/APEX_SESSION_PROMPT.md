@@ -25,39 +25,26 @@ The owner starts each session with one line, for example: **"Session start. Time
 5. **Done means:** at 390×844 your screenshot sits next to the reference PNG in `docs/ui-migration/visual-diff/<screen>.md` with a short deviation list containing only allowed differences; typecheck, lint and build pass; an interaction test or smoke test exists for the main action; `npm run check:protected` is OK.
 
 ## 4. Work queue (do in this order; update the table in PROGRESS.md as you go)
-**Tier 1: screens that do not match the rest of the app (do these first)**
+**Scope changed by the owner on 2026-11-16 (DECISIONS D11).** Items 0–3 and item 4 (your own Profile) are done; their history is in `PROGRESS.md`. The queue below replaces the old tiers 1–3.
+
 | # | Item | Size | Spec |
 |---|---|---|---|
-| 0 | Finish P1 commit (d): `test:ui:e2e`, contrast check, gallery visual-diff | S | brief §13 P1, 4A |
-| 1 | Header icons and Settings: one shared header; gear on Home opens the **new** Settings; remove the profile icon from Feed; delete routes to the old settings | M | Fix brief F04; `png/Settings.png`, `Settings_full_length.png` |
-| 2 | Notifications and hunts drawer | M | F03; `png/Notifications.png` |
-| 3 | Streak sheet | S | F05; `png/StreakModal.png` |
-| 4 | Profile | M | F10; `png/Profile.png` (use a sized placeholder for the mini cards until item 9 lands; swap afterwards) |
-| 5 | Rank / leaderboards | M | F10; `png/Rank.png` |
+| 4b | Other users' profile (Follow / Message; opened from avatars) | M | F10; `png/Profile.png` (same layout); DECISIONS D9, D10 |
+| 5 | Rank / leaderboards, including **"Unranked"** for a user with no XP or spots | M | F10; `png/Rank.png`; DECISIONS D10 |
 | 6 | Friends and Chat (DMs) | M | F10; `png/Friends.png`, `png/Chat.png` |
 | 7 | Post composer, opening in ≤ 100 ms, all listed controls | L | F07; `png/PostComposer.png` |
 | 8 | Share sheet that works (story, friend, copy link, native share) | S | F09; `source_dc/Feed.dc.html` |
 | 8b | Map "cars nearby" sheet: peek / half / full, draggable, scrollable at full | M | F08; `png/MapSheet_Peek.png`, `_Half`, `_Full` |
-| 8c | Home typography and quests spacing; all-quests screen | M | F01, F02, F06; `png/Main*.png`, `png/QuestsAll.png` |
+| 8c | **Home fixed in place: no Home redesign.** Type scale (F01), quests spacing (F02), all-quests screen (F06) | M | F01, F02, F06; `png/Main*.png` (type and spacing only), `png/QuestsAll.png` |
+| 9 | New card system (shapes, seeded wear, front/back, flip, mini card, export), **swapped into every place cards appear today**; then swap the Profile placeholders | L | brief §5, 5.8; F12; `png/TiersTears.png`, `TiersBack.png`, `CardTears.png`, `CardBack.png` |
+| 10 | Card details tabs: Overview, Specs, Mods, History; fast tab switching | L | F11; `png/CardDetail_*.png` |
+| 11 | App-side fixes 2a (duplicate guard) and 2b (no repeat XP or quests for a recorded scan) | S | DECISIONS D1; OPEN_QUESTIONS B-4 |
+| 12 | Map lighter: brighten the base, roads and labels; markers stay clear; before / after screenshots | S | owner, 2026-11-16 (D11) |
+| 13 | Scanner: "3 scans left today" overlaps "Live Viewfinder". **Layout only. It is a protected file: show the owner the exact change and ask first.** The scanner suite must still match 12/15 | S | owner, 2026-11-16 (D11); `PROTECTED_FILES.md` |
+| 14 | Performance on a Samsung Galaxy A54: **measure first**, then fix lag (card appearing after a scan, flips, sheets, scrolling); tell the owner what to test on the phone | M | F14; owner, 2026-11-16 (D11) |
+| 15 | Release: `NEW_UI` on for the finished screens, device test checklist, release build | M | brief §15; owner, 2026-11-16 (D11) |
 
-**Tier 2: the card system and what depends on it**
-| # | Item | Size | Spec |
-|---|---|---|---|
-| 9 | P2 card system (shapes, seeded wear, front/back, flip, mini card, export); then swap item 4's placeholders | L | brief §5, 5.8; `png/TiersTears.png`, `TiersBack.png`, `CardTears.png`, `CardBack.png`; F12 |
-| 10 | Card details: Overview, Specs, Mods, History; fast tab switching | L | F11; `png/CardDetail_*.png` |
-| 11 | P3 scan → card adapter and reveal (Option B, fixes 2a/2b, reveal wiring) | L | brief §6, 8.3; DECISIONS D1 |
-
-**Tier 3: the remaining screens and the switch-over**
-| # | Item | Size | Spec |
-|---|---|---|---|
-| 12 | Garage | M | brief 8.4; `png/Garage*.png` |
-| 13 | Home (new hero carousel, cockpit, spotlight, nearby, hub) | L | brief 8.1; `png/Main*.png`, `source_dc/Main.dc.html` |
-| 14 | Feed (posts, like, follow, sheets) | L | brief 8.5; `png/Feed*.png` |
-| 15 | Scanner skin (presentation only) | M | brief 8.2; `png/Scanner.png` |
-| 16 | Map restyle | S | brief 8.9; `png/Map.png` |
-| 17 | Logo, app icon, splash | S | brief 8.11; `design-source/logo/` |
-| 18 | Style audit and performance pass | M | F13, F14 |
-| 19 | Switch-over: `NEW_UI` on by default, old UI kept one version as fallback, full test run, release build | M | brief §13 P12, §15 |
+**Dropped for now (do not build; DECISIONS D11):** the new Home, the Garage redesign, the Feed redesign, the Scanner skin, any Map restyle beyond item 12, the logo / app icon / splash, and the full cutover. Those screens keep the old UI.
 
 If an item is blocked (missing backend, owner decision), mark it **Blocked** in the table with the reason and move to the next item.
 

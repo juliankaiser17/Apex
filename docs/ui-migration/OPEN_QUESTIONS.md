@@ -122,6 +122,12 @@ Answer inline (or tell Claude Code); each answer is moved into `DECISIONS.md`.
   - Once (a)–(d) are answered, the old Feed "Profile" sub-tab is pointed at the new Profile.
 - **OQ-14 Rank number for a new user (2026-11-16). RESOLVED 2026-11-16 → DECISIONS D10: show "Unranked" for a user with no XP or spots; handled in item 5.** The app's own leaderboard (`computeLeaderboard`, protected store) puts a brand-new user with 0 XP at "#1" in the offline fixture, so the Profile button reads "Rank · #1". The number is what the old Ranks tab shows too. To be looked at with Rank (item 5): where the list comes from and whether a rank should be shown before it is loaded from the server.
 
+- **OQ-15 Points the new queue (D11, 2026-11-16) leaves open. None blocks item 4b.**
+  - **(a) Badge showcase and style audit.** D10 (c) said the badge showcase is restyled "in the style audit (item 18)". The new queue has no style audit (F13). Until you place it, the showcase and the Customize window keep the old style. Add F13 as an item before the release, or leave them old for this release?
+  - **(b) Reveal after a scan (D1, Option B).** The old item 11 also rebuilt the reveal's labels ("Saved to your garage" + "View in garage" for a recorded scan; "Add to garage" otherwise). The new item 11 is "fixes 2a / 2b" only. Is the honest reveal labelling part of item 9 (the card shown after a scan), part of item 11, or dropped for now?
+  - **(c) Home level card → your Profile (D3).** D3 gave the Home level card this action "with Home (item 13)", which is dropped. Add it to item 8c (one tap handler on the old card, behind `NEW_UI`), or is the Settings avatar enough?
+  - **(d) Map before / after (item 12).** The offline capture has no map tiles. Either you allow the capture script to load tiles from the map provider for this one item (free tiles, no paid API), or you take the two screenshots on your phone.
+
 ## Known bugs (pre-existing, in protected files; reported, NOT changed)
 
 ### B-1 Invented default values (violate "no fake data"; the new card adapter must show "Unavailable" instead)
@@ -245,3 +251,10 @@ On sign-in, unrecorded local cards are upserted directly into `garage` (`useApex
 - **A. Keep it hidden** until the store uses freezes (pass `hasStreakFreeze`, consume one, sync the count). That is a change to a protected file, for a separate task with your approval.
 - **B. Show the count only**, with no "Get more" and no protection sentence. Not recommended: it shows a number that means nothing yet.
 - **C. Approve the store change now** (small: about 10 lines in `claimDailyStreak`), then the row goes live as mocked.
+
+### B-10 (MEDIUM) The old Customize window overwrites the dream car with the showcase card on every save
+Found 2026-11-16 while wiring the Settings "Profile appearance" row (D10 a). The file is `src/components/profile/ProfileCustomizationModal.tsx`; it is **not** on the protected list, but it is old-UI code, so it was reported and not changed.
+- The showcase card defaults to the first garage card when the user never chose one (`:81`, `:84`).
+- On save, when a showcase card exists, `favoriteCar` and `favoriteBrand` are written from that card, not from what the user typed (`:112`, `:113`).
+- **Effect:** for anyone with at least one card, every save in that window (even one that only changes the bio) replaces the favourite car with a garage card. Since D10 (b) the new Profile shows that value as "Dream car", so a user can see a dream car they never chose. A user with an empty garage is not affected.
+- **Proposed fix (needs your OK, because it changes what an old screen saves):** keep the typed favourite car / brand when present, and only use the showcase card when the user picked one explicitly. About 3 lines, no schema change.
