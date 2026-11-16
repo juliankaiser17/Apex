@@ -100,6 +100,19 @@ try {
   written.push(await pair('profile-about.png', refTop, await page.screenshot({ animations: 'disabled' }), 'png/Profile.png (top 844 px)', 'with display name, bio, dream car (D10, not mocked)'));
   await ctx.close();
 
+  // D10 (a) (not mocked): the "Profile appearance" row in the new Settings, and the window it opens
+  ({ ctx, page } = await openProfile(null));
+  await page.click('[data-testid="pf-edit"]');
+  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 5000 });
+  await page.locator('[data-testid="settings-appearance"]').evaluate(el => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(500);
+  const rowShot = await page.screenshot({ animations: 'disabled' });
+  await page.click('[data-testid="settings-appearance"]');
+  await page.waitForSelector('text=Customize Identity', { timeout: 8000 });
+  await page.waitForTimeout(600);
+  written.push(await pair('settings-appearance.png', rowShot, await page.screenshot({ animations: 'disabled' }), 'Settings: the new "Profile appearance" row (not mocked)', 'the window it opens (old Customize window, kept until rebuilt)'));
+  await ctx.close();
+
   ({ ctx, page } = await openProfile(null));
   written.push(await pair('profile-empty.png', refTop, await page.screenshot({ animations: 'disabled' }), 'png/Profile.png (sample data)', 'new user: empty states (not mocked)'));
   await ctx.close();

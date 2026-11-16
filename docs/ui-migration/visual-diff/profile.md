@@ -11,6 +11,7 @@ data (level 24, 12 cards, a 12-day streak, 4 badges, 6 posts; the photos are the
 | Full page | `profile/profile-full.png` |
 | New user, empty states (not mocked) | `profile/profile-empty.png` |
 | With display name, bio and dream car (D10, not mocked) | `profile/profile-about.png` |
+| Settings "Profile appearance" row and the window it opens (D10 a, not mocked; both sides are the app, there is no reference) | `profile/settings-appearance.png` |
 
 ## Measured positions (CSS px, left / top / width / height)
 | Element | Mockup (from the HTML) | New UI |
@@ -46,5 +47,8 @@ title's top and height (218 / 23) are identical too.
    above the level bar, each only when the user has set it. They push the rest of the screen down by their own
    height (`profile-about.png`). With none set, nothing is rendered: after this change the top, full and empty
    captures were re-taken and are byte-identical to the earlier ones.
+10. **"Profile appearance" (owner decision D10 a, not mocked):** a row in the mockup's row style in the new Settings,
+    below the mocked sections (`settings.png` and `settings-scrolled.png` re-captured byte-identical). It opens the
+    old Customize window, which keeps the old look (in the offline capture its web font and avatar image are blocked).
 8. **Empty states (not mocked):** "No cards yet. Scan a car to start your garage.", "No badges yet." with an
    "All badges" chip, "No posts yet."; video posts get a small play mark.

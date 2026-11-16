@@ -48,6 +48,8 @@ function NewStreakSheetHost() {
 }
 // Item 4 (F10): the `profile` tab's screen when NEW_UI is on
 const NewProfileScreen = React.lazy(() => import('./features/profile/ProfileScreen'));
+// D10 (a): the Settings "Profile appearance" row opens this (mounted closed when NEW_UI is on)
+const NewProfileAppearanceHost = React.lazy(() => import('./features/profile/ProfileAppearanceHost'));
 import { LevelUpModal } from './components/common/LevelUpModal';
 import { DailyStreakModal } from './components/common/DailyStreakModal';
 import { NotificationCenterModal } from './components/common/NotificationCenterModal';
@@ -344,6 +346,12 @@ export const App: React.FC = () => {
           isOpen={settingsModalOpen}
           onClose={() => setSettingsModalOpen(false)}
         />
+      )}
+
+      {isNewUiEnabled() && (
+        <React.Suspense fallback={null}>
+          <NewProfileAppearanceHost />
+        </React.Suspense>
       )}
 
       {/* Daily Streak & Rewards Box */}

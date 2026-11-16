@@ -58,6 +58,9 @@ export const settingsCopy = {
   confirmDelete: 'Delete account',
   saved: 'Saved',
   // Old screen's functions the mockup doesn't show, kept as extra rows in the mockup's style (D2)
+  appearance: 'Appearance',
+  appearanceRow: 'Profile appearance',
+  appearanceDesc: 'Photo, display name, bio, accent colour, showcase',
   localRarity: 'Local rarity',
   localRarityRow: 'Local sighting rarity',
   localRarityDesc: 'Rarity from verified sightings in your area (about 12–25 km²)',

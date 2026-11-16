@@ -45,12 +45,14 @@ Start: branch `ui/replace-v1` at `1770da5`, `check:protected` OK (693/693).
 - **Gate:** tsc 0, lint 0, build 0, `test:guard` 107/107 + 4/4, scanner 12/15 = baseline, `check:protected` OK (693/693). Profile chunk 11.33 kB JS + 4.78 kB CSS.
 - **`test:ui:e2e`: 29/29 in 3 of 4 runs; the first run was 28/29.** The failing test was not captured (only the end of the output was kept); it was one of the 26 older tests, because the three Profile tests passed in that run. Not reproduced in three more runs. **If it shows again:** keep the full output (`npm run test:ui:e2e > file`) and look at that test's timing.
 
-**Exact next steps (item 4, in this order):**
-1. **D10 (a): "Profile appearance" row in the new Settings.** Read `ProfileCustomizationModal.tsx` in full (photo with `ImageCropModal`, display name, bio, accent colour, favourite car / brand / class, showcase card, featured badge, public preview). Add the row below the mocked sections (D4 placement); it closes Settings and opens the old window from a host mounted in `App.tsx` behind `NEW_UI` (the D4 z-index reason). e2e test: the row opens it and a saved bio appears on the Profile.
-2. **D10 "one profile":** with `NEW_UI` on, remove the "Profile" sub-tab from the two tab lists in `SocialScreen.tsx` (flag-guarded). Test: the Feed tabs are Activity / Ranks / Friends.
-3. **Other users' profile** (below).
+**Later the same day: D10 (a) and "one profile" built** (its own commit). Item 4 (your own Profile) is complete.
+- **Settings "Profile appearance" row** (`SettingsExtras.tsx` `AppearanceSection`, new "Appearance" section below the mocked ones): closes Settings and opens the old Customize window from `src/features/profile/ProfileAppearanceHost.tsx` (lazy, mounted at the app root when `NEW_UI` is on; open state in `appearanceStore.ts`).
+- **One profile:** with `NEW_UI` on, the Feed's sub-tabs are Activity / Ranks / Friends (`SocialScreen.tsx`, both lists).
+- **Visual diff:** `visual-diff/profile/settings-appearance.png`; the Settings and Profile captures re-taken byte-identical.
+- **Test:** 1 new e2e test: the row is ≥ 44 px, opens the window, Settings closes, a bio saved there is in the store and on the Profile, and the Feed tabs are Activity / Ranks / Friends on both layouts. `test:ui:e2e` 30/30.
+- **Found, not changed (B-10):** the old Customize window overwrites the favourite car with the showcase card on every save.
 
-**Then: item 4, other users' profile.** Read the rest of `PublicProfileModal.tsx` (follow, friend request send / accept / cancel, message, report and block via `ModerationModal`, cars grid). Split `ProfileScreen` into a shared view plus two containers (own / public), build the public one as a full-screen layer with Follow / Message in place of Edit profile / Rank, and wire `SocialScreen`'s `selectedUserForProfile` to it behind `NEW_UI`. Remove the old modal's invented fallback profile ("level 8, Yokohama"): show "Unavailable" instead. Visual diff, e2e test, commit. Then item 5 (Rank); point the Profile's Rank button at it and drop `socialNav.ts`.
+**Exact next step: item 4b, other users' profile.** Read the rest of `PublicProfileModal.tsx` (follow, friend request send / accept / cancel, message, report and block via `ModerationModal`, cars grid). Split `ProfileScreen` into a shared view plus two containers (own / public), build the public one as a full-screen layer with Follow / Message in place of Edit profile / Rank, and wire `SocialScreen`'s `selectedUserForProfile` to it behind `NEW_UI`. Remove the old modal's invented fallback profile ("level 8, Yokohama"): show "Unavailable" instead. Visual diff, e2e test, commit. Then item 5 (Rank); point the Profile's Rank button at it and drop `socialNav.ts`.
 
 ### 2026-11-15 (1–2 h, `APEX_SESSION_PROMPT.md`)
 Start: branch `ui/replace-v1` at `cc4e2d3`, `check:protected` OK (693/693).

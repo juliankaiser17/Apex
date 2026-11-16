@@ -10,6 +10,7 @@ import { useApexStore } from '../../store/useApexStore';
 import { useLocalRarity } from '../../hooks/useLocalRarity';
 import { computeAuthoritativeStats } from '../../utils/userStats';
 import { Toggle, toast, tokens } from '../../ui';
+import { openProfileAppearance } from '../profile/appearanceStore';
 import { Row, SectionLabel, rowBtn } from './SettingsSections';
 import { LEGAL_LINKS, settingsCopy as t } from './settingsData';
 
@@ -27,6 +28,27 @@ function NavRow({ title, desc, value, onClick, testId }: { title: string; desc?:
         <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
       </span>
     </button>
+  );
+}
+
+/**
+ * "Profile appearance" (DECISIONS D10 a): what the old Customize window edits and the mocked Profile section does
+ * not (photo, display name, bio, accent colour, showcase). It opens that window; Settings closes first (D4).
+ */
+export function AppearanceSection({ onClose }: { onClose: () => void }) {
+  return (
+    <>
+      <SectionLabel>{t.appearance}</SectionLabel>
+      <NavRow
+        testId="settings-appearance"
+        title={t.appearanceRow}
+        desc={t.appearanceDesc}
+        onClick={() => {
+          onClose();
+          openProfileAppearance();
+        }}
+      />
+    </>
   );
 }
 

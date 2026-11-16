@@ -543,6 +543,36 @@ test('profile (F10): a new user sees honest empty states; a badge chip opens the
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// DECISIONS D10 (a) and "one profile": the old Customize window is reached from the new Settings, and the old Feed
+// "Profile" sub-tab is gone when NEW_UI is on.
+test('profile (D10): Settings "Profile appearance" opens the Customize window; a saved bio shows on the Profile; Feed has no Profile sub-tab', async ({ page, errors }) => {
+  await bootApp(page);
+  await page.click('[data-testid="header-gear"]');
+  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+  const row = page.locator('[data-testid="settings-appearance"]');
+  await row.scrollIntoViewIfNeeded();
+  assert((await row.boundingBox()).height >= 44, 'the Profile appearance row is under 44 px high');
+  await row.click();
+  await page.waitForSelector('text=Customize Identity', { timeout: 8000 });
+  await page.waitForSelector('[data-testid="new-settings"]', { state: 'detached', timeout: 3000 }); // Settings closes first (150 ms fade)
+  await page.fill('textarea[maxlength="180"]', 'FIXTURE bio written in the test');
+  await page.click('button:has-text("Save Profile Identity")');
+  await page.waitForSelector('text=Customize Identity', { state: 'detached', timeout: 5000 });
+  assert((await page.evaluate(() => window.useApexStore.getState().user.bio)) === 'FIXTURE bio written in the test', 'the bio was not saved to the store');
+  await openProfile(page);
+  assert((await page.locator('[data-testid="pf-bio"]').innerText()) === 'FIXTURE bio written in the test', 'the saved bio is not on the Profile');
+  // one profile: the Feed's sub-tabs are Activity / Ranks / Friends on both layouts (feed and the other sub-tabs)
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('social'));
+  const tabs = () => page.locator('[role="tablist"][aria-label="Feed sections"] [role="tab"]').evaluateAll(els => els.map(e => e.innerText.replace(/\d+/g, '').trim()));
+  await page.waitForSelector('[role="tablist"][aria-label="Feed sections"]', { timeout: 5000 });
+  assert((await tabs()).join(',') === 'Activity,Ranks,Friends', `Feed tabs: ${await tabs()}`);
+  await page.click('[role="tab"]:has-text("Friends")');
+  await page.waitForSelector('[role="tab"][aria-selected="true"]:has-text("Friends")', { timeout: 3000 });
+  assert((await tabs()).join(',') === 'Activity,Ranks,Friends', `Feed tabs on the Friends layout: ${await tabs()}`);
+  assert((await page.locator('text=Customize Profile').count()) === 0, 'old profile screen reachable');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 test('profile (F10): 1 and 200 posts render as a 3-column grid with lazy images', async ({ page }) => {
   await bootApp(page);
   await seedProfile(page, 1);

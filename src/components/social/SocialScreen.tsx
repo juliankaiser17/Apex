@@ -38,6 +38,7 @@ import { computeAuthoritativeStats } from '../../utils/userStats';
 import { COLORS } from '../../utils/designTokens';
 import { onFeedUploadRequest } from '../../features/header/feedUpload';
 import { takePendingSocialSubTab } from '../../features/profile/socialNav';
+import { isNewUiEnabled } from '../../ui/flags';
 
 export const SocialScreen: React.FC = () => {
   const user = useApexStore(s => s.user);
@@ -163,7 +164,8 @@ export const SocialScreen: React.FC = () => {
                 { id: 'activity', label: 'Activity', badge: 0 },
                 { id: 'leaderboard', label: 'Ranks', badge: 0 },
                 { id: 'friends', label: 'Friends', badge: incomingRequests.length },
-                { id: 'profile', label: 'Profile', badge: 0 },
+                // NEW_UI: the new Profile is the only profile (DECISIONS D10); it opens from Settings
+                ...(isNewUiEnabled() ? [] : [{ id: 'profile', label: 'Profile', badge: 0 }]),
               ].map((tab) => {
                 const isActive = subTab === tab.id;
                 return (
@@ -233,7 +235,8 @@ export const SocialScreen: React.FC = () => {
             { id: 'activity', label: 'Activity', badge: 0 },
             { id: 'leaderboard', label: 'Ranks', badge: 0 },
             { id: 'friends', label: 'Friends', badge: incomingRequests.length },
-            { id: 'profile', label: 'Profile', badge: 0 },
+            // NEW_UI: the new Profile is the only profile (DECISIONS D10); it opens from Settings
+                ...(isNewUiEnabled() ? [] : [{ id: 'profile', label: 'Profile', badge: 0 }]),
           ].map((tab) => {
             const isActive = subTab === tab.id;
             return (
