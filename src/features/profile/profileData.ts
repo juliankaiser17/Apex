@@ -20,6 +20,7 @@ export const profileCopy = {
   level: (n: number) => `Level ${n}`,
   xp: (cur: number, max: number) => `${cur.toLocaleString('en-US')} / ${max.toLocaleString('en-US')} XP`,
   maxLevel: 'Max level',
+  dreamCar: 'Dream car',
   spots: 'Spots',
   garage: 'Garage',
   streak: 'Streak',
@@ -58,6 +59,10 @@ export interface ProfileView {
   initial: string;
   avatarUrl: string | null;
   title: string;
+  /** What the user wrote about themselves (D10): null when not set, and then not shown. */
+  displayName: string | null;
+  bio: string | null;
+  dreamCar: string | null;
   level: number;
   /** 0..1 */
   progress: number;
@@ -68,6 +73,25 @@ export interface ProfileView {
   rarest: CarCard[];
   unlockedBadges: Badge[];
   posts: FeedPost[];
+}
+
+/** The old Customize window stores this when the name field is left empty; it is not something the user wrote. */
+const EMPTY_NAME_FILL = 'apex spotter';
+
+/** Display name, only when the user set one that says more than the @handle already does. */
+export function writtenDisplayName(user: Pick<UserProfile, 'displayName' | 'username'>): string | null {
+  const name = (user.displayName || '').trim();
+  const handle = (user.username || '').replace(/^@/, '').trim().toLowerCase();
+  if (!name || name.toLowerCase() === handle || name.toLowerCase() === EMPTY_NAME_FILL) return null;
+  return name;
+}
+
+/** "Brand Model". The old window can store the brand inside the car name too; it is not repeated. */
+export function writtenDreamCar(user: Pick<UserProfile, 'favoriteCar' | 'favoriteBrand'>): string | null {
+  const car = (user.favoriteCar || '').trim();
+  const brand = (user.favoriteBrand || '').trim();
+  if (!car) return brand || null;
+  return brand && !car.toLowerCase().startsWith(brand.toLowerCase()) ? `${brand} ${car}` : car;
 }
 
 export function tierOf(card: CarCard): RarityTier {
@@ -117,6 +141,9 @@ export function buildProfileView(input: {
     initial: (user.displayName || handle || '?').charAt(0),
     avatarUrl: user.avatarUrl || null,
     title: user.driverTitle || DRIVER_TITLES[0],
+    displayName: writtenDisplayName(user),
+    bio: (user.bio || '').trim() || null,
+    dreamCar: writtenDreamCar(user),
     level: mastery.level,
     progress: mastery.percentage / 100,
     xpText: mastery.isMaxLevel ? profileCopy.maxLevel : profileCopy.xp(mastery.currentXp, mastery.requiredXp),

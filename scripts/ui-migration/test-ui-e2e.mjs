@@ -460,7 +460,8 @@ const seedProfile = (page, posts = 2) =>
   page.evaluate(n => {
     const s = window.useApexStore.getState();
     const card = (id, model, rarity, rarityScore) => ({ id, make: 'Fixture', model, rarity, rarityScore, xpEarned: 100, imageUrl: '', cardNumber: `#FIXTURE-${id}`, createdAt: '2026-11-01T00:00:00Z' });
-    const user = { ...s.user, level: 5, xp: 10, streakDays: 12, streakLastAt: new Date(Date.now() - 86400000).toISOString(), driverTitle: 'Midnight Scout' };
+    // bio and dream car as the old Customize window stores them (it can put the brand inside the car name too)
+    const user = { ...s.user, level: 5, xp: 10, streakDays: 12, streakLastAt: new Date(Date.now() - 86400000).toISOString(), driverTitle: 'Midnight Scout', bio: 'FIXTURE bio line', favoriteBrand: 'Ferrari', favoriteCar: 'Ferrari F40' };
     const post = (id, u) => ({ id, user: { id: u.id, username: u.username, avatarUrl: '', level: 1 }, mediaType: 'image', mediaUrl: '', caption: `FIXTURE ${id}`, likesCount: 0, commentsCount: 0, isLiked: false, createdAt: '2026-11-01T00:00:00Z' });
     window.useApexStore.setState({
       user,
@@ -481,6 +482,12 @@ test('profile (F10): Settings avatar opens the NEW Profile; real data; rarest ca
   assert((await pf.locator('[data-testid="pf-handle"]').innerText()) === '@fixture_spotter', 'handle');
   assert((await upper(pf.locator('[data-testid="pf-title"]'))) === 'MIDNIGHT SCOUT', 'driver title');
   assert((await pf.locator('[data-testid="pf-level"]').innerText()) === 'L5', 'level');
+  // D10: what the user wrote (display name, bio, dream car) is shown under the handle and title, above the level bar
+  assert((await pf.locator('[data-testid="pf-name"]').innerText()) === 'Fixture Spotter', 'display name');
+  assert((await pf.locator('[data-testid="pf-bio"]').innerText()) === 'FIXTURE bio line', 'bio');
+  assert((await upper(pf.locator('[data-testid="pf-dream"]'))) === 'DREAM CAR FERRARI F40', `dream car: ${await upper(pf.locator('[data-testid="pf-dream"]'))}`);
+  const order = await pf.locator('[data-testid="pf-title"], [data-testid="pf-about"], [data-testid="pf-level"]').evaluateAll(els => els.map(e => e.dataset.testid));
+  assert(order.join(',') === 'pf-title,pf-about,pf-level', `identity order: ${order}`);
   assert(/^10 \/ [\d,]+ XP$/.test(await pf.locator('[data-testid="pf-xp"]').innerText()), `xp text: ${await pf.locator('[data-testid="pf-xp"]').innerText()}`);
   // stats: real values; no Followers tile for a guest (the count cannot be known)
   const stats = await pf.locator('[data-testid="pf-stats"] [data-stat]').evaluateAll(els => els.map(e => `${e.dataset.stat}:${e.querySelector('dd').innerText.trim()}`));
@@ -520,9 +527,11 @@ test('profile (F10): Settings avatar opens the NEW Profile; real data; rarest ca
 
 test('profile (F10): a new user sees honest empty states; a badge chip opens the badge showcase', async ({ page, errors }) => {
   await bootApp(page);
-  await page.evaluate(() => { const s = window.useApexStore.getState(); window.useApexStore.setState({ garage: [], feedPosts: [], badges: s.badges.map(b => ({ ...b, isUnlocked: false })) }); });
+  // nothing written: no bio or dream car, and a display name that only repeats the handle
+  await page.evaluate(() => { const s = window.useApexStore.getState(); window.useApexStore.setState({ user: { ...s.user, displayName: 'Fixture_Spotter', bio: '', favoriteCar: '', favoriteBrand: '' }, garage: [], feedPosts: [], badges: s.badges.map(b => ({ ...b, isUnlocked: false })) }); });
   await openProfile(page);
   const pf = page.locator('[data-testid="new-profile"]');
+  assert((await pf.locator('[data-testid="pf-about"], [data-testid="pf-name"], [data-testid="pf-bio"], [data-testid="pf-dream"]').count()) === 0, 'empty name / bio / dream car lines are rendered');
   for (const text of ['No cards yet. Scan a car to start your garage.', 'No badges yet.', 'No posts yet.'])
     assert((await pf.locator(`text=${text}`).count()) === 1, `missing empty state "${text}"`);
   assert((await pf.locator('[data-testid="pf-mini"], [data-testid="pf-post"], [data-testid="pf-badge"]').count()) === 0, 'fake items in an empty profile');

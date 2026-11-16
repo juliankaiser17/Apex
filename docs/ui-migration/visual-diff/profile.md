@@ -10,6 +10,7 @@ data (level 24, 12 cards, a 12-day streak, 4 badges, 6 posts; the photos are the
 | Top 844 px | `profile/profile-top.png` |
 | Full page | `profile/profile-full.png` |
 | New user, empty states (not mocked) | `profile/profile-empty.png` |
+| With display name, bio and dream car (D10, not mocked) | `profile/profile-about.png` |
 
 ## Measured positions (CSS px, left / top / width / height)
 | Element | Mockup (from the HTML) | New UI |
@@ -41,5 +42,9 @@ title's top and height (218 / 23) are identical too.
    the icons the old screen used).
 6. **Stats strip background** uses the `--surface-glass` token (alpha .78; the mockup's `.glass` is .82).
 7. **Button label** sits about 1 px higher than in the mockup (the shared `Button` primitive's line box).
+9. **Display name, bio and dream car (owner decision D10, not mocked):** shown small under the handle and title,
+   above the level bar, each only when the user has set it. They push the rest of the screen down by their own
+   height (`profile-about.png`). With none set, nothing is rendered: after this change the top, full and empty
+   captures were re-taken and are byte-identical to the earlier ones.
 8. **Empty states (not mocked):** "No cards yet. Scan a car to start your garage.", "No badges yet." with an
    "All badges" chip, "No posts yet."; video posts get a small play mark.

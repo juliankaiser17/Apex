@@ -7,8 +7,8 @@
 | 1 | Header icons and Settings (F04) | M | **Done** (2026-11-14; second half: extra Settings rows, shared header, F04 tests). Old-settings route deletion deferred to item 19 (D4) |
 | 2 | Notifications and hunts drawer (F03) | M | **Done** (2026-11-14). In-app only; push is a later backend task (owner, D6) |
 | 3 | Streak sheet (F05) | S | **Done** (2026-11-15). Freeze row stays hidden behind a flag (owner, D8) |
-| 4 | Profile (F10) | M | **In progress** (2026-11-16): your own Profile done; other users' profile is the second half. OQ-13 open (not blocking) |
-| 5 | Rank / leaderboards (F10) | M | Queued (after item 4's second half) |
+| 4 | Profile (F10) | M | **In progress** (2026-11-16): your own Profile done, with name / bio / dream car when set (D10). Left: Settings "Profile appearance" row, then drop the old Feed "Profile" sub-tab under `NEW_UI` (D10); other users' profile |
+| 5 | Rank / leaderboards (F10) | M | Queued (after item 4). Includes "Unranked" for a user with no XP or spots (D10) |
 | 6 | Friends and Chat (F10) | M | Queued |
 | 7 | Post composer (F07) | L | Queued |
 | 8 | Share sheet (F09) | S | Queued |
@@ -38,7 +38,19 @@ Start: branch `ui/replace-v1` at `1770da5`, `check:protected` OK (693/693).
 **Gate at the end:** tsc 0, lint 0 (no warnings in the new files), build 0, `test:ui:e2e` 29/29, `test:guard` 107/107 + 4/4, contrast 27/27, CSS isolation OK, scanner 12/15 = baseline, `check:protected` OK (693/693).
 - **Build:** Vite regrouped the shared chunk again (index 967.40 + jsx-runtime 474.83 + 7.79 + 1.39 + 0.19); eager JS from `dist/index.html` = **1,451.60 kB** (−0.09). CSS 163.47 kB (unchanged). Profile chunk 10.44 kB JS + 4.52 kB CSS.
 
-**Exact next step: item 4, second half (other users' profile).** Read the rest of `PublicProfileModal.tsx` (follow, friend request send / accept / cancel, message, report and block via `ModerationModal`, cars grid). Split `ProfileScreen` into a shared view plus two containers (own / public), build the public one as a full-screen layer with Follow / Message in place of Edit profile / Rank, and wire `SocialScreen`'s `selectedUserForProfile` to it behind `NEW_UI`. Remove the old modal's invented fallback profile ("level 8, Yokohama"): show "Unavailable" instead. Visual diff, e2e test, commit. Then item 5 (Rank); point the Profile's Rank button at it and drop `socialNav.ts`.
+**After the session report, same day: owner decisions D10 (OQ-13, OQ-14) recorded; (b) built** (its own commit).
+- Display name, bio and dream car on the new Profile, small, under the handle and title, each only when set (`profileData.ts`: `writtenDisplayName`, `writtenDreamCar`; `ProfileScreen.tsx`, `profile.css`).
+- **Visual diff:** new pair `visual-diff/profile/profile-about.png` (not mocked). The three earlier captures are byte-identical, so a profile without these lines is unchanged.
+- **Tests:** the Profile e2e tests now assert the three lines, their place (title → lines → level bar), no repeated brand, and that nothing is rendered when they are not set.
+- **Gate:** tsc 0, lint 0, build 0, `test:guard` 107/107 + 4/4, scanner 12/15 = baseline, `check:protected` OK (693/693). Profile chunk 11.33 kB JS + 4.78 kB CSS.
+- **`test:ui:e2e`: 29/29 in 3 of 4 runs; the first run was 28/29.** The failing test was not captured (only the end of the output was kept); it was one of the 26 older tests, because the three Profile tests passed in that run. Not reproduced in three more runs. **If it shows again:** keep the full output (`npm run test:ui:e2e > file`) and look at that test's timing.
+
+**Exact next steps (item 4, in this order):**
+1. **D10 (a): "Profile appearance" row in the new Settings.** Read `ProfileCustomizationModal.tsx` in full (photo with `ImageCropModal`, display name, bio, accent colour, favourite car / brand / class, showcase card, featured badge, public preview). Add the row below the mocked sections (D4 placement); it closes Settings and opens the old window from a host mounted in `App.tsx` behind `NEW_UI` (the D4 z-index reason). e2e test: the row opens it and a saved bio appears on the Profile.
+2. **D10 "one profile":** with `NEW_UI` on, remove the "Profile" sub-tab from the two tab lists in `SocialScreen.tsx` (flag-guarded). Test: the Feed tabs are Activity / Ranks / Friends.
+3. **Other users' profile** (below).
+
+**Then: item 4, other users' profile.** Read the rest of `PublicProfileModal.tsx` (follow, friend request send / accept / cancel, message, report and block via `ModerationModal`, cars grid). Split `ProfileScreen` into a shared view plus two containers (own / public), build the public one as a full-screen layer with Follow / Message in place of Edit profile / Rank, and wire `SocialScreen`'s `selectedUserForProfile` to it behind `NEW_UI`. Remove the old modal's invented fallback profile ("level 8, Yokohama"): show "Unavailable" instead. Visual diff, e2e test, commit. Then item 5 (Rank); point the Profile's Rank button at it and drop `socialNav.ts`.
 
 ### 2026-11-15 (1–2 h, `APEX_SESSION_PROMPT.md`)
 Start: branch `ui/replace-v1` at `cc4e2d3`, `check:protected` OK (693/693).

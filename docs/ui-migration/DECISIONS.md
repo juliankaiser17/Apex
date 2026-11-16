@@ -191,8 +191,22 @@ Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in
 - **Badges:** the unlocked badges as chips (first 6, then "+N more"); any chip opens the old badge showcase (`BadgesModal`, lazy), which keeps its function until it is rebuilt.
 - **Posts:** the user's own posts (same filter as the old screen), 3 columns, square, lazy images, `content-visibility: auto`; a tap opens the old comments sheet (`CommentsModal`, lazy), as before.
 - **Share icon:** hidden behind `featureFlags.profileShare` (off) until the share sheet (item 8); profiles have no link yet.
+- **Update (D10, same day):** display name, bio and dream car are now shown when set.
 - **Not on the new screen (not mocked):** display name, bio, city, "Dream Machine", the mastery tier pill, the six-tile finds grid (Unique / Rare / Epic / Legendary / Badges; Settings → Stats shows the stats), "Customize Profile" and "Post Media". The old Feed "Profile" sub-tab is unchanged, so all of these are still reachable there. See OQ-13.
 - **Second half (next session):** other users' profiles (Follow / Message, friend request, report and block) in the new style; until then avatars open the old `PublicProfileModal`.
+
+### D10 Old profile functions the mockup does not show (owner decisions, 2026-11-16; resolves OQ-13 and OQ-14)
+- **(a) "Customize Profile" becomes a "Profile appearance" row in the new Settings** (the D2 pattern). It carries what the old window edits and the new Settings does not: photo, display name, bio, accent colour (the colour list is still OQ-7), favourite car / brand, favourite class, showcase card, featured badge. Username and driver title are already in Settings. **Not built yet.**
+- **(b) Display name, bio and dream car are shown on the new Profile** (changed from the proposal, which hid them). Owner's reason: users wrote these themselves, and hiding them feels like their information disappeared. They are small, under the handle, and each is shown only when the user has set it; empty ones are not rendered. Editing stays in Edit profile. **Built 2026-11-16:**
+  - Placed under the @handle and driver title, above the level bar, so the mocked handle / title pair stays together: display name 13 px, bio 12 px muted, "Dream car" caps label + the car 12 px.
+  - With none of them set, nothing is rendered and the screen is pixel-identical to before (the three earlier captures are byte-identical).
+  - "Set" means: a display name that is not empty, not the @handle again, and not "Apex Spotter" (the old Customize window stores that when the name field is left empty); a non-empty bio; a favourite car and/or brand. The old window can store the brand inside the car name too ("Ferrari" + "Ferrari F40"); the brand is not repeated.
+  - City stays off the Profile (the header and Settings show it; it is not something the user wrote).
+- **(c) Badge showcase:** restyled in the style audit (item 18). Until then the Badges row on the new Profile opens the existing showcase. **Already so (D9).**
+- **(d) No "Post Media" button on Profile**; the Feed header's Upload does the same. **Already so.**
+- **One profile:** once (a)–(c) are in, the old Feed "Profile" sub-tab is removed when `NEW_UI` is on. (b) and (c) are in; this waits for (a).
+- **OQ-14:** a user with no XP or spots shows **"Unranked"**, not "#1". To be handled in item 5 (Rank), on the Rank screen and on the Profile's Rank button. Until then the Profile button still shows the app leaderboard's number.
+- **How I read (b) for later screens (my reading, not the owner's words):** when a mockup leaves out something the user wrote themselves, the default is to show it small and only when set, and to ask, not to hide it. Applies next to other users' profiles (item 4, second half).
 
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.

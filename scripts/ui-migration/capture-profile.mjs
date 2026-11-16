@@ -91,6 +91,13 @@ try {
     const y = sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top + window.scrollY), Math.round(r.width), Math.round(r.height)]; };
     return { avatar: y('.pf-avatar'), handle: y('.pf-handle'), title: y('.pf-title'), level: y('.pf-level'), stats: y('.pf-stats'), actions: y('.pf-actions'), rarest: y('.pf-rarest'), chips: y('.pf-chips'), grid: y('.pf-grid'), gear: y('[data-testid="pf-gear"]') };
   })));
+  // D10 (not mocked): the same profile once the user has written a display name, a bio and a dream car
+  await page.evaluate(() => {
+    const s = window.useApexStore.getState();
+    window.useApexStore.setState({ user: { ...s.user, displayName: 'FIXTURE Name', bio: 'FIXTURE bio: weekend spotter, mostly Italian classics.', favoriteBrand: 'Ferrari', favoriteCar: 'F40' } });
+  });
+  await page.waitForTimeout(300);
+  written.push(await pair('profile-about.png', refTop, await page.screenshot({ animations: 'disabled' }), 'png/Profile.png (top 844 px)', 'with display name, bio, dream car (D10, not mocked)'));
   await ctx.close();
 
   ({ ctx, page } = await openProfile(null));

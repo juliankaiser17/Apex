@@ -100,6 +100,19 @@ export default function ProfileScreen() {
             <Avatar name={view.handle || view.initial} src={view.avatarUrl} size={88} className="pf-avatar" decorative />
             <h1 className="pf-handle" data-testid="pf-handle">@{view.handle}</h1>
             <div className="ui-display pf-title" data-testid="pf-title">{view.title}</div>
+            {/* D10 (owner): what the user wrote themselves, small, only when set; nothing is rendered otherwise,
+                so a profile without them matches the mockup exactly. Edited in Edit profile. */}
+            {(view.displayName || view.bio || view.dreamCar) && (
+              <div className="pf-about" data-testid="pf-about">
+                {view.displayName && <div className="pf-name" data-testid="pf-name">{view.displayName}</div>}
+                {view.bio && <p className="pf-bio" data-testid="pf-bio">{view.bio}</p>}
+                {view.dreamCar && (
+                  <div className="pf-dream" data-testid="pf-dream">
+                    <span className="pf-cap" style={{ fontSize: 9 }}>{t.dreamCar}</span> {view.dreamCar}
+                  </div>
+                )}
+              </div>
+            )}
             <div className="pf-level">
               <span className="pf-level-n" data-testid="pf-level" aria-label={t.level(view.level)}>L{view.level}</span>
               <ProgressBar className="pf-bar" value={view.progress} aria-label={t.level(view.level)} valueText={view.xpText} />

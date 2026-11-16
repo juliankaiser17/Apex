@@ -78,6 +78,27 @@
   line-height: 1.05;
   color: var(--accent);
 }
+/* Display name, bio and dream car (D10): small, under the handle and title, only when the user has set them. */
+.apex-ui .pf-about {
+  max-width: 300px;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.apex-ui .pf-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+.apex-ui .pf-bio {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.apex-ui .pf-dream {
+  font-size: 12px;
+}
 .apex-ui .pf-level {
   width: 100%;
   margin-top: 14px;
