@@ -575,6 +575,39 @@ test('profile (D10): Settings "Profile appearance" opens the Customize window; a
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// OPEN_QUESTIONS B-10 (owner-approved 2026-11-17): saving the old Customize window keeps the dream car unless the
+// user picks a showcase card there.
+test('profile (B-10): a Customize save keeps the dream car; only an explicit showcase pick replaces it', async ({ page, errors }) => {
+  await bootApp(page);
+  await seedProfile(page); // 5 garage cards, favourite car "Ferrari F40", brand "Ferrari"
+  // the old window renders <img src={imageUrl}>; an empty src is a React dev error, so give the FIXTURE cards a local path
+  await page.evaluate(() => { const s = window.useApexStore.getState(); window.useApexStore.setState({ garage: s.garage.map(c => ({ ...c, imageUrl: '/__fixture__/card.jpg' })) }); });
+  const openWindow = async () => {
+    await page.click('[data-testid="header-gear"]');
+    await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+    await page.locator('[data-testid="settings-appearance"]').scrollIntoViewIfNeeded();
+    await page.click('[data-testid="settings-appearance"]');
+    await page.waitForSelector('text=Customize Identity', { timeout: 8000 });
+  };
+  const save = async () => {
+    await page.click('button:has-text("Save Profile Identity")');
+    await page.waitForSelector('text=Customize Identity', { state: 'detached', timeout: 5000 });
+  };
+  const fav = () => page.evaluate(() => { const u = window.useApexStore.getState().user; return `${u.favoriteBrand}|${u.favoriteCar}`; });
+  await openWindow();
+  await page.fill('textarea[maxlength="180"]', 'FIXTURE bio only');
+  await save();
+  assert((await page.evaluate(() => window.useApexStore.getState().user.bio)) === 'FIXTURE bio only', 'the bio was not saved');
+  assert((await fav()) === 'Ferrari|Ferrari F40', `a bio-only save changed the dream car to ${await fav()}`);
+  await openWindow();
+  await page.click('img[alt="Epic"]'); // an explicit showcase pick
+  await save();
+  assert((await fav()) === 'Fixture|Fixture Epic', `an explicit showcase pick did not set the dream car: ${await fav()}`);
+  await openProfile(page);
+  assert((await page.locator('[data-testid="new-profile"]').innerText()).includes('Fixture Epic'), 'the Profile does not show the picked dream car');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 test('profile (F10): 1 and 200 posts render as a 3-column grid with lazy images', async ({ page }) => {
   await bootApp(page);
   await seedProfile(page, 1);

@@ -109,8 +109,10 @@ export const ProfileCustomizationModal: React.FC<ProfileCustomizationModalProps>
       bio: bio.trim(),
       driverTitle,
       avatarUrl: avatarUrl || user.avatarUrl,
-      favoriteCar: selectedShowcaseCard ? `${selectedShowcaseCard.make} ${selectedShowcaseCard.model}` : favoriteCar.trim(),
-      favoriteBrand: selectedShowcaseCard ? selectedShowcaseCard.make : favoriteBrand.trim(),
+      // B-10 (owner-approved 2026-11-17): keep the stored favourite car / brand; picking a showcase card
+      // in this window sets them (onClick below), the default showcase card never does.
+      favoriteCar: favoriteCar.trim(),
+      favoriteBrand: favoriteBrand.trim(),
       cardThemeColor,
       featuredBadgeSlug,
       favoriteClass,

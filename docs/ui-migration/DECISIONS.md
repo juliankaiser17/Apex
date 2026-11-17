@@ -243,6 +243,13 @@ Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in
 - **D10 (c)** named "the style audit (item 18)" for the badge showcase; that item no longer exists. See OQ-15 (a).
 - **Open points this leaves:** OQ-15 (a)–(d).
 
+### D12 Open points after the new queue, and B-10 (owner decisions, 2026-11-17; resolves OQ-15 and B-10)
+- **(a) New item 14b, before the release (S):** restyle the badge showcase (`BadgesModal`) and the Customize window (`ProfileCustomizationModal`) in the new style. Owner's reason: both open from the new Profile, so the old look would stand out. Replaces "style audit (item 18)" in D10 (c).
+- **(b) Honest labels after a scan are part of item 11** (with the duplicate guard and the no-repeat-XP fix): "Saved to your garage" (+ "View in garage") only for a recorded scan, "Add to garage" otherwise (D1). Owner: the app must never claim "saved" when it is not.
+- **(c) Item 8c includes D3's Home action:** with `NEW_UI` on, the old Home level card opens your Profile (one tap handler; no Home redesign).
+- **(d) Item 12 only:** its before / after capture may load map tiles from the tile host the app already uses. No other host, and everything else (tests, other captures) stays offline.
+- **B-10: fix as proposed.** Built 2026-11-17 (`ProfileCustomizationModal.tsx`, 2 lines): a save keeps the stored favourite car / brand; a showcase card picked in the window still sets them. Then item 4b.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

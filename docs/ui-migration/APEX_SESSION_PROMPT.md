@@ -35,13 +35,14 @@ The owner starts each session with one line, for example: **"Session start. Time
 | 7 | Post composer, opening in ≤ 100 ms, all listed controls | L | F07; `png/PostComposer.png` |
 | 8 | Share sheet that works (story, friend, copy link, native share) | S | F09; `source_dc/Feed.dc.html` |
 | 8b | Map "cars nearby" sheet: peek / half / full, draggable, scrollable at full | M | F08; `png/MapSheet_Peek.png`, `_Half`, `_Full` |
-| 8c | **Home fixed in place: no Home redesign.** Type scale (F01), quests spacing (F02), all-quests screen (F06) | M | F01, F02, F06; `png/Main*.png` (type and spacing only), `png/QuestsAll.png` |
+| 8c | **Home fixed in place: no Home redesign.** Type scale (F01), quests spacing (F02), all-quests screen (F06); the old Home level card opens your Profile (D3, D12) | M | F01, F02, F06; `png/Main*.png` (type and spacing only), `png/QuestsAll.png` |
 | 9 | New card system (shapes, seeded wear, front/back, flip, mini card, export), **swapped into every place cards appear today**; then swap the Profile placeholders | L | brief §5, 5.8; F12; `png/TiersTears.png`, `TiersBack.png`, `CardTears.png`, `CardBack.png` |
 | 10 | Card details tabs: Overview, Specs, Mods, History; fast tab switching | L | F11; `png/CardDetail_*.png` |
-| 11 | App-side fixes 2a (duplicate guard) and 2b (no repeat XP or quests for a recorded scan) | S | DECISIONS D1; OPEN_QUESTIONS B-4 |
+| 11 | App-side fixes 2a (duplicate guard) and 2b (no repeat XP or quests for a recorded scan); honest reveal labels "Saved to your garage" / "Add to garage" | S | DECISIONS D1; OPEN_QUESTIONS B-4 |
 | 12 | Map lighter: brighten the base, roads and labels; markers stay clear; before / after screenshots | S | owner, 2026-11-16 (D11) |
 | 13 | Scanner: "3 scans left today" overlaps "Live Viewfinder". **Layout only. It is a protected file: show the owner the exact change and ask first.** The scanner suite must still match 12/15 | S | owner, 2026-11-16 (D11); `PROTECTED_FILES.md` |
 | 14 | Performance on a Samsung Galaxy A54: **measure first**, then fix lag (card appearing after a scan, flips, sheets, scrolling); tell the owner what to test on the phone | M | F14; owner, 2026-11-16 (D11) |
+| 14b | Restyle the badge showcase and the Customize window in the new style | S | owner, 2026-11-17 (D12) |
 | 15 | Release: `NEW_UI` on for the finished screens, device test checklist, release build | M | brief §15; owner, 2026-11-16 (D11) |
 
 **Dropped for now (do not build; DECISIONS D11):** the new Home, the Garage redesign, the Feed redesign, the Scanner skin, any Map restyle beyond item 12, the logo / app icon / splash, and the full cutover. Those screens keep the old UI.

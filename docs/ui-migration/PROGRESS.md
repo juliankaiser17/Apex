@@ -10,24 +10,44 @@
 | 2 | Notifications and hunts drawer (F03) | M | **Done** (2026-11-14). In-app only; push is a later backend task (owner, D6) |
 | 3 | Streak sheet (F05) | S | **Done** (2026-11-15). Freeze row stays hidden behind a flag (owner, D8) |
 | 4 | Your own Profile (F10) | M | **Done** (2026-11-16): name / bio / dream car when set, Settings "Profile appearance" row, one profile under `NEW_UI` (D9, D10) |
-| 4b | Other users' profile (F10) | M | **Next** |
+| 4b | Other users' profile (F10) | M | **Next** (old modal read 2026-11-17; plan in the session log) |
 | 5 | Rank / leaderboards (F10), incl. "Unranked" for a user with no XP or spots (D10) | M | Queued |
 | 6 | Friends and Chat (F10) | M | Queued |
 | 7 | Post composer (F07) | L | Queued |
 | 8 | Share sheet (F09); then show the Profile's share icon (`featureFlags.profileShare`) | S | Queued |
 | 8b | Map "cars nearby" sheet (F08) | M | Queued |
-| 8c | Home fixed in place: type scale (F01), quests spacing (F02), all-quests screen (F06). No Home redesign | M | Queued |
+| 8c | Home fixed in place: type scale (F01), quests spacing (F02), all-quests screen (F06); the old Home level card opens your Profile (D3, D12 c). No Home redesign | M | Queued |
 | 9 | New card system (brief §5, F12; also Dial and Pips, D-P1-7), swapped into every place cards appear today; then the Profile placeholders | L | Queued |
 | 10 | Card details tabs (F11) | L | Queued |
-| 11 | App-side fixes 2a (duplicate guard) and 2b (no repeat XP or quests for a recorded scan) | S | Queued |
-| 12 | Map lighter: base, roads, labels brighter; markers stay clear; before / after | S | Queued. The before / after needs real map tiles: see OQ-15 (d) |
+| 11 | App-side fixes 2a (duplicate guard) and 2b (no repeat XP or quests for a recorded scan); honest reveal labels "Saved to your garage" / "Add to garage" (D1, D12 b) | S | Queued |
+| 12 | Map lighter: base, roads, labels brighter; markers stay clear; before / after | S | Queued. The capture may load tiles from the app's existing tile host, for this item only (D12 d) |
 | 13 | Scanner: "3 scans left today" overlaps "Live Viewfinder"; layout only | S | Queued. **Protected file: show the exact change and ask first**; scanner suite must match 12/15 |
 | 14 | Performance on a Samsung Galaxy A54: measure first, then fix lag (card after a scan, flips, sheets, scrolling) | M | Queued. No phone or emulator on this PC: the owner tests on the phone from a checklist |
+| 14b | Restyle the badge showcase and the Customize window in the new style (D12 a) | S | Queued |
 | 15 | Release: `NEW_UI` on for the finished screens, device test checklist, release build | M | Queued. The owner publishes (no push, merge or release from here) |
 
 **Dropped for now (D11):** new Home, Garage redesign, Feed redesign, Scanner skin, Map restyle beyond item 12, logo / app icon / splash, full cutover. Those screens keep the old UI.
 
 ## Session log
+### 2026-11-17 (1 h, `APEX_SESSION_PROMPT.md`)
+Start: branch `ui/replace-v1` at `b098fd9`, `check:protected` OK (693/693).
+
+**Owner decisions recorded (DECISIONS D12; OQ-15 and B-10 resolved):** new item 14b (restyle the badge showcase and the Customize window, before the release); honest reveal labels in item 11; the old Home level card opens your Profile in item 8c; item 12's capture may load tiles from the app's existing tile host, for that item only. The queue tables here and in `APEX_SESSION_PROMPT.md` carry them.
+
+**B-10 fixed** (this commit): `ProfileCustomizationModal.tsx` (old UI, not protected), 2 lines in the save. A save keeps the stored favourite car / brand; picking a showcase card in the window still sets them (its tap already did); the default showcase card no longer does.
+- **Test:** new e2e `profile (B-10)`: with 5 garage cards and "Ferrari F40", a bio-only save keeps "Ferrari | Ferrari F40"; tapping the Epic card then saving gives "Fixture | Fixture Epic", shown on the Profile. Its first run failed only on a React dev warning from the fixture's empty `imageUrl` in the old window's strip (all value checks had passed); the test now gives its fixture cards a local image path. A run with the old code (to see the test fail) was not done.
+- **Not changed:** a dream car already overwritten by the old bug stays as stored; the window still saves the first garage card as the showcase card when none was picked (harmless: it only selects the card in that window).
+
+**Item 4b not started** (1 h session: decisions + B-10 + gate). `PublicProfileModal.tsx` (725 lines) was read in full for it; notes in the next step below.
+
+**Gate at the end:** tsc 0, lint 0 (no warnings in the changed files), build 0 (index 967.64 kB, +0.24), `test:ui:e2e` 31/31, `test:guard` 107/107 + 4/4, scanner 12/15 = baseline, `check:protected` OK (693/693).
+
+**Exact next step: item 4b, other users' profile.** From the read of `src/components/profile/PublicProfileModal.tsx`:
+- **Data to move into a new `src/features/profile/publicProfileData.ts` (hook):** profile by uuid or by username (`profiles`: id, username, display_name, avatar_url, level, xp, total_spots, rarest_find, created_at); up to 12 `garage` rows; follow state (`follows`), friend state (`friend_requests`: none / pending_sent / pending_received / friends), the realtime channel for both, and the local-storage follow list for non-uuid (sample) users.
+- **Actions to keep:** Follow / Unfollow (optimistic, reverted on error), friend request send / accept / cancel / remove (remove asks first), Message (`onOpenConversation`), report and block (`ModerationModal`), card tap (`onOpenCardDetail`).
+- **Fake data to drop (honest states instead):** the "not found" fallback profile (level 8, 2,800 XP, 14 spots, "Porsche 911 GT3 RS", Yokohama, stock photo) → "Profile not found"; the stock avatar → initials; city "Local Area" / country "Global" (the select has no city column, so city is never real) → not shown; rarest find "None" → "Unavailable"; card defaults (year 2024, rarity score 75, `aiConfidence` 0.99, "Coupe") → adapter with "Unavailable".
+- **Build:** split `ProfileScreen` into a shared view + own / public containers; the public one is a full-screen layer with Follow / Message in place of Edit profile / Rank (friend request and report / block in the icon row, per D10's "show small, ask" reading if not mocked); wire `SocialScreen`'s `selectedUserForProfile` (`SocialScreen.tsx:74`, `:943`) to it behind `NEW_UI`. Visual diff next to `png/Profile.png`, e2e test with the network blocked (offline fixture → not-found state; a seeded supabase stub if the runner has one), commit. Then item 5 (Rank).
+
 ### 2026-11-16 (2 h, `APEX_SESSION_PROMPT.md`)
 Start: branch `ui/replace-v1` at `1770da5`, `check:protected` OK (693/693).
 
