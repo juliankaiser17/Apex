@@ -1,0 +1,13 @@
+| column_name    | data_type                | is_nullable | column_default               |
+| -------------- | ------------------------ | ----------- | ---------------------------- |
+| id             | uuid                     | NO          | uuid_generate_v4()           |
+| user_id        | uuid                     | NO          | null                         |
+| car_id         | uuid                     | YES         | null                         |
+| caption        | text                     | YES         | null                         |
+| likes_count    | integer                  | YES         | 0                            |
+| comments_count | integer                  | YES         | 0                            |
+| created_at     | timestamp with time zone | NO          | timezone('utc'::text, now()) |
+| media_type     | text                     | YES         | 'image'::text                |
+| media_url      | text                     | YES         | null                         |
+| thumbnail_url  | text                     | YES         | null                         |
+| updated_at     | timestamp with time zone | NO          | timezone('utc'::text, now()) |
