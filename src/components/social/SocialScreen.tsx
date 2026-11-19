@@ -41,6 +41,7 @@ import { takePendingSocialSubTab } from '../../features/profile/socialNav';
 import { isNewUiEnabled } from '../../ui/flags';
 import { fetchIncomingCount } from '../../features/friends/incomingCount';
 import { loadComposer, preloadComposer } from '../../features/composer/composerLoader';
+import { loadShareSheet, onPostShareRequest } from '../../features/share/shareBridge';
 
 // NEW_UI: other users' profiles open the new screen (item 4b, DECISIONS D13); lazy so the old UI does not load it.
 const PublicProfileScreen = React.lazy(() => import('../../features/profile/PublicProfileScreen'));
@@ -51,6 +52,8 @@ const FriendsBoard = React.lazy(() => import('../../features/friends/FriendsBoar
 const ChatScreen = React.lazy(() => import('../../features/chat/ChatScreen'));
 // NEW_UI: Upload and "+" open the new post composer (item 7, DECISIONS D16); its chunk loads on pointerdown.
 const PostComposerSheet = React.lazy(loadComposer);
+// NEW_UI: the Feed's Share opens the new share sheet (item 8, DECISIONS D17).
+const ShareSheet = React.lazy(loadShareSheet);
 
 export const SocialScreen: React.FC = () => {
   const user = useApexStore(s => s.user);
@@ -87,6 +90,9 @@ export const SocialScreen: React.FC = () => {
   }, []);
   // NEW_UI Feed header "Upload" opens the create flow (src/features/header/feedUpload.ts); never fires with NEW_UI off.
   useEffect(() => onFeedUploadRequest(openCreate), [openCreate]);
+  // NEW_UI: the share sheet (mounted on first use, then kept so its toasts outlive it)
+  const [share, setShare] = useState<{ post: FeedPost; open: boolean } | null>(null);
+  useEffect(() => onPostShareRequest(post => setShare({ post, open: true })), []);
   const [isMediaComposerOpen, setIsMediaComposerOpen] = useState(false);
   const [composerInitialPhoto, setComposerInitialPhoto] = useState<string | null>(null);
   const [selectedUserForProfile, setSelectedUserForProfile] = useState<{ userId?: string; username?: string } | null>(null);
@@ -966,6 +972,12 @@ export const SocialScreen: React.FC = () => {
       {isNewUiEnabled() && composer && (
         <React.Suspense fallback={null}>
           <PostComposerSheet open={composer === 'open'} onClose={() => setComposer('closed')} />
+        </React.Suspense>
+      )}
+
+      {isNewUiEnabled() && share && (
+        <React.Suspense fallback={null}>
+          <ShareSheet post={share.post} open={share.open} onClose={() => setShare(s => (s ? { ...s, open: false } : s))} />
         </React.Suspense>
       )}
 

@@ -14,8 +14,8 @@
 | 5 | Rank / leaderboards (F10), incl. "Unranked" for a user with no XP or spots (D10) | M | **Done** (2026-11-19, D14). Server read not verified live |
 | 6 | Friends and Chat (F10), incl. B-11 | M | **Done** (2026-11-19, D15). Server reads not verified live |
 | 7 | Post composer (F07) | L | **Done** (2026-11-19, D16). Migration applied (owner); `COMPOSER_EXTRAS` **on**; "Start a hunt" hidden (B-12) |
-| 8 | Share sheet (F09); then show the Profile's share icon (`featureFlags.profileShare`) | S | **Next** |
-| 8b | Map "cars nearby" sheet (F08) | M | Queued |
+| 8 | Share sheet (F09); then show the Profile's share icon (`featureFlags.profileShare`) | S | **Done** (2026-11-19, D17): sheet + public post link (`api/p/[id].js`, live after deploy); Share to story waits for item 9; profile share icon waits for OQ-18 |
+| 8b | Map "cars nearby" sheet (F08) | M | **Next** |
 | 8c | Home fixed in place: type scale (F01), quests spacing (F02), all-quests screen (F06); the old Home level card opens your Profile (D3, D12 c). No Home redesign | M | Queued |
 | 9 | New card system (brief §5, F12; also Dial and Pips, D-P1-7), swapped into every place cards appear today; then the Profile placeholders | L | Queued |
 | 10 | Card details tabs (F11) | L | Queued |
@@ -85,7 +85,18 @@ Start: branch `ui/replace-v1` at `9dc50db`, `check:protected` OK (693/693).
 - **OQ-17:** guard self-test case replaced as approved; `test:guard` 107/107 + 5/5.
 - **Gate:** tsc 0, lint 0, build 0 (eager JS 1,454.33 kB, unchanged), `test:ui:e2e` 42/42, `test:guard` 107/107 + 5/5, scanner 12/15 = baseline, `check:protected` OK (693/693).
 
-**Exact next step: item 8, Share sheet (F09).** Read F09 in `APEX_UI_FIX_BRIEF.md`, build the share sheet, honour a post's `allow_sharing`, and show the Profile's share icon (`featureFlags.profileShare`).
+**Item 8 (share sheet, F09): done** (its own commit; DECISIONS D17).
+- **Found (read-only):** the old Share called `navigator.share` with the app's own `localhost` address, and the Android WebView usually lacks `navigator.share`, so it did nothing; `@capacitor/share` was installed but unused; no public post link and no story export existed.
+- **Owner decisions (in chat):** post links as a Vercel function; Share to story hidden until item 9.
+- **New:** `api/p/[id].js` (public post preview with link-preview tags; anon key + RLS; `allow_sharing`; escaped; storage images only; hand-written, no build step; `vercel.json` unchanged; live after deploy), `scripts/ui-migration/test-post-preview.mjs` (9 offline tests), `src/features/share/` (`ShareSheet.tsx`, `shareData.ts`, `shareBridge.ts`, `share.css`; lazy chunk 6.47 kB JS + 1.06 kB CSS, loaded on pointerdown).
+- **Touched:** `FeedScrollList.tsx` (Share named "Share"; under `NEW_UI` it opens the new sheet), `SocialScreen.tsx` (hosts the sheet).
+- **Visual record:** `visual-diff/share.md` with `share/share-sheet.png`, `share-friends.png` (new `capture-share.mjs`; no PNG mockup, measured against the Feed mockup's markup: padding 20 / 20 / 32, title 22 px, rows 56 px).
+- **Tests:** 2 new e2e tests (accessible name, rows, no Share to story; Copy link to the clipboard, the fallback, a failure that keeps the sheet; More… shared with the link, cancelled without an error, failed with a toast, unsupported → copied; Escape; Send to a friend: failure toast, then a DM with the link and a nonce; sharing switched off; a phone-only post without a link). `test:ui:e2e` 44/44. Not covered offline: the native Capacitor share path (check on the phone); the 100 ms open target was not measured on a release build.
+- **Open:** OQ-18 (profile link for the Profile's share icon).
+
+**Gate:** tsc 0, lint 0, build 0 (eager JS **1,455.05 kB**, +0.72), `test:ui:e2e` 44/44, post-link 9/9, `test:guard` 107/107 + 5/5, scanner 12/15 = baseline, `check:protected` OK (693/693).
+
+**Exact next step: item 8b, Map "cars nearby" sheet (F08; `png/MapSheet_Peek.png`, `MapSheet_Half.png`, `MapSheet_Full.png`).** Read F08 in `APEX_UI_FIX_BRIEF.md` and the Map screen's current sheet; build it behind `NEW_UI`. If OQ-18 is approved first, add `api/u/[handle].js` and switch on `featureFlags.profileShare`.
 
 ### 2026-11-17 (1 h, `APEX_SESSION_PROMPT.md`)
 Start: branch `ui/replace-v1` at `b098fd9`, `check:protected` OK (693/693).

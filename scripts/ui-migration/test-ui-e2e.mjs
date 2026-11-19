@@ -1343,6 +1343,134 @@ test('composer (F07): close with changes asks; Save draft keeps the text, Discar
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// Item 8 (DECISIONS D17): the share sheet. REST answered by a local stub; navigator.share and the clipboard are
+// replaced on the page where a case needs it. The link points at the public preview function (api/p/[id].js).
+const POST_ID = '00000000-0000-4000-8000-0000000000dd';
+const LINK = `https://apex-spotter.vercel.app/api/p/${POST_ID}`;
+const seedSharePost = async (page, o = {}) => {
+  await page.evaluate(([id, them, extra]) => {
+    const s = window.useApexStore.getState();
+    const post = { id, user: { id: them, username: 'apex_rival', avatarUrl: '/__fixture__/a.jpg', level: 12 }, mediaType: 'image', mediaUrl: '/__fixture__/p.jpg', caption: 'FIXTURE', likesCount: 0, commentsCount: 0, isLiked: false, createdAt: '2026-11-01T00:00:00Z', ...extra };
+    window.useApexStore.setState({ feedPosts: [post] });
+    s.setActiveTab('social');
+  }, [o.id ?? POST_ID, THEM, o.extra ?? {}]);
+  await page.waitForSelector('[data-testid="feed-share"]', { timeout: 10000 });
+};
+const openShare = async page => {
+  await page.locator('[data-testid="feed-share"]').first().click();
+  // the first open compiles the lazy chunk in the dev server (a release build loads it on pointerdown)
+  await page.waitForSelector('[data-testid="share-sheet"]', { timeout: 20000 });
+};
+const toastText = page => page.locator('.ui-toast').last().innerText();
+
+test('share (F09, item 8): Share opens the NEW sheet; Copy link (clipboard, fallback, failure); More… shared / cancelled / failed / unsupported; Escape', async ({ page, errors }) => {
+  await bootApp(page);
+  await asComposer(page, true);
+  await stubRest(page, c => (c.table === 'posts' && c.query.includes('allow_sharing') ? { body: [{ allow_sharing: true }] } : undefined));
+  await seedSharePost(page);
+  const btn = page.locator('[data-testid="feed-share"]').first();
+  assert((await btn.getAttribute('aria-label')) === 'Share', 'Share has no accessible name');
+  await openShare(page);
+  const sh = page.locator('[data-testid="share-sheet"]');
+  await page.waitForSelector('[data-testid="share-sheet"][data-allowed="true"]', { timeout: 3000 });
+  assert((await upper(sh.locator('#sh-title'))) === 'SHARE', 'title');
+  const rows = await sh.locator('.sh-row').allInnerTexts();
+  assert(rows.join('|') === 'Send to a friend|Copy link|More…', `rows: ${rows}`);
+  assert((await sh.locator('text=Share to story').count()) === 0, 'Share to story shown before item 9');
+  assert((await sh.locator('.sh-row').first().boundingBox()).height >= 56, 'row height');
+  // Copy link → the clipboard, "Link copied", sheet closes
+  await sh.locator('[data-testid="sh-copy"]').click();
+  await page.waitForSelector('[data-testid="share-sheet"]', { state: 'detached', timeout: 3000 });
+  assert((await toastText(page)) === 'Link copied', 'copy toast');
+  assert((await page.evaluate(() => navigator.clipboard.readText())) === LINK, 'clipboard');
+  // fallback when the clipboard API fails; then a total failure stays open and says so
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')); });
+  await openShare(page);
+  await page.locator('[data-testid="sh-copy"]').click();
+  await page.waitForSelector('[data-testid="share-sheet"]', { state: 'detached', timeout: 3000 });
+  assert((await toastText(page)) === 'Link copied', 'fallback copy');
+  await page.evaluate(() => { document.execCommand = () => false; });
+  await openShare(page);
+  await page.locator('[data-testid="sh-copy"]').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.ui-toast')].some(t => t.textContent === 'Could not copy the link'), null, { timeout: 3000 });
+  assert((await page.locator('[data-testid="share-sheet"]').count()) === 1, 'sheet closed after a failed copy');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="share-sheet"]', { state: 'detached', timeout: 3000 });
+  // More…: the system share sheet (Web Share here; Capacitor Share in the app)
+  await page.evaluate(() => {
+    window.__shares = [];
+    navigator.share = d => { window.__shares.push(d); return window.__shareMode === 'cancel' ? Promise.reject(Object.assign(new Error('Share canceled'), { name: 'AbortError' })) : window.__shareMode === 'error' ? Promise.reject(new Error('boom')) : Promise.resolve(); };
+  });
+  await openShare(page);
+  await page.locator('[data-testid="sh-more"]').click();
+  await page.waitForSelector('[data-testid="share-sheet"]', { state: 'detached', timeout: 3000 });
+  const shared = await page.evaluate(() => window.__shares[0]);
+  assert(shared.url === LINK && shared.text.includes('@apex_rival'), `share data ${JSON.stringify(shared)}`);
+  const toastsBefore = await page.locator('.ui-toast').count();
+  await page.evaluate(() => { window.__shareMode = 'cancel'; });
+  await openShare(page);
+  await page.locator('[data-testid="sh-more"]').click();
+  await page.waitForSelector('[data-testid="share-sheet"]', { state: 'detached', timeout: 3000 });
+  await sleep(300);
+  assert(!(await page.locator('.ui-toast').allInnerTexts()).includes('Could not open sharing') || (await page.locator('.ui-toast').count()) <= toastsBefore, 'cancel shown as an error');
+  await page.evaluate(() => { window.__shareMode = 'error'; });
+  await openShare(page);
+  await page.locator('[data-testid="sh-more"]').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.ui-toast')].some(t => t.textContent === 'Could not open sharing'), null, { timeout: 3000 });
+  assert((await page.locator('[data-testid="share-sheet"]').count()) === 1, 'sheet closed after a failed share');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="share-sheet"]', { state: 'detached', timeout: 3000 });
+  // no Web Share support: the link is copied instead
+  await page.evaluate(() => { delete navigator.share; navigator.share = undefined; navigator.clipboard.writeText = () => Promise.resolve(); });
+  await openShare(page);
+  await page.locator('[data-testid="sh-more"]').click();
+  await page.waitForSelector('[data-testid="share-sheet"]', { state: 'detached', timeout: 3000 });
+  assert((await toastText(page)) === 'Link copied', 'unsupported share did not copy');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { permissions: ['clipboard-read', 'clipboard-write'] } });
+
+test('share (F09): Send to a friend writes a DM with the link; sharing switched off; a phone-only post has no link', async ({ page, errors }) => {
+  await bootApp(page);
+  await asComposer(page, true);
+  let allow = true;
+  let failSend = false;
+  const calls = await stubRest(page, c => {
+    if (c.table === 'posts' && c.query.includes('allow_sharing')) return { body: [{ allow_sharing: allow }] };
+    if (c.table === 'friend_requests' && c.method === 'GET') return { body: [{ id: 'fr-a', sender_id: ME, receiver_id: FRIEND, status: 'accepted' }] };
+    if (c.table === 'profiles' && c.method === 'GET') return { body: [FRIEND_ROWS[FRIEND]] };
+    if (c.table === 'rpc/get_or_create_direct_conversation') return { status: 200, body: { conversation_id: 'conv-1' } };
+    if (c.table === 'messages' && c.method === 'POST') return failSend ? { status: 500, body: { message: 'FIXTURE failure' } } : { status: 201, body: null };
+  });
+  await seedSharePost(page);
+  await openShare(page);
+  await page.locator('[data-testid="sh-friend"]').click();
+  await page.waitForSelector('[data-testid="sh-friend-row"]', { timeout: 5000 });
+  assert((await page.locator('[data-testid="sh-friend-row"]').innerText()).includes('@fixture_friend'), 'friend row');
+  failSend = true;
+  await page.locator('[data-testid="sh-friend-row"]').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.ui-toast')].some(t => t.textContent === 'Could not send. Check your connection.'), null, { timeout: 3000 });
+  failSend = false;
+  await page.locator('[data-testid="sh-friend-row"]').click();
+  await page.waitForSelector('[data-testid="share-sheet"]', { state: 'detached', timeout: 3000 });
+  assert((await toastText(page)) === 'Sent to @fixture_friend', 'sent toast');
+  const msg = JSON.parse(calls.filter(c => c.table === 'messages' && c.method === 'POST').pop().body);
+  const m = Array.isArray(msg) ? msg[0] : msg;
+  assert(m.conversation_id === 'conv-1' && m.sender_id === ME && m.content.endsWith(LINK) && m.client_nonce, `message ${JSON.stringify(m)}`);
+  // the author switched sharing off: no link actions, an honest line
+  allow = false;
+  await openShare(page);
+  await page.waitForSelector('[data-testid="sh-off"]', { timeout: 3000 });
+  assert((await page.locator('[data-testid="share-sheet"] .sh-row').count()) === 0, 'link actions with sharing off');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="share-sheet"]', { state: 'detached', timeout: 3000 });
+  // an old phone-only post (no server id): no link
+  await seedSharePost(page, { id: 'post-1700000000000' });
+  await openShare(page);
+  await page.waitForSelector('[data-testid="sh-nolink"]', { timeout: 3000 });
+  assert((await page.locator('[data-testid="share-sheet"] .sh-row').count()) === 0, 'link actions without a link');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // ── runner ──
 const env = await startOffline();
 const failDir = path.join(env.repo, 'docs/ui-migration/test-runs', `ui-e2e-${new Date().toISOString().replace(/[:.]/g, '-')}`);

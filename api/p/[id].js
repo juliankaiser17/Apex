@@ -1,0 +1,102 @@
+// Public post link: https://apex-spotter.vercel.app/api/p/<post id> (work queue item 8; fix brief F09; DECISIONS D17).
+// Hand-written (no build step; not produced by the API build script). A small, safe preview page for people without the
+// app or an account: photo, caption, @handle and the tagged car, with link-preview tags so chat apps show the photo.
+// - Reads Supabase REST with the public anon key only, so row-level security decides what is visible (a "friends"
+//   post or a deleted one is "not available"); a post with allow_sharing = false is "not available" too.
+// - Never shows a location, a user id or an email. The link id is the post's random uuid.
+// - Everything from the database is HTML-escaped; images are used only from this project's storage host.
+
+const SUPABASE_URL = (process.env.VITE_SUPABASE_URL || 'https://nxrtnexhyieiszgglhbn.supabase.co').replace(/\/+$/, '');
+const ANON_KEY =
+  process.env.VITE_SUPABASE_ANON_KEY ||
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im54cnRuZXhoeWllaXN6Z2dsaGJuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU5MTExNTQsImV4cCI6MjEwMTQ4NzE1NH0.DJDskHmSI8BOTi9icFi8SP7EotGYhjgXQHIXcFJr-Ek';
+const SITE = 'https://apex-spotter.vercel.app';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const esc = s =>
+  String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/** Only images stored in this project's public storage are shown or used for link previews. */
+export function safeImage(url) {
+  if (typeof url !== 'string') return null;
+  return url.startsWith(`${SUPABASE_URL}/storage/v1/object/public/`) ? url : null;
+}
+
+const tierName = r => (typeof r === 'string' && r ? r.charAt(0).toUpperCase() + r.slice(1).toLowerCase() : '');
+
+export function page({ status, post }) {
+  const handle = post?.profiles?.username ? `@${String(post.profiles.username).replace(/^@/, '')}` : null;
+  const car = post?.garage && (post.garage.make || post.garage.model) ? [post.garage.make, post.garage.model].filter(Boolean).join(' ') : null;
+  const tier = tierName(post?.garage?.rarity);
+  const image = post ? safeImage(post.media_type === 'video' ? post.thumbnail_url || null : post.media_url || post.thumbnail_url) : null;
+  const caption = post?.caption ? String(post.caption).slice(0, 500) : '';
+  const title = status === 200 ? `${handle ?? 'A spotter'}${car ? ` spotted a ${car}` : ''} on Apex` : 'Post not available · Apex';
+  const desc = status === 200 ? (caption ? caption.slice(0, 200) : 'A car spot on Apex.') : 'This post is private, was removed, or the link is wrong.';
+  const body =
+    status === 200
+      ? `${image ? `<img class="photo" src="${esc(image)}" alt="${esc(car ? `Photo of a ${car}` : 'Spotted car')}">` : ''}
+    <div class="pad">
+      ${handle ? `<div class="handle">${esc(handle)}</div>` : ''}
+      ${car ? `<div class="car">${esc(car)}${tier ? ` <span class="tier">${esc(tier)}</span>` : ''}</div>` : ''}
+      ${caption ? `<p class="cap">${esc(caption)}</p>` : ''}
+      <a class="btn" href="${SITE}/">Open Apex</a>
+    </div>`
+      : `<div class="pad"><h1>Post not available</h1><p class="cap">${esc(desc)}</p><a class="btn" href="${SITE}/">Open Apex</a></div>`;
+  return `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="robots" content="noindex">
+<meta property="og:site_name" content="Apex">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+${image ? `<meta property="og:image" content="${esc(image)}"><meta name="twitter:card" content="summary_large_image">` : '<meta name="twitter:card" content="summary">'}
+<style>
+body{margin:0;background:#0a0b0d;color:#eeeeec;font:400 15px/1.45 system-ui,sans-serif}
+main{max-width:480px;margin:0 auto}.photo{display:block;width:100%;max-height:70vh;object-fit:cover}
+.pad{padding:20px}.handle{font-weight:600}.car{margin-top:6px;font:600 22px/1.1 'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.tier{font:600 10px system-ui;letter-spacing:.14em;color:#c8a97a;border:1px solid #c8a97a;border-radius:4px;padding:2px 6px;vertical-align:middle}
+.cap{color:#c9cacd;white-space:pre-wrap;overflow-wrap:anywhere}h1{font:600 26px/1.1 'Arial Narrow',sans-serif;text-transform:uppercase}
+.btn{display:inline-flex;align-items:center;height:48px;padding:0 22px;margin-top:12px;border-radius:6px;background:#ffd23f;color:#0a0b0d;font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase;text-decoration:none}
+</style></head>
+<body><main>
+    ${body}
+</main></body></html>`;
+}
+
+/** Loads a shareable post as the anonymous public sees it; null when it is not visible or not shareable. */
+export async function loadPost(id, fetchImpl = fetch) {
+  const select = 'id,caption,media_type,media_url,thumbnail_url,allow_sharing,profiles(username),garage(make,model,rarity)';
+  const r = await fetchImpl(`${SUPABASE_URL}/rest/v1/posts?id=eq.${id}&select=${encodeURIComponent(select)}&limit=1`, {
+    headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}`, Accept: 'application/json' },
+  });
+  if (!r.ok) throw new Error(`posts read ${r.status}`);
+  const rows = await r.json();
+  const post = Array.isArray(rows) ? rows[0] : null;
+  if (!post || post.allow_sharing === false) return null;
+  return post;
+}
+
+export default async function handler(req, res, fetchImpl = fetch) {
+  const id = String((req.query && req.query.id) || '').trim();
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.statusCode = 405;
+    return res.end(page({ status: 404 }));
+  }
+  let post = null;
+  let failed = false;
+  if (UUID.test(id)) {
+    try {
+      post = await loadPost(id, fetchImpl);
+    } catch {
+      failed = true;
+    }
+  }
+  const status = post ? 200 : failed ? 503 : 404;
+  res.statusCode = status;
+  res.setHeader('Cache-Control', status === 200 ? 'public, s-maxage=300, stale-while-revalidate=600' : 'no-store');
+  return res.end(page({ status, post }));
+}

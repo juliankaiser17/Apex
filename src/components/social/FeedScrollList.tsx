@@ -21,6 +21,8 @@ import { sounds } from '../../utils/audio';
 import { getOptimizedImageUrl } from '../../utils/imageUrl';
 import { ModerationModal } from '../moderation/ModerationModal';
 import { COLORS } from '../../utils/designTokens';
+import { isNewUiEnabled } from '../../ui/flags';
+import { preloadShareSheet, requestPostShare } from '../../features/share/shareBridge';
 
 interface FeedScrollListProps {
   posts: FeedPost[];
@@ -205,6 +207,11 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
 
   const handleShare = async () => {
     sounds.playTargetLock();
+    // NEW_UI: the new share sheet (item 8, DECISIONS D17); the old behaviour below otherwise.
+    if (isNewUiEnabled()) {
+      requestPostShare(post);
+      return;
+    }
     if (navigator.share) {
       try {
         const title = post.card ? `APEX — ${post.card.make} ${post.card.model}` : `APEX — Discovery by @${post.user.username}`;
@@ -357,7 +364,13 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
           >
             <MessageSquare className="w-6 h-6 text-white" />
           </button>
-          <button onClick={handleShare} className="active:scale-90 transition-transform">
+          <button
+            onClick={handleShare}
+            onPointerDown={isNewUiEnabled() ? preloadShareSheet : undefined}
+            aria-label="Share"
+            data-testid="feed-share"
+            className="active:scale-90 transition-transform"
+          >
             <Share2 className="w-5 h-5 text-white" />
           </button>
         </div>
