@@ -34,6 +34,22 @@ export const featureFlags = {
   profileShare: false,
 } as const;
 
+/**
+ * COMPOSER_EXTRAS (owner decision, DECISIONS D16): the composer controls that need the new `posts` columns and the
+ * `post_media` table (docs/ui-migration/db/migrations/2026-11-19_posts_composer.sql): more than one photo, crop,
+ * alt text, show location, who can comment, visibility, allow sharing. Off until the owner confirms the migration
+ * is applied. On when VITE_COMPOSER_EXTRAS=true at build time, or (dev/testing) localStorage "apex.composerExtras"
+ * is "1".
+ */
+export function isComposerExtrasEnabled(): boolean {
+  if (import.meta.env.VITE_COMPOSER_EXTRAS === 'true') return true;
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem('apex.composerExtras') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function setNewUiEnabled(on: boolean): void {
   try {
     if (on) localStorage.setItem(STORAGE_KEY, '1');

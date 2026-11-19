@@ -1,0 +1,493 @@
+/* New post composer (png/PostComposer.png, html/PostComposer.html). Scoped to the new UI root. */
+.apex-ui.cp-root {
+  /* holds only fixed layers: no box of its own */
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 120;
+  background: transparent;
+}
+.apex-ui .cp-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+}
+.apex-ui .cp-sheet {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 14px/1.4 var(--font-body);
+}
+.apex-ui .cp-sheet:focus {
+  outline: none;
+}
+/* sticky header: html .top height 96, padding 48 12 0 8 */
+.apex-ui .cp-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 96px;
+  padding: 48px 12px 0 8px;
+  background: var(--bg);
+}
+.apex-ui .cp-icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+.apex-ui .cp-h {
+  flex: 1;
+  margin: 0;
+  font: 600 22px/1.05 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+/* .pill.a: 30 px, radius 15, padding 0 14, accent; inside a 44 px target */
+.apex-ui .cp-pill {
+  position: relative;
+  height: 30px;
+  margin-right: 8px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 11px var(--font-body);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.apex-ui .cp-pill::before {
+  content: '';
+  position: absolute;
+  inset: -7px -4px;
+}
+.apex-ui .cp-pill:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.apex-ui .cp-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px;
+}
+.apex-ui .cp-cap {
+  display: block;
+  margin: 0 0 10px;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.apex-ui .cp-sec {
+  margin-top: 28px;
+}
+.apex-ui .cp-notice {
+  margin: 0 0 14px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+/* media row: 96 px tiles, radius 8, gap 10 */
+.apex-ui .cp-media {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.apex-ui .cp-reorder {
+  display: flex;
+  gap: 10px;
+}
+.apex-ui .cp-item {
+  flex: none;
+  touch-action: pan-y;
+}
+.apex-ui .cp-tile {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+}
+.apex-ui .cp-tile[data-selected] {
+  border: 2px solid var(--accent);
+}
+.apex-ui .cp-tile-hit {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.apex-ui .cp-tile-hit img,
+.apex-ui .cp-tile-hit video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+.apex-ui .cp-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(10, 11, 13, 0.75);
+  color: var(--text);
+  cursor: pointer;
+}
+.apex-ui .cp-x::before {
+  content: '';
+  position: absolute;
+  inset: -11px;
+}
+/* .bar: 3 px track; no percentage is reported, so the fill moves (indeterminate) */
+.apex-ui .cp-bar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(238, 238, 236, 0.14);
+  overflow: hidden;
+}
+.apex-ui .cp-bar i {
+  display: block;
+  width: 40%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: cp-indeterminate 1.2s var(--ease-out) infinite;
+}
+@keyframes cp-indeterminate {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .apex-ui .cp-bar i { animation: none; width: 100%; opacity: 0.6; }
+}
+.apex-ui .cp-failed {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  background: rgba(10, 11, 13, 0.7);
+  color: var(--danger);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.apex-ui .cp-add {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+  border: 1px dashed rgba(238, 238, 236, 0.3);
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.apex-ui .cp-add span {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.apex-ui .cp-add:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.apex-ui .cp-help {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.apex-ui .cp-err {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--danger);
+}
+/* .chips: 32 px, radius 16, gap 8, 11 px caps */
+.apex-ui .cp-chips,
+.apex-ui .cp-sugg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.apex-ui .cp-sugg {
+  margin-top: 10px;
+}
+.apex-ui .cp-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 16px;
+  border: 1px solid rgba(238, 238, 236, 0.2);
+  background: none;
+  color: var(--text-muted);
+  font: 600 11px var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.apex-ui .cp-sugg .cp-chip {
+  text-transform: none;
+}
+.apex-ui .cp-chip::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+.apex-ui .cp-chip[aria-checked='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}
+/* caption: .glass, padding 14, min-height 110, 14 px / 1.5; highlighted copy behind a transparent textarea */
+.apex-ui .cp-text {
+  position: relative;
+  min-height: 110px;
+  background: var(--surface-glass);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+}
+.apex-ui .cp-text:focus-within {
+  border-color: var(--accent);
+}
+.apex-ui .cp-hl,
+.apex-ui .cp-text textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 110px;
+  margin: 0;
+  padding: 14px;
+  font: 400 14px/1.5 var(--font-body);
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.apex-ui .cp-hl {
+  color: var(--text);
+  overflow: hidden;
+  pointer-events: none;
+}
+.apex-ui .cp-text textarea {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
+}
+.apex-ui .cp-text textarea::placeholder {
+  color: var(--text-muted);
+}
+.apex-ui .cp-acc {
+  color: var(--accent);
+}
+.apex-ui .cp-count {
+  margin-top: 6px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.apex-ui .cp-count--bad {
+  color: var(--danger);
+}
+/* tag a car: .glass, padding 10 14, gap 14; mini card 36 × 55 */
+.apex-ui .cp-car {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  background: var(--surface-glass);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.apex-ui .cp-mini {
+  width: 36px;
+  height: 55px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 3px;
+  border: 1px solid var(--tier);
+  background: var(--surface-raised);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--tier) 45%, transparent);
+}
+.apex-ui .cp-mini img {
+  width: 100%;
+  height: 60%;
+  object-fit: cover;
+  display: block;
+}
+.apex-ui .cp-car-t {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.apex-ui .cp-car-h {
+  font: 600 18px/1.1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.apex-ui .cp-tier {
+  padding: 3px 7px;
+  border: 1px solid var(--tier);
+  border-radius: 4px;
+  color: var(--tier);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.apex-ui .cp-change {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.apex-ui .cp-sub {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.apex-ui .cp-inline {
+  margin: 0;
+}
+/* options: .row, border-top hairline, padding 12 0, title 14 px, help 11 px */
+.apex-ui .cp-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 0;
+  border-top: 1px solid var(--hairline);
+  font-size: 14px;
+}
+.apex-ui .cp-row-t {
+  flex: 1;
+  min-width: 0;
+}
+.apex-ui .cp-row--col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.apex-ui .cp-input {
+  height: 44px;
+  padding: 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  outline: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.apex-ui .cp-input::placeholder {
+  color: var(--text-muted);
+}
+.apex-ui .cp-input:focus {
+  border-color: var(--accent);
+}
+.apex-ui .cp-foot {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+.apex-ui .cp-foot .cp-draft {
+  flex: 1;
+  padding: 0 8px;
+}
+.apex-ui .cp-foot .cp-post {
+  flex: 2;
+}
+/* car picker and discard confirmation */
+.apex-ui .cp-pick {
+  padding-bottom: 8px;
+}
+.apex-ui .cp-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.apex-ui .cp-pick-row[aria-pressed='true'] {
+  color: var(--accent);
+}
+.apex-ui .cp-pick-row:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.apex-ui .cp-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.apex-ui .cp-confirm .cp-h {
+  font-size: 22px;
+}
+.apex-ui .cp-confirm .cp-sub {
+  margin: 0 0 6px;
+  font-size: 13px;
+}

@@ -264,7 +264,7 @@ test('header (F04): Home gear opens the NEW Settings; the old screen is not reac
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
-test('header (F04): Feed shows "Feed" + Upload, no profile icon; Upload opens the create sheet', async ({ page }) => {
+test('header (F04): Feed shows "Feed" + Upload, no profile icon; Upload opens the NEW composer (item 7)', async ({ page }) => {
   await bootApp(page);
   await page.evaluate(() => window.useApexStore.getState().setActiveTab('social'));
   const feed = page.locator('[data-testid="feed-header"]');
@@ -272,7 +272,8 @@ test('header (F04): Feed shows "Feed" + Upload, no profile icon; Upload opens th
   assert((await feed.locator('h1:has-text("Feed")').count()) === 1, 'Feed title missing');
   assert((await page.locator('button[aria-label="Your profile"]').count()) === 0, 'profile icon still on Feed');
   await feed.locator('button[aria-label="Upload a photo or video"]').click();
-  await page.waitForSelector('button[aria-label="Close creation menu"]', { timeout: 3000 });
+  await page.waitForSelector('[data-testid="composer"]', { timeout: 5000 });
+  assert((await page.locator('button[aria-label="Close creation menu"]').count()) === 0, 'the old create sheet opened');
 });
 
 // ── item 2: Notifications & hunts drawer (fix brief F03 acceptance: open, switch tabs, mark all read) ──
@@ -1095,6 +1096,197 @@ test('chat (F10, item 6, B-11): Message opens the NEW Chat; initial for no photo
   await page.waitForSelector('[data-testid="public-profile"]', { timeout: 8000 });
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-testid="public-profile"]', { state: 'detached', timeout: 3000 });
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+// Item 7 (DECISIONS D16): the new post composer. Storage and REST answered by local stubs; files are FIXTURE bytes.
+const CARD_ID = '00000000-0000-4000-8000-00000000f040';
+const JPG = { name: 'fixture.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) };
+const JPG2 = { ...JPG, name: 'fixture2.jpg' };
+const stubStorage = async (page, opts = {}) => {
+  const calls = [];
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+  await page.route('**/storage/v1/object/**', async route => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors, body: '' });
+    const p = decodeURIComponent(new URL(req.url()).pathname.split('/object/')[1]);
+    calls.push({ method: req.method(), path: p });
+    if (opts.fail?.()) return route.fulfill({ status: 500, contentType: 'application/json', headers: cors, body: JSON.stringify({ message: 'FIXTURE failure' }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(req.method() === 'DELETE' ? [] : { Key: p, Id: 'fixture' }) });
+  });
+  return calls;
+};
+const asComposer = async (page, extras = false) => {
+  await page.evaluate(([id, card, ex]) => {
+    localStorage.setItem(`apex_last_streak_popup_${id}`, new Date().toDateString());
+    if (ex) localStorage.setItem('apex.composerExtras', '1');
+    else localStorage.removeItem('apex.composerExtras');
+    const s = window.useApexStore.getState();
+    const base = s.garage[0] || {};
+    const f40 = { ...base, id: card, make: 'Ferrari', model: 'F40', rarity: 'legendary', imageUrl: '', cardNumber: '#FIXTURE-1', xpEarned: 1200 };
+    const local = { ...base, id: 'local-card-1', make: 'Fixture', model: 'Local', rarity: 'common', imageUrl: '', cardNumber: '#FIXTURE-2' };
+    window.useApexStore.setState({ user: { ...s.user, id, username: 'fixture_spotter', city: 'London' }, garage: [f40, local], locationDisplayMode: 'radius' });
+    s.setActiveTab('social');
+  }, [ME, CARD_ID, extras]);
+};
+const openComposer = async page => {
+  await page.waitForSelector('[data-testid="feed-header"] button', { timeout: 10000 });
+  await page.locator('[data-testid="feed-header"] button').click();
+  await page.waitForSelector('[data-testid="composer"]', { timeout: 10000 });
+};
+const postBody = calls => JSON.parse(calls.find(c => c.table === 'posts' && c.method === 'POST')?.body || 'null');
+
+test('composer (F07, item 7): Upload opens the NEW composer; one photo, caption 500, tag a car; Post writes today\'s columns only; failure keeps it open', async ({ page, errors }) => {
+  await bootApp(page);
+  await asComposer(page, false);
+  let failPost = true;
+  const files = await stubStorage(page);
+  const calls = await stubRest(page, c => {
+    if (c.table === 'posts' && c.method === 'POST') return failPost ? { status: 500, body: { message: 'FIXTURE failure' } } : { body: [{ id: 'fixture-post-1', created_at: '2026-11-19T12:00:00Z' }] };
+  });
+  await openComposer(page);
+  const cp = page.locator('[data-testid="composer"]');
+  assert((await page.locator('text=Choose how to document your find').count()) === 0, 'the old create sheet opened');
+  // COMPOSER_EXTRAS off: one item, no crop, no options, no alt text
+  assert((await upper(cp.locator('#cp-media-l'))) === 'MEDIA', 'media label without extras');
+  assert((await cp.locator('[data-testid="cp-file"]').getAttribute('multiple')) === null, 'multiple files without extras');
+  assert((await cp.locator('text=Options').count()) === 0 && (await cp.locator('[data-testid="cp-alt"]').count()) === 0 && (await cp.locator('[role="radio"]:has-text("4:5")').count()) === 0, 'extras shown with the flag off');
+  assert((await cp.locator('text=Start a hunt').count()) === 0, 'Start a hunt is shown');
+  // Post unavailable until a photo is uploaded
+  assert(await cp.locator('[data-testid="cp-post"]').isDisabled(), 'Post enabled without media');
+  await cp.locator('[data-testid="cp-file"]').setInputFiles([{ ...JPG, name: 'bad.gif', mimeType: 'image/gif' }]);
+  assert((await cp.locator('[data-testid="cp-media-error"]').innerText()).startsWith('Use a JPEG'), 'no error for a GIF');
+  await cp.locator('[data-testid="cp-file"]').setInputFiles([JPG]);
+  await page.waitForSelector('[data-testid="cp-tile"][data-status="done"]', { timeout: 5000 });
+  assert(files.some(f => f.method === 'POST' && f.path.startsWith(`social-media/${ME}/`)), `upload path: ${files.map(f => f.path)}`);
+  assert((await cp.locator('[data-testid="cp-add"]').count()) === 0, 'Add shown after the one allowed item');
+  // caption: counter, 500 limit inline, highlights
+  await cp.locator('[data-testid="cp-caption"]').fill('x'.repeat(501));
+  assert((await cp.locator('[data-testid="cp-count"]').innerText()) === '501 / 500' && (await cp.locator('[data-testid="cp-post"]').isDisabled()), 'over the limit');
+  assert((await cp.locator('[data-testid="cp-problem"]').innerText()) === 'The caption is 1 characters too long.', 'inline limit message');
+  await cp.locator('[data-testid="cp-caption"]').fill('FIXTURE caption @someone #ferrari');
+  assert((await cp.locator('.cp-hl .cp-acc').allInnerTexts()).join('|') === '@someone|#ferrari', 'highlights');
+  // tag a car: a card not saved to the account cannot be linked
+  await cp.locator('[data-testid="cp-car"]').click();
+  await page.waitForSelector('[data-testid="cp-picker"]', { timeout: 5000 });
+  assert(await page.locator('[data-testid="cp-pick-card"]').nth(1).isDisabled(), 'an unsynced card can be linked');
+  await page.locator('[data-testid="cp-pick-card"]').first().click();
+  await page.waitForSelector('[data-testid="cp-picker"]', { state: 'detached', timeout: 3000 });
+  assert((await upper(cp.locator('.cp-car-h'))) === 'FERRARI F40' && (await upper(cp.locator('.cp-tier'))) === 'LEGENDARY', 'tagged car row');
+  // a failed write: shown inline, the composer stays open with everything in it
+  await cp.locator('[data-testid="cp-post"]').click();
+  await page.waitForSelector('[data-testid="cp-problem"]:has-text("Could not post")', { timeout: 5000 });
+  assert((await cp.count()) === 1 && (await cp.locator('[data-testid="cp-caption"]').inputValue()) === 'FIXTURE caption @someone #ferrari', 'a failed post lost the composer');
+  failPost = false;
+  await cp.locator('[data-testid="cp-post-top"]').click(); // the header pill posts too
+  await page.waitForSelector('[data-testid="composer"]', { state: 'detached', timeout: 5000 });
+  const body = postBody(calls);
+  const row = Array.isArray(body) ? body[0] : body;
+  assert(row.user_id === ME && row.car_id === CARD_ID && row.caption === 'FIXTURE caption @someone #ferrari' && row.media_type === 'image' && row.media_url.includes(`/social-media/${ME}/`), `post row ${JSON.stringify(row)}`);
+  for (const k of ['visibility', 'comment_policy', 'allow_sharing', 'show_location', 'location_label'])
+    assert(!(k in row), `extras column ${k} written with the flag off`);
+  assert(!calls.some(c => c.table === 'post_media'), 'post_media written with the flag off');
+  const first = await page.evaluate(() => window.useApexStore.getState().feedPosts[0]);
+  assert(first.id === 'fixture-post-1' && first.card?.id === CARD_ID, `feed: ${first.id}`);
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('composer (F07, COMPOSER_EXTRAS): 2 photos, crop, alt text, location from privacy, comments, visibility, sharing → posts + post_media; a failed media write removes the post', async ({ page, errors }) => {
+  await bootApp(page);
+  await asComposer(page, true);
+  let failMedia = true;
+  await stubStorage(page);
+  const calls = await stubRest(page, c => {
+    if (c.table === 'posts' && c.method === 'POST') return { body: [{ id: 'fixture-post-2', created_at: '2026-11-19T12:00:00Z' }] };
+    if (c.table === 'posts' && c.method === 'DELETE') return { status: 204 };
+    if (c.table === 'post_media' && c.method === 'POST') return failMedia ? { status: 500, body: { message: 'FIXTURE failure' } } : { status: 201, body: null };
+    if (c.table === 'profiles' && c.query.includes('username=ilike')) return { body: [{ username: 'nightdrive' }] };
+  });
+  await openComposer(page);
+  const cp = page.locator('[data-testid="composer"]');
+  assert((await cp.getAttribute('data-extras')) === 'true', 'extras flag not on');
+  await cp.locator('[data-testid="cp-file"]').setInputFiles([JPG, JPG2]);
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="cp-tile"][data-status="done"]').length === 2, null, { timeout: 5000 });
+  assert((await upper(cp.locator('#cp-media-l'))) === 'MEDIA · 2 OF 10', 'media count');
+  // crop and alt text belong to the selected item
+  await cp.locator('[role="radio"]:has-text("4:5")').click();
+  await cp.locator('[data-testid="cp-alt"]').fill('FIXTURE alt one');
+  await cp.locator('[data-testid="cp-tile"]').nth(1).locator('.cp-tile-hit').click();
+  assert((await cp.locator('[data-testid="cp-alt"]').inputValue()) === '' && (await cp.locator('.cp-chips [role="radio"][aria-checked="true"]').innerText()).toUpperCase() === 'ORIGINAL', 'item 2 shows item 1 settings');
+  await cp.locator('[role="radio"]:has-text("16:9")').click();
+  // suggestions: @ from the server, # from your garage
+  const ta = cp.locator('[data-testid="cp-caption"]');
+  await ta.click();
+  await ta.pressSequentially('Seen with @nig');
+  await page.waitForSelector('[data-testid="cp-suggestions"] button:has-text("@nightdrive")', { timeout: 5000 });
+  await cp.locator('[data-testid="cp-suggestions"] button:has-text("@nightdrive")').click();
+  await ta.pressSequentially('#fer');
+  await cp.locator('[data-testid="cp-suggestions"] button:has-text("#ferrari")').click();
+  assert((await ta.inputValue()) === 'Seen with @nightdrive #ferrari ', `caption: ${await ta.inputValue()}`);
+  // location follows Settings › Location; hidden disables it and says why
+  assert((await cp.locator('[data-testid="cp-location-text"]').innerText()).startsWith('Shown as: London, approx. · visible after 5 minutes'), 'location text');
+  await page.evaluate(() => window.useApexStore.setState({ locationDisplayMode: 'hidden' }));
+  await page.waitForFunction(() => document.querySelector('[data-testid="cp-location"]')?.getAttribute('aria-disabled') === 'true', null, { timeout: 3000 });
+  assert((await cp.locator('[data-testid="cp-location-text"]').innerText()).startsWith('Hidden by your privacy setting'), 'hidden location text');
+  await page.evaluate(() => window.useApexStore.setState({ locationDisplayMode: 'radius' }));
+  await cp.locator('[data-testid="cp-location"]').click();
+  await cp.locator('[data-testid="cp-sharing"]').click();
+  await cp.locator('[aria-label="Who can comment"] [role="radio"]:has-text("Nobody")').click();
+  await cp.locator('[aria-label="Visibility"] [role="radio"]:has-text("Friends")').click();
+  // a failed post_media write deletes the post row and keeps the composer
+  await cp.locator('[data-testid="cp-post"]').click();
+  await page.waitForSelector('[data-testid="cp-problem"]:has-text("Could not post")', { timeout: 5000 });
+  assert(calls.some(c => c.table === 'posts' && c.method === 'DELETE' && c.query.includes('id=eq.fixture-post-2')), 'the half-written post was not removed');
+  failMedia = false;
+  await cp.locator('[data-testid="cp-post"]').click();
+  await page.waitForSelector('[data-testid="composer"]', { state: 'detached', timeout: 5000 });
+  const posts = calls.filter(c => c.table === 'posts' && c.method === 'POST').map(c => JSON.parse(c.body)).map(b => (Array.isArray(b) ? b[0] : b));
+  const row = posts[posts.length - 1];
+  assert(row.visibility === 'friends' && row.comment_policy === 'nobody' && row.allow_sharing === false && row.show_location === true && row.location_label === 'London' && row.location_precision === 'approx', `post row ${JSON.stringify(row)}`);
+  const delay = (Date.parse(row.location_visible_at) - Date.now()) / 60000;
+  assert(delay > 4 && delay <= 5.1, `location delay ${delay} min`);
+  const media = JSON.parse(calls.filter(c => c.table === 'post_media' && c.method === 'POST').pop().body);
+  assert(media.length === 2 && media[0].item_index === 0 && media[0].aspect === '4:5' && media[0].alt_text === 'FIXTURE alt one' && media[1].item_index === 1 && media[1].aspect === '16:9' && media[1].alt_text === null && media.every(m => m.post_id === 'fixture-post-2'), `post_media ${JSON.stringify(media)}`);
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('composer (F07): close with changes asks; Save draft keeps the text, Discard clears it; Escape; a guest cannot add media', async ({ page, errors }) => {
+  await bootApp(page);
+  await asComposer(page, false);
+  await stubStorage(page);
+  await stubRest(page, () => undefined);
+  await openComposer(page);
+  const cp = page.locator('[data-testid="composer"]');
+  // nothing written: closes at once
+  await cp.locator('[data-testid="cp-close"]').click();
+  await page.waitForSelector('[data-testid="composer"]', { state: 'detached', timeout: 3000 });
+  await openComposer(page);
+  await cp.locator('[data-testid="cp-caption"]').fill('FIXTURE draft text');
+  // Escape asks first; Escape again closes only the question
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="cp-confirm"]', { timeout: 3000 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="cp-confirm"]', { state: 'detached', timeout: 3000 });
+  assert((await cp.count()) === 1, 'Escape on the question closed the composer');
+  await cp.locator('[data-testid="cp-close"]').click();
+  await page.locator('[data-testid="cp-confirm-draft"]').click();
+  await page.waitForSelector('[data-testid="composer"]', { state: 'detached', timeout: 3000 });
+  const draft = await page.evaluate(id => JSON.parse(localStorage.getItem(`apex.composerDraft.${id}`) || 'null'), ME);
+  assert(draft?.caption === 'FIXTURE draft text', `draft ${JSON.stringify(draft)}`);
+  await openComposer(page);
+  assert((await cp.locator('[data-testid="cp-caption"]').inputValue()) === 'FIXTURE draft text' && (await cp.locator('[data-testid="cp-notice"]').innerText()).startsWith('Draft restored'), 'draft not restored');
+  await cp.locator('[data-testid="cp-close"]').click();
+  await page.locator('[data-testid="cp-confirm-discard"]').click();
+  await page.waitForSelector('[data-testid="composer"]', { state: 'detached', timeout: 3000 });
+  assert((await page.evaluate(id => localStorage.getItem(`apex.composerDraft.${id}`), ME)) === null, 'Discard kept the draft');
+  await openComposer(page);
+  assert((await cp.locator('[data-testid="cp-caption"]').inputValue()) === '', 'Discard kept the text');
+  await cp.locator('[data-testid="cp-close"]').click();
+  await page.waitForSelector('[data-testid="composer"]', { state: 'detached', timeout: 3000 });
+  // a guest: Add is disabled with an honest line
+  await page.evaluate(() => { const s = window.useApexStore.getState(); window.useApexStore.setState({ user: { ...s.user, id: 'fixture-user' } }); });
+  await openComposer(page);
+  assert((await cp.locator('[data-testid="cp-add"]').isDisabled()) && (await cp.locator('[data-testid="cp-signin"]').innerText()) === 'Sign in to post.', 'guest can add media');
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 

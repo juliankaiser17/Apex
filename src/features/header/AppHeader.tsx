@@ -11,6 +11,7 @@ import { useEffect, useState, type RefObject } from 'react';
 import { useApexStore } from '../../store/useApexStore';
 import { UiRoot } from '../../ui';
 import { requestFeedUpload } from './feedUpload';
+import { preloadComposer } from '../composer/composerLoader';
 
 const iconBtn = { width: 44, height: 44, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'var(--text)' } as const;
 
@@ -168,6 +169,7 @@ export function FeedHeader() {
           className="ui-press"
           aria-label={headerCopy.uploadLabel}
           onClick={requestFeedUpload}
+          onPointerDown={preloadComposer}
           style={{ height: 44, display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', background: 'none', border: 0, color: 'var(--accent)', cursor: 'pointer', font: '600 11px var(--font-body)', letterSpacing: '.12em', textTransform: 'uppercase' }}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">

@@ -40,6 +40,7 @@ import { onFeedUploadRequest } from '../../features/header/feedUpload';
 import { takePendingSocialSubTab } from '../../features/profile/socialNav';
 import { isNewUiEnabled } from '../../ui/flags';
 import { fetchIncomingCount } from '../../features/friends/incomingCount';
+import { loadComposer, preloadComposer } from '../../features/composer/composerLoader';
 
 // NEW_UI: other users' profiles open the new screen (item 4b, DECISIONS D13); lazy so the old UI does not load it.
 const PublicProfileScreen = React.lazy(() => import('../../features/profile/PublicProfileScreen'));
@@ -48,6 +49,8 @@ const RankBoard = React.lazy(() => import('../../features/rank/RankBoard'));
 // NEW_UI: the Friends sub-tab and direct messages are the new Friends board and Chat (item 6, DECISIONS D15).
 const FriendsBoard = React.lazy(() => import('../../features/friends/FriendsBoard'));
 const ChatScreen = React.lazy(() => import('../../features/chat/ChatScreen'));
+// NEW_UI: Upload and "+" open the new post composer (item 7, DECISIONS D16); its chunk loads on pointerdown.
+const PostComposerSheet = React.lazy(loadComposer);
 
 export const SocialScreen: React.FC = () => {
   const user = useApexStore(s => s.user);
@@ -76,8 +79,14 @@ export const SocialScreen: React.FC = () => {
   
   // New Social Flow States
   const [isCreationSheetOpen, setIsCreationSheetOpen] = useState(false);
-  // NEW_UI Feed header "Upload" opens this sheet (src/features/header/feedUpload.ts); never fires with NEW_UI off.
-  useEffect(() => onFeedUploadRequest(() => setIsCreationSheetOpen(true)), []);
+  // NEW_UI: the new composer (mounted on first open, then kept: F07); the old create sheet otherwise.
+  const [composer, setComposer] = useState<'closed' | 'open' | null>(null);
+  const openCreate = React.useCallback(() => {
+    if (isNewUiEnabled()) setComposer('open');
+    else setIsCreationSheetOpen(true);
+  }, []);
+  // NEW_UI Feed header "Upload" opens the create flow (src/features/header/feedUpload.ts); never fires with NEW_UI off.
+  useEffect(() => onFeedUploadRequest(openCreate), [openCreate]);
   const [isMediaComposerOpen, setIsMediaComposerOpen] = useState(false);
   const [composerInitialPhoto, setComposerInitialPhoto] = useState<string | null>(null);
   const [selectedUserForProfile, setSelectedUserForProfile] = useState<{ userId?: string; username?: string } | null>(null);
@@ -220,8 +229,9 @@ export const SocialScreen: React.FC = () => {
               onClick={() => {
                 hapticImpact('medium');
                 sounds.playTargetLock();
-                setIsCreationSheetOpen(true);
+                openCreate();
               }}
+              onPointerDown={isNewUiEnabled() ? preloadComposer : undefined}
               aria-label="Create Post"
               className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition-transform"
               style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, color: COLORS.text }}
@@ -289,8 +299,9 @@ export const SocialScreen: React.FC = () => {
           onClick={() => {
             hapticImpact('medium');
             sounds.playTargetLock();
-            setIsCreationSheetOpen(true);
+            openCreate();
           }}
+          onPointerDown={isNewUiEnabled() ? preloadComposer : undefined}
           aria-label="Create Post"
           className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition-transform"
           style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, color: COLORS.text }}
@@ -951,6 +962,12 @@ export const SocialScreen: React.FC = () => {
         onClose={() => setSelectedPostForComments(null)}
         onOpenProfile={(userId, username) => setSelectedUserForProfile({ userId, username })}
       />
+
+      {isNewUiEnabled() && composer && (
+        <React.Suspense fallback={null}>
+          <PostComposerSheet open={composer === 'open'} onClose={() => setComposer('closed')} />
+        </React.Suspense>
+      )}
 
       {/* Spatial Creation Action Sheet */}
       <SpatialCreationSheet

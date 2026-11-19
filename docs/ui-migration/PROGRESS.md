@@ -13,8 +13,8 @@
 | 4b | Other users' profile (F10) | M | **Done** (2026-11-19, D13) |
 | 5 | Rank / leaderboards (F10), incl. "Unranked" for a user with no XP or spots (D10) | M | **Done** (2026-11-19, D14). Server read not verified live |
 | 6 | Friends and Chat (F10), incl. B-11 | M | **Done** (2026-11-19, D15). Server reads not verified live |
-| 7 | Post composer (F07) | L | **Next** |
-| 8 | Share sheet (F09); then show the Profile's share icon (`featureFlags.profileShare`) | S | Queued |
+| 7 | Post composer (F07) | L | **Done** (2026-11-19, D16). Extras behind `COMPOSER_EXTRAS` (off) until the owner confirms the migration (OQ-16); "Start a hunt" hidden (B-12) |
+| 8 | Share sheet (F09); then show the Profile's share icon (`featureFlags.profileShare`) | S | **Next** |
 | 8b | Map "cars nearby" sheet (F08) | M | Queued |
 | 8c | Home fixed in place: type scale (F01), quests spacing (F02), all-quests screen (F06); the old Home level card opens your Profile (D3, D12 c). No Home redesign | M | Queued |
 | 9 | New card system (brief §5, F12; also Dial and Pips, D-P1-7), swapped into every place cards appear today; then the Profile placeholders | L | Queued |
@@ -66,7 +66,19 @@ Start: branch `ui/replace-v1` at `9dc50db`, `check:protected` OK (693/693).
 
 **Gate:** tsc 0, lint 0 (no warnings in the changed files), build 0 (eager JS **1,453.53 kB**, +1.16), `test:ui:e2e` 38/38, `test:guard` 107/107 + 4/4, scanner 12/15 = baseline, `check:protected` OK (693/693).
 
-**Exact next step: item 7, Post composer (F07; `png/PostComposer.png`).** Read `MediaPostComposerModal.tsx` and `SpatialCreationSheet.tsx` (what they post, where the photo comes from, car tagging) and the F07 text in `APEX_UI_FIX_BRIEF.md`. Build `src/features/composer/` behind `NEW_UI`, opened from the Feed's Upload and "+" buttons. `socialNav.ts` can go once the Profile no longer needs the Feed's sub-tabs.
+**Same day, owner: "Yes, start item 7". Item 7 (post composer, F07): done** (its own commit; DECISIONS D16).
+- **Found (read-only):** the `posts` table holds one photo / video, a caption and `car_id` only; the old Feed composer sent `car_id: null` and, when an upload or write failed, still "posted" on the phone only. Hunts are local mock hunts made at scan time.
+- **Owner decision (in chat):** additive SQL migration + rollback + apply guide + read-only checks, not applied by me; all controls built, the ones needing the new columns behind `COMPOSER_EXTRAS`; "Start a hunt" hidden with the server needs listed. Files: `docs/ui-migration/db/migrations/2026-11-19_posts_composer.sql`, `…_rollback.sql`, `db/APPLY_posts_composer.md`. The app writes to `public.posts` (and `public.post_media` with the flag on).
+- **Found during the session:** commits `4027da9` and `2d2c953` on this branch came from another session (not this one): they committed the migration files unchanged, narrowed the `db/` guard glob to `record_car_scan.sql`, moved `GUARD_COMMIT`, and say the migration was applied to the live project through a Supabase connector. Not verified here (offline rule); `COMPOSER_EXTRAS` stays off until the owner confirms (OQ-16). The narrowing makes one guard self-test case fail (OQ-17, guard tooling, not changed).
+- **New:** `src/features/composer/` (`PostComposerSheet.tsx`, `composerData.ts`, `composerLoader.ts`, `composer.css`; lazy chunk 25.61 kB JS + 7.60 kB CSS, loaded on pointerdown, kept mounted after the first open), `isComposerExtrasEnabled()` in `src/ui/flags.ts`.
+- **Touched:** `SocialScreen.tsx` (Upload and both "+" open the new composer under `NEW_UI`; the old create sheet is unchanged with it off), `AppHeader.tsx` (Upload preloads the chunk on pointerdown).
+- **Fixed while testing:** a picked @ / # suggestion put the caret back one frame later, so fast typing landed before it ("fer#"); the caret is now set right after the text update. Suggestions show only while typing in the caption.
+- **Visual diff:** `visual-diff/composer.md` with `composer/composer-top.png`, `composer-full.png`, `composer-discard.png` (new `capture-composer.mjs`); 9 deviations.
+- **Tests:** 3 new e2e tests (stubbed storage + REST) + 1 updated (header Upload → new composer): flag off (one item, no extras, GIF rejected, upload path, 500 limit inline, highlights, unsynced card not linkable, failed post keeps everything, header pill posts, only today's columns, feed entry with the card); flag on (2 items, crop and alt per item, @ server and # garage suggestions, location from privacy incl. hidden, sharing / comments / visibility written, 5-minute location delay, post_media rows, failed post_media deletes the post); draft / discard / Escape / guest. `test:ui:e2e` 41/41.
+
+**Gate:** tsc 0, lint 0 (no warnings in the changed files), build 0 (eager JS **1,454.33 kB**, +0.80), `test:ui:e2e` 41/41, `test:guard` 107/107 + **3/4** (OQ-17, from `4027da9`), scanner 12/15 = baseline, `check:protected` OK (693/693).
+
+**Exact next step: item 8, Share sheet (F09).** First read the owner's answers to OQ-16 (switch `COMPOSER_EXTRAS` on?) and OQ-17 (guard self-test). Then read F09 in `APEX_UI_FIX_BRIEF.md`, build the share sheet, honour a post's `allow_sharing`, and show the Profile's share icon (`featureFlags.profileShare`).
 
 ### 2026-11-17 (1 h, `APEX_SESSION_PROMPT.md`)
 Start: branch `ui/replace-v1` at `b098fd9`, `check:protected` OK (693/693).

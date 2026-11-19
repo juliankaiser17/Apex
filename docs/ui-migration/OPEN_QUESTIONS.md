@@ -264,3 +264,17 @@ Found 2026-11-16 while wiring the Settings "Profile appearance" row (D10 a). The
 ### B-11 (LOW) Old DM window: empty avatar for a user without a photo (found 2026-11-19, item 4b) — **FIXED 2026-11-19 in item 6**
 With `NEW_UI` on, every "Message" opens the new Chat, whose header uses the new `Avatar` (the initial when there is no photo). Test: e2e `chat (… B-11)`. The old window is unchanged with `NEW_UI` off.
 `DirectMessageModal` renders `<img src={recipient.avatarUrl}>`. The old public-profile modal always passed a stock photo of a person; the new profile passes the real value, which is empty for users without a photo, so the DM header shows an empty image (and React logs a dev warning). Not changed (old UI). Fixed when item 6 (Chat) rebuilds the DM window with initials, like the new `Avatar`.
+
+### B-12 (owner / backend) "Start a hunt" from a post needs server logic (found 2026-11-19, item 7; DECISIONS D16)
+Hidden in the composer. Today a hunt is a local mock (`triggerMockHunt` in the store, at scan time only); no server table or call exists. A real one needs:
+1. A `hunts` table: id, post_id, card_id (garage), owner, tier, area (approximate centre and a 1–3 km radius, never the exact spot), starts_at, ends_at (5 minutes), status, winner.
+2. An RPC `start_post_hunt(p_post_id)` (security definer): the caller owns the post and its tagged card; the card is Uncommon or higher (server rarity, not the client's); the caller's hunt setting is on and their location tier is not hidden; one active hunt per card; a rate limit.
+3. An RPC to claim a hunt: a verified scan of the same model inside the area before ends_at; XP paid once, by the existing economy rules (the mockup's "+300 XP" is sample text).
+4. RLS: active hunts readable near the reader; only the RPCs write.
+5. Notifications (push is the later backend task in D6). When this exists the composer row ("Legendary card: 5-minute countdown, 1–3 km zone…") can be switched on.
+
+### OQ-16 (owner) Posts composer migration: applied? Switch COMPOSER_EXTRAS on? (2026-11-19, item 7)
+Commit `4027da9` (made from another session on this branch, not by the item 7 session) says the migration "was applied to the live Apex project through the Supabase connector". This session cannot check the live database (offline rule). `COMPOSER_EXTRAS` stays **off** until you confirm in chat; please run the read-only checks in `db/APPLY_posts_composer.md` and say "apply confirmed".
+
+### OQ-17 (owner, guard tooling) Guard self-test 3/4 after the db/ guard narrowing (2026-11-19)
+Since `4027da9` narrowed the guard glob `docs/ui-migration/db/**` to `docs/ui-migration/db/record_car_scan.sql`, the self-test case "check: untracked file under a guard glob" (`scripts/ui-migration/test-guard-hook.mjs:160`, which creates `docs/ui-migration/db/new.sql`) fails: that file is no longer under a guard glob, which is what the narrowing intended. Every guard glob is now an existing file, so the case cannot be pointed at another new file. Proposed: replace it with "untracked file under a guard glob is not possible; a modified guard file fails" (edit `docs/ui-migration/db/record_car_scan.sql` in the clone, expect exit 1). Guard tooling: not changed without your OK. `test:guard` reports 107/107 hook cases and 3/4 checker cases until then.
