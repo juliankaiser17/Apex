@@ -24,6 +24,15 @@ export async function startOffline({ port = 5197 } = {}) {
       blocked.add(host);
       return route.abort();
     });
+    // route() does not see WebSockets (e.g. Supabase realtime channels): close every non-localhost one unconnected.
+    // Vite's own HMR socket on 127.0.0.1 is left alone.
+    await ctx.routeWebSocket(
+      url => !['127.0.0.1', 'localhost'].includes(new URL(url).hostname),
+      ws => {
+        blocked.add(`ws:${new URL(ws.url()).hostname}`);
+        ws.close();
+      },
+    );
     return ctx;
   }
 

@@ -52,3 +52,32 @@ title's top and height (218 / 23) are identical too.
     old Customize window, which keeps the old look (in the offline capture its web font and avatar image are blocked).
 8. **Empty states (not mocked):** "No cards yet. Scan a car to start your garage.", "No badges yet." with an
    "All badges" chip, "No posts yet."; video posts get a small play mark.
+
+## Other users' Profile (work queue item 4b, 2026-11-19)
+Script: `node scripts/ui-migration/capture-public-profile.mjs` (offline; a FIXTURE post in the Feed whose `@handle` is
+tapped; Supabase REST answered by a local stub on the page; the design pack's sample photos).
+
+| File | What |
+|---|---|
+| `profile/public-top.png` | `png/Profile.png` (top 844 px) next to another user's profile, FIXTURE data |
+| `profile/public-full.png` | the same, full length |
+| `profile/public-notfound.png` | a name with no profile: "Profile not found" (not mocked) |
+
+**Positions (390 px wide, measured in the app):** avatar 151 / 90 / 88 × 88 (same box as your own Profile); level bar
+20 / 277 / 350; stats strip 20 / 313 / 350 × 65; Follow / Message 20 / 390 / 350 × 44 (the mockup's Edit profile /
+Rank row); rarest cards 20 / 540; posts grid 20 / 744, 3 columns. Everything below the handle sits lower or higher
+than on your own Profile only by the lines that differ (deviations 11–13).
+
+### Deviations (all allowed)
+11. **Icon row:** a back chevron on the left (the screen is a layer over the Feed, as F10 asks) and "Report or block"
+    (⋯) on the right, in the place of the share icon and the gear. Both 44 px.
+12. **No driver title line, no streak tile, no badges row:** another user's title, streak and badges are not readable
+    (title is stored in their account metadata; the server streak has no "last claimed" date to tell if it is still
+    running; badges are device-only). Shown instead, small, only when known: their display name and "Joined Mon
+    YYYY" (D10 rule). The strip has Spots, Garage (their total number of cards) and Followers (when the count could
+    be read).
+13. **Friend request row** under Follow / Message (not mocked; the old window had it): one 44 px outline button,
+    "Add friend" / "Request sent · Cancel" / "Accept friend request" (accent border) / "Friends".
+14. **Follow** uses the primary (accent) button until followed, then the outline button "Following".
+15. Deviations 1 (mini-card placeholders) and 5 (sample data) apply too. Deviation 4 does not: the layer covers the old
+    tab bar, as the mockup's screen has none of its own.

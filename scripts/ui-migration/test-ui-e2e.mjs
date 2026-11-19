@@ -608,6 +608,152 @@ test('profile (B-10): a Customize save keeps the dream car; only an explicit sho
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// Item 4b (DECISIONS D13): other users' profiles. Supabase REST is answered by a local stub on the page (page routes
+// win over the context's abort-everything route), so nothing leaves localhost; realtime sockets are closed unconnected.
+const ME = '00000000-0000-4000-8000-0000000000aa';
+const THEM = '00000000-0000-4000-8000-0000000000bb';
+const stubRest = async (page, handle) => {
+  const calls = [];
+  await page.route('**/rest/v1/**', async route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const call = { method: req.method(), table: url.pathname.split('/rest/v1/')[1], query: decodeURIComponent(url.search), accept: req.headers()['accept'] || '', body: req.postData() };
+    calls.push(call);
+    const r = (await handle(call)) ?? { body: call.method === 'GET' ? [] : null };
+    const one = call.accept.includes('vnd.pgrst.object') && Array.isArray(r.body);
+    if (one && r.body.length === 0) return route.fulfill({ status: 406, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST116', message: 'no rows' }) });
+    // cross-origin: the client reads counts from content-range only when CORS exposes it
+    const headers = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', ...r.headers };
+    return route.fulfill({ status: r.status ?? (call.method === 'POST' ? 201 : 200), contentType: 'application/json', headers, body: r.body == null ? '' : JSON.stringify(one ? r.body[0] : r.body) });
+  });
+  return calls;
+};
+const THEM_ROW = { id: THEM, username: 'apex_rival', display_name: 'Rival Racer', avatar_url: '/__fixture__/rival.jpg', level: 12, xp: 1000, total_spots: 48, created_at: '2025-03-04T10:00:00Z' };
+const garageRow = (id, model, rarity) => ({ id, make: 'Fixture', model, rarity, image_url: '', card_number: `#FIXTURE-${id}`, scanned_at: '2026-11-01T00:00:00Z', xp_earned: 100 });
+const openRival = async page => {
+  await page.evaluate(([id]) => {
+    const s = window.useApexStore.getState();
+    // local paths: the old feed card renders <img src>, and an empty src is a React dev error
+    const post = { id: 'fixture-rival-post', user: { id, username: 'apex_rival', avatarUrl: '/__fixture__/a.jpg', level: 12 }, mediaType: 'image', mediaUrl: '/__fixture__/p.jpg', caption: 'FIXTURE', likesCount: 0, commentsCount: 0, isLiked: false, createdAt: '2026-11-01T00:00:00Z' };
+    window.useApexStore.setState({ feedPosts: [post, ...s.feedPosts.filter(p => p.id !== post.id)] });
+    s.setActiveTab('social');
+  }, [THEM]);
+  await page.locator('button:has-text("@apex_rival")').first().click({ timeout: 10000 });
+  await page.waitForSelector('[data-testid="public-profile"]', { timeout: 10000 });
+};
+
+test('profile (4b): an avatar in the Feed opens the NEW public profile; real data; follow, friend request, message, report, Escape', async ({ page, errors }) => {
+  await bootApp(page);
+  await page.evaluate(id => {
+    // the once-a-day streak popup is keyed by user id: mark it shown for this id too, or it opens behind the profile
+    localStorage.setItem(`apex_last_streak_popup_${id}`, new Date().toDateString());
+    const s = window.useApexStore.getState();
+    window.useApexStore.setState({ user: { ...s.user, id } });
+  }, ME);
+  let failFollow = false;
+  const calls = await stubRest(page, c => {
+    if (c.table === 'profiles' && c.method === 'GET') return { body: c.query.includes(THEM) ? [THEM_ROW] : [] };
+    if (c.table === 'garage' && c.query.includes(THEM)) return { body: [garageRow('g1', 'Common', 'common'), garageRow('g2', 'Mythic', 'mythic'), garageRow('g3', 'Epic', 'epic'), garageRow('g4', 'Legendary', 'legendary')], headers: { 'content-range': '0-3/37' } };
+    if (c.table === 'posts' && c.query.includes(`user_id=eq.${THEM}`)) return { body: [1, 2].map(i => ({ id: `rp${i}`, caption: `FIXTURE ${i}`, likes_count: 0, comments_count: 0, created_at: '2026-11-01T00:00:00Z', media_type: 'image', media_url: '' })) };
+    if (c.table === 'follows' && c.method === 'HEAD') return { headers: { 'content-range': '*/12' } };
+    if (c.table === 'follows' && c.method === 'POST' && failFollow) return { status: 500, body: { message: 'FIXTURE failure' } };
+    if (c.table === 'follows' && c.method === 'DELETE') return { status: 204 };
+    if (c.table === 'friend_requests' && c.method === 'POST') return { body: [{ id: 'fixture-fr-1' }] };
+    if (c.table === 'friend_requests' && c.method === 'DELETE') return { status: 204 };
+  });
+  await openRival(page);
+  const pp = page.locator('[data-testid="public-profile"]');
+  await page.waitForSelector('[data-testid="public-profile"][data-status="ready"]', { timeout: 8000 });
+  await page.waitForSelector('[data-testid="pf-follow"]', { timeout: 5000 });
+  assert((await page.locator('text=Spotter Dossier').count()) === 0, 'the old public profile modal is rendered');
+  assert((await pp.locator('[data-testid="pf-handle"]').innerText()) === '@apex_rival', 'handle');
+  assert((await pp.locator('[data-testid="pf-name"]').innerText()) === 'Rival Racer', 'display name');
+  assert((await pp.locator('[data-testid="pf-joined"]').innerText()) === 'Joined Mar 2025', 'joined');
+  assert((await pp.locator('[data-testid="pf-level"]').innerText()) !== '', 'level');
+  for (const [k, v] of [['spots', '48'], ['garage', '37'], ['followers', '12']])
+    assert((await pp.locator(`[data-stat="${k}"] dd`).innerText()) === v, `${k} tile: ${await pp.locator(`[data-stat="${k}"] dd`).innerText()}`);
+  assert((await pp.locator('[data-stat="streak"]').count()) === 0, 'a streak tile is shown for another user');
+  const tiers = await pp.locator('[data-testid="pf-mini"]').evaluateAll(els => els.map(e => e.dataset.tier));
+  assert(tiers.join(',') === 'mythic,legendary,epic', `rarest: ${tiers}`);
+  assert((await pp.locator('[data-testid="pf-post"]').count()) === 2, 'posts');
+  for (const bad of ['Yokohama', 'Porsche 911 GT3 RS', 'Local Area'])
+    assert((await pp.locator(`text=${bad}`).count()) === 0, `invented value shown: ${bad}`);
+
+  // Follow → Following → Follow; a failed write puts the state back
+  const follow = pp.locator('[data-testid="pf-follow"]');
+  assert((await follow.innerText()).toUpperCase() === 'FOLLOW', 'follow label');
+  await follow.click();
+  await page.waitForSelector('[data-testid="pf-follow"][aria-pressed="true"]', { timeout: 3000 });
+  assert(calls.some(c => c.table === 'follows' && c.method === 'POST' && c.body.includes(THEM) && c.body.includes(ME)), 'no follow insert');
+  await follow.click();
+  await page.waitForSelector('[data-testid="pf-follow"][aria-pressed="false"]', { timeout: 3000 });
+  assert(calls.some(c => c.table === 'follows' && c.method === 'DELETE'), 'no follow delete');
+  failFollow = true;
+  await follow.click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="pf-follow"]')?.getAttribute('aria-pressed') === 'false' && !document.querySelector('[data-testid="pf-follow"]')?.disabled, null, { timeout: 3000 });
+  assert((await follow.innerText()).toUpperCase() === 'FOLLOW', 'a failed follow did not revert');
+
+  // friend request: send, then cancel
+  const friend = pp.locator('[data-testid="pf-friend"]');
+  assert((await friend.getAttribute('data-friend')) === 'none', 'friend state');
+  await friend.click();
+  await page.waitForSelector('[data-testid="pf-friend"][data-friend="pending_sent"]:not([disabled])', { timeout: 3000 });
+  await friend.click();
+  await page.waitForSelector('[data-testid="pf-friend"][data-friend="none"]:not([disabled])', { timeout: 3000 });
+  assert(calls.some(c => c.table === 'friend_requests' && c.method === 'DELETE' && c.query.includes('fixture-fr-1')), 'cancel did not delete the sent request');
+
+  // report / block opens the existing moderation window
+  await pp.locator('[data-testid="pf-moderation"]').click();
+  await page.waitForSelector('text=Safety & Moderation', { timeout: 8000 });
+  await page.keyboard.press('Escape'); // Escape closes the top layer first: the moderation window, then the profile
+  await page.waitForSelector('text=Safety & Moderation', { state: 'detached', timeout: 3000 });
+  assert((await pp.count()) === 1, 'Escape on the moderation window also closed the profile');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="public-profile"]', { state: 'detached', timeout: 3000 });
+
+  // Message closes the profile and opens the existing DM window for this user
+  await openRival(page);
+  await page.waitForSelector('[data-testid="pf-message"]', { timeout: 8000 });
+  await pp.locator('[data-testid="pf-message"]').click();
+  await page.waitForSelector('[data-testid="public-profile"]', { state: 'detached', timeout: 3000 });
+  await page.waitForSelector('button[aria-label="Close messaging"]', { timeout: 8000 });
+  // the old DM window cannot open its encrypted channel offline (expected here); any other console error fails
+  const other = errors.filter(e => !e.startsWith('Direct channel error'));
+  assert(other.length === 0, `console errors: ${other.slice(0, 2).join(' | ')}`);
+});
+
+test('profile (4b): not found and offline are honest (no invented spotter); Retry; a guest sees no Follow', async ({ page, errors }) => {
+  await bootApp(page);
+  let mode = 'none';
+  await stubRest(page, c => {
+    if (c.table !== 'profiles' || c.method !== 'GET') return undefined;
+    if (mode === 'error') return { status: 500, body: { message: 'FIXTURE failure' } };
+    return { body: mode === 'ok' ? [THEM_ROW] : [] };
+  });
+  await openRival(page);
+  await page.waitForSelector('[data-testid="public-profile"][data-status="notFound"]', { timeout: 8000 });
+  const pp = page.locator('[data-testid="public-profile"]');
+  assert((await pp.innerText()).includes('Profile not found'), 'not-found copy');
+  for (const bad of ['Yokohama', 'LVL 8', '2,800', 'Porsche'])
+    assert(!(await pp.innerText()).includes(bad), `invented value shown: ${bad}`);
+  await pp.locator('[data-testid="pf-back"]').click();
+  await page.waitForSelector('[data-testid="public-profile"]', { state: 'detached', timeout: 3000 });
+
+  mode = 'error';
+  await openRival(page);
+  await page.waitForSelector('[data-testid="public-profile"][data-status="error"]', { timeout: 8000 });
+  mode = 'ok';
+  await pp.locator('[data-testid="pf-retry"]').click();
+  await page.waitForSelector('[data-testid="public-profile"][data-status="ready"]', { timeout: 8000 });
+  // the fixture user is a guest (no account id): no Follow / Message / friend request, an honest line instead
+  assert((await pp.locator('[data-testid="pf-follow"], [data-testid="pf-message"], [data-testid="pf-friend"]').count()) === 0, 'actions shown to a guest');
+  assert((await pp.locator('[data-testid="pf-signin"]').count()) === 1, 'no sign-in line');
+  assert((await pp.locator('[data-stat="followers"]').count()) === 0, 'a Followers tile is shown although the count could not be read');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="public-profile"]', { state: 'detached', timeout: 3000 });
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 test('profile (F10): 1 and 200 posts render as a 3-column grid with lazy images', async ({ page }) => {
   await bootApp(page);
   await seedProfile(page, 1);

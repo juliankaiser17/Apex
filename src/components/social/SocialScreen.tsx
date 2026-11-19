@@ -40,6 +40,9 @@ import { onFeedUploadRequest } from '../../features/header/feedUpload';
 import { takePendingSocialSubTab } from '../../features/profile/socialNav';
 import { isNewUiEnabled } from '../../ui/flags';
 
+// NEW_UI: other users' profiles open the new screen (item 4b, DECISIONS D13); lazy so the old UI does not load it.
+const PublicProfileScreen = React.lazy(() => import('../../features/profile/PublicProfileScreen'));
+
 export const SocialScreen: React.FC = () => {
   const user = useApexStore(s => s.user);
   const garage = useApexStore(s => s.garage);
@@ -939,10 +942,22 @@ export const SocialScreen: React.FC = () => {
       />
 
       {/* Public Profile Modal */}
+      {isNewUiEnabled() && selectedUserForProfile && (
+        <React.Suspense fallback={null}>
+          <PublicProfileScreen
+            key={`${selectedUserForProfile.userId ?? ''}|${selectedUserForProfile.username ?? ''}`}
+            target={selectedUserForProfile}
+            meId={user.id}
+            onClose={() => setSelectedUserForProfile(null)}
+            onOpenConversation={(recipient) => setActiveConversationUser(recipient)}
+            onOpenCard={(card) => setSelectedCard(card)}
+          />
+        </React.Suspense>
+      )}
       <PublicProfileModal
         userId={selectedUserForProfile?.userId}
         username={selectedUserForProfile?.username}
-        isOpen={Boolean(selectedUserForProfile)}
+        isOpen={Boolean(selectedUserForProfile) && !isNewUiEnabled()}
         onClose={() => setSelectedUserForProfile(null)}
         onOpenConversation={(recipient) => setActiveConversationUser(recipient)}
         onOpenCardDetail={(card) => setSelectedCard(card)}

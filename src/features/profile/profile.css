@@ -309,3 +309,33 @@
   color: var(--tier);
   text-align: right;
 }
+
+/* Other users' Profile (item 4b): the same screen as a full-screen layer over the Feed (PublicProfileScreen). */
+.apex-ui.pf-screen.pf-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  min-height: 0;
+  margin-bottom: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.apex-ui .pf-layer [role='dialog']:focus {
+  outline: none;
+}
+.apex-ui .pf-friend {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  margin-top: 10px;
+  border-radius: 6px;
+}
+.apex-ui .pf-friend[data-friend='pending_received'] {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.apex-ui .pf-friend:disabled {
+  opacity: 0.6;
+}

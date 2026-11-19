@@ -7,13 +7,14 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Award, Crown, Flag, Flame, Globe, Play, Target, Zap, type LucideIcon } from 'lucide-react';
+import { Award, Crown, Flag, Flame, Globe, Target, Zap, type LucideIcon } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
 import type { FeedPost } from '../../types/apex';
 import { Avatar, Button, ProgressBar, Skeleton, UiRoot } from '../../ui';
 import { featureFlags } from '../../ui/flags';
 import { MiniCardPlaceholder } from './MiniCardPlaceholder';
-import { BADGE_PREVIEW, buildProfileView, fetchFollowerCount, postThumb, profileCopy as t } from './profileData';
+import { PostTile } from './PostTile';
+import { BADGE_PREVIEW, buildProfileView, fetchFollowerCount, profileCopy as t } from './profileData';
 import { openSocialSubTab } from './socialNav';
 import './profile.css';
 
@@ -24,17 +25,6 @@ const CommentsModal = lazy(() => import('../../components/social/CommentsModal')
 const BADGE_ICONS: Record<string, LucideIcon> = { Target, Zap, Flag, Crown, Flame, Globe };
 
 const stroke = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
-
-function PostTile({ post, onOpen }: { post: FeedPost; onOpen: (post: FeedPost) => void }) {
-  const [failed, setFailed] = useState(false);
-  const src = postThumb(post);
-  return (
-    <button type="button" className="pf-post ui-press-card" data-testid="pf-post" aria-label={t.openPost(post.caption)} onClick={() => onOpen(post)}>
-      {src && !failed && <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />}
-      {post.mediaType === 'video' && <Play className="pf-post-video" size={14} fill="currentColor" aria-label={t.video} />}
-    </button>
-  );
-}
 
 export default function ProfileScreen() {
   const user = useApexStore(s => s.user);

@@ -10,8 +10,8 @@
 | 2 | Notifications and hunts drawer (F03) | M | **Done** (2026-11-14). In-app only; push is a later backend task (owner, D6) |
 | 3 | Streak sheet (F05) | S | **Done** (2026-11-15). Freeze row stays hidden behind a flag (owner, D8) |
 | 4 | Your own Profile (F10) | M | **Done** (2026-11-16): name / bio / dream car when set, Settings "Profile appearance" row, one profile under `NEW_UI` (D9, D10) |
-| 4b | Other users' profile (F10) | M | **Next** (old modal read 2026-11-17; plan in the session log) |
-| 5 | Rank / leaderboards (F10), incl. "Unranked" for a user with no XP or spots (D10) | M | Queued |
+| 4b | Other users' profile (F10) | M | **Done** (2026-11-19, D13) |
+| 5 | Rank / leaderboards (F10), incl. "Unranked" for a user with no XP or spots (D10) | M | **Next** |
 | 6 | Friends and Chat (F10) | M | Queued |
 | 7 | Post composer (F07) | L | Queued |
 | 8 | Share sheet (F09); then show the Profile's share icon (`featureFlags.profileShare`) | S | Queued |
@@ -29,6 +29,27 @@
 **Dropped for now (D11):** new Home, Garage redesign, Feed redesign, Scanner skin, Map restyle beyond item 12, logo / app icon / splash, full cutover. Those screens keep the old UI.
 
 ## Session log
+### 2026-11-19 (2 h, `APEX_SESSION_PROMPT.md`)
+Start: branch `ui/replace-v1` at `9dc50db`, `check:protected` OK (693/693).
+
+**Item 4b (other users' profile, F10): done** (this commit; DECISIONS D13).
+- **New:** `src/features/profile/PublicProfileScreen.tsx` (full-screen layer, lazy chunk 14.45 kB), `publicProfileData.ts` (data + follow / friend actions + realtime, from the old modal, without its invented values), `PostTile.tsx` (moved out of `ProfileScreen.tsx`, shared), layer styles in `profile.css`.
+- **Touched old file (flag-guarded):** `SocialScreen.tsx`: lazy import, the new screen when `NEW_UI` is on, old modal only when it is off. Every place that opened the old modal now opens the new screen.
+- **Removed invented values:** the "not found" fallback spotter (level 8, Yokohama, …) → "Profile not found"; read error → message + Retry; stock avatar, "Local Area", card defaults → empty / not shown.
+- **Escape / back:** the old moderation window gets its own layer, so Escape closes it before the profile.
+- **Visual diff:** `visual-diff/profile.md` (new section, deviations 11–15) with `profile/public-top.png`, `public-full.png`, `public-notfound.png` (new script `capture-public-profile.mjs`). Avatar, level bar, stats strip, buttons, rarest row and grid at your own Profile's positions.
+- **Tests:** 2 new e2e tests with a local Supabase REST stub: (1) Feed `@handle` opens the new screen (old modal not rendered); real handle, name, joined date, Spots 48 / Garage 37 (exact total) / Followers 12, no streak tile; rarest = mythic, legendary, epic; 2 posts; no invented values; Follow → Following → Follow with the right inserts / deletes; a failed follow write reverts; friend request send → cancel deletes it; ⋯ opens the moderation window, Escape closes it, Escape closes the profile; Message closes the profile and opens the DM window; (2) not found (no invented spotter), back; read error → Retry → ready; a guest sees no Follow / Message / friend row, an honest line instead. `test:ui:e2e` 33/33.
+- **Harness:** `offline-browser.mjs` now closes every non-localhost WebSocket. The capture showed the app trying to reach the production Supabase realtime host; it is blocked and reported as `ws:<host>`.
+- **Found on the way:**
+  - Changing a fixture user's id makes the once-a-day streak popup open (its "shown" mark is per user id); it opened behind the profile and took the first Escape. Test setup fixed (mark set for the new id).
+  - One run had the older streak test fail because the page reloaded mid-test while I ran the build in parallel (fresh state in its screenshot). Not reproduced in the two runs since; do not run builds during `test:ui:e2e`.
+  - **Old DM window, user without a photo:** it now gets an empty avatar (the old modal passed a stock photo), so its header shows an empty image until item 6 (Chat) rebuilds it. Its encrypted channel errors offline (expected; allowed in that test only).
+
+**Gate at the end:** tsc 0, lint 0 (no warnings in the changed files), build 0, `test:ui:e2e` 33/33, `test:guard` 107/107 + 4/4, scanner 12/15 = baseline, `check:protected` OK (693/693).
+- **Build:** Vite regrouped the shared chunks again (index 1,101.01 + jsx-runtime 341.65 + 7.79 + 1.39 + 0.19); eager JS = **1,452.02 kB** (+0.42 vs 2026-11-16). PublicProfileScreen 14.45 kB, ProfileScreen 7.31 kB.
+
+**Exact next step: item 5, Rank (F10, `png/Rank.png`, `html/Rank.html`; D10).** Read the old Ranks sub-tab (`SocialScreen.tsx` leaderboard section, `computeLeaderboard` in the store) and where the list comes from online. Build `src/features/rank/` behind `NEW_UI`: header, segmented Global / Country / City / Friends, your row pinned, 64 px rows; "Unranked" for a user with no XP or spots on the screen and on the Profile's Rank button; rows open the new public profile. Point the Profile's Rank button at it and drop `socialNav.ts`. Visual diff, e2e (0, 1, 200 rows), commit.
+
 ### 2026-11-17 (1 h, `APEX_SESSION_PROMPT.md`)
 Start: branch `ui/replace-v1` at `b098fd9`, `check:protected` OK (693/693).
 
