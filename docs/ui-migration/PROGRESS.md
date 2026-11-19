@@ -93,8 +93,9 @@ Start: branch `ui/replace-v1` at `9dc50db`, `check:protected` OK (693/693).
 - **Visual record:** `visual-diff/share.md` with `share/share-sheet.png`, `share-friends.png` (new `capture-share.mjs`; no PNG mockup, measured against the Feed mockup's markup: padding 20 / 20 / 32, title 22 px, rows 56 px).
 - **Tests:** 2 new e2e tests (accessible name, rows, no Share to story; Copy link to the clipboard, the fallback, a failure that keeps the sheet; More… shared with the link, cancelled without an error, failed with a toast, unsupported → copied; Escape; Send to a friend: failure toast, then a DM with the link and a nonce; sharing switched off; a phone-only post without a link). `test:ui:e2e` 44/44. Not covered offline: the native Capacitor share path (check on the phone); the 100 ms open target was not measured on a release build.
 - **Open:** OQ-18 (profile link for the Profile's share icon).
+- **Owner follow-up (same day):** the unavailable page is a calm "This post isn't available" (not an error); "Get Apex" (Play Store) on both pages; no location or time anywhere. Post-link tests 11/11; pages rendered to `visual-diff/share/post-link*.png`.
 
-**Gate:** tsc 0, lint 0, build 0 (eager JS **1,455.05 kB**, +0.72), `test:ui:e2e` 44/44, post-link 9/9, `test:guard` 107/107 + 5/5, scanner 12/15 = baseline, `check:protected` OK (693/693).
+**Gate:** tsc 0, lint 0, build 0 (eager JS **1,455.05 kB**, +0.72), `test:ui:e2e` 44/44, post-link 11/11 (after the follow-up), `test:guard` 107/107 + 5/5, scanner 12/15 = baseline, `check:protected` OK (693/693).
 
 **Exact next step: item 8b, Map "cars nearby" sheet (F08; `png/MapSheet_Peek.png`, `MapSheet_Half.png`, `MapSheet_Full.png`).** Read F08 in `APEX_UI_FIX_BRIEF.md` and the Map screen's current sheet; build it behind `NEW_UI`. If OQ-18 is approved first, add `api/u/[handle].js` and switch on `featureFlags.profileShare`.
 

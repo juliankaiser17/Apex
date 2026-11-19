@@ -60,11 +60,29 @@ await test('a video uses its thumbnail only', async () => {
 });
 await test('allow_sharing = false: 404 "not available"', async () => {
   const { res, headers } = await run(ID, { status: 200, body: [post({ allow_sharing: false })] });
-  assert(res.statusCode === 404 && res.body.includes('Post not available') && !res.body.includes('FIXTURE caption') && headers['cache-control'] === 'no-store', 'shown');
+  assert(res.statusCode === 404 && res.body.includes("This post isn't available") && !res.body.includes('FIXTURE caption') && headers['cache-control'] === 'no-store', 'shown');
 });
 await test('not visible to the public (RLS) or deleted: 404', async () => {
   const { res } = await run(ID, { status: 200, body: [] });
-  assert(res.statusCode === 404 && res.body.includes('Post not available'), `status ${res.statusCode}`);
+  assert(res.statusCode === 404 && res.body.includes("This post isn't available"), `status ${res.statusCode}`);
+});
+await test('Get Apex links to the Play Store listing on both pages; the unavailable page is calm, not an error', async () => {
+  const ok = await run(ID, { status: 200, body: [post()] });
+  const gone = await run(ID, { status: 200, body: [] });
+  const play = '<a class="btn" href="https://play.google.com/store/apps/details?id=org.juliankaiser.apex">Get Apex</a>';
+  assert(ok.res.body.includes(play) && gone.res.body.includes(play), 'Get Apex missing');
+  assert(gone.res.body.includes("<h1>This post isn't available</h1>") && gone.res.body.includes('It may have been deleted or made private.'), 'unavailable copy');
+  const visible = gone.res.body.replace(/<style>[\s\S]*?<\/style>/, '');
+  assert(!/error|failed|404|503|wrong/i.test(visible), 'the unavailable page reads like an error');
+  const down = await run(ID, new Error('offline'));
+  assert(down.res.body.includes("This post isn't available") && down.res.body.includes(play), 'a failed read shows a different page');
+});
+await test('no location and no time anywhere, even if the database sent them', async () => {
+  const leak = post({ created_at: '2026-11-19T18:42:07.123Z', updated_at: '2026-11-19T18:43:00Z', location_label: 'Shoreditch, London', location_precision: 'exact', location_visible_at: '2026-11-19T18:57:07Z', latitude: 51.52, longitude: -0.08 });
+  const { res, calls } = await run(ID, { status: 200, body: [leak] });
+  const select = decodeURIComponent(calls[0].url.split('select=')[1]);
+  assert(!/created_at|updated_at|location|latitude|longitude|city/.test(select), `reads ${select}`);
+  assert(!/Shoreditch|London|51\.52|2026-11-19|18:42|18:57|published_time|<time/.test(res.body), 'a location or time is on the page');
 });
 await test('a malformed id never reaches the database', async () => {
   const { res, calls } = await run("x' or 1=1", { status: 200, body: [post()] });
@@ -80,5 +98,5 @@ await test('POST is refused', async () => {
   assert(res.statusCode === 405 && calls.length === 0, 'accepted');
 });
 
-console.log(`\n${9 - failures}/9 post-link tests passed`);
+console.log(`\n${11 - failures}/11 post-link tests passed`);
 process.exit(failures ? 1 : 0);

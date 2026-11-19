@@ -11,6 +11,8 @@ const ANON_KEY =
   process.env.VITE_SUPABASE_ANON_KEY ||
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im54cnRuZXhoeWllaXN6Z2dsaGJuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU5MTExNTQsImV4cCI6MjEwMTQ4NzE1NH0.DJDskHmSI8BOTi9icFi8SP7EotGYhjgXQHIXcFJr-Ek';
 const SITE = 'https://apex-spotter.vercel.app';
+// the Android app's Play Store listing (appId in capacitor.config.ts)
+export const PLAY_URL = 'https://play.google.com/store/apps/details?id=org.juliankaiser.apex';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const esc = s =>
@@ -30,8 +32,11 @@ export function page({ status, post }) {
   const tier = tierName(post?.garage?.rarity);
   const image = post ? safeImage(post.media_type === 'video' ? post.thumbnail_url || null : post.media_url || post.thumbnail_url) : null;
   const caption = post?.caption ? String(post.caption).slice(0, 500) : '';
-  const title = status === 200 ? `${handle ?? 'A spotter'}${car ? ` spotted a ${car}` : ''} on Apex` : 'Post not available · Apex';
-  const desc = status === 200 ? (caption ? caption.slice(0, 200) : 'A car spot on Apex.') : 'This post is private, was removed, or the link is wrong.';
+  // Deleted, private (friends only), sharing switched off, a wrong link or a failed read: one calm page, never an
+  // error message. No location and no time anywhere (none is read).
+  const title = status === 200 ? `${handle ?? 'A spotter'}${car ? ` spotted a ${car}` : ''} on Apex` : "This post isn't available · Apex";
+  const desc = status === 200 ? (caption ? caption.slice(0, 200) : 'A car spot on Apex.') : 'Spot cars. Collect the cards.';
+  const actions = `<div class="acts"><a class="btn" href="${PLAY_URL}">Get Apex</a><a class="btn2" href="${SITE}/">Open Apex</a></div>`;
   const body =
     status === 200
       ? `${image ? `<img class="photo" src="${esc(image)}" alt="${esc(car ? `Photo of a ${car}` : 'Spotted car')}">` : ''}
@@ -39,9 +44,9 @@ export function page({ status, post }) {
       ${handle ? `<div class="handle">${esc(handle)}</div>` : ''}
       ${car ? `<div class="car">${esc(car)}${tier ? ` <span class="tier">${esc(tier)}</span>` : ''}</div>` : ''}
       ${caption ? `<p class="cap">${esc(caption)}</p>` : ''}
-      <a class="btn" href="${SITE}/">Open Apex</a>
+      ${actions}
     </div>`
-      : `<div class="pad"><h1>Post not available</h1><p class="cap">${esc(desc)}</p><a class="btn" href="${SITE}/">Open Apex</a></div>`;
+      : `<div class="pad gone"><h1>This post isn't available</h1><p class="cap">It may have been deleted or made private.</p>${actions}</div>`;
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -57,7 +62,9 @@ main{max-width:480px;margin:0 auto}.photo{display:block;width:100%;max-height:70
 .pad{padding:20px}.handle{font-weight:600}.car{margin-top:6px;font:600 22px/1.1 'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.02em}
 .tier{font:600 10px system-ui;letter-spacing:.14em;color:#c8a97a;border:1px solid #c8a97a;border-radius:4px;padding:2px 6px;vertical-align:middle}
 .cap{color:#c9cacd;white-space:pre-wrap;overflow-wrap:anywhere}h1{font:600 26px/1.1 'Arial Narrow',sans-serif;text-transform:uppercase}
-.btn{display:inline-flex;align-items:center;height:48px;padding:0 22px;margin-top:12px;border-radius:6px;background:#ffd23f;color:#0a0b0d;font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase;text-decoration:none}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.gone{padding-top:64px}
+.btn,.btn2{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 22px;border-radius:6px;font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase;text-decoration:none}
+.btn{background:#ffd23f;border:1px solid #ffd23f;color:#0a0b0d}.btn2{border:1px solid rgba(238,238,236,.25);color:#eeeeec}
 </style></head>
 <body><main>
     ${body}
