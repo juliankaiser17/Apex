@@ -23,8 +23,8 @@ The ZIP folder is `C:\Users\DELL\Downloads\apex-new-main\apex-new-main`. Both tr
 - **Different:** only the generated web bundle in `android/app/src/main/assets/public/` (a different build hash).
 
 ## Guard commit
-GUARD_COMMIT: `d4f18cc44c59bcec1575e8d354edc60aa59df2b4`
+GUARD_COMMIT: `4027da9a9a17755d6b6558527a51db8c56bd8095`
 
-Moved from the Phase 0 commit `a6126030f19a832c023956c4fe785ff561c4bb8b` to commit X `f368701` (the guard change) with the owner's approval, 2026-11-12, then to commit X2 `d4f18cc` (fail-safe hook, untracked guard files, pre-commit bypasses, option-prefixed git denies) with the owner's approval, 2026-11-13.
+Moved from the Phase 0 commit `a6126030f19a832c023956c4fe785ff561c4bb8b` to commit X `f368701` (the guard change) with the owner's approval, 2026-11-12, then to commit X2 `d4f18cc` (fail-safe hook, untracked guard files, pre-commit bypasses, option-prefixed git denies) with the owner's approval, 2026-11-13, then to commit X3 `4027da9` (guard glob `docs/ui-migration/db/**` narrowed to `record_car_scan.sql`, so migrations can live there; committed with `--no-verify` on the owner's explicit OK) with the owner's approval, 2026-11-19.
 
 Originally this was the Phase 0 commit (2026-11-11, author Julian). From here on, `check:protected` also fails if any file in the `guard` block of `PROTECTED_FILES.md` differs from this commit. Changing the guard tooling needs the owner's approval, plus a new GUARD_COMMIT recorded here.
