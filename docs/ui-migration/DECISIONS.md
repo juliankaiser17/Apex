@@ -261,6 +261,16 @@ Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in
 - **Dropped:** follow / friend state kept in localStorage for sample users without an account (they now open "Profile not found"; the old modal invented their profile). Own profile opened from your own post: no actions, no report (as before).
 - **Test harness:** `offline-browser.mjs` now also closes every non-localhost WebSocket (Playwright's `route` does not see them). The public-profile capture (signed-in fixture id) shows the app trying to open a realtime socket to the production Supabase host; it is blocked by this change and recorded as `ws:<host>`. Whether earlier runs opened one is not known: before this change sockets were neither blocked nor recorded.
 
+## Work queue item 5: Rank (2026-11-19)
+
+### D14 Rank board: where it lives and where its numbers come from (routine; no owner decision needed)
+- **What the old Ranks tab showed (found, read-only):** `computeLeaderboard` (protected store) ranks only the accounts saved on this phone (`apex_registered_users`, `userService.ts`), sorted by `xp`, which is the XP inside the current level. So on a fresh phone you are "#1 Global", and a level-30 spotter can rank below a level-2 one. The Profile's "Rank · #N" used the same list.
+- **New source** (`src/features/rank/rankData.ts`): the `profiles` table (the same table the public profile reads), ranked spotters only (any level above 1, XP or spots), ordered by level, then XP in that level, then spots; top 200 per scope. Your position = 1 + the count of spotters ahead of you in that scope (head count, no rows). Score = total XP from the app's level table (`getXPRequired`). **Not verified against the live database** (offline rule): whether row-level security lets a user read other profiles in a list, and whether `profiles.city` / `country` exist (the store's own loader has a fallback without them). If either read fails, the board says so with Retry; it never falls back to the phone's list.
+- **Scopes:** Global; Country / City by your `country` / `city` (case-insensitive); Friends = you + your accepted friends (`friends` ids). No place set → "Your city is not set …", no read.
+- **Not shown (no data):** weekly score and "resets Monday" (caption says "all-time XP"), ▲ / ▼ rank change, other users' titles (sub line "L41 · 140 spots").
+- **Unranked (D10):** no XP and no spots → the pinned row shows "—" and "Unranked", the Profile button "Rank · Unranked". A guest's position is not known: pinned "—" with "Sign in to appear in the rankings", Profile button "Rank".
+- **Where:** with `NEW_UI` on, the Feed's "Ranks" sub-tab renders the board (`SocialScreen.tsx`, lazy, flag-guarded; old list unchanged with it off). The Profile's Rank button keeps opening it there through `socialNav.ts`, so that bridge stays (it was to be dropped with a standalone Rank screen). Rows open the new public profile (D13); your own row opens your Profile. No title row: the Feed header and sub-tabs stand there (visual diff deviation 1).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

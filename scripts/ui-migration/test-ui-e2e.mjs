@@ -769,6 +769,112 @@ test('profile (F10): 1 and 200 posts render as a 3-column grid with lazy images'
   assert(cv === 'auto', `content-visibility is ${cv}`);
 });
 
+// Item 5 (DECISIONS D14): the Rank board reads `profiles` (local stub), not the phone's own account list.
+const FRIEND = '00000000-0000-4000-8000-0000000000cc';
+const rankRow = (i, o = {}) => ({ id: `00000000-0000-4000-8000-${String(1000 + i).padStart(12, '0')}`, username: `fixture_r${i}`, avatar_url: '', level: Math.max(2, 60 - i), xp: 100, total_spots: 200 - i, ...o });
+const asRanked = async page => {
+  await page.evaluate(([id, friend]) => {
+    localStorage.setItem(`apex_last_streak_popup_${id}`, new Date().toDateString());
+    const s = window.useApexStore.getState();
+    window.useApexStore.setState({ user: { ...s.user, id, username: 'fixture_spotter', level: 5, xp: 10, totalSpots: 3, driverTitle: 'Midnight Scout', city: 'London', country: 'United Kingdom' }, friends: [{ id: friend, username: 'fixture_friend', displayName: 'F', avatarUrl: '', level: 9 }] });
+  }, [ME, FRIEND]);
+};
+
+test('rank (F10, item 5): Profile Rank → the NEW board; real order and scores; your row pinned at your server position; scopes; row opens the profile', async ({ page, errors }) => {
+  await bootApp(page);
+  await asRanked(page);
+  let mode = 'ok';
+  const calls = await stubRest(page, c => {
+    if (c.table !== 'profiles') return undefined;
+    if (c.method === 'HEAD') return { headers: { 'content-range': '*/213' } }; // 213 spotters ahead of you
+    if (mode === 'error') return { status: 500, body: { message: 'FIXTURE failure' } };
+    if (c.query.includes('id=eq.')) return { body: [THEM_ROW] }; // the public profile a row opens
+    if (mode === 'empty') return { body: [] };
+    if (mode === 'many') return { body: Array.from({ length: 200 }, (_, i) => rankRow(i)) };
+    return { body: [rankRow(0, { username: 'apex_rival', id: THEM }), rankRow(1), rankRow(2), rankRow(3, { id: ME, username: 'fixture_spotter', level: 5, xp: 10, total_spots: 3 })] };
+  });
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('profile'));
+  await page.waitForSelector('[data-testid="new-profile"]', { timeout: 10000 });
+  await page.waitForFunction(() => /#214/.test(document.querySelector('[data-testid="pf-rank"]')?.innerText || ''), null, { timeout: 8000 });
+  await page.locator('[data-testid="pf-rank"]').click();
+  const board = page.locator('[data-testid="rank-board"]');
+  await page.waitForSelector('[data-testid="rank-board"][data-status="ready"]', { timeout: 10000 });
+  assert((await page.locator('text=No spotters in this ranking yet.').count()) === 0 && (await page.locator('button:has-text("Global")').count()) === 1, 'old Ranks list rendered');
+  // the read: ranked spotters only, best first by level then XP
+  const read = calls.find(c => c.table === 'profiles' && c.method === 'GET' && c.query.includes('order='));
+  assert(read && /or=\(level\.gt\.1,xp\.gt\.0,total_spots\.gt\.0\)/.test(read.query) && /order=level\.desc,xp\.desc/.test(read.query), `board query: ${read?.query}`);
+  const rows = board.locator('[data-testid="rk-row"]');
+  assert((await rows.count()) === 4, 'rows');
+  const expected = await page.evaluate(async () => { const m = await import('/src/features/rank/rankData.ts'); return [m.totalXp(60, 100), m.totalXp(5, 10)]; });
+  const first = await rows.first().innerText();
+  assert(first.includes('@apex_rival') && first.includes('L60 · 200 spots') && first.includes(expected[0].toLocaleString('en-US')), `row 1: ${first}`);
+  const podium = await rows.evaluateAll(els => els.slice(0, 4).map(e => getComputedStyle(e.querySelector('.rk-n')).color));
+  assert(podium[0] !== podium[1] && podium[1] !== podium[2] && podium[3] !== podium[0], `podium colours ${podium}`);
+  assert((await rows.nth(3).getAttribute('aria-current')) === 'true' && (await rows.nth(3).innerText()).includes('(you)'), 'your row is not marked');
+  // your row pinned: server position (213 ahead + 1), your title and level, total XP
+  const me = board.locator('[data-testid="rk-me"]');
+  assert((await me.locator('[data-testid="rk-me-rank"]').innerText()) === '214', 'pinned rank');
+  assert((await me.locator('[data-testid="rk-me-sub"]').innerText()) === 'Midnight Scout · L5', 'pinned sub line');
+  assert((await me.locator('[data-testid="rk-me-score"]').innerText()) === expected[1].toLocaleString('en-US'), 'pinned score');
+  const hRow = await rows.first().boundingBox();
+  assert(hRow.height >= 64, `row height ${hRow.height}`);
+  // scopes: City and Country filter by your place; Friends = you + friends
+  await board.locator('[role="tab"]:has-text("City")').click();
+  await page.waitForSelector('[data-testid="rank-board"][data-scope="city"][data-status="ready"]', { timeout: 5000 });
+  assert((await board.locator('[data-testid="rk-caption"]').innerText()) === 'London · all-time XP', 'city caption');
+  assert(calls.some(c => c.method === 'GET' && c.query.includes('city=ilike.London')), 'no city filter');
+  await board.locator('[role="tab"]:has-text("Country")').click();
+  await page.waitForSelector('[data-testid="rank-board"][data-scope="country"][data-status="ready"]', { timeout: 5000 });
+  assert(calls.some(c => c.method === 'GET' && /country=ilike\.United(\+| )Kingdom/.test(c.query)), 'no country filter');
+  // the Feed reloads the friends list from the server (stubbed: none) when it opens, so seed the friend now
+  await page.evaluate(friend => window.useApexStore.setState({ friends: [{ id: friend, username: 'fixture_friend', displayName: 'F', avatarUrl: '', level: 9 }] }), FRIEND);
+  await board.locator('[role="tab"]:has-text("Friends")').click();
+  await page.waitForSelector('[data-testid="rank-board"][data-scope="friends"][data-status="ready"]', { timeout: 5000 });
+  assert(calls.some(c => c.method === 'GET' && c.query.includes(`id=in.(${FRIEND},${ME})`)), `no friends filter: ${calls.filter(c => c.query.includes('id=in.')).map(c => c.query).join(' | ')}`);
+  // 0 rows, 200 rows, a failed read with Retry
+  mode = 'empty';
+  await board.locator('[role="tab"]:has-text("Global")').click();
+  await page.waitForSelector('[data-testid="rk-empty"]', { timeout: 5000 });
+  mode = 'many';
+  await board.locator('[role="tab"]:has-text("City")').click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="rk-row"]').length === 200, null, { timeout: 5000 });
+  assert((await rows.first().evaluate(e => getComputedStyle(e).contentVisibility)) === 'auto', 'rows are not content-visibility: auto');
+  mode = 'error';
+  await board.locator('[role="tab"]:has-text("Global")').click();
+  await page.waitForSelector('[data-testid="rk-error"]', { timeout: 5000 });
+  mode = 'ok';
+  await board.locator('[data-testid="rk-retry"]').click();
+  await page.waitForSelector('[data-testid="rank-board"][data-status="ready"]', { timeout: 5000 });
+  // a row opens the new public profile; your own row opens your Profile
+  await rows.first().click();
+  await page.waitForSelector('[data-testid="public-profile"][data-status="ready"]', { timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="public-profile"]', { state: 'detached', timeout: 3000 });
+  await rows.nth(3).click();
+  assert((await page.evaluate(() => window.useApexStore.getState().activeTab)) === 'profile', 'your row did not open your Profile');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('rank (D10): a new user is "Unranked" on the Profile and the board; no place set → no city ranking; offline → Retry', async ({ page, errors }) => {
+  await bootApp(page);
+  await page.evaluate(() => { const s = window.useApexStore.getState(); window.useApexStore.setState({ user: { ...s.user, level: 1, xp: 0, totalSpots: 0, city: '', country: '' }, garage: [] }); });
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('profile'));
+  await page.waitForSelector('[data-testid="new-profile"]', { timeout: 10000 });
+  assert((await upper(page.locator('[data-testid="pf-rank"]'))) === 'RANK · UNRANKED', `Rank button: ${await page.locator('[data-testid="pf-rank"]').innerText()}`);
+  await page.locator('[data-testid="pf-rank"]').click();
+  const board = page.locator('[data-testid="rank-board"]');
+  await page.waitForSelector('[data-testid="rank-board"]', { timeout: 10000 });
+  assert((await board.locator('[data-testid="rk-me-rank"]').innerText()) === '—', 'pinned rank of a new user');
+  assert((await board.locator('[data-testid="rk-me-score"]').innerText()) === 'Unranked', 'pinned score of a new user');
+  // offline in this test (no stub): the read fails honestly, no local list instead
+  await page.waitForSelector('[data-testid="rk-error"]', { timeout: 10000 });
+  assert((await board.locator('[data-testid="rk-row"]').count()) === 0, 'rows shown although the read failed');
+  await board.locator('[role="tab"]:has-text("City")').click();
+  await page.waitForSelector('[data-testid="rank-board"][data-scope="city"][data-status="blocked"]', { timeout: 3000 });
+  assert((await board.locator('[data-testid="rk-caption"]').innerText()).startsWith('Your city is not set'), 'city caption without a city');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // ── runner ──
 const env = await startOffline();
 const failDir = path.join(env.repo, 'docs/ui-migration/test-runs', `ui-e2e-${new Date().toISOString().replace(/[:.]/g, '-')}`);

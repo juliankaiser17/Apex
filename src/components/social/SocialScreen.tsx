@@ -42,6 +42,8 @@ import { isNewUiEnabled } from '../../ui/flags';
 
 // NEW_UI: other users' profiles open the new screen (item 4b, DECISIONS D13); lazy so the old UI does not load it.
 const PublicProfileScreen = React.lazy(() => import('../../features/profile/PublicProfileScreen'));
+// NEW_UI: the Ranks sub-tab is the new Rank board (item 5, DECISIONS D14).
+const RankBoard = React.lazy(() => import('../../features/rank/RankBoard'));
 
 export const SocialScreen: React.FC = () => {
   const user = useApexStore(s => s.user);
@@ -282,8 +284,13 @@ export const SocialScreen: React.FC = () => {
         </button>
       </div>
 
-      {/* SUB-TAB 2: LEADERBOARD */}
-      {subTab === 'leaderboard' && (
+      {/* SUB-TAB 2: LEADERBOARD. NEW_UI: the new Rank board (item 5, DECISIONS D14); the old list below otherwise. */}
+      {subTab === 'leaderboard' && isNewUiEnabled() && (
+        <React.Suspense fallback={null}>
+          <RankBoard onOpenProfile={({ userId, username }) => setSelectedUserForProfile({ userId, username })} />
+        </React.Suspense>
+      )}
+      {subTab === 'leaderboard' && !isNewUiEnabled() && (
         <div className="space-y-4">
           {/* Leaderboard Scope Filters */}
           <div className="grid grid-cols-4 gap-1.5">

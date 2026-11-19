@@ -11,8 +11,8 @@
 | 3 | Streak sheet (F05) | S | **Done** (2026-11-15). Freeze row stays hidden behind a flag (owner, D8) |
 | 4 | Your own Profile (F10) | M | **Done** (2026-11-16): name / bio / dream car when set, Settings "Profile appearance" row, one profile under `NEW_UI` (D9, D10) |
 | 4b | Other users' profile (F10) | M | **Done** (2026-11-19, D13) |
-| 5 | Rank / leaderboards (F10), incl. "Unranked" for a user with no XP or spots (D10) | M | **Next** |
-| 6 | Friends and Chat (F10) | M | Queued |
+| 5 | Rank / leaderboards (F10), incl. "Unranked" for a user with no XP or spots (D10) | M | **Done** (2026-11-19, D14). Server read not verified live |
+| 6 | Friends and Chat (F10) | M | **Next** |
 | 7 | Post composer (F07) | L | Queued |
 | 8 | Share sheet (F09); then show the Profile's share icon (`featureFlags.profileShare`) | S | Queued |
 | 8b | Map "cars nearby" sheet (F08) | M | Queued |
@@ -48,7 +48,16 @@ Start: branch `ui/replace-v1` at `9dc50db`, `check:protected` OK (693/693).
 **Gate at the end:** tsc 0, lint 0 (no warnings in the changed files), build 0, `test:ui:e2e` 33/33, `test:guard` 107/107 + 4/4, scanner 12/15 = baseline, `check:protected` OK (693/693).
 - **Build:** Vite regrouped the shared chunks again (index 1,101.01 + jsx-runtime 341.65 + 7.79 + 1.39 + 0.19); eager JS = **1,452.02 kB** (+0.42 vs 2026-11-16). PublicProfileScreen 14.45 kB, ProfileScreen 7.31 kB.
 
-**Exact next step: item 5, Rank (F10, `png/Rank.png`, `html/Rank.html`; D10).** Read the old Ranks sub-tab (`SocialScreen.tsx` leaderboard section, `computeLeaderboard` in the store) and where the list comes from online. Build `src/features/rank/` behind `NEW_UI`: header, segmented Global / Country / City / Friends, your row pinned, 64 px rows; "Unranked" for a user with no XP or spots on the screen and on the Profile's Rank button; rows open the new public profile. Point the Profile's Rank button at it and drop `socialNav.ts`. Visual diff, e2e (0, 1, 200 rows), commit.
+**Same day, owner: "continue". Item 5 (Rank, F10): done** (its own commit; DECISIONS D14).
+- **Found (read-only):** the old Ranks tab and the Profile's "Rank · #N" ranked only the accounts saved on this phone, by XP inside the current level, so a new user was "#1 Global".
+- **New:** `src/features/rank/` (`RankBoard.tsx`, `rankData.ts`, `rank.css`; lazy chunk 4.18 kB JS + 1.54 kB CSS). Reads `profiles` (ranked spotters, level then XP, top 200), your position by a count, total XP from the level table; Global / Country / City / Friends; "Unranked" (D10); honest guest, no-place, empty and error states. **Not verified against the live database** (row-level security for a list of profiles; `city` / `country` columns).
+- **Touched:** `SocialScreen.tsx` (the Ranks sub-tab renders the board when `NEW_UI` is on), `ProfileScreen.tsx` / `profileData.ts` (Rank button: "Rank · Unranked", your server position, or "Rank"; no longer the phone's list). `socialNav.ts` stays (the button opens the Feed's Ranks sub-tab).
+- **Visual diff:** `visual-diff/rank.md` with `rank/rank-screen.png`, `rank/rank-board.png` (new `capture-rank.mjs`); 8 deviations. Profile captures re-taken: only the Rank button text changed ("RANK" for the guest fixture, "RANK · UNRANKED" for the new user); measured positions identical.
+- **Tests:** 2 new e2e tests (stubbed REST): Profile Rank → board (old list not rendered), the query (ranked only, level then XP), order, sub line, total XP, podium colours, your row marked, pinned #214 from the count, 64 px rows, City / Country / Friends filters, 0 / 200 rows (`content-visibility: auto`), error → Retry, a row opens the public profile, your row opens your Profile; a new user "Unranked" on both, offline error with no rows, no city → no city read. `test:ui:e2e` 35/35.
+
+**Gate:** tsc 0, lint 0, build 0 (eager JS 1,452.37 kB, +0.35), `test:ui:e2e` 35/35, `test:guard` 107/107 + 4/4, scanner 12/15 = baseline, `check:protected` OK (693/693).
+
+**Exact next step: item 6, Friends and Chat (F10; `png/Friends.png`, `png/Chat.png`).** Read the old Friends sub-tab (`SocialScreen.tsx` friends section, add-friend modal, requests) and `DirectMessageModal.tsx` (encrypted channel, messages, read state). Build `src/features/friends/` behind `NEW_UI`: search, Friends / Requests tabs with count, 64 px rows with Message and Follow pills, Accept / Decline; Chat with the comment-style bubbles. Fix B-11 there (initials for users without a photo). Then `socialNav.ts` can go once the Profile no longer needs the Feed's sub-tabs.
 
 ### 2026-11-17 (1 h, `APEX_SESSION_PROMPT.md`)
 Start: branch `ui/replace-v1` at `b098fd9`, `check:protected` OK (693/693).

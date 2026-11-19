@@ -15,6 +15,7 @@ import { featureFlags } from '../../ui/flags';
 import { MiniCardPlaceholder } from './MiniCardPlaceholder';
 import { PostTile } from './PostTile';
 import { BADGE_PREVIEW, buildProfileView, fetchFollowerCount, profileCopy as t } from './profileData';
+import { fetchMyRank, isUnranked } from '../rank/rankData';
 import { openSocialSubTab } from './socialNav';
 import './profile.css';
 
@@ -31,13 +32,25 @@ export default function ProfileScreen() {
   const garage = useApexStore(s => s.garage);
   const badges = useApexStore(s => s.badges);
   const feedPosts = useApexStore(s => s.feedPosts);
-  const leaderboards = useApexStore(s => s.leaderboards);
   const authStatus = useApexStore(s => s.authStatus);
   const setActiveTab = useApexStore(s => s.setActiveTab);
   const setSettingsModalOpen = useApexStore(s => s.setSettingsModalOpen);
   const setSelectedCardForDetail = useApexStore(s => s.setSelectedCardForDetail);
 
-  const view = useMemo(() => buildProfileView({ user, garage, badges, feedPosts, leaderboards }), [user, garage, badges, feedPosts, leaderboards]);
+  const view = useMemo(() => buildProfileView({ user, garage, badges, feedPosts }), [user, garage, badges, feedPosts]);
+
+  // Rank (item 5, D10, D14): Unranked with no XP and no spots; otherwise your global position from the server, or
+  // just "Rank" when it cannot be read (guest, offline). The old number came from a list of accounts on this phone.
+  const unranked = isUnranked({ level: user.level, xp: user.xp, totalSpots: Math.max(user.totalSpots || 0, garage.length) });
+  const [rank, setRank] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setRank(null);
+    void fetchMyRank({ scope: 'global', meId: user.id, level: user.level, xp: user.xp, unranked }).then(n => alive && setRank(n));
+    return () => {
+      alive = false;
+    };
+  }, [user.id, user.level, user.xp, unranked]);
 
   // Followers: only for a signed-in account, and only when the count could be read (profileData.ts).
   const signedIn = authStatus === 'AUTHENTICATED';
@@ -129,7 +142,7 @@ export default function ProfileScreen() {
             </dl>
             <div className="pf-actions">
               <Button variant="outline" data-testid="pf-edit" onClick={() => setSettingsModalOpen(true)}>{t.editProfile}</Button>
-              <Button variant="outline" data-testid="pf-rank" onClick={() => openSocialSubTab('leaderboard')}>{t.rank(view.rank)}</Button>
+              <Button variant="outline" data-testid="pf-rank" onClick={() => openSocialSubTab('leaderboard')}>{unranked ? t.unranked : t.rank(rank)}</Button>
             </div>
 
             <section className="pf-sec" aria-labelledby="pf-rarest-h">

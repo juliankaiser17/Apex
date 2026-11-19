@@ -6,7 +6,7 @@
  * - rarest cards = the three highest tiers in the garage; badges = the unlocked ones; posts = the user's own.
  */
 import { isValidUuid, supabase } from '../../lib/supabase';
-import type { Badge, CarCard, FeedPost, LeaderboardEntry, UserProfile } from '../../types/apex';
+import type { Badge, CarCard, FeedPost, UserProfile } from '../../types/apex';
 import { getProgressToNextLevel } from '../../utils/mastery';
 import { getAuthoritativeStreak } from '../../utils/streak';
 import { computeAuthoritativeStats, normalizeRarityTier } from '../../utils/userStats';
@@ -27,6 +27,7 @@ export const profileCopy = {
   followers: 'Followers',
   editProfile: 'Edit profile',
   rank: (n: number | null) => (n ? `Rank · #${n.toLocaleString('en-US')}` : 'Rank'),
+  unranked: 'Rank · Unranked',
   rarest: 'Rarest cards',
   toGarage: 'Garage →',
   noCards: 'No cards yet. Scan a car to start your garage.',
@@ -68,8 +69,6 @@ export interface ProfileView {
   progress: number;
   xpText: string;
   stats: ProfileStat[];
-  /** The user's position in the app's leaderboard, when it lists them. */
-  rank: number | null;
   rarest: CarCard[];
   unlockedBadges: Badge[];
   posts: FeedPost[];
@@ -124,16 +123,14 @@ export function buildProfileView(input: {
   garage: CarCard[];
   badges: Badge[];
   feedPosts: FeedPost[];
-  leaderboards: LeaderboardEntry[];
   now?: Date;
 }): ProfileView {
-  const { user, garage, badges, feedPosts, leaderboards } = input;
+  const { user, garage, badges, feedPosts } = input;
   const mastery = getProgressToNextLevel(user.level, user.xp);
   const stats = computeAuthoritativeStats(garage, badges, user);
   const streakInfo = getAuthoritativeStreak(user.streakDays || 0, user.streakLastAt ?? null, input.now ?? new Date());
   // Same rule as the streak sheet (D7): running if claimed today or yesterday, otherwise 0.
   const streak = streakInfo.isClaimedToday || streakInfo.diffDays === 1 ? streakInfo.currentStreak : 0;
-  const me = (leaderboards || []).find(e => e.isUser);
   const handle = (user.username || '').replace(/^@/, '');
 
   return {
@@ -152,7 +149,6 @@ export function buildProfileView(input: {
       { key: 'garage', label: profileCopy.garage, value: garage.length.toLocaleString('en-US') },
       { key: 'streak', label: profileCopy.streak, value: `${streak}d`, accent: true },
     ],
-    rank: me && me.rank > 0 ? me.rank : null,
     rarest: rarestCards(garage),
     unlockedBadges: badges.filter(b => b.isUnlocked),
     posts: ownPosts(feedPosts, user),
