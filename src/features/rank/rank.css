@@ -1,6 +1,7 @@
 /* Rank board (png/Rank.png, html/Rank.html). Scoped to the new UI root. */
 .apex-ui.rk-root {
-  background: var(--bg);
+  /* the Feed page paints the background (old #0f1012 until the Feed is restyled); no darker box behind the board */
+  background: transparent;
   color: var(--text);
   font: 400 14px/1.4 var(--font-body);
   padding: 4px 0 30px;

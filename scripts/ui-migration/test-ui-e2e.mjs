@@ -716,10 +716,10 @@ test('profile (4b): an avatar in the Feed opens the NEW public profile; real dat
   await page.waitForSelector('[data-testid="pf-message"]', { timeout: 8000 });
   await pp.locator('[data-testid="pf-message"]').click();
   await page.waitForSelector('[data-testid="public-profile"]', { state: 'detached', timeout: 3000 });
-  await page.waitForSelector('button[aria-label="Close messaging"]', { timeout: 8000 });
-  // the old DM window cannot open its encrypted channel offline (expected here); any other console error fails
-  const other = errors.filter(e => !e.startsWith('Direct channel error'));
-  assert(other.length === 0, `console errors: ${other.slice(0, 2).join(' | ')}`);
+  // item 6: the NEW Chat screen (the old DM window is not rendered); its channel is not stubbed here, so it says so
+  await page.waitForSelector('[data-testid="chat"][data-status="error"]', { timeout: 8000 });
+  assert((await page.locator('button[aria-label="Close messaging"]').count()) === 0, 'the old DM window is rendered');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
 test('profile (4b): not found and offline are honest (no invented spotter); Retry; a guest sees no Follow', async ({ page, errors }) => {
@@ -773,11 +773,11 @@ test('profile (F10): 1 and 200 posts render as a 3-column grid with lazy images'
 const FRIEND = '00000000-0000-4000-8000-0000000000cc';
 const rankRow = (i, o = {}) => ({ id: `00000000-0000-4000-8000-${String(1000 + i).padStart(12, '0')}`, username: `fixture_r${i}`, avatar_url: '', level: Math.max(2, 60 - i), xp: 100, total_spots: 200 - i, ...o });
 const asRanked = async page => {
-  await page.evaluate(([id, friend]) => {
+  await page.evaluate(id => {
     localStorage.setItem(`apex_last_streak_popup_${id}`, new Date().toDateString());
     const s = window.useApexStore.getState();
-    window.useApexStore.setState({ user: { ...s.user, id, username: 'fixture_spotter', level: 5, xp: 10, totalSpots: 3, driverTitle: 'Midnight Scout', city: 'London', country: 'United Kingdom' }, friends: [{ id: friend, username: 'fixture_friend', displayName: 'F', avatarUrl: '', level: 9 }] });
-  }, [ME, FRIEND]);
+    window.useApexStore.setState({ user: { ...s.user, id, username: 'fixture_spotter', level: 5, xp: 10, totalSpots: 3, driverTitle: 'Midnight Scout', city: 'London', country: 'United Kingdom' }, friends: [] });
+  }, ME);
 };
 
 test('rank (F10, item 5): Profile Rank → the NEW board; real order and scores; your row pinned at your server position; scopes; row opens the profile', async ({ page, errors }) => {
@@ -785,6 +785,8 @@ test('rank (F10, item 5): Profile Rank → the NEW board; real order and scores;
   await asRanked(page);
   let mode = 'ok';
   const calls = await stubRest(page, c => {
+    // item 6 (D15): Friends = your accepted friends on the server, not the phone's list
+    if (c.table === 'friend_requests' && c.method === 'GET') return { body: [{ sender_id: ME, receiver_id: FRIEND }] };
     if (c.table !== 'profiles') return undefined;
     if (c.method === 'HEAD') return { headers: { 'content-range': '*/213' } }; // 213 spotters ahead of you
     if (mode === 'error') return { status: 500, body: { message: 'FIXTURE failure' } };
@@ -826,10 +828,9 @@ test('rank (F10, item 5): Profile Rank → the NEW board; real order and scores;
   await board.locator('[role="tab"]:has-text("Country")').click();
   await page.waitForSelector('[data-testid="rank-board"][data-scope="country"][data-status="ready"]', { timeout: 5000 });
   assert(calls.some(c => c.method === 'GET' && /country=ilike\.United(\+| )Kingdom/.test(c.query)), 'no country filter');
-  // the Feed reloads the friends list from the server (stubbed: none) when it opens, so seed the friend now
-  await page.evaluate(friend => window.useApexStore.setState({ friends: [{ id: friend, username: 'fixture_friend', displayName: 'F', avatarUrl: '', level: 9 }] }), FRIEND);
   await board.locator('[role="tab"]:has-text("Friends")').click();
   await page.waitForSelector('[data-testid="rank-board"][data-scope="friends"][data-status="ready"]', { timeout: 5000 });
+  assert(calls.some(c => c.table === 'friend_requests' && c.query.includes('status=eq.accepted')), 'friends not read from the server');
   assert(calls.some(c => c.method === 'GET' && c.query.includes(`id=in.(${FRIEND},${ME})`)), `no friends filter: ${calls.filter(c => c.query.includes('id=in.')).map(c => c.query).join(' | ')}`);
   // 0 rows, 200 rows, a failed read with Retry
   mode = 'empty';
@@ -872,6 +873,228 @@ test('rank (D10): a new user is "Unranked" on the Profile and the board; no plac
   await board.locator('[role="tab"]:has-text("City")').click();
   await page.waitForSelector('[data-testid="rank-board"][data-scope="city"][data-status="blocked"]', { timeout: 3000 });
   assert((await board.locator('[data-testid="rk-caption"]').innerText()).startsWith('Your city is not set'), 'city caption without a city');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+// Item 6 (DECISIONS D15): Friends and Chat read the server (`friend_requests`, `follows`, `profiles`, `messages`;
+// local stub), not the phone's own friend list.
+const spotterRow = (id, username, o = {}) => ({ id, username, avatar_url: '', level: 9, city: null, ...o });
+const R = i => `00000000-0000-4000-8000-${String(3000 + i).padStart(12, '0')}`;
+const FRIEND_ROWS = { [FRIEND]: spotterRow(FRIEND, 'fixture_friend', { city: 'Leeds' }), [THEM]: spotterRow(THEM, 'apex_rival', { level: 12, avatar_url: '/__fixture__/rival.jpg' }), [R(1)]: spotterRow(R(1), 'fixture_r1'), [R(2)]: spotterRow(R(2), 'fixture_r2'), [R(3)]: spotterRow(R(3), 'fixture_r3') };
+const friendGraph = () => [
+  { id: 'fr-a', sender_id: ME, receiver_id: FRIEND, status: 'accepted' },
+  { id: 'fr-b', sender_id: THEM, receiver_id: ME, status: 'accepted' },
+  { id: 'fr-in-1', sender_id: R(1), receiver_id: ME, status: 'pending' },
+  { id: 'fr-in-2', sender_id: R(2), receiver_id: ME, status: 'pending' },
+  { id: 'fr-out-1', sender_id: ME, receiver_id: R(3), status: 'pending' },
+];
+const idsIn = q => (q.match(/id=in\.\(([^)]*)\)/)?.[1] || '').split(',').filter(Boolean);
+const openFriends = async page => {
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('social'));
+  await page.locator('[aria-label="Feed sections"] [role="tab"]:has-text("Friends")').first().click({ timeout: 10000 });
+  await page.waitForSelector('[data-testid="friends-board"]', { timeout: 10000 });
+};
+
+test('friends (F10, item 6): Feed › Friends is the NEW board; server friends and requests; follow, message, accept / decline / cancel; search; 0 / 200 rows', async ({ page, errors }) => {
+  await bootApp(page);
+  await asRanked(page);
+  let mode = 'ok';
+  const calls = await stubRest(page, c => {
+    if (c.table === 'friend_requests' && c.method === 'HEAD') return { headers: { 'content-range': '*/2' } };
+    if (c.table === 'friend_requests' && c.method === 'GET') {
+      if (mode === 'error') return { status: 500, body: { message: 'FIXTURE failure' } };
+      if (mode === 'empty') return { body: [] };
+      if (mode === 'many') return { body: Array.from({ length: 200 }, (_, i) => ({ id: `m${i}`, sender_id: ME, receiver_id: rankRow(i).id, status: 'accepted' })) };
+      return { body: friendGraph() };
+    }
+    if (c.table === 'friend_requests') return { status: 204 };
+    if (c.table === 'profiles' && c.method === 'GET') {
+      if (c.query.includes('username=ilike')) return { body: c.query.includes('riv') ? [THEM_ROW] : [] };
+      if (c.query.includes('id=eq.')) return { body: [THEM_ROW] }; // the public profile a row opens
+      if (mode === 'many') return { body: idsIn(c.query).map((id, i) => spotterRow(id, `fixture_m${String(i).padStart(3, '0')}`)) };
+      return { body: idsIn(c.query).map(id => FRIEND_ROWS[id]).filter(Boolean) };
+    }
+    if (c.table === 'follows' && c.method === 'GET' && c.query.includes('following_id=in.')) return { body: [{ following_id: FRIEND }] };
+    if (c.table === 'follows' && c.method === 'DELETE') return { status: 204 };
+  });
+  await openFriends(page);
+  const board = page.locator('[data-testid="friends-board"]');
+  await page.waitForSelector('[data-testid="friends-board"][data-status="ready"]', { timeout: 10000 });
+  assert((await page.locator('text=ADD FRIEND').count()) === 0 && (await page.locator('text=MY FRIENDS').count()) === 0, 'the old Friends tab is rendered');
+  // the Feed tab badge and the segmented counts come from the server
+  assert((await page.locator('[aria-label="Feed sections"] [role="tab"]:has-text("Friends")').first().innerText()).includes('2'), 'Feed Friends tab badge');
+  const tabs = board.locator('[role="tab"]');
+  assert((await upper(tabs.nth(0))) === 'FRIENDS · 2', `friends tab: ${await tabs.nth(0).innerText()}`);
+  assert((await tabs.nth(1).locator('.ui-seg-badge').innerText()) === '2', 'requests badge');
+  const read = calls.find(c => c.table === 'friend_requests' && c.method === 'GET');
+  assert(read.query.includes(`or=(sender_id.eq.${ME},receiver_id.eq.${ME})`) && read.query.includes('status=in.(pending,accepted)'), `friends query: ${read.query}`);
+  assert((await board.locator('[data-testid="fr-banner"]').innerText()).includes('@fixture_r1 and 1 other want to be friends'), 'banner');
+  // rows: sorted by handle, 64 px, level · city, Message + Follow / Following pills (30 px pill, 44 px target)
+  const rows = board.locator('[data-testid="fr-friends"] [data-testid="fr-row"]');
+  assert((await rows.count()) === 2, 'friend rows');
+  assert((await rows.nth(0).innerText()).includes('@apex_rival') && (await rows.nth(1).innerText()).includes('L9 · Leeds'), `rows: ${await rows.allInnerTexts()}`);
+  assert((await rows.first().boundingBox()).height >= 64, 'row height');
+  const pill = await rows.first().locator('.fr-pill').first().boundingBox();
+  const hit = await rows.first().locator('[data-testid="fr-message"]').boundingBox();
+  assert(Math.round(pill.height) === 30 && Math.round(hit.height) === 44, `pill ${pill.height}, target ${hit.height}`);
+  assert((await rows.nth(1).locator('[data-testid="fr-follow"]').getAttribute('aria-pressed')) === 'true', 'following state');
+  for (const bad of ['Online', 'Last seen', 'Local Area'])
+    assert((await board.locator(`text=${bad}`).count()) === 0, `invented value shown: ${bad}`);
+  // Follow
+  await rows.first().locator('[data-testid="fr-follow"]').click();
+  await page.waitForSelector('[data-testid="fr-friends"] [data-testid="fr-row"]:first-child [data-testid="fr-follow"][aria-pressed="true"]', { timeout: 3000 });
+  assert(calls.some(c => c.table === 'follows' && c.method === 'POST' && c.body.includes(THEM) && c.body.includes(ME)), 'no follow insert');
+  // Message opens the NEW Chat; Escape closes it
+  await rows.first().locator('[data-testid="fr-message"]').click();
+  await page.waitForSelector('[data-testid="chat"]', { timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="chat"]', { state: 'detached', timeout: 3000 });
+  // the row opens the public profile
+  await rows.first().locator('.fr-who').click();
+  await page.waitForSelector('[data-testid="public-profile"][data-status="ready"]', { timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="public-profile"]', { state: 'detached', timeout: 3000 });
+  // requests: the banner opens the tab; Accept / Decline / Cancel write to the server
+  await board.locator('[data-testid="fr-banner"]').click();
+  await page.waitForSelector('[data-testid="friends-board"] [role="tab"][aria-selected="true"]:has-text("Requests")', { timeout: 3000 });
+  assert((await board.locator('[data-testid="fr-request"]').count()) === 2 && (await board.locator('[data-testid="fr-sent"]').count()) === 1, 'request rows');
+  await board.locator('[data-testid="fr-request"]').first().locator('[data-testid="fr-accept"]').click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="fr-request"]').length === 1, null, { timeout: 3000 });
+  assert(calls.some(c => c.table === 'friend_requests' && c.method === 'PATCH' && c.query.includes('id=eq.fr-in-1') && c.body.includes('accepted')), 'accept did not update the request');
+  await board.locator('[data-testid="fr-decline"]').click();
+  await page.waitForSelector('[data-testid="fr-request"]', { state: 'detached', timeout: 3000 });
+  assert(calls.some(c => c.table === 'friend_requests' && c.method === 'DELETE' && c.query.includes('id=eq.fr-in-2')), 'decline did not delete the request');
+  await board.locator('[data-testid="fr-cancel"]').click();
+  await page.waitForSelector('[data-testid="fr-requests-empty"]', { timeout: 3000 });
+  assert(calls.some(c => c.table === 'friend_requests' && c.method === 'DELETE' && c.query.includes('id=eq.fr-out-1')), 'cancel did not delete the sent request');
+  assert((await upper(tabs.nth(0))) === 'FRIENDS · 3', 'the accepted friend is not in the count');
+  // search: spotters by username (server), honest empty result
+  await board.locator('[data-testid="fr-search"]').fill('@Riv');
+  await page.waitForSelector('[data-testid="fr-results"] [data-testid="fr-row"]', { timeout: 5000 });
+  const searchCall = calls.find(c => c.table === 'profiles' && c.query.includes('username=ilike'));
+  assert(searchCall && /username=ilike\.[%*]riv[%*]/.test(searchCall.query) && searchCall.query.includes(`id=neq.${ME}`), `search query: ${searchCall?.query}`);
+  await board.locator('[data-testid="fr-search"]').fill('zzq');
+  await page.waitForSelector('[data-testid="fr-search-empty"]', { timeout: 5000 });
+  await board.locator('[data-testid="fr-search"]').fill('');
+  await page.waitForSelector('[data-testid="friends-board"][data-tab="requests"]', { timeout: 3000 });
+  // 0 rows, 200 rows (content-visibility), a failed read with Retry
+  const reopen = async () => {
+    await page.locator('[aria-label="Feed sections"] [role="tab"]:has-text("Activity")').first().click();
+    await openFriends(page);
+  };
+  mode = 'empty';
+  await reopen();
+  await page.waitForSelector('[data-testid="fr-empty"]', { timeout: 5000 });
+  assert((await board.locator('[data-testid="fr-banner"]').count()) === 0, 'banner without requests');
+  mode = 'many';
+  await reopen();
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="fr-friends"] [data-testid="fr-row"]').length === 200, null, { timeout: 5000 });
+  assert((await rows.first().evaluate(e => getComputedStyle(e).contentVisibility)) === 'auto', 'rows are not content-visibility: auto');
+  mode = 'error';
+  await reopen();
+  await page.waitForSelector('[data-testid="fr-error"]', { timeout: 5000 });
+  mode = 'ok';
+  await board.locator('[data-testid="fr-retry"]').click();
+  await page.waitForSelector('[data-testid="friends-board"][data-status="ready"]', { timeout: 5000 });
+  assert((await rows.count()) === 2, 'rows after Retry');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('friends (F10): a guest gets an honest line, no phone-only friends; Feed badge 0', async ({ page, errors }) => {
+  await bootApp(page);
+  // a friend kept on this phone by the old tab is not shown as a server friend
+  await page.evaluate(() => window.useApexStore.setState({ friends: [{ id: 'local-1', username: 'phone_only', displayName: 'P', avatarUrl: '', level: 3 }] }));
+  await openFriends(page);
+  await page.waitForSelector('[data-testid="friends-board"][data-status="guest"]', { timeout: 5000 });
+  assert((await page.locator('[data-testid="fr-guest"]').innerText()) === 'Sign in to add friends and send messages.', 'guest line');
+  assert(await page.locator('[data-testid="fr-search"]').isDisabled(), 'search enabled for a guest');
+  assert((await page.locator('text=phone_only').count()) === 0, 'a phone-only friend is shown');
+  // full column width even with little content (the Feed column used to shrink to its content and centre it)
+  const bx = await page.locator('[data-testid="friends-board"]').boundingBox();
+  const vw = page.viewportSize().width;
+  assert(Math.round(bx.x) === 20 && Math.round(bx.width) === Math.min(vw, 448) - 40, `board at ${bx.x} / ${bx.width}`);
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('chat (F10, item 6, B-11): Message opens the NEW Chat; initial for no photo; day labels; bubbles; Seen; send, fail, retry; menu; Escape', async ({ page, errors }) => {
+  await bootApp(page);
+  await asRanked(page);
+  const now = new Date();
+  const at = (daysAgo, h, m) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, h, m).toISOString();
+  const todayEarly = new Date(Math.min(Date.now() - 60000, new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 2).getTime() + 120000));
+  const history = [
+    // the server answers newest first (order=created_at.desc)
+    { id: 'm3', conversation_id: 'conv-1', sender_id: ME, content: 'Underground garage near the hotel.', client_nonce: null, created_at: todayEarly.toISOString(), read_at: new Date(todayEarly.getTime() + 30000).toISOString() },
+    { id: 'm2', conversation_id: 'conv-1', sender_id: FRIEND, content: 'Where was this?', client_nonce: null, created_at: at(1, 18, 5), read_at: null },
+    { id: 'm1', conversation_id: 'conv-1', sender_id: FRIEND, content: 'Saw your F40 post.', client_nonce: null, created_at: at(1, 18, 4), read_at: null },
+  ];
+  let failSend = false;
+  const calls = await stubRest(page, c => {
+    if (c.table === 'friend_requests' && c.method === 'GET') return { body: [{ id: 'fr-a', sender_id: ME, receiver_id: FRIEND, status: 'accepted' }] };
+    if (c.table === 'profiles' && c.method === 'GET') return { body: c.query.includes('id=eq.') ? [THEM_ROW] : [FRIEND_ROWS[FRIEND]] };
+    if (c.table === 'rpc/get_or_create_direct_conversation') return { status: 200, body: { conversation_id: 'conv-1' } };
+    if (c.table === 'messages' && c.method === 'GET') return { body: history };
+    if (c.table === 'messages' && c.method === 'PATCH') return { status: 204 };
+    if (c.table === 'messages' && c.method === 'POST') return failSend ? { status: 500, body: { message: 'FIXTURE failure' } } : { body: [{ id: `srv-${calls.length}`, created_at: new Date().toISOString() }] };
+  });
+  await openFriends(page);
+  await page.waitForSelector('[data-testid="fr-friends"] [data-testid="fr-message"]', { timeout: 10000 });
+  await page.locator('[data-testid="fr-friends"] [data-testid="fr-message"]').first().click();
+  const chat = page.locator('[data-testid="chat"]');
+  await page.waitForSelector('[data-testid="chat"][data-status="ready"]', { timeout: 8000 });
+  assert((await page.locator('button[aria-label="Close messaging"]').count()) === 0, 'the old DM window is rendered');
+  // B-11: no photo → the initial, never an empty image
+  assert((await chat.locator('.ch-av img').count()) === 0 && (await chat.locator('.ch-av').innerText()).toUpperCase() === 'F', `header avatar: ${await chat.locator('.ch-av').innerText()}`);
+  assert((await chat.locator('.ch-h').innerText()) === '@fixture_friend' && (await chat.locator('.ch-sub').innerText()) === 'Level 9', 'header');
+  // the latest 100, shown oldest first, with day labels; their unread messages are marked read
+  assert(calls.some(c => c.table === 'messages' && c.method === 'GET' && c.query.includes('order=created_at.desc') && c.query.includes('limit=100')), 'history query');
+  assert(calls.some(c => c.table === 'messages' && c.method === 'PATCH' && c.query.includes(`sender_id=neq.${ME}`) && c.query.includes('read_at=is.null') && c.body.includes('read_at')), 'their messages not marked read');
+  const days = (await chat.locator('.ch-day').allInnerTexts()).map(s => s.toUpperCase());
+  assert(days.join('|') === 'YESTERDAY|TODAY', `day labels: ${days}`);
+  const texts = await chat.locator('.ch-bubble').allInnerTexts();
+  assert(texts.join('|') === 'Saw your F40 post.|Where was this?|Underground garage near the hotel.', `order: ${texts}`);
+  // bubbles: accent for mine (right), surface for theirs (left), Comments radii
+  const st = await chat.locator('.ch-bubble').evaluateAll(els => els.map(e => { const s = getComputedStyle(e); return [s.backgroundColor, s.borderBottomLeftRadius, s.borderBottomRightRadius, Math.round(e.getBoundingClientRect().right)]; }));
+  assert(st[2][0] === 'rgb(255, 210, 63)' && st[0][0] === 'rgb(20, 22, 26)', `bubble colours ${st.map(s => s[0])}`);
+  assert(st[0][1] === '4px' && st[2][2] === '4px' && st[2][3] > st[0][3], `bubble shape ${JSON.stringify(st)}`);
+  assert((await upper(chat.locator('[data-testid="ch-state"]'))).startsWith('SEEN '), `seen: ${await chat.locator('[data-testid="ch-state"]').innerText()}`);
+  // send: disabled when empty; shown at once; written with a nonce; "Sent"
+  // empty: drawn as in the mockup (full accent) but marked unavailable, and a press sends nothing
+  assert((await chat.locator('[data-testid="ch-send"]').getAttribute('aria-disabled')) === 'true', 'send not marked unavailable with an empty input');
+  await chat.locator('[data-testid="ch-send"]').click({ force: true }); // Playwright waits on aria-disabled; a user's tap still lands
+  assert(!calls.some(c => c.table === 'messages' && c.method === 'POST') && (await chat.locator('.ch-bubble').count()) === 3, 'an empty message was sent');
+  await chat.locator('[data-testid="ch-input"]').fill('Hunting it tomorrow.');
+  await chat.locator('[data-testid="ch-send"]').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="ch-mine"]')].some(e => e.textContent === 'Hunting it tomorrow.'), null, { timeout: 3000 });
+  assert((await chat.locator('[data-testid="ch-input"]').inputValue()) === '', 'input not cleared');
+  await page.waitForFunction(() => /^sent$/i.test(document.querySelector('[data-testid="ch-state"]')?.textContent || ''), null, { timeout: 3000 });
+  const post = calls.find(c => c.table === 'messages' && c.method === 'POST');
+  assert(post && post.body.includes('Hunting it tomorrow.') && post.body.includes('client_nonce') && post.body.includes('conv-1'), `send body ${post?.body}`);
+  // a failed send keeps the text and offers a retry
+  failSend = true;
+  await chat.locator('[data-testid="ch-input"]').fill('Good luck on the hunt.');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('[data-testid="ch-resend"]', { timeout: 3000 });
+  assert((await upper(chat.locator('[data-testid="ch-resend"]'))) === 'NOT SENT · TAP TO RETRY', 'failed label');
+  failSend = false;
+  await chat.locator('[data-testid="ch-resend"]').click();
+  await page.waitForSelector('[data-testid="ch-resend"]', { state: 'detached', timeout: 3000 });
+  assert((await chat.locator('.ch-bubble').count()) === 5, 'messages after retry');
+  // composer: 44 px pill input and a round 44 px send button
+  const inp = await chat.locator('[data-testid="ch-input"]').boundingBox();
+  const snd = await chat.locator('[data-testid="ch-send"]').boundingBox();
+  assert(Math.round(inp.height) === 44 && Math.round(snd.width) === 44 && Math.round(snd.height) === 44, `composer ${inp.height} ${snd.width}`);
+  // "…" → View profile closes the chat and opens the profile; Escape
+  await chat.locator('[data-testid="ch-more"]').click();
+  await page.keyboard.press('Escape'); // the menu closes first
+  await page.waitForSelector('[data-testid="ch-menu"]', { state: 'detached', timeout: 3000 });
+  assert((await chat.count()) === 1, 'Escape on the menu closed the chat');
+  await chat.locator('[data-testid="ch-more"]').click();
+  await page.locator('[data-testid="ch-menu"] [role="menuitem"]:has-text("View profile")').click();
+  await page.waitForSelector('[data-testid="chat"]', { state: 'detached', timeout: 3000 });
+  await page.waitForSelector('[data-testid="public-profile"]', { timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="public-profile"]', { state: 'detached', timeout: 3000 });
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 

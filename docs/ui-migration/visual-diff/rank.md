@@ -28,7 +28,8 @@ mockup's pinned card adds its 16 px padding, as the app's does). Rank numerals B
 6. **Scores are total XP** from the app's level table (every full level plus the XP in the current one), so the sample
    numbers differ from the mockup's.
 7. **Old tab bar and the DEV-only "AUTH: GUEST" chip** at the bottom (as on every Feed screen; the new bottom bar was
-   dropped with the new Home, D11).
+   dropped with the new Home, D11). Since item 6 the board no longer paints its own background over the old Feed's
+   `#0f1012` (no darker box); screenshots re-taken, positions unchanged.
 8. **States not mocked:** "Unranked" (pinned rank "—", score "Unranked", "Scan a car to get ranked"), a guest ("Sign in
    to appear in the rankings", rank "—"), no city / country set ("Your city is not set, so there is no city ranking
    yet."), empty list, a failed read with Retry. Tested in `test:ui:e2e` (`rank (…)`).

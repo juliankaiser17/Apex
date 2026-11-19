@@ -261,5 +261,6 @@ Found 2026-11-16 while wiring the Settings "Profile appearance" row (D10 a). The
 - **Effect:** for anyone with at least one card, every save in that window (even one that only changes the bio) replaces the favourite car with a garage card. Since D10 (b) the new Profile shows that value as "Dream car", so a user can see a dream car they never chose. A user with an empty garage is not affected.
 - **Proposed fix (needs your OK, because it changes what an old screen saves):** keep the typed favourite car / brand when present, and only use the showcase card when the user picked one explicitly. About 3 lines, no schema change.
 
-### B-11 (LOW) Old DM window: empty avatar for a user without a photo (found 2026-11-19, item 4b)
+### B-11 (LOW) Old DM window: empty avatar for a user without a photo (found 2026-11-19, item 4b) — **FIXED 2026-11-19 in item 6**
+With `NEW_UI` on, every "Message" opens the new Chat, whose header uses the new `Avatar` (the initial when there is no photo). Test: e2e `chat (… B-11)`. The old window is unchanged with `NEW_UI` off.
 `DirectMessageModal` renders `<img src={recipient.avatarUrl}>`. The old public-profile modal always passed a stock photo of a person; the new profile passes the real value, which is empty for users without a photo, so the DM header shows an empty image (and React logs a dev warning). Not changed (old UI). Fixed when item 6 (Chat) rebuilds the DM window with initials, like the new `Avatar`.

@@ -39,11 +39,15 @@ import { COLORS } from '../../utils/designTokens';
 import { onFeedUploadRequest } from '../../features/header/feedUpload';
 import { takePendingSocialSubTab } from '../../features/profile/socialNav';
 import { isNewUiEnabled } from '../../ui/flags';
+import { fetchIncomingCount } from '../../features/friends/incomingCount';
 
 // NEW_UI: other users' profiles open the new screen (item 4b, DECISIONS D13); lazy so the old UI does not load it.
 const PublicProfileScreen = React.lazy(() => import('../../features/profile/PublicProfileScreen'));
 // NEW_UI: the Ranks sub-tab is the new Rank board (item 5, DECISIONS D14).
 const RankBoard = React.lazy(() => import('../../features/rank/RankBoard'));
+// NEW_UI: the Friends sub-tab and direct messages are the new Friends board and Chat (item 6, DECISIONS D15).
+const FriendsBoard = React.lazy(() => import('../../features/friends/FriendsBoard'));
+const ChatScreen = React.lazy(() => import('../../features/chat/ChatScreen'));
 
 export const SocialScreen: React.FC = () => {
   const user = useApexStore(s => s.user);
@@ -119,6 +123,17 @@ export const SocialScreen: React.FC = () => {
     }));
   }, [leaderboards, leaderboardFilter, user.city, user.country, user.username, friends]);
 
+  // NEW_UI: requests waiting for you, from the server (the old count is from this phone only; DECISIONS D15).
+  const [serverIncoming, setServerIncoming] = useState(0);
+  useEffect(() => {
+    if (!isNewUiEnabled()) return;
+    let alive = true;
+    void fetchIncomingCount(user.id).then(n => alive && setServerIncoming(n));
+    return () => {
+      alive = false;
+    };
+  }, [user.id]);
+
   // Poll / refresh friend requests when opening friends tab
   useEffect(() => {
     fetchFriendRequests();
@@ -168,7 +183,7 @@ export const SocialScreen: React.FC = () => {
               {[
                 { id: 'activity', label: 'Activity', badge: 0 },
                 { id: 'leaderboard', label: 'Ranks', badge: 0 },
-                { id: 'friends', label: 'Friends', badge: incomingRequests.length },
+                { id: 'friends', label: 'Friends', badge: isNewUiEnabled() ? serverIncoming : incomingRequests.length },
                 // NEW_UI: the new Profile is the only profile (DECISIONS D10); it opens from Settings
                 ...(isNewUiEnabled() ? [] : [{ id: 'profile', label: 'Profile', badge: 0 }]),
               ].map((tab) => {
@@ -232,14 +247,15 @@ export const SocialScreen: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 pb-28 font-apex-ui max-w-md mx-auto" style={{ background: COLORS.background, color: COLORS.text }}>
+        <div className={`flex-1 overflow-y-auto px-5 py-4 space-y-4 pb-28 font-apex-ui max-w-md mx-auto${isNewUiEnabled() ? ' w-full' : ''}`} style={{ background: COLORS.background, color: COLORS.text }}>
+      {/* NEW_UI: w-full, because mx-auto alone sizes this column to its content (short boards were narrow and centred) */}
       {/* Top 4-Way Underline Tabs + New Post Button */}
       <div className="flex items-center gap-2 -mx-5 px-5" style={{ borderBottom: `1px solid #1E1F23` }}>
         <div role="tablist" aria-label="Feed sections" className="flex-1 flex gap-6 overflow-x-auto no-scrollbar">
           {[
             { id: 'activity', label: 'Activity', badge: 0 },
             { id: 'leaderboard', label: 'Ranks', badge: 0 },
-            { id: 'friends', label: 'Friends', badge: incomingRequests.length },
+            { id: 'friends', label: 'Friends', badge: isNewUiEnabled() ? serverIncoming : incomingRequests.length },
             // NEW_UI: the new Profile is the only profile (DECISIONS D10); it opens from Settings
                 ...(isNewUiEnabled() ? [] : [{ id: 'profile', label: 'Profile', badge: 0 }]),
           ].map((tab) => {
@@ -381,8 +397,17 @@ export const SocialScreen: React.FC = () => {
         </div>
       )}
 
-      {/* SUB-TAB 3: FRIENDS & FRIEND REQUESTS */}
-      {subTab === 'friends' && (
+      {/* SUB-TAB 3: FRIENDS & FRIEND REQUESTS. NEW_UI: the new Friends board (item 6, DECISIONS D15); the old one below otherwise. */}
+      {subTab === 'friends' && isNewUiEnabled() && (
+        <React.Suspense fallback={null}>
+          <FriendsBoard
+            onOpenProfile={({ userId, username }) => setSelectedUserForProfile({ userId, username })}
+            onOpenConversation={recipient => setActiveConversationUser(recipient)}
+            onIncomingCount={setServerIncoming}
+          />
+        </React.Suspense>
+      )}
+      {subTab === 'friends' && !isNewUiEnabled() && (
         <div className="space-y-4">
           {/* Top action bar: Filter + Add Friend Button */}
           <div className="flex gap-2">
@@ -970,10 +995,24 @@ export const SocialScreen: React.FC = () => {
         onOpenCardDetail={(card) => setSelectedCard(card)}
       />
 
-      {/* Direct Message Modal */}
+      {/* Direct messages. NEW_UI: the new Chat screen (item 6, DECISIONS D15); the old window otherwise. */}
+      {isNewUiEnabled() && activeConversationUser && (
+        <React.Suspense fallback={null}>
+          <ChatScreen
+            key={activeConversationUser.id}
+            recipient={activeConversationUser}
+            meId={user.id}
+            onClose={() => setActiveConversationUser(null)}
+            onOpenProfile={(userId, username) => {
+              setActiveConversationUser(null);
+              setSelectedUserForProfile({ userId, username });
+            }}
+          />
+        </React.Suspense>
+      )}
       <DirectMessageModal
         recipient={activeConversationUser}
-        isOpen={Boolean(activeConversationUser)}
+        isOpen={Boolean(activeConversationUser) && !isNewUiEnabled()}
         onClose={() => setActiveConversationUser(null)}
         onOpenProfile={(userId, username) => setSelectedUserForProfile({ userId, username })}
       />

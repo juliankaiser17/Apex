@@ -9,6 +9,7 @@ import { isValidUuid } from '../../lib/supabase';
 import { useApexStore } from '../../store/useApexStore';
 import { Avatar, Button, Segmented, Skeleton, UiRoot } from '../../ui';
 import { DRIVER_TITLES } from '../settings/settingsData';
+import { fetchFriendIds } from '../friends/friendsData';
 import { fetchBoard, fetchMyRank, isUnranked, rankCopy as t, scopeBlocked, totalXp, type RankRow, type RankScope } from './rankData';
 import './rank.css';
 
@@ -21,45 +22,49 @@ export interface RankBoardProps {
 }
 
 type BoardState = { status: 'loading' } | { status: 'error' } | { status: 'blocked' } | { status: 'ready'; rows: RankRow[] };
+type Loaded = BoardState & { for?: unknown };
 
 export default function RankBoard({ onOpenProfile }: RankBoardProps) {
   const user = useApexStore(s => s.user);
   const garage = useApexStore(s => s.garage);
-  const friends = useApexStore(s => s.friends);
   const setActiveTab = useApexStore(s => s.setActiveTab);
   const [scope, setScope] = useState<RankScope>('global');
   const [attempt, setAttempt] = useState(0);
-  const [board, setBoard] = useState<BoardState>({ status: 'loading' });
+  const [loaded, setBoard] = useState<Loaded>({ status: 'loading' });
   const [myRank, setMyRank] = useState<number | null | 'loading'>('loading');
 
   const spots = Math.max(user.totalSpots || 0, garage.length);
   const unranked = isUnranked({ level: user.level, xp: user.xp, totalSpots: spots });
   const signedIn = !!user.id && isValidUuid(user.id);
-  const friendIds = useMemo(() => (friends || []).map(f => f.id), [friends]);
-  const input = useMemo(
-    () => ({ scope, city: user.city, country: user.country, friendIds, meId: user.id }),
-    [scope, user.city, user.country, friendIds, user.id],
-  );
+  const input = useMemo(() => ({ scope, city: user.city, country: user.country, meId: user.id }), [scope, user.city, user.country, user.id]);
 
   useEffect(() => {
     let alive = true;
     if (scopeBlocked(input)) {
-      setBoard({ status: 'blocked' });
+      setBoard({ status: 'blocked', for: input });
       setMyRank(null);
       return;
     }
     setBoard({ status: 'loading' });
     setMyRank('loading');
-    fetchBoard(input).then(
-      rows => alive && setBoard({ status: 'ready', rows }),
-      () => alive && setBoard({ status: 'error' }),
-    );
-    void fetchMyRank({ ...input, level: user.level, xp: user.xp, unranked }).then(n => alive && setMyRank(n));
+    (async () => {
+      // Friends: your accepted friends from the server, as on the Friends tab (DECISIONS D15)
+      const scoped = input.scope === 'friends' ? { ...input, friendIds: await fetchFriendIds(input.meId || '') } : input;
+      void fetchMyRank({ ...scoped, level: user.level, xp: user.xp, unranked }).then(n => alive && setMyRank(n));
+      const rows = await fetchBoard(scoped);
+      if (alive) setBoard({ status: 'ready', rows, for: input });
+    })().catch(() => {
+      if (!alive) return;
+      setBoard({ status: 'error', for: input });
+      setMyRank(null);
+    });
     return () => {
       alive = false;
     };
   }, [input, attempt, user.level, user.xp, unranked]);
 
+  // a result for another scope (the frame before the new read starts) is not shown under this scope's tab
+  const board: BoardState = loaded.status !== 'loading' && loaded.for !== input ? { status: 'loading' } : loaded;
   const handle = (user.username || '').replace(/^@/, '');
   const place = scope === 'city' ? user.city || null : scope === 'country' ? user.country || null : null;
   const ownSub = unranked ? t.unrankedSub : !signedIn ? t.guestSub : t.ownSub(user.driverTitle || DRIVER_TITLES[0], user.level || 1);

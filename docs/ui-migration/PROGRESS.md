@@ -12,8 +12,8 @@
 | 4 | Your own Profile (F10) | M | **Done** (2026-11-16): name / bio / dream car when set, Settings "Profile appearance" row, one profile under `NEW_UI` (D9, D10) |
 | 4b | Other users' profile (F10) | M | **Done** (2026-11-19, D13) |
 | 5 | Rank / leaderboards (F10), incl. "Unranked" for a user with no XP or spots (D10) | M | **Done** (2026-11-19, D14). Server read not verified live |
-| 6 | Friends and Chat (F10) | M | **Next** |
-| 7 | Post composer (F07) | L | Queued |
+| 6 | Friends and Chat (F10), incl. B-11 | M | **Done** (2026-11-19, D15). Server reads not verified live |
+| 7 | Post composer (F07) | L | **Next** |
 | 8 | Share sheet (F09); then show the Profile's share icon (`featureFlags.profileShare`) | S | Queued |
 | 8b | Map "cars nearby" sheet (F08) | M | Queued |
 | 8c | Home fixed in place: type scale (F01), quests spacing (F02), all-quests screen (F06); the old Home level card opens your Profile (D3, D12 c). No Home redesign | M | Queued |
@@ -57,7 +57,16 @@ Start: branch `ui/replace-v1` at `9dc50db`, `check:protected` OK (693/693).
 
 **Gate:** tsc 0, lint 0, build 0 (eager JS 1,452.37 kB, +0.35), `test:ui:e2e` 35/35, `test:guard` 107/107 + 4/4, scanner 12/15 = baseline, `check:protected` OK (693/693).
 
-**Exact next step: item 6, Friends and Chat (F10; `png/Friends.png`, `png/Chat.png`).** Read the old Friends sub-tab (`SocialScreen.tsx` friends section, add-friend modal, requests) and `DirectMessageModal.tsx` (encrypted channel, messages, read state). Build `src/features/friends/` behind `NEW_UI`: search, Friends / Requests tabs with count, 64 px rows with Message and Follow pills, Accept / Decline; Chat with the comment-style bubbles. Fix B-11 there (initials for users without a photo). Then `socialNav.ts` can go once the Profile no longer needs the Feed's sub-tabs.
+**Same day, owner: "continue with the work". Item 6 (Friends and Chat, F10): done** (its own commit; DECISIONS D15).
+- **Found (read-only):** the old Friends tab kept friends and requests on this phone only (`userService.ts`, localStorage), so a request never reached the other person, while profiles used the server's `friend_requests`. Two friend systems. The old DM window loaded the first 50 messages, never the newest, and nothing ever set `read_at`.
+- **New:** `src/features/friends/` (`FriendsBoard.tsx`, `friendsData.ts`, `incomingCount.ts`, `friends.css`) and `src/features/chat/` (`ChatScreen.tsx`, `chatData.ts`, `chat.css`). Lazy chunks: FriendsBoard 7.08 kB + friendsData 5.46 kB, ChatScreen 10.69 kB (+ CSS 2.73 / 3.53 kB). Server friends, requests (Accept / Decline / Cancel), Follow / Following, spotter search, live request updates; Chat: latest 100, day labels, Comments-style bubbles, "Seen" / "Sent", marks their messages read, failed send → retry, "…" menu (View profile, Report or block), keyboard offset; honest guest / no-account / empty / error states. **B-11 fixed** (initial when no photo).
+- **Touched:** `SocialScreen.tsx` (Friends sub-tab and every "Message" open the new screens when `NEW_UI` is on; the Friends tab badge counts server requests; the Feed column is `w-full` under `NEW_UI`, it shrank to its content with `mx-auto` alone), `Segmented.tsx` + `primitives.css` (optional `badge` count), `RankBoard.tsx` (Friends scope = server friends; a result for another scope is not shown under the new tab for one frame), `rank.css` / `friends.css` (no own background over the Feed's).
+- **Visual diff:** `visual-diff/friends.md` with `friends/friends-screen.png`, `friends-board.png`, `friends-requests.png`, `chat-screen.png` (new `capture-friends.mjs`); 9 deviations. Search, segmented control, banner (56, one line), 64 px rows, 30 px pills in 44 px targets, chat header 104, bubbles, composer measured as the mockups. Rank screenshots re-taken (background only).
+- **Tests:** 3 new e2e tests (stubbed REST) + 2 updated: Friends (old tab not rendered; server query; counts and badge; banner; sorted 64 px rows; pill 30 / target 44; follow state and insert; Message → new Chat; row → profile; Accept / Decline / Cancel writes; search query and empty result; 0 / 200 rows with `content-visibility`; error → Retry); guest (honest line, phone-only friend not shown, full width); Chat (B-11 initial; history query; mark read; day labels; order; bubble colours / shape / sides; Seen; empty send does nothing; send with nonce → Sent; failed → retry; 44 px composer; menu Escape; View profile). Profile 4b test now expects the new Chat; Rank test reads friends from the server. `test:ui:e2e` 38/38.
+
+**Gate:** tsc 0, lint 0 (no warnings in the changed files), build 0 (eager JS **1,453.53 kB**, +1.16), `test:ui:e2e` 38/38, `test:guard` 107/107 + 4/4, scanner 12/15 = baseline, `check:protected` OK (693/693).
+
+**Exact next step: item 7, Post composer (F07; `png/PostComposer.png`).** Read `MediaPostComposerModal.tsx` and `SpatialCreationSheet.tsx` (what they post, where the photo comes from, car tagging) and the F07 text in `APEX_UI_FIX_BRIEF.md`. Build `src/features/composer/` behind `NEW_UI`, opened from the Feed's Upload and "+" buttons. `socialNav.ts` can go once the Profile no longer needs the Feed's sub-tabs.
 
 ### 2026-11-17 (1 h, `APEX_SESSION_PROMPT.md`)
 Start: branch `ui/replace-v1` at `b098fd9`, `check:protected` OK (693/693).

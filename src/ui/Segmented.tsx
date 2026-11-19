@@ -11,6 +11,8 @@ import { cx, feedback } from './internal';
 export interface SegmentedOption<V extends string> {
   value: V;
   label: string;
+  /** A count shown as an accent badge after the label (Friends "Requests 2"); hidden when 0. */
+  badge?: number;
 }
 
 export interface SegmentedProps<V extends string> {
@@ -78,8 +80,10 @@ export function Segmented<V extends string>({
               : { 'aria-checked': on })}
             tabIndex={on ? 0 : -1}
             onClick={() => select(i)}
+            aria-label={o.badge ? `${o.label}, ${o.badge}` : undefined}
           >
             {o.label}
+            {o.badge ? <span className="ui-seg-badge" aria-hidden="true">{o.badge > 99 ? '99+' : o.badge}</span> : null}
           </button>
         );
       })}

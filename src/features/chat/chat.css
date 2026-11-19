@@ -1,0 +1,226 @@
+/* Chat (png/Chat.png, html/Chat.html). Scoped to the new UI root. */
+.apex-ui.ch-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 110; /* above another user's profile (100), which can open it */
+  background: var(--bg);
+  color: var(--text);
+  font: 400 14px/1.4 var(--font-body);
+}
+.apex-ui .ch-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.apex-ui .ch-screen:focus {
+  outline: none;
+}
+.apex-ui .ch-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 104px;
+  padding: 48px 12px 6px 8px;
+  border-bottom: 1px solid var(--hairline);
+}
+.apex-ui .ch-icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: var(--text);
+  cursor: pointer;
+}
+.apex-ui .ch-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.apex-ui .ch-av {
+  flex: none;
+}
+.apex-ui .ch-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.apex-ui .ch-h {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.apex-ui .ch-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.apex-ui .ch-more {
+  position: relative;
+  flex: none;
+}
+.apex-ui .ch-menu {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  z-index: 2;
+  min-width: 180px;
+  padding: 6px;
+  background: var(--surface-raised);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+.apex-ui .ch-menu button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.apex-ui .ch-menu button:hover,
+.apex-ui .ch-menu button:focus-visible {
+  background: var(--surface);
+}
+.apex-ui .ch-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 20px 16px;
+}
+.apex-ui .ch-day {
+  margin: 6px 0 10px;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.apex-ui .ch-line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 8px;
+}
+.apex-ui .ch-line--me {
+  align-items: flex-end;
+}
+.apex-ui .ch-bubble {
+  max-width: 76%;
+  padding: 10px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  color: var(--text);
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.apex-ui .ch-bubble--me {
+  border-radius: 16px 16px 4px 16px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.apex-ui .ch-bubble[data-pending] {
+  opacity: 0.6;
+}
+.apex-ui .ch-state {
+  margin-top: 6px;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.apex-ui .ch-state--bad {
+  min-height: 44px;
+  margin-top: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--danger);
+  font-family: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.apex-ui .ch-msg {
+  margin-top: 40px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.apex-ui .ch-msg p {
+  margin: 0 0 12px;
+}
+.apex-ui .ch-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 12px 12px max(30px, env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--hairline);
+}
+.apex-ui .ch-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 22px;
+  outline: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.apex-ui .ch-input::placeholder {
+  color: var(--text-muted);
+}
+.apex-ui .ch-input:focus {
+  border-color: var(--accent);
+}
+.apex-ui .ch-send {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+.apex-ui .ch-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

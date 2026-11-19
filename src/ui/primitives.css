@@ -237,6 +237,19 @@
   cursor: pointer;
   transition: transform var(--d-press-out) var(--ease-out);
 }
+/* count after a label (Friends.dc.html: accent, 10 px, radius 8, padding 0 6) */
+.apex-ui .ui-seg-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent, #0a0b0d);
+  font-size: 10px;
+  line-height: 16px;
+  letter-spacing: 0;
+  vertical-align: 1px;
+}
 .apex-ui .ui-seg--fill .ui-seg-item {
   height: 44px;
   letter-spacing: 0.14em;

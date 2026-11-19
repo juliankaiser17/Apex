@@ -1,0 +1,186 @@
+/* Friends (png/Friends.png, html/Friends.html). Scoped to the new UI root. */
+.apex-ui.fr-root {
+  /* the Feed column centres its children: take its full width, not the content's */
+  width: 100%;
+  align-self: stretch;
+  /* the Feed page paints the background (old #0f1012 until the Feed is restyled); no darker box behind the board */
+  background: transparent;
+  color: var(--text);
+  font: 400 14px/1.4 var(--font-body);
+  padding: 4px 0 30px;
+}
+.apex-ui .fr-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+}
+.apex-ui .fr-search svg {
+  flex: none;
+}
+.apex-ui .fr-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.apex-ui .fr-search input::placeholder {
+  color: var(--text-muted);
+}
+.apex-ui .fr-search:focus-within {
+  border-color: var(--accent);
+}
+.apex-ui .fr-search input::-webkit-search-cancel-button {
+  filter: invert(0.6);
+}
+.apex-ui .fr-seg {
+  margin-top: 14px;
+}
+.apex-ui .fr-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--surface-glass);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.apex-ui .fr-banner-l {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.apex-ui .fr-stack {
+  display: flex;
+  flex: none;
+}
+.apex-ui .fr-stack > * + * {
+  margin-left: -8px;
+}
+.apex-ui .fr-banner-t {
+  font-size: 13px;
+  min-width: 0;
+}
+.apex-ui .fr-banner-t b {
+  font-weight: 600;
+}
+.apex-ui .fr-cap {
+  margin: 22px 0 4px;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.apex-ui .fr-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.apex-ui .fr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  border-top: 1px solid var(--hairline);
+  /* long lists: rows off screen are not laid out or painted */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+.apex-ui .fr-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.apex-ui .fr-av {
+  flex: none;
+}
+.apex-ui .fr-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.apex-ui .fr-h {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.apex-ui .fr-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.apex-ui .fr-acts {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+/* 44 px tap target around a 30 px pill (F10: "32 px pills (44 px target)"; mockup .pill 30 px) */
+.apex-ui .fr-hit {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.apex-ui .fr-hit:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.apex-ui .fr-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 15px;
+  border: 1px solid rgba(238, 238, 236, 0.25);
+  color: var(--text-muted);
+  font: 600 11px var(--font-body);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.apex-ui .fr-pill--a {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.apex-ui .fr-msg {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.apex-ui .fr-msg p {
+  margin: 0 0 12px;
+}
