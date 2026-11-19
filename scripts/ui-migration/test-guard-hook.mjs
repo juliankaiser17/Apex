@@ -157,7 +157,10 @@ const CLONE = fs.mkdtempSync(path.join(os.tmpdir(), 'apex-guard-clone-'));
 const checkerCases = [
   // [label, file to create in the clone (or null), expected exit, text the report must contain]
   ['check: clean clone', null, 0, 'OK: no protected path changed'],
-  ['check: untracked file under a guard glob', 'docs/ui-migration/db/new.sql', 1, '[guard-tooling] ??\tdocs/ui-migration/db/new.sql'],
+  // OQ-17 (owner-approved 2026-11-19): since 4027da9 every guard glob is an existing file, so a new untracked file
+  // cannot sit under one; a changed guard file must still fail. A tracked file is restored after its case.
+  ['check: changed guard file', 'docs/ui-migration/db/record_car_scan.sql', 1, '[guard-tooling] M\tdocs/ui-migration/db/record_car_scan.sql'],
+  ['check: untracked file under db/ (not guarded)', 'docs/ui-migration/db/new.sql', 0, 'OK: no protected path changed'],
   ['check: untracked file under a protected glob', 'src/ai-engine/new.ts', 1, '[untracked] ??\tsrc/ai-engine/new.ts'],
   ['check: untracked file elsewhere', 'src/features/garage/new.ts', 0, 'OK: no protected path changed'],
 ];
@@ -167,9 +170,10 @@ try {
   if (cl.status !== 0) throw new Error(`git clone failed: ${cl.stderr}`);
   for (const [label, file, expectedExit, mustContain] of checkerCases) {
     const abs = file && path.join(CLONE, file);
+    const before = abs && fs.existsSync(abs) ? fs.readFileSync(abs) : null;
     if (abs) { fs.mkdirSync(path.dirname(abs), { recursive: true }); fs.writeFileSync(abs, 'x\n'); }
     const r = spawnSync(process.execPath, [CHECKER, '--repo', CLONE], { encoding: 'utf8' });
-    if (abs) fs.rmSync(abs);
+    if (abs) { if (before) fs.writeFileSync(abs, before); else fs.rmSync(abs); }
     const report = `${r.stdout}${r.stderr}`;
     const ok = r.status === expectedExit && report.includes(mustContain);
     if (!ok) { cfail++; console.log(report); }

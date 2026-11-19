@@ -1119,8 +1119,9 @@ const stubStorage = async (page, opts = {}) => {
 const asComposer = async (page, extras = false) => {
   await page.evaluate(([id, card, ex]) => {
     localStorage.setItem(`apex_last_streak_popup_${id}`, new Date().toDateString());
-    if (ex) localStorage.setItem('apex.composerExtras', '1');
-    else localStorage.removeItem('apex.composerExtras');
+    // on by default since the owner confirmed the migration (OQ-16); "0" is the switch back to today's columns
+    if (ex) localStorage.removeItem('apex.composerExtras');
+    else localStorage.setItem('apex.composerExtras', '0');
     const s = window.useApexStore.getState();
     const base = s.garage[0] || {};
     const f40 = { ...base, id: card, make: 'Ferrari', model: 'F40', rarity: 'legendary', imageUrl: '', cardNumber: '#FIXTURE-1', xpEarned: 1200 };
@@ -1136,7 +1137,7 @@ const openComposer = async page => {
 };
 const postBody = calls => JSON.parse(calls.find(c => c.table === 'posts' && c.method === 'POST')?.body || 'null');
 
-test('composer (F07, item 7): Upload opens the NEW composer; one photo, caption 500, tag a car; Post writes today\'s columns only; failure keeps it open', async ({ page, errors }) => {
+test('composer (F07, item 7, COMPOSER_EXTRAS switched off): Upload opens the NEW composer; one photo, caption 500, tag a car; Post writes today\'s columns only; failure keeps it open', async ({ page, errors }) => {
   await bootApp(page);
   await asComposer(page, false);
   let failPost = true;
@@ -1191,7 +1192,7 @@ test('composer (F07, item 7): Upload opens the NEW composer; one photo, caption 
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
-test('composer (F07, COMPOSER_EXTRAS): 2 photos, crop, alt text, location from privacy, comments, visibility, sharing → posts + post_media; a failed media write removes the post', async ({ page, errors }) => {
+test('composer (F07, COMPOSER_EXTRAS on by default): 2 photos, crop, alt text, location from privacy, comments, visibility, sharing → posts + post_media; a failed media write removes the post', async ({ page, errors }) => {
   await bootApp(page);
   await asComposer(page, true);
   let failMedia = true;
@@ -1247,6 +1248,58 @@ test('composer (F07, COMPOSER_EXTRAS): 2 photos, crop, alt text, location from p
   assert(delay > 4 && delay <= 5.1, `location delay ${delay} min`);
   const media = JSON.parse(calls.filter(c => c.table === 'post_media' && c.method === 'POST').pop().body);
   assert(media.length === 2 && media[0].item_index === 0 && media[0].aspect === '4:5' && media[0].alt_text === 'FIXTURE alt one' && media[1].item_index === 1 && media[1].aspect === '16:9' && media[1].alt_text === null && media.every(m => m.post_id === 'fixture-post-2'), `post_media ${JSON.stringify(media)}`);
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('composer (F07, COMPOSER_EXTRAS): 10-item limit, remove, drag to reorder (written in the new order), exact location waits 15 minutes', async ({ page, errors }) => {
+  await bootApp(page);
+  await asComposer(page, true);
+  const files = await stubStorage(page);
+  const calls = await stubRest(page, c => {
+    if (c.table === 'posts' && c.method === 'POST') return { body: [{ id: 'fixture-post-3', created_at: '2026-11-19T12:00:00Z' }] };
+    if (c.table === 'post_media' && c.method === 'POST') return { status: 201, body: null };
+  });
+  await page.evaluate(() => window.useApexStore.setState({ locationDisplayMode: 'exact' }));
+  await openComposer(page);
+  const cp = page.locator('[data-testid="composer"]');
+  // 11 picked: 10 kept, the limit said inline
+  await cp.locator('[data-testid="cp-file"]').setInputFiles(Array.from({ length: 11 }, (_, i) => ({ ...JPG, name: `fixture${i}.jpg` })));
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="cp-tile"][data-status="done"]').length === 10, null, { timeout: 8000 });
+  assert((await cp.locator('[data-testid="cp-media-error"]').innerText()) === 'You can add up to 10 items.', 'limit message');
+  assert((await cp.locator('[data-testid="cp-add"]').count()) === 0 && (await upper(cp.locator('#cp-media-l'))) === 'MEDIA · 10 OF 10', 'Add shown at 10');
+  // remove 8 (and their stored files): back to 2, Add returns
+  for (let i = 0; i < 8; i++) await cp.locator('[data-testid="cp-remove"]').last().click();
+  assert((await cp.locator('[data-testid="cp-tile"]').count()) === 2 && (await cp.locator('[data-testid="cp-add"]').count()) === 1, 'remove');
+  for (let i = 0; i < 20 && !files.some(f => f.method === 'DELETE'); i++) await page.waitForTimeout(100); // removal is not awaited by the UI
+  assert(files.some(f => f.method === 'DELETE'), 'removed files were not deleted from storage');
+  // mark the items apart, then drag the second onto the first
+  await cp.locator('[data-testid="cp-alt"]').fill('FIXTURE first');
+  await cp.locator('[data-testid="cp-tile"]').nth(1).locator('.cp-tile-hit').click();
+  await cp.locator('[data-testid="cp-alt"]').fill('FIXTURE second');
+  await page.evaluate(() => { document.querySelector('.cp-body').scrollTop = 0; }); // typing the alt text scrolled the photos away
+  await page.waitForTimeout(100);
+  const a = await cp.locator('.cp-item').nth(1).boundingBox();
+  const b = await cp.locator('.cp-item').nth(0).boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  for (let s = 1; s <= 20; s++) {
+    await page.mouse.move(a.x + a.width / 2 - ((a.x - b.x + 20) * s) / 20, a.y + a.height / 2);
+    await page.waitForTimeout(16); // one frame per step, as a finger moves
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  // exact location: 15 minutes
+  assert((await cp.locator('[data-testid="cp-location-text"]').innerText()).includes('visible after 15 minutes') && !(await cp.locator('[data-testid="cp-location-text"]').innerText()).includes('approx.'), 'exact location text');
+  await cp.locator('[data-testid="cp-location"]').click();
+  await cp.locator('[data-testid="cp-post"]').click();
+  await page.waitForSelector('[data-testid="composer"]', { state: 'detached', timeout: 5000 });
+  const post = JSON.parse(calls.find(c => c.table === 'posts' && c.method === 'POST').body);
+  const row = Array.isArray(post) ? post[0] : post;
+  const delay = (Date.parse(row.location_visible_at) - Date.now()) / 60000;
+  assert(row.location_precision === 'exact' && delay > 14 && delay <= 15.1, `exact location ${row.location_precision} ${delay}`);
+  const media = JSON.parse(calls.find(c => c.table === 'post_media' && c.method === 'POST').body);
+  assert(media.length === 2 && media[0].alt_text === 'FIXTURE second' && media[1].alt_text === 'FIXTURE first', `order after drag: ${media.map(m => m.alt_text)}`);
+  assert(row.media_url === media[0].media_url, 'posts.media_url is not the new first item');
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 

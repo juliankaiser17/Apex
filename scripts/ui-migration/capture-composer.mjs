@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Visual diff for the new post composer (work queue item 7; F07; png/PostComposer.png): the real app at "/" (offline,
-// NEW_UI and COMPOSER_EXTRAS on), a signed-in FIXTURE user in London (Settings › Location: approximate), a FIXTURE
+// NEW_UI on; COMPOSER_EXTRAS on by default), a signed-in FIXTURE user in London (Settings › Location: approximate), a FIXTURE
 // Legendary Ferrari F40 in the garage. Opened with a real tap on the Feed header's Upload; two photos picked through
 // the file input (the mockup's sample photos from design-source/assets); storage and REST answered by a local stub,
 // the second upload held open so it shows as uploading, as in the mockup. Writes docs/ui-migration/visual-diff/
@@ -43,7 +43,6 @@ try {
       localStorage.setItem('apex_onboarding_v2_completed', 'true');
       localStorage.setItem('apex_user_session', JSON.stringify({ id: 'fixture-user', username: 'you', displayName: 'You' }));
       localStorage.setItem('apex.newUi', '1');
-      localStorage.setItem('apex.composerExtras', '1');
       localStorage.setItem('apex_last_streak_popup_fixture-user', new Date().toDateString());
       localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
     } catch { /* ignore */ }

@@ -273,8 +273,12 @@ Hidden in the composer. Today a hunt is a local mock (`triggerMockHunt` in the s
 4. RLS: active hunts readable near the reader; only the RPCs write.
 5. Notifications (push is the later backend task in D6). When this exists the composer row ("Legendary card: 5-minute countdown, 1–3 km zone…") can be switched on.
 
-### OQ-16 (owner) Posts composer migration: applied? Switch COMPOSER_EXTRAS on? (2026-11-19, item 7)
+### OQ-16 (owner) Posts composer migration: applied? Switch COMPOSER_EXTRAS on? (2026-11-19, item 7) — **RESOLVED 2026-11-19**
+Owner, in chat: "the migration is applied; I checked: the 7 new posts columns and post_media exist. Turn COMPOSER_EXTRAS on." Done: the flag is on by default (DECISIONS D16); the extra controls are tested offline (e2e `composer (…)`, 4 tests). Not checked against the live database from here (offline rule).
+
 Commit `4027da9` (made from another session on this branch, not by the item 7 session) says the migration "was applied to the live Apex project through the Supabase connector". This session cannot check the live database (offline rule). `COMPOSER_EXTRAS` stays **off** until you confirm in chat; please run the read-only checks in `db/APPLY_posts_composer.md` and say "apply confirmed".
 
-### OQ-17 (owner, guard tooling) Guard self-test 3/4 after the db/ guard narrowing (2026-11-19)
+### OQ-17 (owner, guard tooling) Guard self-test 3/4 after the db/ guard narrowing (2026-11-19) — **RESOLVED 2026-11-19 (owner approved the proposed fix)**
+Done in `scripts/ui-migration/test-guard-hook.mjs`: the case now changes the tracked guard file `docs/ui-migration/db/record_car_scan.sql` in the throwaway clone and expects exit 1 (`[guard-tooling] M`), then restores it; a new case checks that a new file under `db/` is no longer flagged. `test:guard`: 107/107 + 5/5.
+
 Since `4027da9` narrowed the guard glob `docs/ui-migration/db/**` to `docs/ui-migration/db/record_car_scan.sql`, the self-test case "check: untracked file under a guard glob" (`scripts/ui-migration/test-guard-hook.mjs:160`, which creates `docs/ui-migration/db/new.sql`) fails: that file is no longer under a guard glob, which is what the narrowing intended. Every guard glob is now an existing file, so the case cannot be pointed at another new file. Proposed: replace it with "untracked file under a guard glob is not possible; a modified guard file fails" (edit `docs/ui-migration/db/record_car_scan.sql` in the clone, expect exit 1). Guard tooling: not changed without your OK. `test:guard` reports 107/107 hook cases and 3/4 checker cases until then.

@@ -199,6 +199,10 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
     added.forEach((m, i) => void startUpload(m, base + i));
   };
 
+  // Reorder tracks items by value identity: give it the stable keys, not the item objects that every crop or alt
+  // edit replaces
+  const reorder = (keys: string[]) => setMedia(list => keys.map(k => list.find(m => m.key === k)).filter((m): m is MediaItem => !!m));
+
   const removeItem = (key: string) => {
     const item = mediaRef.current.find(m => m.key === key);
     if (!item) return;
@@ -371,9 +375,9 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
                 <div className="cp-cap" id="cp-media-l">{t.media(media.length, maxMedia)}</div>
                 <div className="cp-media">
                   {extras ? (
-                    <Reorder.Group axis="x" values={media} onReorder={setMedia} className="cp-reorder" as="div">
+                    <Reorder.Group axis="x" values={media.map(m => m.key)} onReorder={reorder} className="cp-reorder" as="div">
                       {media.map((m, i) => (
-                        <Reorder.Item key={m.key} value={m} as="div" className="cp-item">
+                        <Reorder.Item key={m.key} value={m.key} as="div" className="cp-item">
                           {tile(m, i)}
                         </Reorder.Item>
                       ))}

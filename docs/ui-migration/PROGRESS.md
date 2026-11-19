@@ -13,7 +13,7 @@
 | 4b | Other users' profile (F10) | M | **Done** (2026-11-19, D13) |
 | 5 | Rank / leaderboards (F10), incl. "Unranked" for a user with no XP or spots (D10) | M | **Done** (2026-11-19, D14). Server read not verified live |
 | 6 | Friends and Chat (F10), incl. B-11 | M | **Done** (2026-11-19, D15). Server reads not verified live |
-| 7 | Post composer (F07) | L | **Done** (2026-11-19, D16). Extras behind `COMPOSER_EXTRAS` (off) until the owner confirms the migration (OQ-16); "Start a hunt" hidden (B-12) |
+| 7 | Post composer (F07) | L | **Done** (2026-11-19, D16). Migration applied (owner); `COMPOSER_EXTRAS` **on**; "Start a hunt" hidden (B-12) |
 | 8 | Share sheet (F09); then show the Profile's share icon (`featureFlags.profileShare`) | S | **Next** |
 | 8b | Map "cars nearby" sheet (F08) | M | Queued |
 | 8c | Home fixed in place: type scale (F01), quests spacing (F02), all-quests screen (F06); the old Home level card opens your Profile (D3, D12 c). No Home redesign | M | Queued |
@@ -78,7 +78,14 @@ Start: branch `ui/replace-v1` at `9dc50db`, `check:protected` OK (693/693).
 
 **Gate:** tsc 0, lint 0 (no warnings in the changed files), build 0 (eager JS **1,454.33 kB**, +0.80), `test:ui:e2e` 41/41, `test:guard` 107/107 + **3/4** (OQ-17, from `4027da9`), scanner 12/15 = baseline, `check:protected` OK (693/693).
 
-**Exact next step: item 8, Share sheet (F09).** First read the owner's answers to OQ-16 (switch `COMPOSER_EXTRAS` on?) and OQ-17 (guard self-test). Then read F09 in `APEX_UI_FIX_BRIEF.md`, build the share sheet, honour a post's `allow_sharing`, and show the Profile's share icon (`featureFlags.profileShare`).
+**Same day, owner: migration applied (checked the 7 columns and `post_media`); turn `COMPOSER_EXTRAS` on and test; OQ-17 fix approved; continue with item 8.** (own commit)
+- `COMPOSER_EXTRAS` on by default (`src/ui/flags.ts`; off with `VITE_COMPOSER_EXTRAS=false` or localStorage "0"). Capture script no longer sets it.
+- **Extra controls tested** (offline, stubbed storage + REST): existing extras test now runs on the default; new test: 11 picked → 10 kept with the limit message, Add hidden at 10, remove (stored files deleted), drag to reorder written in the new order (`post_media` order and `posts.media_url` = new first item), exact location → precision "exact", 15-minute delay. The off path keeps its own test (flag "0").
+- **Found and changed:** Reorder now tracks items by their stable key instead of the item object (each crop / alt edit replaces the object). The first test failure was the test's own: typing the alt text scrolls the sheet, so the photos were off screen when it dragged.
+- **OQ-17:** guard self-test case replaced as approved; `test:guard` 107/107 + 5/5.
+- **Gate:** tsc 0, lint 0, build 0 (eager JS 1,454.33 kB, unchanged), `test:ui:e2e` 42/42, `test:guard` 107/107 + 5/5, scanner 12/15 = baseline, `check:protected` OK (693/693).
+
+**Exact next step: item 8, Share sheet (F09).** Read F09 in `APEX_UI_FIX_BRIEF.md`, build the share sheet, honour a post's `allow_sharing`, and show the Profile's share icon (`featureFlags.profileShare`).
 
 ### 2026-11-17 (1 h, `APEX_SESSION_PROMPT.md`)
 Start: branch `ui/replace-v1` at `b098fd9`, `check:protected` OK (693/693).
