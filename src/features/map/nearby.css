@@ -1,0 +1,206 @@
+/* Map "Nearby cars" sheet (png/MapSheet_*.png, html/MapSheet_*.html). Scoped to the new UI root. */
+/* The layer fills the Map container; only the sheet takes pointer events, so the map stays pannable above it. */
+.apex-ui.nb-root {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: transparent;
+  overflow: hidden;
+}
+.apex-ui .nb-area {
+  position: absolute;
+  inset: 0;
+}
+/* .sheet: --sf, accent hairline on top, radius 16 16 0 0 */
+.apex-ui .nb-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  background: var(--surface);
+  border-top: 1px solid rgba(255, 210, 63, 0.35);
+  border-radius: 16px 16px 0 0;
+  color: var(--text);
+  font: 400 14px/1.4 var(--font-body);
+}
+/* handle and header start a drag; touch-action none only here (F08: no conflicts with the map) */
+.apex-ui .nb-grip {
+  flex: none;
+  padding: 0 20px;
+  touch-action: none;
+  cursor: grab;
+}
+.apex-ui .nb-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(238, 238, 236, 0.25);
+  margin: 10px auto 0;
+}
+.apex-ui .nb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  min-height: 56px;
+}
+.apex-ui .nb-h {
+  margin: 0;
+  font: 600 22px/1.05 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.apex-ui .nb-count {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.apex-ui .nb-ib {
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.apex-ui .nb-ib svg {
+  transition: transform var(--d-segmented) var(--ease-out);
+}
+/* .chips: 32 px, gap 8, margin-top 12, scroll sideways */
+.apex-ui .nb-chips {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0 20px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.apex-ui .nb-chips::-webkit-scrollbar {
+  display: none;
+}
+.apex-ui .nb-chip {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 16px;
+  border: 1px solid rgba(238, 238, 236, 0.2);
+  background: none;
+  color: var(--text-muted);
+  font: 600 11px var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.apex-ui .nb-chip::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+.apex-ui .nb-chip[aria-checked='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.apex-ui .nb-list {
+  flex: 1;
+  min-height: 0;
+  margin-top: 8px;
+  padding: 0 20px 24px;
+  overscroll-behavior: contain;
+}
+/* .row min-height 68, hairline above; thumb 64 × 48 radius 6 in the tier colour */
+.apex-ui .nb-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 68px;
+}
+.apex-ui .nb-thumb {
+  width: 64px;
+  height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--tier);
+  border-radius: 6px;
+  background: #151518;
+}
+.apex-ui .nb-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.apex-ui .nb-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.apex-ui .nb-name {
+  font: 600 17px/1.1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.apex-ui .nb-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  min-width: 0;
+}
+.apex-ui .nb-tier {
+  flex: none;
+  padding: 3px 7px;
+  border: 1px solid var(--tier);
+  border-radius: 4px;
+  color: var(--tier);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.apex-ui .nb-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.apex-ui .nb-sub--hunt {
+  color: var(--accent);
+}
+.apex-ui .nb-empty {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}

@@ -1471,12 +1471,179 @@ test('share (F09): Send to a friend writes a DM with the link; sharing switched 
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// Item 8b (DECISIONS D18): the Map "Nearby cars" sheet. FIXTURE cards around a FIXTURE position (browser geolocation
+// set for the test); map tiles and place lookups are blocked offline, which the Map handles itself.
+const AT = { latitude: 51.5074, longitude: -0.1278 };
+const seedNearby = async (page, n = 8, withHunt = true) => {
+  await page.evaluate(([at, count, hunt]) => {
+    localStorage.setItem('apex_last_streak_popup_00000000-0000-4000-8000-0000000000aa', new Date().toDateString());
+    const s = window.useApexStore.getState();
+    const base = s.garage[0] || {};
+    const tiers = ['legendary', 'rare', 'epic', 'uncommon', 'mythic', 'common', 'rare', 'uncommon'];
+    // all within 3 km: 24 cards at 0.0005° steps reach about 1.6 km
+    const garage = Array.from({ length: count }, (_, i) => ({ ...base, id: `fixture-near-${i}`, make: 'Fixture', model: `Car ${i}`, rarity: tiers[i % 8], imageUrl: `/__fixture__/near${i}.jpg`, latApprox: at.latitude + 0.0005 * (i + 1), lngApprox: at.longitude + 0.0005 * (i + 1), isPublic: true, privacyLevel: 'public_blurred', createdAt: new Date(Date.now() - (i * 37 + 3) * 60000).toISOString(), city: 'London' }));
+    const hunts = hunt ? [{ id: 'fixture-hunt', cardId: 'fixture-near-0', carName: 'Fixture Car 0', make: 'Fixture', model: 'Car 0', rarity: 'legendary', latApprox: at.latitude + 0.001, lngApprox: at.longitude + 0.001, radiusKm: 2, startedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 240000).toISOString(), participantsCount: 1, city: 'London', imageUrl: '', status: 'active' }] : [];
+    window.useApexStore.setState({ user: { ...s.user, id: '00000000-0000-4000-8000-0000000000aa', latitude: at.latitude, longitude: at.longitude, city: 'London' }, garage, feedPosts: [], activeHunts: hunts });
+    s.setActiveTab('map');
+  }, [AT, n, withHunt]);
+  // a re-seed keeps the sheet where the last step left it: step it back to peek (Escape collapses one step)
+  await page.waitForSelector('[data-testid="nearby-sheet"]', { timeout: 20000 });
+  for (let i = 0; i < 3 && (await page.locator('[data-testid="nearby-sheet"]').getAttribute('data-snap')) !== 'peek'; i++) {
+    await page.keyboard.press('Escape');
+    await sleep(350);
+  }
+  await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="peek"]', { timeout: 5000 });
+  await sleep(400);
+};
+const sheetTop = page => page.evaluate(() => Math.round(document.querySelector('[data-testid="nearby-sheet"]').getBoundingClientRect().top));
+const areaBox = page => page.evaluate(() => { const r = document.querySelector('.nb-area').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: r.height }; });
+// a finger-paced drag on the handle
+const dragHandle = async (page, dy, steps = 16) => {
+  const h = await page.locator('[data-testid="nb-handle"]').boundingBox();
+  const x = h.x + h.width / 2;
+  const y0 = h.y + 12;
+  await page.mouse.move(x, y0);
+  await page.mouse.down();
+  for (let i = 1; i <= steps; i++) {
+    await page.mouse.move(x, y0 + (dy * i) / steps);
+    await sleep(16);
+  }
+  await page.mouse.up();
+  await sleep(450);
+};
+const snapOf = page => page.locator('[data-testid="nearby-sheet"]').getAttribute('data-snap');
+
+test('map sheet (F08, item 8b): peek → half → full → peek by dragging; flick; list scrolls only at full; pull down at the top collapses; Escape and back collapse one step', async ({ page, errors }) => {
+  await bootApp(page);
+  await seedNearby(page, 24);
+  assert((await page.locator('text=Found nearby').count()) === 0, 'the old "Found nearby" panel is rendered');
+  const area = await areaBox(page);
+  // peek: ~112 px, only handle, title and count
+  assert(Math.abs(area.bottom - (await sheetTop(page)) - 112) <= 2, `peek height ${area.bottom - (await sheetTop(page))}`);
+  assert((await page.locator('[data-testid="nb-list"]').evaluate(e => getComputedStyle(e).visibility)) === 'hidden', 'list visible at peek');
+  assert((await page.locator('[data-testid="nb-count"]').innerText()) === '24 within 3 km · 1 hunt open', `count: ${await page.locator('[data-testid="nb-count"]').innerText()}`);
+  // slow drags settle on the nearest snap
+  await dragHandle(page, -(area.h * 0.5 - 112));
+  assert((await snapOf(page)) === 'half', `after drag up: ${await snapOf(page)}`);
+  assert(Math.abs(area.bottom - (await sheetTop(page)) - Math.round(area.h * 0.5)) <= 3, 'half height');
+  // at half the list does not scroll
+  const list = page.locator('[data-testid="nb-list"]');
+  assert((await list.evaluate(e => getComputedStyle(e).overflowY)) === 'hidden', 'list scrolls at half');
+  await dragHandle(page, -(area.h - 164 - area.h * 0.5));
+  assert((await snapOf(page)) === 'full', `after second drag: ${await snapOf(page)}`);
+  assert(Math.abs((await sheetTop(page)) - (area.top + 164)) <= 3, `full leaves the Map header visible: top ${await sheetTop(page)}`);
+  // at full the list scrolls, contained
+  assert((await list.evaluate(e => getComputedStyle(e).overflowY)) === 'auto' && (await list.evaluate(e => getComputedStyle(e).overscrollBehaviorY)) === 'contain', 'list does not scroll at full');
+  const lb = await list.boundingBox();
+  await page.mouse.move(lb.x + lb.width / 2, lb.y + 100);
+  await page.mouse.wheel(0, 400);
+  await sleep(300);
+  assert((await list.evaluate(e => e.scrollTop)) > 0, 'wheel did not scroll the list');
+  // pulling down while the list is scrolled does not move the sheet; back at the top it collapses
+  await list.evaluate(e => { e.scrollTop = 0; });
+  await sleep(100);
+  const sx = lb.x + lb.width / 2;
+  const sy = lb.y + 90;
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  for (let i = 1; i <= 16; i++) { await page.mouse.move(sx, sy + (area.h * 0.45 * i) / 16); await sleep(16); }
+  await page.mouse.up();
+  await sleep(450);
+  assert((await snapOf(page)) !== 'full', 'pulling down at the list top did not collapse');
+  // a fast flick up goes one step
+  await page.locator('[data-testid="nb-toggle"]').click(); // back to a known state: next step
+  await sleep(350);
+  const before = await snapOf(page);
+  const h = await page.locator('[data-testid="nb-handle"]').boundingBox();
+  await page.mouse.move(h.x + h.width / 2, h.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(h.x + h.width / 2, h.y - 8, { steps: 2 });
+  await page.mouse.move(h.x + h.width / 2, h.y - 40, { steps: 2 });
+  await page.mouse.up();
+  await sleep(450);
+  const order = ['peek', 'half', 'full'];
+  assert(order.indexOf(await snapOf(page)) === Math.min(2, order.indexOf(before) + 1), `flick from ${before} went to ${await snapOf(page)}`);
+  // Escape and Android back collapse one step each
+  while ((await snapOf(page)) !== 'full') { await page.locator('[data-testid="nb-toggle"]').click(); await sleep(300); }
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="half"]', { timeout: 2000 });
+  await page.goBack();
+  await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="peek"]', { timeout: 2000 });
+  assert((await page.evaluate(() => window.useApexStore.getState().activeTab)) === 'map', 'back left the Map');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { geolocation: AT, permissions: ['geolocation'] } });
+
+test('map sheet (F08): rows, coarse times, filters, a car opens its spot on the map, a hunt opens the hunt; empty; 320×640 and 430×932', async ({ page, errors }) => {
+  await bootApp(page);
+  await seedNearby(page, 8);
+  await page.locator('[data-testid="nb-toggle"]').click();
+  await page.locator('[data-testid="nb-toggle"]').click();
+  await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="full"]');
+  const sh = page.locator('[data-testid="nearby-sheet"]');
+  // the hunted car is one row (the hunt) first; then nearest first
+  assert((await sh.locator('[data-testid="nb-hunt"]').count()) === 1 && (await sh.locator('[data-testid="nb-row"]').count()) === 7, 'rows');
+  assert(/Hunt open · [34]:\d\d left/.test(await sh.locator('[data-testid="nb-hunt"]').innerText()), 'hunt countdown');
+  const subs = await sh.locator('[data-testid="nb-row"] .nb-sub').allInnerTexts();
+  assert(subs.every(x => /^\d+\.\d km · (Under 1 h ago|\d+ h ago)$/.test(x)), `subs: ${subs}`);
+  assert(!(await sh.innerText()).match(/min ago|Just now/i), 'minutes shown');
+  await sleep(350); // the sheet slides to full: measure after it settles
+  const r0 = await sh.locator('[data-testid="nb-row"]').first().boundingBox();
+  assert(Math.round(r0.height) >= 68, `row height ${r0.height}`);
+  // filters
+  const chip = name => sh.locator(`.nb-chip:has-text("${name}")`);
+  await chip('Hunts').click();
+  assert((await sh.locator('[data-testid="nb-hunt"]').count()) === 1 && (await sh.locator('[data-testid="nb-row"]').count()) === 0, 'Hunts filter');
+  await chip('Legendary+').click();
+  const leg = await sh.locator('.nb-tier').allTextContents(); // innerText is empty for rows the browser skips (content-visibility)
+  assert(leg.length === 2 && leg.every(x => /legendary|mythic/i.test(x)), `Legendary+: ${leg}`);
+  await chip('All').click();
+  // a car: the sheet makes way for its spot card on the map
+  await sh.locator('[data-testid="nb-row"]').first().click();
+  await page.waitForSelector('text=VIEW 3D CARD', { timeout: 5000 });
+  assert((await page.locator('[data-testid="nearby-sheet"]').count()) === 0, 'sheet still shown over the spot card');
+  await page.locator('button:has-text("CLOSE")').click();
+  await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="peek"]', { timeout: 5000 });
+  // a hunt opens the hunt
+  await page.locator('[data-testid="nb-toggle"]').click();
+  await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="half"]');
+  await sh.locator('[data-testid="nb-hunt"]').click();
+  assert((await page.evaluate(() => window.useApexStore.getState().activeHuntModal?.id)) === 'fixture-hunt', 'the hunt did not open');
+  await page.evaluate(() => window.useApexStore.setState({ activeHuntModal: null }));
+  // no cars: an honest line
+  await seedNearby(page, 0, false);
+  await page.locator('[data-testid="nb-toggle"]').click();
+  await page.waitForSelector('[data-testid="nb-empty"]', { timeout: 3000 });
+  assert((await page.locator('[data-testid="nb-count"]').innerText()) === '0 within 3 km', 'empty count');
+  // small and large phones: the snaps fit the Map area, the header stays visible at full
+  for (const [w, h] of [[320, 640], [430, 932]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await seedNearby(page, 8);
+    const area = await areaBox(page);
+    assert(Math.abs(area.bottom - (await sheetTop(page)) - 112) <= 2, `${w}×${h} peek`);
+    await page.locator('[data-testid="nb-toggle"]').click();
+    await page.locator('[data-testid="nb-toggle"]').click();
+    await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="full"]');
+    await sleep(350);
+    const area2 = await areaBox(page); // the old Map page can scroll on small phones: measure at the same moment
+    const top = await sheetTop(page);
+    const sw = await page.evaluate(() => document.querySelector('[data-testid="nearby-sheet"]').getBoundingClientRect().width);
+    assert(Math.abs(top - (area2.top + 164)) <= 3 && Math.round(sw) === w, `${w}×${h} full: top ${top}, width ${sw}`);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${w}×${h} scrolls sideways`);
+  }
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { geolocation: AT, permissions: ['geolocation'] } });
+
 // ── runner ──
 const env = await startOffline();
 const failDir = path.join(env.repo, 'docs/ui-migration/test-runs', `ui-e2e-${new Date().toISOString().replace(/[:.]/g, '-')}`);
 let failed = 0;
+// UI_E2E_PART=1 or 2 runs the first or second half (the whole suite outgrew one 10-minute run); unset runs all
+const part = process.env.UI_E2E_PART;
+const half = Math.ceil(tests.length / 2);
+const selected = part === '1' ? tests.slice(0, half) : part === '2' ? tests.slice(half) : tests;
+if (part) console.log(`part ${part}: tests ${part === '1' ? 1 : half + 1}–${part === '1' ? half : tests.length} of ${tests.length}`);
 try {
-  for (const t of tests) {
+  for (const t of selected) {
     const ctx = await env.newContext(t.opts.context ?? {});
     const page = await ctx.newPage();
     const errors = [];
@@ -1508,5 +1675,5 @@ try {
 } finally {
   await env.close();
 }
-console.log(`\n${tests.length - failed}/${tests.length} ui e2e tests passed`);
+console.log(`\n${selected.length - failed}/${selected.length} ui e2e tests passed${part ? ` (part ${part})` : ''}`);
 process.exit(failed ? 1 : 0);

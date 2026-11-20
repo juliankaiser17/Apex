@@ -12,6 +12,11 @@ import { sounds } from '../../utils/audio';
 import { requestRealLocationPermission, watchUserLocation } from '../../utils/geolocation';
 import { getOptimizedImageUrl } from '../../utils/imageUrl';
 import { COLORS, getRarityToken } from '../../utils/designTokens';
+import { isNewUiEnabled } from '../../ui/flags';
+
+// NEW_UI: the draggable "Nearby cars" sheet (item 8b, F08, DECISIONS D18) replaces the "Found nearby" panel and the
+// hunt banner; lazy so the old UI does not load it.
+const NearbySheet = React.lazy(() => import('../../features/map/NearbySheet'));
 
 function useCountdown(expiresAt: string): string {
   const [label, setLabel] = useState('--:--');
@@ -758,8 +763,25 @@ export const MapScreen: React.FC = () => {
         </div>
       )}
 
-      {/* Active Hunt Banner — persistent "last spotted" card */}
-      {activeHunts.length > 0 && (() => {
+      {/* NEW_UI: Nearby cars sheet (hunts are its first rows); hidden while a spot card is open */}
+      {isNewUiEnabled() && !selectedPin && (
+        <React.Suspense fallback={null}>
+          <NearbySheet
+            spots={mapSpots}
+            hunts={activeHunts}
+            me={liveCoords.latitude && liveCoords.longitude ? { lat: liveCoords.latitude, lng: liveCoords.longitude } : null}
+            onSelectSpot={spot => {
+              const pin = spot as MapSpotPin; // React.lazy drops the generic: the sheet hands back what it was given
+              setSelectedPin(pin);
+              if (pin.lat && pin.lng) setRecenterTarget({ lat: pin.lat, lng: pin.lng, zoom: 16, timestamp: Date.now() });
+            }}
+            onOpenHunt={hunt => openHuntModal(hunt)}
+          />
+        </React.Suspense>
+      )}
+
+      {/* Active Hunt Banner — persistent "last spotted" card (old UI) */}
+      {!isNewUiEnabled() && activeHunts.length > 0 && (() => {
         const hunt = activeHunts[0];
         const isCreator = Boolean(
           hunt.creatorId === user.id ||
@@ -770,7 +792,7 @@ export const MapScreen: React.FC = () => {
       })()}
 
       {/* Found Nearby — persistent sheet of real nearby/garage spots */}
-      {!selectedPin && activeHunts.length === 0 && mapSpots.length > 0 && (
+      {!isNewUiEnabled() && !selectedPin && activeHunts.length === 0 && mapSpots.length > 0 && (
         <section
           aria-label="Cards found in this area"
           className="absolute left-0 right-0 bottom-0 z-30 flex flex-col gap-3 pointer-events-auto font-apex-ui"

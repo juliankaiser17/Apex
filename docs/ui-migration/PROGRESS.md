@@ -15,8 +15,8 @@
 | 6 | Friends and Chat (F10), incl. B-11 | M | **Done** (2026-11-19, D15). Server reads not verified live |
 | 7 | Post composer (F07) | L | **Done** (2026-11-19, D16). Migration applied (owner); `COMPOSER_EXTRAS` **on**; "Start a hunt" hidden (B-12) |
 | 8 | Share sheet (F09); then show the Profile's share icon (`featureFlags.profileShare`) | S | **Done** (2026-11-19, D17): sheet + public post link (`api/p/[id].js`, live after deploy); Share to story waits for item 9; profile share icon waits for OQ-18 |
-| 8b | Map "cars nearby" sheet (F08) | M | **Next** |
-| 8c | Home fixed in place: type scale (F01), quests spacing (F02), all-quests screen (F06); the old Home level card opens your Profile (D3, D12 c). No Home redesign | M | Queued |
+| 8b | Map "cars nearby" sheet (F08) | M | **Done** (2026-11-20, D18) |
+| 8c | Home fixed in place: type scale (F01), quests spacing (F02), all-quests screen (F06); the old Home level card opens your Profile (D3, D12 c). No Home redesign | M | **Next** |
 | 9 | New card system (brief §5, F12; also Dial and Pips, D-P1-7), swapped into every place cards appear today; then the Profile placeholders | L | Queued |
 | 10 | Card details tabs (F11) | L | Queued |
 | 11 | App-side fixes 2a (duplicate guard) and 2b (no repeat XP or quests for a recorded scan); honest reveal labels "Saved to your garage" / "Add to garage" (D1, D12 b) | S | Queued |
@@ -97,7 +97,20 @@ Start: branch `ui/replace-v1` at `9dc50db`, `check:protected` OK (693/693).
 
 **Gate:** tsc 0, lint 0, build 0 (eager JS **1,455.05 kB**, +0.72), `test:ui:e2e` 44/44, post-link 11/11 (after the follow-up), `test:guard` 107/107 + 5/5, scanner 12/15 = baseline, `check:protected` OK (693/693).
 
-**Exact next step: item 8b, Map "cars nearby" sheet (F08; `png/MapSheet_Peek.png`, `MapSheet_Half.png`, `MapSheet_Full.png`).** Read F08 in `APEX_UI_FIX_BRIEF.md` and the Map screen's current sheet; build it behind `NEW_UI`. If OQ-18 is approved first, add `api/u/[handle].js` and switch on `featureFlags.profileShare`.
+### 2026-11-20 (owner: "continue from where you left off"; item 8b)
+Start: branch `ui/replace-v1` at `5c26d99`, tree clean, `check:protected` OK.
+
+**Item 8b (Map "Nearby cars" sheet, F08): done** (its own commit; DECISIONS D18).
+- **Found (read-only):** the old "Found nearby" panel was a fixed box of 3 cards (no drag, scroll or dismiss), shown only without an active hunt; a separate hunt banner otherwise.
+- **New:** `src/features/map/` (`NearbySheet.tsx`, `nearbyData.ts`, `nearby.css`; lazy). Snaps peek 112 / half 50 % / full = area − 164 px (the old Map header stays visible); handle / header drag with `touch-action: none` only there; nearest-snap or one-step flick; list scrolls only at full, contained; pull down at the list top collapses; Escape / Android back collapse one step; header button steps through. Rows: hunts first (countdown), then cars nearest first; coarse times on purpose (privacy); filters All / Hunts / Legendary+ / Epic / Rare / Uncommon / Common.
+- **Touched:** `MapScreen.tsx` (under `NEW_UI` the sheet replaces the old panel and hunt banner; a car row pans the map and opens the existing spot card, a hunt row opens the hunt).
+- **Visual diff:** `visual-diff/nearby.md` with `nearby/nearby-peek.png`, `nearby-half.png`, `nearby-full.png` (new `capture-nearby.mjs`); 7 deviations.
+- **Tests:** 2 new e2e tests (drag peek → half → full, slow and flick; list not scrollable at half, scrolls at full; pull down at the top collapses; Escape and back; rows, coarse times, filters, car → spot card, hunt → hunt window, empty state, 320×640 and 430×932). The runner can now run one half (`UI_E2E_PART=1` / `2`): the full suite outgrew one 10-minute run.
+- **Found during the session:** another session worked in this tree at the same time (its commit `8ac53a5`, media shrinking); I stopped, the owner confirmed it stopped, then I continued. Its run showed my 2 map tests failing: (1) my test data put 2 of 24 cards just over 3 km away (the "22 within 3 km" was right; cards moved closer); (2) a re-seed waited for "peek" while the sheet was still at "half" from the previous step (the seed now steps it back with Escape). Both test-side; the sheet was not changed for them. The next runs found one real bug: with a mouse, pulling down at the list top ended with a click that opened the row under the pointer (the click after a pull is now ignored); and three more test-side issues (a page scroll between two measurements at 320×640, a measurement during the slide, `innerText` on a row skipped by `content-visibility`).
+
+**Gate:** tsc 0, lint 0 (no warnings in the changed files), build 0 (eager JS **1,458.10 kB**, including the other session's `8ac53a5`; the sheet is a lazy 8.21 kB chunk), `test:ui:e2e` 46/46 (part 1 23/23, part 2 23/23), post-link 11/11, `test:guard` 107/107 + 5/5, scanner 12/15 = baseline, `check:protected` OK (693/693).
+
+**Exact next step: item 8c, Home fixed in place (F01 type scale, F02 quests spacing, F06 all-quests screen; the old Home level card opens your Profile).** Read F01, F02, F06 in `APEX_UI_FIX_BRIEF.md` and `png/QuestsAll.png`. Open: OQ-18 (profile link for the Profile's share icon).
 
 ### 2026-11-17 (1 h, `APEX_SESSION_PROMPT.md`)
 Start: branch `ui/replace-v1` at `b098fd9`, `check:protected` OK (693/693).
