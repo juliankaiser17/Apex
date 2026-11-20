@@ -315,6 +315,30 @@ The scan RPC gets no coordinates for a Hidden spot (`useApexStore.ts:2417–2418
 (e) **Switching to Hidden:** today it hides new spots and those still inside their 5 minutes. Should it also hide spots already shown? (Possible: the server keeps every true position, so it can un-publish them; switching back would show them again at the same point.)
 (f) **For A4 (audit), noticed here:** `sighting_contributions` stores the scanner's geohash-5 cell (about 5 × 5 km) with `user_id` and the scan time. If other users can read that table, it shows roughly where and when someone scanned, with no delay. Not checked (needs the live RLS); listed for the audit.
 
+### OQ-21 (owner) One-time XP back-fill for scans the server never recorded (B-5) — PROPOSAL, not built (2026-11-21)
+**Measured on the live database (read-only, owner's request, aggregates only):** 11 profiles; 13 garage cards owned by
+3 users; **0** `economy_ledger` rows with reason `car_scan` ever (the scan RPC has never succeeded); server XP total
+1,743, all from daily missions. Per user, the XP the phone showed for their cards (`garage.xp_earned`) vs server XP:
+180 / 0, 360 / 198, 3,210 / 245 (3,750 shown in total). After a restart the app shows the server value, so those
+users lost what the phone showed. Possible back-fill amounts (server base XP: mythic 1000, legendary 600, epic 350,
+rare 200, uncommon 100, else 50):
+- by the card's stored rarity: **6,000** (users 400 / 550 / 5,050). The stored rarity is written by the phone (the
+  direct upsert), so anyone can write a "mythic" card: not safe to pay from;
+- by the server's own rarity rule (`derive_authoritative_rarity(make, model, …)`, what the RPC would have used): 4,400;
+  9 of 13 cards differ (mostly rare → common, 5; one mythic → rare);
+- the same, without the 1 duplicate (same user and car within 24 hours): **4,350** (users 50 / 100 / 4,200; levels
+  1→1, 1→1, 1→5) — **recommended**;
+- what the phone showed: 3,750 (also phone-written).
+**Proposed migration (after B-5, you apply; tested in PGlite first):** one `economy_ledger` row per eligible card
+(`currency_type 'xp'`, reason `car_scan_backfill`, `reference_id` = card id, `amount` = server base XP by the server
+rarity, `balance_after` running per user); `profiles.xp += sum`, `level = calculate_level_from_xp`, through the same
+`apex.internal_authorized_call` flag as the RPC. Eligible = cards with no `car_scan` or `car_scan_backfill` ledger row,
+skipping later duplicates (same user, make and model within 24 hours of an earlier card). **Idempotent:** a partial
+unique index on `economy_ledger (reference_id) where reason = 'car_scan_backfill'` plus the "no ledger row yet" rule, so
+a second run pays nothing. A read-only dry-run query (per-user amounts, aggregates) first; rollback deletes the
+`car_scan_backfill` rows and subtracts them. **Decide:** the amount rule (recommended: server rarity, no duplicates)
+and whether to build it. Most of these accounts may be test accounts; the totals are small.
+
 ### B-13 (HIGH, privacy) The record path can upload an exact, unblurred position (found 2026-11-20, read-only, while planning OQ-19)
 In the store's record path (`addCardToGarage`, about lines 2355–2370; protected), if the scanner fell back to its built-in sample location, the card is given the user's exact GPS coordinates, and those go to `record_car_scan` without the 1.5–2.2 km blur, so every Feed reader can see them. Rare: it needs the location to arrive between the scan and the save. The fix touches the protected scan path; proposed as part of step 2 of the plan above (blur on the server). Not changed.
 **Update 2026-11-20 (A2):** the migration fixes it on the server without touching the protected path: whatever position arrives is kept owner-only and only a random 0.8–2.5 km point is published after 5 minutes. Until the owner applies it, B-13 stays open.

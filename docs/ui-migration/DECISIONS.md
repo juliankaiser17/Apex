@@ -337,6 +337,17 @@ Files: `db/migrations/2026-11-20_location_sharing.sql` (+ rollback), guide `db/A
 - **Composer:** any shown location is "approx. · visible after 5 minutes"; it no longer writes `exact` / 15 minutes (the server forces approx and ≥ 5 minutes anyway).
 - **Not changed:** the old Settings screen (`ProfileSettingsModal`, NEW_UI off) still lists its three old choices; the scanner's post-a-spot screen (protected) still says "1km Approximate Radius" / "Exact Location" until step 2. Both are wrong only in the safe direction: the server applies Approx. or Hidden whatever they say.
 
+### D23 Protected-change window 1: owner decisions (owner, 2026-11-20/21)
+Plan: `proposals/PROTECTED_WINDOW_1.md`. **Approved as recommended:** A2 step 2 (true position; no position at scan
+time; Hidden saves without position; `specs.locationSharing`), 2b (no second XP award for a server-recorded scan),
+**plus the quest double-count fix** (owner: "it's in the same guarded code"). **Order: release first, then B-5.** The
+guard is lifted for exactly `useApexStore.ts` and `ScannerModal.tsx` (deny lines + protected-list lines, section 5a),
+put back inside the window before any commit. Re-protect in separate owner-approved commits (new checksums +
+BASE_COMMIT moved; then GUARD_COMMIT). Not applied yet: waiting for "guard lifted". XP back-fill: OQ-21, not built.
+**Database access:** the owner asked for the section 8 query to be run; it and three more read-only `select`s
+(aggregates only, no names or ids) ran on the live "Apex" project (`nxrtnexhyieiszgglhbn`, the one in
+`src/lib/supabase.ts`) through the Supabase connector on 2026-11-21. No writes.
+
 ### D21 A1: a photo the phone cannot decode is never uploaded (routine, 2026-11-20)
 - `prepareImage` (`src/features/media/prepareImage.ts`) re-encodes every photo before upload (≤1600 px, ≤300 KB, WebP/JPEG), which also drops its metadata (EXIF can hold the GPS position). When the browser cannot decode a photo, both composers used to upload the original file unchanged. Now: the new composer removes the item and shows "This photo format isn't supported — try a JPEG or a screenshot" (no retry: it would fail the same way); the old Feed composer stops with the same message and posts nothing. No in-app conversion was added: the only decoder available is the browser's own, so a format it cannot decode cannot be converted reliably either.
 - Test: the composer e2e test now picks an undecodable file (message, no tile, no upload) and then a real 16 × 12 JPEG (re-encoded file and thumbnail uploaded). The other composer tests use the real JPEG.

@@ -5,6 +5,10 @@ sends no coordinates) and the B-5 `record_car_scan` fix as a migration the owner
 After applying: scanner suite 12/15, a log check for coordinates, re-protect with new checksums in a separate
 owner-approved commit. Nothing below is applied. The guard stays on until the owner lifts it.
 
+> **Owner decisions, 2026-11-20 (DECISIONS D23):** approved as recommended: 2b included; **the quest double-count fix
+> (4.2 e) included** (same guarded code); **release first, then B-5**. Guard lift: section 5a. An XP back-fill is
+> proposed separately (OPEN_QUESTIONS OQ-21), not built.
+
 ## 1. In five lines
 1. **Scanner** (`ScannerModal.tsx`, protected): sends the position the phone measured, no phone blur; the server
    (live since 2026-11-20) keeps it owner-only and publishes only a random 0.8–2.5 km point after 5 minutes.
@@ -102,14 +106,26 @@ and in the same payload's `specs` (around line 2648):
 +      const alreadyAwarded = (newCard as any).serverRecorded === true;
 +      const xpResult = processXpGain(state.user, alreadyAwarded ? 0 : authoritativeXp, `${authoritativeRarity.toUpperCase()} Discovery`);
 ```
-(e) **optional**, quests counted once (they are counted at scan time by `onScanCompleted`, always), around line 2569:
+(e) quests counted once (they are counted at scan time by `onScanCompleted`, always, recorded or not), lines 2562–2570:
 ```diff
+-      // Process 3-Tier Quests with real progress tracking
+-      const questScanContext = {
+-        card: authoritativeCard,
+-        scanTimestamp: Date.now(),
+-        city: authoritativeCard.city,
+-        country: authoritativeCard.country
+-      };
 -      const questEval = processQuestScan(state.dailyQuests as any, questScanContext);
 -      const updatedQuests = questEval.updatedQuests;
-+      // item 11: onScanCompleted already counted this scan for the daily quests
++      // item 11: onScanCompleted already counted this scan for the daily quests at scan time (always, recorded or
++      // not); counting it again here doubled every quest step
 +      const updatedQuests = state.dailyQuests;
 ```
-(only if the timed-quest block at line ~2714 keeps working with it; checked by the e2e tests before the commit)
+Read 2026-11-21: the timed-quest block below (lines 2712–2727) only copies `currentCount` / completion from
+`updatedQuests` into the active timed quest, so it then copies the scan-time count, which is right. Nothing else in
+`addCardToGarage` uses `questEval`. `processQuestScan` stays imported (still used by `onScanCompleted`, line 3119).
+(**included**, owner 2026-11-20; only if the timed-quest block at line ~2714 keeps working with it, which is read and
+tested before the commit; if it does not, this part is left out and reported)
 
 ### 4.3 `src/components/scanner/PostComposer.tsx` (not protected; a store caller with the same arguments)
 ```diff
@@ -142,6 +158,22 @@ and a small trigger that fills `xp_earned` (what the app reads) from `xp_awarded
 Its step 0 stops with "nothing changed" if anything else the RPC uses is missing (scan_receipts / economy_ledger
 columns, helper functions) or if a NOT NULL garage column without a default would block the RPC's insert. The RPC
 itself is not edited. Tested in PGlite on your live garage shape (22 columns): see the test list in section 6.
+
+## 5a. Lifting the guard for exactly these two files (owner, before the window)
+The guard has three layers; removing only the deny lines is not enough (the PreToolUse hook refuses every edit to a
+path in the protected list, whatever the deny list says).
+1. `.claude/settings.json`, in `permissions.deny`: delete **line 18** `"Edit(/src/store/useApexStore.ts)",` and
+   **line 32** `"Edit(/src/components/scanner/ScannerModal.tsx)",`.
+2. `docs/ui-migration/PROTECTED_FILES.md`, in the `protected` block: put `# ` in front of **line 32**
+   (`src/store/useApexStore.ts …`) and **line 48** (`src/components/scanner/ScannerModal.tsx …`). The hook re-reads
+   this list on every call. No other line covers these two files (checked).
+3. Restart Claude Code (permission rules are read at session start), then say "guard lifted".
+4. **Put them back** afterwards: `git checkout -- .claude/settings.json docs/ui-migration/PROTECTED_FILES.md`. I do
+   this inside the window (you approve the prompt), before any commit; please check afterwards that
+   `git diff .claude/settings.json docs/ui-migration/PROTECTED_FILES.md` prints nothing.
+The Stop hook still runs `check:protected` at the end of each turn and blocks the turn from ending while a protected
+file differs. So the window runs in **one turn**: edit → checks → put the guard back → commits A–C. If any check
+fails, I revert the two files (`git checkout -- <file>`), put the guard back, and stop and report instead.
 
 ## 5. Order of the window
 1. You answer section 3 (order; 2b required; quests optional; back-fill no/later).
