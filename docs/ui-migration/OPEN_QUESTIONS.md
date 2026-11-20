@@ -285,3 +285,10 @@ Since `4027da9` narrowed the guard glob `docs/ui-migration/db/**` to `docs/ui-mi
 
 ### OQ-18 (owner) Profile share icon needs a profile link (2026-11-19, item 8; DECISIONS D17)
 The queue row for item 8 ends with "show the Profile's share icon". Sharing a profile needs a link that opens without the app, like the post link. Proposed: a second Vercel function `api/u/[handle].js` (same pattern as `api/p/[id].js`: anon key, row-level security, escaped output, avatar from this project's storage only), showing @handle, avatar, level, spots and driver-title-free stats, never a location. Until you approve it, `featureFlags.profileShare` stays off.
+
+### OQ-19 (owner, later) Orphaned post uploads in `social-media` (2026-11-20, media sizing)
+Found read-only on 2026-11-20: 2 files, both belong to a post, so nothing to clean today. But deleting a post (`useApexStore.ts` `feed_posts` delete) or an account removes only the row, never the files, and the old composer never removes abandoned uploads (the new one does, best effort). Owner decision: later, in two parts:
+- **(a) Orphan job, report-only first.** A SQL function plus a manual or cron run that lists `social-media` files older than 24 h that no `posts.media_url` / `thumbnail_url` or `post_media` row points to (photo thumbnails `*_thumb.*` included). It only reports. Deleting comes after the owner reviews a report, as a separate step with its own approval. Needs a migration (apply and rollback files, like the composer migration).
+- **(b) Delete a post's files with the post.** The delete lives in `src/store/useApexStore.ts`, which is a **protected file**: show the exact change and ask the owner first.
+
+Also open: the owner asked for a 25 MB bucket cap for images. Supabase's `file_size_limit` is one value for the whole bucket, so 25 MB would also block 50 MB videos. The cap stays at 50 MB for now. Photos are shrunk to ≤300 KB on the phone anyway. Options: keep 50 MB, or put videos in their own bucket.

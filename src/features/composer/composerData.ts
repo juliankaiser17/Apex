@@ -12,6 +12,7 @@
  */
 import { isValidUuid, supabase } from '../../lib/supabase';
 import type { CarCard, FeedPost, UserProfile } from '../../types/apex';
+import { prepareImage, UPLOAD_CACHE_CONTROL, VIDEO_MAX_SECONDS, videoDuration } from '../media/prepareImage';
 
 export const CAPTION_MAX = 500;
 export const ALT_MAX = 300;
@@ -108,6 +109,7 @@ export const composerCopy = {
   signIn: 'Sign in to post.',
   badType: 'Use a JPEG, PNG or WebP photo, or an MP4, MOV or WebM video.',
   tooBig: (mb: string, video: boolean) => `That file is ${mb} MB. The limit is ${video ? '50 MB for videos' : '15 MB for photos'}.`,
+  tooLongVideo: (s: number) => `That video is ${s} seconds. The limit is ${VIDEO_MAX_SECONDS} seconds.`,
   tooMany: (max: number) => `You can add up to ${max} ${max === 1 ? 'item' : 'items'}.`,
   postFailed: 'Could not post. Check your connection and try again.',
   suggestions: 'Suggestions',
@@ -122,6 +124,12 @@ export function fileProblem(file: File): string | null {
   const limit = video ? VIDEO_MAX_BYTES : IMAGE_MAX_BYTES;
   if (file.size > limit) return composerCopy.tooBig((file.size / (1024 * 1024)).toFixed(1), video);
   return null;
+}
+
+/** On pick, for a video: too long (over 60 s) is refused. Unreadable length is allowed (the 50 MB cap still holds). */
+export async function videoProblem(file: File): Promise<string | null> {
+  const d = await videoDuration(file);
+  return d !== null && d > VIDEO_MAX_SECONDS + 0.5 ? composerCopy.tooLongVideo(Math.round(d)) : null;
 }
 
 export const kindOf = (file: File): 'image' | 'video' => (file.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(file.name) ? 'video' : 'image');
@@ -264,17 +272,40 @@ const publicUrl = (path: string) => supabase.storage.from(BUCKET).getPublicUrl(p
 /** Uploads one item (and a video's frame). Resolves with the stored paths and URLs; throws on failure. */
 export async function uploadItem(userId: string, item: MediaItem, index: number): Promise<Pick<MediaItem, 'path' | 'url' | 'thumbPath' | 'thumbUrl'>> {
   if (!item.file) throw new Error('no file');
-  const path = `${userId}/${Date.now()}_${index}_${safeName(item.file.name)}`;
-  const up = await supabase.storage.from(BUCKET).upload(path, item.file, { cacheControl: '3600', upsert: false, contentType: item.file.type || undefined });
-  if (up.error) throw up.error;
-  const url = publicUrl(up.data?.path || path);
+  const stamp = `${userId}/${Date.now()}_${index}`;
   let thumbPath: string | null = null;
   let thumbUrl: string | null = null;
+  // Photos: shrink to ≤1600 px / ≤300 KB and add a 400 px grid thumbnail (src/features/media/prepareImage.ts).
+  // A photo this browser cannot decode is uploaded as picked, without a thumbnail (grids use the full image).
+  const prepared = item.kind === 'image' ? await prepareImage(item.file).catch(() => null) : null;
+  if (prepared) {
+    const { full, thumb } = prepared;
+    const base = safeName(item.file.name).replace(/\.[^.]+$/, '') || 'photo';
+    const path = `${stamp}_${base}.${full.ext}`;
+    const up = await supabase.storage.from(BUCKET).upload(path, full.blob, { cacheControl: UPLOAD_CACHE_CONTROL, upsert: false, contentType: full.type });
+    if (up.error) throw up.error;
+    const stored = up.data?.path || path;
+    try {
+      const tp = `${stamp}_${base}_thumb.${thumb.ext}`;
+      const t = await supabase.storage.from(BUCKET).upload(tp, thumb.blob, { cacheControl: UPLOAD_CACHE_CONTROL, upsert: false, contentType: thumb.type });
+      if (!t.error) {
+        thumbPath = t.data?.path || tp;
+        thumbUrl = publicUrl(thumbPath);
+      }
+    } catch {
+      /* grids fall back to the full image */
+    }
+    return { path: stored, url: publicUrl(stored), thumbPath, thumbUrl };
+  }
+  const path = `${stamp}_${safeName(item.file.name)}`;
+  const up = await supabase.storage.from(BUCKET).upload(path, item.file, { cacheControl: UPLOAD_CACHE_CONTROL, upsert: false, contentType: item.file.type || undefined });
+  if (up.error) throw up.error;
+  const url = publicUrl(up.data?.path || path);
   if (item.kind === 'video' && item.thumbDataUrl) {
     try {
       const blob = await (await fetch(item.thumbDataUrl)).blob();
       const tp = `${userId}/${Date.now()}_${index}_thumb.jpg`;
-      const t = await supabase.storage.from(BUCKET).upload(tp, blob, { contentType: 'image/jpeg', upsert: false });
+      const t = await supabase.storage.from(BUCKET).upload(tp, blob, { cacheControl: UPLOAD_CACHE_CONTROL, contentType: 'image/jpeg', upsert: false });
       if (!t.error) {
         thumbPath = t.data?.path || tp;
         thumbUrl = publicUrl(thumbPath);

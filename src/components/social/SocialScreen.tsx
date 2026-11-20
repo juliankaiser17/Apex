@@ -928,8 +928,8 @@ export const SocialScreen: React.FC = () => {
                             </>
                           ) : (
                             <img 
-                              src={post.mediaUrl || post.card?.imageUrl} 
-                              alt={post.caption || 'Photo upload'} 
+                              src={post.thumbnailUrl || post.mediaUrl || post.card?.imageUrl}
+                              alt={post.caption || 'Photo upload'}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
                             />
                           )}

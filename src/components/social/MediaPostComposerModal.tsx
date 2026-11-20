@@ -16,6 +16,7 @@ import { useApexStore } from '../../store/useApexStore';
 import { supabase } from '../../lib/supabase';
 import { sounds } from '../../utils/audio';
 import type { FeedPost } from '../../types/apex';
+import { prepareImage, UPLOAD_CACHE_CONTROL, VIDEO_MAX_SECONDS, videoDuration } from '../../features/media/prepareImage';
 
 interface MediaPostComposerModalProps {
   isOpen: boolean;
@@ -134,6 +135,14 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
       return;
     }
 
+    if (isVideo) {
+      const d = await videoDuration(file);
+      if (d !== null && d > VIDEO_MAX_SECONDS + 0.5) {
+        setErrorMessage(`That video is ${Math.round(d)} seconds. The limit is ${VIDEO_MAX_SECONDS} seconds.`);
+        return;
+      }
+    }
+
     const type = isVideo ? 'video' : 'image';
     setMediaType(type);
     setSelectedFile(file);
@@ -222,17 +231,32 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
       if (isUuidUser && hasActiveSession) {
         try {
           const cleanFileName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-          const uniqueFileName = `${Date.now()}_${cleanFileName}`;
-          const filePath = `${user.id}/${uniqueFileName}`;
+          const stamp = `${user.id}/${Date.now()}`;
+          // Photos: shrink to ≤1600 px / ≤300 KB plus a 400 px grid thumbnail (src/features/media/prepareImage.ts).
+          let body: Blob = selectedFile;
+          let contentType: string | undefined = selectedFile.type || undefined;
+          let filePath = `${stamp}_${cleanFileName}`;
+          let photoThumb: { blob: Blob; type: string; ext: string } | null = null;
+          // A photo this browser cannot decode is uploaded as picked.
+          const prepared = mediaType === 'image' ? await prepareImage(selectedFile).catch(() => null) : null;
+          if (prepared) {
+            const { full, thumb } = prepared;
+            const base = cleanFileName.replace(/\.[^.]+$/, '') || 'photo';
+            body = full.blob;
+            contentType = full.type;
+            filePath = `${stamp}_${base}.${full.ext}`;
+            photoThumb = thumb;
+          }
 
           setUploadProgress(35);
 
           // Upload main media file to Supabase Storage 'social-media'
           const { data: uploadData, error: uploadErr } = await supabase.storage
             .from('social-media')
-            .upload(filePath, selectedFile, {
-              cacheControl: '3600',
-              upsert: false
+            .upload(filePath, body, {
+              cacheControl: UPLOAD_CACHE_CONTROL,
+              upsert: false,
+              contentType
             });
 
           if (uploadErr) {
@@ -243,6 +267,18 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
               .getPublicUrl(uploadData.path).data.publicUrl;
             finalThumbUrl = publicUrl;
 
+            if (photoThumb) {
+              try {
+                const tp = filePath.replace(/\.[^.]+$/, `_thumb.${photoThumb.ext}`);
+                const { data: t } = await supabase.storage
+                  .from('social-media')
+                  .upload(tp, photoThumb.blob, { cacheControl: UPLOAD_CACHE_CONTROL, upsert: false, contentType: photoThumb.type });
+                if (t?.path) finalThumbUrl = supabase.storage.from('social-media').getPublicUrl(t.path).data.publicUrl;
+              } catch {
+                /* grids fall back to the full image */
+              }
+            }
+
             // If video and thumbnail frame exists, upload thumbnail image too
             if (mediaType === 'video' && thumbnailDataUrl) {
               try {
@@ -250,7 +286,7 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
                 const thumbPath = `${user.id}/${Date.now()}_thumb.jpg`;
                 const { data: thumbUpload } = await supabase.storage
                   .from('social-media')
-                  .upload(thumbPath, thumbBlob, { contentType: 'image/jpeg' });
+                  .upload(thumbPath, thumbBlob, { cacheControl: UPLOAD_CACHE_CONTROL, contentType: 'image/jpeg' });
                 if (thumbUpload?.path) {
                   finalThumbUrl = supabase.storage.from('social-media').getPublicUrl(thumbUpload.path).data.publicUrl;
                 }

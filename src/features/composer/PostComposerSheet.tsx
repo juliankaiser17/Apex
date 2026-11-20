@@ -37,6 +37,7 @@ import {
   saveDraft,
   tagSuggestions,
   tokenAt,
+  videoProblem,
   uploadItem,
   videoFrame,
   type ComposerOptions,
@@ -163,7 +164,7 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
     [user.id],
   );
 
-  const onPick = (e: ChangeEvent<HTMLInputElement>) => {
+  const onPick = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])];
     e.target.value = '';
     setMediaError(null);
@@ -172,7 +173,7 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
     if (files.length > room) setMediaError(t.tooMany(maxMedia));
     const added: MediaItem[] = [];
     for (const file of files.slice(0, Math.max(0, room))) {
-      const bad = fileProblem(file);
+      const bad = fileProblem(file) ?? (kindOf(file) === 'video' ? await videoProblem(file) : null);
       if (bad) {
         setMediaError(bad);
         continue;

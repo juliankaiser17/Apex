@@ -115,7 +115,8 @@ export function ownPosts(feedPosts: FeedPost[], user: Pick<UserProfile, 'id' | '
 }
 
 export function postThumb(post: FeedPost): string | undefined {
-  return post.mediaType === 'video' ? post.thumbnailUrl || post.mediaUrl : post.mediaUrl || post.card?.imageUrl;
+  // Grid tile: the 400 px thumbnail when there is one; old posts (thumbnail = full image, or none) use the full image.
+  return post.mediaType === 'video' ? post.thumbnailUrl || post.mediaUrl : post.thumbnailUrl || post.mediaUrl || post.card?.imageUrl;
 }
 
 export function buildProfileView(input: {
