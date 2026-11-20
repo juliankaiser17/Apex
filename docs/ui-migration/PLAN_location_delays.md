@@ -8,6 +8,11 @@
 >   protected files is still shown to the owner before editing; scanner regression must stay 12/15.
 > - **C:** existing spots are left as they are.
 > - **D:** `pg_cron`; the owner enables the extension.
+>
+> **Status 2026-11-20:** step 1 written, not applied (`db/APPLY_location_sharing.md`; how it applies D19: DECISIONS
+> D20). The trigger runs on INSERT **and UPDATE** of `garage` (the store's direct upserts also write coordinates,
+> B-14). Step 2's exact diff: `proposals/A2_step2_protected_diff.md` (waiting for the owner's OK). New: B-15 (the
+> phone blur is reversible) and OQ-20.
 
 Owner request (2026-11-20): "Exact" is shown to others after **15 minutes**; "Approx." is an area of **800 m–2.5 km**,
 shown after **5 minutes**; "Hidden" is never shown. This plan says what exists today, what has to change, in which

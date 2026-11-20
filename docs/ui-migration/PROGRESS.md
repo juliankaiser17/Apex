@@ -128,6 +128,20 @@ Start: branch `ui/replace-v1` at `5c26d99`, tree clean, `check:protected` OK.
 
 **Exact next step: item 8c, Home fixed in place (F01 type scale, F02 quests spacing, F06 all-quests screen; the old Home level card opens your Profile).** Read F01, F02, F06 in `APEX_UI_FIX_BRIEF.md` and `png/QuestsAll.png`. Open: OQ-18 (profile link for the Profile's share icon).
 
+### 2026-11-20, later session (`APEX_NEXT_SESSION_PROMPT.md` Part A; owner: "Do A1 first if it isn't done yet", then build A2 from D19 and the plan; time not given)
+Start: branch `ui/replace-v1` at `60e2d28`, `check:protected` OK (693/693). Untracked at start, not touched: the owner folders plus `docs/store/ios/` and `APEX_NEXT_SESSION_PROMPT.md` (new since the last log; not made by this session).
+
+**A1 (image upload fallback): done** (its own commit; DECISIONS D21). A photo the browser cannot decode is no longer uploaded as the original (full size, with its EXIF): the new composer drops the item with "This photo format isn't supported — try a JPEG or a screenshot"; the old Feed composer stops with the same message. Files: `src/features/media/prepareImage.ts`, `src/features/composer/composerData.ts`, `PostComposerSheet.tsx`, `src/components/social/MediaPostComposerModal.tsx`; e2e fixture is now a real 16 × 12 JPEG plus an undecodable one.
+- **Gate:** tsc 0, lint 0, build 0, `test:ui:e2e` part 1 24/24; part 2 **23/23** (run 4). Runs 1–3 had 1, 1 and 2 failures, a different test each time (map flick, streak claim, public-profile offline, rank offline), none in A1 code; run 3's evidence shows the page reloading mid-test. I was editing files in the repo during runs 1–3 (the dev server apparently reloads on any file change, as in the 2026-11-19 note); run 4, with no edits, was clean. **Rule for later sessions: edit nothing in the repo while `test:ui:e2e` runs.** All 4 composer tests passed in every run. `test:guard` 107/107 + 5/5, post-link 11/11, scanner 12/15 = baseline, `check:protected` OK (693/693).
+
+**A2 (location privacy), step 1 written, not applied** (its own commit; DECISIONS D20):
+- `db/migrations/2026-11-20_location_sharing.sql` + `_rollback.sql`, guide `db/APPLY_location_sharing.md` (steps, 9 read-only checks), self-test `db/checks/2026-11-20_location_sharing_selftest.sql` (rollback-only, 11 checks), optional `…_legacy_hidden.sql` / `…_legacy_reblur.sql` with rollbacks.
+- **Not run anywhere:** no database access (offline rule) and no local Postgres. The owner's self-test run is the first execution (OQ-20 c offers PGlite).
+- **Found:** B-14 (the store's direct garage upsert sends coordinates for Hidden spots), B-15 (the phone blur is reversible: offline check `scripts/ui-migration/check-legacy-blur.mjs`, 5/5 positions recovered to 2–6 m among 5–16 candidates). B-13 and B-14 are fixed by the migration itself, once applied. OQ-20 (f): `sighting_contributions` geohash-5 for the A4 audit.
+- **Step 2** (protected `ScannerModal.tsx`, store record path, `PostComposer.tsx`): exact diff in `proposals/A2_step2_protected_diff.md`, **not applied**, waiting for the owner's OK (OQ-20 d).
+
+**Where to resume:** owner applies the migration (`db/APPLY_location_sharing.md`), runs the self-test and sends its message, and answers OQ-20 (a)–(e). Then: step 2 (if approved: apply the diff, scanner 12/15, owner updates the checksums), steps 3–5 (`src/features/privacy/locationSharing.ts` loads / saves `profiles.location_sharing` (B-8); the Map switch and Settings › Privacy become Approx. / Hidden with the D19 labels; your own spots on the Map from `spot_locations`; the composer's line "after 5 minutes" only), offline e2e tests with stubbed REST, then A3. **Owner reminder (Part E):** until A2 is applied and verified, creators should not post exact car locations.
+
 ### 2026-11-17 (1 h, `APEX_SESSION_PROMPT.md`)
 Start: branch `ui/replace-v1` at `b098fd9`, `check:protected` OK (693/693).
 
