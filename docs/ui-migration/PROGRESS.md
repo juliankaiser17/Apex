@@ -117,6 +117,8 @@ Start: branch `ui/replace-v1` at `5c26d99`, tree clean, `check:protected` OK.
 - (4) A searched city is the reference point for distances, count and order; the count names it ("0 within 3 km of Tokyo").
 - **Tests:** 1 new e2e test; `test:ui:e2e` 47/47 (part 1 24/24, part 2 23/23). **Gate:** tsc 0, lint 0, build 0 (eager JS 1,457.93 kB), `test:guard` 107/107 + 5/5, scanner 12/15 = baseline, `check:protected` OK.
 
+**Same day, owner: "Yes, plan it" (OQ-19).** Plan written: `docs/ui-migration/PLAN_location_delays.md` (what is shared today, the server design, 6 steps with approvals, decisions A–D). Found while planning: B-13 (the record path can upload an exact, unblurred position in a rare fallback; protected, not changed). Nothing built.
+
 **Exact next step: item 8c, Home fixed in place (F01 type scale, F02 quests spacing, F06 all-quests screen; the old Home level card opens your Profile).** Read F01, F02, F06 in `APEX_UI_FIX_BRIEF.md` and `png/QuestsAll.png`. Open: OQ-18 (profile link for the Profile's share icon).
 
 ### 2026-11-17 (1 h, `APEX_SESSION_PROMPT.md`)
