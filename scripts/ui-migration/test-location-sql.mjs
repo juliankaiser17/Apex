@@ -324,6 +324,113 @@ check('the migration applies again after a rollback', err === null, err);
   await live.close();
 }
 
+// 9. B-5: the record_car_scan columns migration (2026-11-21), on the live garage shape. Proposed in
+//    proposals/PROTECTED_WINDOW_1.md; the owner applies it.
+{
+  const live = new PGlite();
+  await live.exec(STUB);
+  await live.exec('alter table public.garage drop column image_hash, drop column xp_awarded, drop column caption, drop column notes');
+  await live.exec(read('record_car_scan.sql'));
+  await live.exec(LEGACY_ROWS);
+  const ex = async sql => {
+    try {
+      await live.exec(sql);
+      return null;
+    } catch (e) {
+      await live.exec('rollback').catch(() => undefined);
+      return String(e.message || e);
+    }
+  };
+  const lone = async (sql, params) => (await live.query(sql, params)).rows[0];
+  const B5 = read('migrations/2026-11-21_record_car_scan_columns.sql');
+  const B5_ROLLBACK = read('migrations/2026-11-21_record_car_scan_columns_rollback.sql');
+  const hasCol = async c => (await live.query(`select 1 from information_schema.columns where table_schema = 'public' and table_name = 'garage' and column_name = $1`, [c])).rows.length === 1;
+  const scan = async (hash, lat = null, lng = null) => {
+    await live.query(`select set_config('request.jwt.claims', $1, false), set_config('request.jwt.claim.sub', $2, false)`, [JSON.stringify({ sub: A }), A]);
+    try {
+      return (await lone(`select public.record_car_scan(p_make => 'Ferrari', p_model => 'F40', p_year_estimate => '1990', p_color => 'Red',
+        p_image_url => '', p_latitude => $1, p_longitude => $2, p_image_hash => $3, p_local_rarity_enabled => false) as r`, [lat, lng, hash])).r;
+    } finally {
+      await live.query(`select set_config('request.jwt.claims', '', false), set_config('request.jwt.claim.sub', '', false)`);
+    }
+  };
+  const asA = async sql => {
+    await live.exec('begin');
+    try {
+      await live.exec('set local role authenticated');
+      await live.query(`select set_config('request.jwt.claims', $1, true), set_config('request.jwt.claim.sub', $2, true)`, [JSON.stringify({ sub: A }), A]);
+      await live.exec(sql);
+      await live.exec('commit');
+    } catch (e) {
+      await live.exec('rollback');
+      throw e;
+    }
+  };
+
+  let e = await ex(B5);
+  check('B-5: stops with "nothing changed" before the location migration', /record_car_scan_columns migration stopped, nothing changed.*location_sharing/.test(e || '') && !(await hasCol('xp_awarded')), e);
+  await live.exec(noCron(read('migrations/2026-11-20_location_sharing.sql')));
+  await live.exec('alter table public.scan_receipts rename column image_hash to image_hash_renamed');
+  e = await ex(B5);
+  check('B-5: stops when something else the RPC needs is missing (scan_receipts.image_hash)', /scan_receipts\.image_hash/.test(e || '') && !(await hasCol('xp_awarded')), e);
+  await live.exec('alter table public.scan_receipts rename column image_hash_renamed to image_hash');
+  await live.exec(`alter table public.garage add column blocker text not null default 'x'; alter table public.garage alter column blocker drop default`);
+  e = await ex(B5);
+  check('B-5: stops when a NOT NULL garage column would block the RPC insert', /garage\.blocker \(NOT NULL/.test(e || ''), e);
+  await live.exec('alter table public.garage drop column blocker');
+
+  e = await scan('before_fix_hash_1').then(() => null, err => String(err.message || err));
+  check('B-5: before the fix the RPC fails like the live database (image_hash)', /image_hash/.test(e || ''), e);
+
+  e = await ex(B5);
+  check('B-5: migration applies', e === null, e);
+  e = await ex(B5);
+  check('B-5: migration applies a second time without error', e === null, e);
+
+  const xp0 = (await lone(`select xp from public.profiles where id = $1`, [A])).xp;
+  const r1 = await scan('b5_hash_000000001'); // the scan-time call after window step 2: no position
+  const c1 = r1?.card_id;
+  check('B-5: the scan RPC works and returns a card', r1?.success === true && !!c1, JSON.stringify(r1));
+  const row1 = await lone(`select latitude, xp_earned, xp_awarded, image_hash from public.garage where id = $1`, [c1]);
+  check('B-5: the RPC row has no position and xp_earned = xp_awarded', row1.latitude === null && row1.xp_earned === row1.xp_awarded && row1.xp_awarded > 0 && row1.image_hash === 'b5_hash_000000001', JSON.stringify(row1));
+  check('B-5: no owner-only row either (no position was sent)', (await lone(`select count(*)::int n from public.spot_locations where card_id = $1`, [c1])).n === 0);
+  check('B-5: profile XP up once, receipt and ledger written', (await lone(`select xp from public.profiles where id = $1`, [A])).xp === xp0 + row1.xp_awarded
+    && (await lone(`select count(*)::int n from public.scan_receipts where card_id = $1`, [c1])).n === 1
+    && (await lone(`select count(*)::int n from public.economy_ledger where reference_id = $1`, [c1])).n === 1);
+
+  // the save after the scan (window step 2): Approx. with the measured position, through RLS as user A
+  await asA(`insert into public.garage (id, user_id, make, card_number, latitude, longitude, specs) values ('${c1}', '${A}', 'Ferrari', 'x', 22.3027, 114.1772, '{"locationSharing":"approx"}')
+             on conflict (id) do update set latitude = excluded.latitude, longitude = excluded.longitude, specs = excluded.specs`);
+  const s1 = await lone(`select lat, mode, published_at from public.spot_locations where card_id = $1`, [c1]);
+  check('B-5 + save (Approx.): the position is kept owner-only, not shown yet', s1?.lat === 22.3027 && s1.mode === 'approx' && s1.published_at === null && (await lone(`select latitude from public.garage where id = $1`, [c1])).latitude === null, JSON.stringify(s1));
+
+  // a Hidden save: no position sent, nothing stored, nothing shown
+  const r2 = await scan('b5_hash_000000002');
+  await asA(`insert into public.garage (id, user_id, make, card_number, latitude, longitude, specs) values ('${r2.card_id}', '${A}', 'Ferrari', 'y', null, null, '{"locationSharing":"hidden","privacyLevel":"no_hunt_private"}')
+             on conflict (id) do update set latitude = excluded.latitude, longitude = excluded.longitude, specs = excluded.specs`);
+  check('B-5 + save (Hidden): no position anywhere', (await lone(`select count(*)::int n from public.spot_locations where card_id = $1`, [r2.card_id])).n === 0 && (await lone(`select latitude from public.garage where id = $1`, [r2.card_id])).latitude === null);
+
+  // the same photo again within 24 hours
+  const cards = (await lone(`select count(*)::int n from public.garage`)).n;
+  const r3 = await scan('b5_hash_000000001');
+  check('B-5: the same image hash within 24 hours is a duplicate and writes nothing', r3?.success === false && r3?.duplicate === true && (await lone(`select count(*)::int n from public.garage`)).n === cards, JSON.stringify(r3));
+
+  // an old app version still sends the position at scan time: kept owner-only, published only as the ring point
+  const r4 = await scan('b5_hash_000000004', 22.3027, 114.1772);
+  const s4 = await lone(`select lat, public_lat, public_lng from public.spot_locations where card_id = $1`, [r4.card_id]);
+  check('B-5, old app version (position at scan time): owner-only, nothing public yet', s4?.lat === 22.3027 && (await lone(`select latitude from public.garage where id = $1`, [r4.card_id])).latitude === null, JSON.stringify(s4));
+
+  let msg = await ex(read('checks/2026-11-20_location_sharing_selftest.sql'));
+  check('B-5: location self-test passes and reports the RPC working', /APEX SELF-TEST PASSED: 11 checks.*scan RPC works, its card has no coordinates/.test(msg || ''), msg);
+
+  e = await ex(B5_ROLLBACK);
+  check('B-5: rollback runs', e === null, e);
+  check('B-5: rollback removed the columns and the trigger', !(await hasCol('xp_awarded')) && !(await hasCol('image_hash')) && !(await live.query(`select 1 from pg_trigger where tgname = 'apex_garage_xp_compat'`)).rows.length);
+  msg = await ex(read('checks/2026-11-20_location_sharing_selftest.sql'));
+  check('B-5: after the rollback the location rules still hold and the RPC fails as before', /APEX SELF-TEST PASSED: 11 checks.*fails on its own.*image_hash/.test(msg || ''), msg);
+  await live.close();
+}
+
 console.log(results.join('\n'));
 console.log(`\n${passed}/${passed + failed} location SQL tests passed (PGlite ${(await one('select version() as v')).v.split(' ').slice(0, 2).join(' ')})`);
 process.exit(failed ? 1 : 0);
