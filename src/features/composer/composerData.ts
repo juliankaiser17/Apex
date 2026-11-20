@@ -12,7 +12,7 @@
  */
 import { isValidUuid, supabase } from '../../lib/supabase';
 import type { CarCard, FeedPost, UserProfile } from '../../types/apex';
-import { prepareImage, UPLOAD_CACHE_CONTROL, VIDEO_MAX_SECONDS, videoDuration } from '../media/prepareImage';
+import { prepareImage, UNSUPPORTED_PHOTO, UnsupportedPhotoError, UPLOAD_CACHE_CONTROL, VIDEO_MAX_SECONDS, videoDuration } from '../media/prepareImage';
 
 export const CAPTION_MAX = 500;
 export const ALT_MAX = 300;
@@ -111,6 +111,7 @@ export const composerCopy = {
   tooBig: (mb: string, video: boolean) => `That file is ${mb} MB. The limit is ${video ? '50 MB for videos' : '15 MB for photos'}.`,
   tooLongVideo: (s: number) => `That video is ${s} seconds. The limit is ${VIDEO_MAX_SECONDS} seconds.`,
   tooMany: (max: number) => `You can add up to ${max} ${max === 1 ? 'item' : 'items'}.`,
+  unsupportedPhoto: UNSUPPORTED_PHOTO,
   postFailed: 'Could not post. Check your connection and try again.',
   suggestions: 'Suggestions',
 } as const;
@@ -276,9 +277,15 @@ export async function uploadItem(userId: string, item: MediaItem, index: number)
   let thumbPath: string | null = null;
   let thumbUrl: string | null = null;
   // Photos: shrink to ≤1600 px / ≤300 KB and add a 400 px grid thumbnail (src/features/media/prepareImage.ts).
-  // A photo this browser cannot decode is uploaded as picked, without a thumbnail (grids use the full image).
-  const prepared = item.kind === 'image' ? await prepareImage(item.file).catch(() => null) : null;
-  if (prepared) {
+  // A photo this browser cannot decode is never uploaded (it would go up full size, with its metadata):
+  // `UnsupportedPhotoError`, and the sheet removes the item with a message.
+  if (item.kind === 'image') {
+    let prepared: Awaited<ReturnType<typeof prepareImage>>;
+    try {
+      prepared = await prepareImage(item.file);
+    } catch {
+      throw new UnsupportedPhotoError();
+    }
     const { full, thumb } = prepared;
     const base = safeName(item.file.name).replace(/\.[^.]+$/, '') || 'photo';
     const path = `${stamp}_${base}.${full.ext}`;

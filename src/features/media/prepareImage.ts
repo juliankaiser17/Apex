@@ -85,6 +85,19 @@ async function encode(src: { source: CanvasImageSource; width: number; height: n
   throw new Error('could not encode image');
 }
 
+/**
+ * Shown when a photo cannot be decoded. Such a photo is never uploaded: the original would go up full size and with
+ * its metadata (EXIF, which can hold the GPS position), which the re-encode below strips.
+ */
+export const UNSUPPORTED_PHOTO = "This photo format isn't supported — try a JPEG or a screenshot";
+
+export class UnsupportedPhotoError extends Error {
+  constructor() {
+    super(UNSUPPORTED_PHOTO);
+    this.name = 'UnsupportedPhotoError';
+  }
+}
+
 /** The upload-ready photo and its grid thumbnail. Throws if the browser cannot decode the file. */
 export async function prepareImage(file: Blob): Promise<{ full: PreparedImage; thumb: PreparedImage }> {
   const src = await decode(file);

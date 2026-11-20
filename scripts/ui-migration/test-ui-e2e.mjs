@@ -1101,7 +1101,10 @@ test('chat (F10, item 6, B-11): Message opens the NEW Chat; initial for no photo
 
 // Item 7 (DECISIONS D16): the new post composer. Storage and REST answered by local stubs; files are FIXTURE bytes.
 const CARD_ID = '00000000-0000-4000-8000-00000000f040';
-const JPG = { name: 'fixture.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) };
+// A real 16 × 12 JPEG (made once with sharp; inlined so the test needs no image library). Photos the browser cannot
+// decode are refused since A1, so the upload tests need a decodable one; BROKEN_JPG checks the refusal.
+const JPG = { name: 'fixture.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('/9j/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAMABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABQb/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCMANVz/9k=', 'base64') };
+const BROKEN_JPG = { name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) };
 const JPG2 = { ...JPG, name: 'fixture2.jpg' };
 const stubStorage = async (page, opts = {}) => {
   const calls = [];
@@ -1157,9 +1160,16 @@ test('composer (F07, item 7, COMPOSER_EXTRAS switched off): Upload opens the NEW
   assert(await cp.locator('[data-testid="cp-post"]').isDisabled(), 'Post enabled without media');
   await cp.locator('[data-testid="cp-file"]').setInputFiles([{ ...JPG, name: 'bad.gif', mimeType: 'image/gif' }]);
   assert((await cp.locator('[data-testid="cp-media-error"]').innerText()).startsWith('Use a JPEG'), 'no error for a GIF');
+  // A1: a photo the browser cannot decode is not uploaded; the item goes and the reason is shown
+  await cp.locator('[data-testid="cp-file"]').setInputFiles([BROKEN_JPG]);
+  await page.waitForSelector('[data-testid="cp-media-error"]:has-text("supported")', { timeout: 5000 });
+  assert((await cp.locator('[data-testid="cp-media-error"]').innerText()) === "This photo format isn't supported — try a JPEG or a screenshot", 'unsupported photo message');
+  assert((await cp.locator('[data-testid="cp-tile"]').count()) === 0 && (await cp.locator('[data-testid="cp-post"]').isDisabled()), 'an undecodable photo stayed in the composer');
+  assert(!files.some(f => f.method === 'POST'), `an undecodable photo was uploaded: ${files.map(f => f.path)}`);
   await cp.locator('[data-testid="cp-file"]').setInputFiles([JPG]);
   await page.waitForSelector('[data-testid="cp-tile"][data-status="done"]', { timeout: 5000 });
   assert(files.some(f => f.method === 'POST' && f.path.startsWith(`social-media/${ME}/`)), `upload path: ${files.map(f => f.path)}`);
+  assert(files.some(f => f.method === 'POST' && /_fixture\.(webp|jpg)$/.test(f.path)) && files.some(f => f.method === 'POST' && /_fixture_thumb\.(webp|jpg)$/.test(f.path)), `re-encoded photo + thumbnail: ${files.map(f => f.path)}`);
   assert((await cp.locator('[data-testid="cp-add"]').count()) === 0, 'Add shown after the one allowed item');
   // caption: counter, 500 limit inline, highlights
   await cp.locator('[data-testid="cp-caption"]').fill('x'.repeat(501));

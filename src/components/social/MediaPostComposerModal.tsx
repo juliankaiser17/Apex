@@ -16,7 +16,7 @@ import { useApexStore } from '../../store/useApexStore';
 import { supabase } from '../../lib/supabase';
 import { sounds } from '../../utils/audio';
 import type { FeedPost } from '../../types/apex';
-import { prepareImage, UPLOAD_CACHE_CONTROL, VIDEO_MAX_SECONDS, videoDuration } from '../../features/media/prepareImage';
+import { prepareImage, UnsupportedPhotoError, UPLOAD_CACHE_CONTROL, VIDEO_MAX_SECONDS, videoDuration } from '../../features/media/prepareImage';
 
 interface MediaPostComposerModalProps {
   isOpen: boolean;
@@ -237,8 +237,10 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
           let contentType: string | undefined = selectedFile.type || undefined;
           let filePath = `${stamp}_${cleanFileName}`;
           let photoThumb: { blob: Blob; type: string; ext: string } | null = null;
-          // A photo this browser cannot decode is uploaded as picked.
+          // A photo this browser cannot decode is never uploaded (the original would go up full size, with its
+          // metadata): stop with the reason.
           const prepared = mediaType === 'image' ? await prepareImage(selectedFile).catch(() => null) : null;
+          if (mediaType === 'image' && !prepared) throw new UnsupportedPhotoError();
           if (prepared) {
             const { full, thumb } = prepared;
             const base = cleanFileName.replace(/\.[^.]+$/, '') || 'photo';
@@ -321,6 +323,7 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
             newPostId = newPostData.id;
           }
         } catch (cloudErr) {
+          if (cloudErr instanceof UnsupportedPhotoError) throw cloudErr; // shown below; nothing uploaded or posted
           console.warn('Cloud sync skipped, saving post to local feed:', cloudErr);
         }
       }

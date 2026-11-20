@@ -16,6 +16,7 @@ import { Button, Modal, Segmented, Sheet, ToastHost, Toggle, UiRoot, toast, toke
 import { isComposerExtrasEnabled } from '../../ui/flags';
 import { pushLayer } from '../../ui/overlayStack';
 import { useFocusTrap } from '../../ui/useFocusTrap';
+import { UnsupportedPhotoError } from '../media/prepareImage';
 import { tierOf } from '../profile/profileData';
 import {
   ACCEPT,
@@ -157,7 +158,15 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
         const thumb = item.kind === 'video' && !item.thumbDataUrl ? await videoFrame(item.previewUrl) : item.thumbDataUrl;
         const res = await uploadItem(user.id, { ...item, thumbDataUrl: thumb }, index);
         patch(item.key, { ...res, thumbDataUrl: thumb, status: 'done' });
-      } catch {
+      } catch (e) {
+        if (e instanceof UnsupportedPhotoError) {
+          // nothing was uploaded; a retry would fail the same way, so the item goes and the reason is shown
+          URL.revokeObjectURL(item.previewUrl);
+          setMedia(list => list.filter(m => m.key !== item.key));
+          setSelected(s => (s === item.key ? null : s));
+          setMediaError(t.unsupportedPhoto);
+          return;
+        }
         patch(item.key, { status: 'failed' });
       }
     },
