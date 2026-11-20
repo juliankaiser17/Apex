@@ -1,5 +1,5 @@
 # SHA-256 of every protected file (text files hashed with CRLF->LF normalisation).
-# Generated 2026-11-11T13:18:17.768Z at HEAD 91ba2d02e635b4027c38df5b6c26f5cfb17e93ed by scripts/gen-protected-checksums.mjs
+# Generated 2026-11-20T19:00:46.997Z at HEAD 18319fc0dbebd7f2f28f78be39c27cecdf35814c by scripts/gen-protected-checksums.mjs
 # Files: 693
 4bf827b97ebf056d71ad1705078b95c6a12845eb1adfffaa6bbf5c20b8952a9a  OWNER_DECISIONS.md
 e1ee97424becfd0b5f8e275ac65eb9594e4a87ba09b69e890fdf634cf82ed419  POSTPONED_ISSUES.md
@@ -670,7 +670,7 @@ b517234cee325379238ae8532be3f130fce7f9fdb3c7da4552cfdf72399f7f0c  src/ai-engine/
 f5007870c486b9c446e04fb5e2acf96e1fd80cc98c94acf41fd89b671ce75593  src/api/analyze.ts
 016cff578224a84a1336f0c629dbd54f03ba244bb50719cd8f8d0c5a84ca0992  src/api/verifyIntegrity.ts
 da39243b407f831b110a46a08e2fdc9142b0e28a0774162574a76c0a9ef26790  src/components/admin/AiControlCenterModal.tsx
-5af4c02720c9b52afe0126484ffb8efacf0d51b04a4674684f0766750333f426  src/components/scanner/ScannerModal.tsx
+ed7328b870a64bffc4afdc5cbbc90a5136dd8d77c1cc8631a5cab0fb1e3c560b  src/components/scanner/ScannerModal.tsx
 7329219d882a0e3f0a864402d8250c4e411ec306bd9444d3c078b69922827e6d  src/data/carDatabase.ts
 8e41283b90fe6ca978a0aa9f1a6789d22875f271872de9b9e1ca72cb3dd37bea  src/data/vehicleDatabase.ts
 b0057cb4b1e06617848b46b872f413bb88e9afb70402f11edf0e405069f834f9  src/hooks/useLocalRarity.ts
@@ -682,7 +682,7 @@ ace5c08b4fbb9438d3748319a47ef2d511f99de06c1089c0f3b7ef9f2107db2c  src/hooks/useN
 ea6fceb5bbfbeebbe5dc90f9d9e9d4feb70626c88f3a2f69fe7a36ca3f00896a  src/services/hunterSceneEngine.ts
 e90b61330bbc38dac28842b14f0c0eb49663586badb63bd90220afc0bde6a9ef  src/services/offlineRecognitionEngine.ts
 eafbd95d47d53a24d6c4bc3ada04f0fb53233207c4ae1d09d7bc38b78958e8b4  src/services/playIntegrityService.ts
-ed2f3b19445da63be37d3f64e17dfe71232b5a1a93e7bb0cb8e3c18b104e85bf  src/store/useApexStore.ts
+79dec3e7466237a35f76116d823815c3e38feb0c57bfd0bbf19d9bf8d3bb624a  src/store/useApexStore.ts
 e4f305668cdd6479702c5ff13cb471740839e591a697996e360e3c9024e1b097  src/types/apex.ts
 755733e946874baa36b9259923a88ff8aef2947a4e48de93ebdacdc9163adaef  src/utils/authenticityPipeline.ts
 d62a1ec6eb5cb7be546d74917a18878c913b9ca7e7eaf1739df798b7d51491ce  src/utils/localRarityCache.ts
