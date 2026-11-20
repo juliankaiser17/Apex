@@ -18,6 +18,8 @@ export interface NearbySheetProps<S extends SpotLike> {
   spots: S[];
   hunts: Hunt[];
   me: { lat: number; lng: number } | null;
+  /** A searched city: distances, the count and the list are around it, and the count says so. */
+  place?: string | null;
   onSelectSpot: (spot: S) => void;
   onOpenHunt: (hunt: Hunt) => void;
 }
@@ -33,7 +35,7 @@ const Silhouette = ({ color }: { color: string }) => (
   </svg>
 );
 
-export default function NearbySheet<S extends SpotLike>({ spots, hunts, me, onSelectSpot, onOpenHunt }: NearbySheetProps<S>) {
+export default function NearbySheet<S extends SpotLike>({ spots, hunts, me, place, onSelectSpot, onOpenHunt }: NearbySheetProps<S>) {
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [areaH, setAreaH] = useState(0);
@@ -81,6 +83,12 @@ export default function NearbySheet<S extends SpotLike>({ spots, hunts, me, onSe
   // counted from the spots themselves (a hunted car is one row, the hunt, but still a car nearby)
   const near = me ? spots.filter(s => (distanceKm(me, s) ?? Infinity) <= NEAR_KM).length : null;
   const huntCount = rows.filter(r => r.kind === 'hunt').length;
+
+  // nothing to list: the sheet rests at peek (owner 2026-11-20), whatever step it was at
+  const empty = rows.length === 0;
+  useEffect(() => {
+    if (empty) setSnap('peek');
+  }, [empty]);
 
   const snapRef = useRef(snap);
   snapRef.current = snap;
@@ -185,7 +193,7 @@ export default function NearbySheet<S extends SpotLike>({ spots, hunts, me, onSe
             <div className="nb-head">
               <div>
                 <h2 className="nb-h">{t.title}</h2>
-                <div className="nb-count" data-testid="nb-count">{t.count(near, spots.length, huntCount)}</div>
+                <div className="nb-count" data-testid="nb-count">{t.count(near, spots.length, huntCount, place)}</div>
               </div>
               <button
                 type="button"

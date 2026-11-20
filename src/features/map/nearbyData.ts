@@ -41,8 +41,8 @@ export const nearbyCopy = {
   collapse: 'Collapse the list',
   filters: 'Filter nearby cars',
   filter: { all: 'All', hunts: 'Hunts', legendary: 'Legendary+', epic: 'Epic', rare: 'Rare', uncommon: 'Uncommon', common: 'Common' } as Record<Filter, string>,
-  count: (near: number | null, total: number, hunts: number) =>
-    [near === null ? `${total} on the map` : `${near} within ${NEAR_KM} km`, hunts > 0 ? `${hunts} ${hunts === 1 ? 'hunt' : 'hunts'} open` : null].filter(Boolean).join(' · '),
+  count: (near: number | null, total: number, hunts: number, place?: string | null) =>
+    [near === null ? `${total} on the map` : `${near} within ${NEAR_KM} km${place ? ` of ${place}` : ''}`, hunts > 0 ? `${hunts} ${hunts === 1 ? 'hunt' : 'hunts'} open` : null].filter(Boolean).join(' · '),
   empty: 'No cars on the map here yet. Scan a car to put it on the map.',
   emptyFilter: 'Nothing in this filter.',
   huntLeft: (mmss: string) => `Hunt open · ${mmss} left`,

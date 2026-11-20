@@ -53,7 +53,6 @@ const NewProfileAppearanceHost = React.lazy(() => import('./features/profile/Pro
 import { LevelUpModal } from './components/common/LevelUpModal';
 import { DailyStreakModal } from './components/common/DailyStreakModal';
 import { NotificationCenterModal } from './components/common/NotificationCenterModal';
-import { AuthDiagnosticPanel } from './components/admin/AuthDiagnosticPanel';
 import { ModuleErrorBoundary } from './components/common/ModuleErrorBoundary';
 
 import { requestRealLocationPermission } from './utils/geolocation';
@@ -61,7 +60,13 @@ import { applyAppTheme } from './utils/theme';
 
 import { logAuthTransition } from './utils/authLogger';
 
-const StoreScreenshotFixtures = import.meta.env.DEV 
+// The "AUTH: …" debug badge exists only in dev builds: release builds do not contain its code at all (it also
+// returns null outside dev). Owner request 2026-11-20.
+const AuthDiagnosticPanel = import.meta.env.DEV
+  ? React.lazy(() => import('./components/admin/AuthDiagnosticPanel').then(m => ({ default: m.AuthDiagnosticPanel })))
+  : null;
+
+const StoreScreenshotFixtures = import.meta.env.DEV
   ? React.lazy(() => import('./components/dev/StoreScreenshotFixtures').then(m => ({ default: m.StoreScreenshotFixtures }))) 
   : null;
 
@@ -371,7 +376,11 @@ export const App: React.FC = () => {
       />
       
       <LevelUpModal />
-      <AuthDiagnosticPanel />
+      {AuthDiagnosticPanel && (
+        <React.Suspense fallback={null}>
+          <AuthDiagnosticPanel />
+        </React.Suspense>
+      )}
 
       {/* Monetization modals — stacked last so they render above any other open modal (e.g. opened from Profile Settings or Card Details). */}
       <EnthusiastModal />

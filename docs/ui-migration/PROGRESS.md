@@ -110,6 +110,13 @@ Start: branch `ui/replace-v1` at `5c26d99`, tree clean, `check:protected` OK.
 
 **Gate:** tsc 0, lint 0 (no warnings in the changed files), build 0 (eager JS **1,458.10 kB**, including the other session's `8ac53a5`; the sheet is a lazy 8.21 kB chunk), `test:ui:e2e` 46/46 (part 1 23/23, part 2 23/23), post-link 11/11, `test:guard` 107/107 + 5/5, scanner 12/15 = baseline, `check:protected` OK (693/693).
 
+**Same day, owner follow-ups on the map sheet** (own small commit; DECISIONS D18):
+- (1) "AUTH: …" debug badge: `App.tsx` loads it only in dev builds; the release build (`dist/`) and the Android copy contain no trace of it (checked by text search).
+- (2) An empty list puts the sheet back at peek.
+- (3) Location switch: "~1 km" → "Approx.", with honest descriptions. **Not done as asked:** the 15- / 5-minute delays and 800 m–2.5 km are not implemented anywhere (the switch only draws your own position on your own map), so no label claims them: OQ-19.
+- (4) A searched city is the reference point for distances, count and order; the count names it ("0 within 3 km of Tokyo").
+- **Tests:** 1 new e2e test; `test:ui:e2e` 47/47 (part 1 24/24, part 2 23/23). **Gate:** tsc 0, lint 0, build 0 (eager JS 1,457.93 kB), `test:guard` 107/107 + 5/5, scanner 12/15 = baseline, `check:protected` OK.
+
 **Exact next step: item 8c, Home fixed in place (F01 type scale, F02 quests spacing, F06 all-quests screen; the old Home level card opens your Profile).** Read F01, F02, F06 in `APEX_UI_FIX_BRIEF.md` and `png/QuestsAll.png`. Open: OQ-18 (profile link for the Profile's share icon).
 
 ### 2026-11-17 (1 h, `APEX_SESSION_PROMPT.md`)

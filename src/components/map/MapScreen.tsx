@@ -631,10 +631,13 @@ export const MapScreen: React.FC = () => {
           className="self-start flex gap-0.5 rounded-full p-[3px] box-border"
           style={{ background: 'rgba(23,24,27,0.94)', border: `1px solid ${COLORS.border}` }}
         >
+          {/* Owner 2026-11-20: "~1 km" reads "Approx.". The descriptions say what the switch does today: it changes how
+              your own position is drawn on your map. The 15- / 5-minute delays and the 800 m–2.5 km range the owner
+              described are not implemented anywhere, so no label claims them (OPEN_QUESTIONS OQ-19). */}
           {([
-            { id: 'exact' as const, label: 'Exact' },
-            { id: 'radius' as const, label: '~1 km' },
-            { id: 'hidden' as const, label: 'Hidden' },
+            { id: 'exact' as const, label: 'Exact', describe: 'Exact: your precise position on your map' },
+            { id: 'radius' as const, label: 'Approx.', describe: 'Approximate: an area of about 1 km around you on your map' },
+            { id: 'hidden' as const, label: 'Hidden', describe: 'Hidden: your position is not shown' },
           ]).map((opt) => {
             const isActive = locationDisplayMode === opt.id;
             return (
@@ -642,6 +645,9 @@ export const MapScreen: React.FC = () => {
                 key={opt.id}
                 onClick={() => { sounds.playTargetLock(); setLocationDisplayMode(opt.id); }}
                 aria-pressed={isActive}
+                aria-label={opt.describe}
+                title={opt.describe}
+                data-testid={`loc-${opt.id}`}
                 className="h-8 px-3.5 rounded-full text-[13px] cursor-pointer transition-colors"
                 style={isActive ? { background: COLORS.text, color: COLORS.background, fontWeight: 600 } : { color: '#B3B5BB', fontWeight: 500 }}
               >
@@ -769,7 +775,9 @@ export const MapScreen: React.FC = () => {
           <NearbySheet
             spots={mapSpots}
             hunts={activeHunts}
-            me={liveCoords.latitude && liveCoords.longitude ? { lat: liveCoords.latitude, lng: liveCoords.longitude } : null}
+            // a searched city is the reference point (owner 2026-11-20); otherwise your live position
+            me={selectedCity ? { lat: selectedCity.lat, lng: selectedCity.lng } : liveCoords.latitude && liveCoords.longitude ? { lat: liveCoords.latitude, lng: liveCoords.longitude } : null}
+            place={selectedCity?.name ?? null}
             onSelectSpot={spot => {
               const pin = spot as MapSpotPin; // React.lazy drops the generic: the sheet hands back what it was given
               setSelectedPin(pin);

@@ -1633,6 +1633,32 @@ test('map sheet (F08): rows, coarse times, filters, a car opens its spot on the 
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 }, { context: { geolocation: AT, permissions: ['geolocation'] } });
 
+test('map sheet follow-ups (owner 2026-11-20): an empty list rests at peek; a searched city drives the count and distances; "Approx." label', async ({ page, errors }) => {
+  await bootApp(page);
+  await seedNearby(page, 8, false);
+  // the privacy switch: "Approx." with an honest description, no delay claimed
+  const approx = page.locator('[data-testid="loc-radius"]');
+  assert((await approx.innerText()) === 'Approx.' && (await approx.getAttribute('aria-label')) === 'Approximate: an area of about 1 km around you on your map', 'Approx. label');
+  assert(!/min/i.test(await page.locator('[aria-label="Share my location as"]').innerText()), 'a delay is claimed');
+  // empty while expanded → back to peek
+  await page.locator('[data-testid="nb-toggle"]').click();
+  await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="half"]');
+  await page.evaluate(() => window.useApexStore.setState({ garage: [], feedPosts: [] }));
+  await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="peek"]', { timeout: 3000 });
+  // a searched city far away: distances and the count are around it, and the count names it
+  await seedNearby(page, 8, false);
+  assert((await page.locator('[data-testid="nb-count"]').innerText()) === '8 within 3 km', 'count around you');
+  await page.locator('button:has-text("London")').first().click(); // the Map's search field shows your city
+  await page.locator('div.cursor-pointer:has-text("Tokyo")').first().click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="nb-count"]')?.textContent === '0 within 3 km of Tokyo', null, { timeout: 8000 });
+  await page.locator('[data-testid="nb-toggle"]').click();
+  await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="half"]');
+  const sub = await page.locator('[data-testid="nb-row"] .nb-sub').first().textContent();
+  const km = parseFloat(sub);
+  assert(km > 5000, `distance not from Tokyo: ${sub}`);
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { geolocation: AT, permissions: ['geolocation'] } });
+
 // ── runner ──
 const env = await startOffline();
 const failDir = path.join(env.repo, 'docs/ui-migration/test-runs', `ui-e2e-${new Date().toISOString().replace(/[:.]/g, '-')}`);

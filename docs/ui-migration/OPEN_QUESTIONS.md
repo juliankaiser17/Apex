@@ -292,3 +292,9 @@ Found read-only on 2026-11-20: 2 files, both belong to a post, so nothing to cle
 - **(b) Delete a post's files with the post.** The delete lives in `src/store/useApexStore.ts`, which is a **protected file**: show the exact change and ask the owner first.
 
 Also open: the owner asked for a 25 MB bucket cap for images. Supabase's `file_size_limit` is one value for the whole bucket, so 25 MB would also block 50 MB videos. The cap stays at 50 MB for now. Photos are shrunk to ≤300 KB on the phone anyway. Options: keep 50 MB, or put videos in their own bucket.
+
+### OQ-19 (owner) Location delays and the "Approx." range are not implemented (2026-11-20, item 8b follow-ups)
+You asked for the Map's location switch to say "Exact" with a 15-minute delay and "Approx." for 800 m–2.5 km with a 5-minute delay. What the code does today (read-only check):
+- The Map switch (`locationDisplayMode`: exact / radius / hidden) only changes how **your own** position is drawn on **your own** map: a pin, a fixed 1,000 m circle around your real position, or nothing. No delay anywhere.
+- The scan-time modes are named `exact_delayed_15` / `approx_delayed_5`, but they only set the card's privacy level; no 15- or 5-minute delay runs (only hunt notifications get a 15-minute `dispatchAt`). The 800 m–2.5 km range is not used (hunt text elsewhere says 1.5–2.2 km).
+So the switch now reads "Approx." (true) without delay text. To show the delays honestly, the server must hold back other people's positions for 15 / 5 minutes and blur "Approx." to 800 m–2.5 km before anyone else can read them; then the labels can say so. Decide whether that backend work is wanted; until then no label promises a delay.
