@@ -30,7 +30,10 @@ The ZIP folder is `C:\Users\DELL\Downloads\apex-new-main\apex-new-main`. Both tr
 - **Different:** only the generated web bundle in `android/app/src/main/assets/public/` (a different build hash).
 
 ## Guard commit
-GUARD_COMMIT: `4027da9a9a17755d6b6558527a51db8c56bd8095`
+GUARD_COMMIT: `47c90b605fbd459dc867e1187f2c3c5801fc0031`
+
+Moved 2026-11-21 from X3 `4027da9` to commit B `47c90b6` (re-protect after protected-change window 1: new checksums for
+`ScannerModal.tsx` and `useApexStore.ts`), with the owner's approval (DECISIONS D23).
 
 Moved from the Phase 0 commit `a6126030f19a832c023956c4fe785ff561c4bb8b` to commit X `f368701` (the guard change) with the owner's approval, 2026-11-12, then to commit X2 `d4f18cc` (fail-safe hook, untracked guard files, pre-commit bypasses, option-prefixed git denies) with the owner's approval, 2026-11-13, then to commit X3 `4027da9` (guard glob `docs/ui-migration/db/**` narrowed to `record_car_scan.sql`, so migrations can live there; committed with `--no-verify` on the owner's explicit OK) with the owner's approval, 2026-11-19.
 
