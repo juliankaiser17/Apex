@@ -307,6 +307,15 @@ Conservative shared set: scrim and dialog fade over 200 ms (ease-out in, ease-in
 - **Where:** with `NEW_UI` on, `MapScreen.tsx` renders the sheet (lazy) instead of the old panel and hunt banner; both are unchanged with it off.
 - **Owner follow-ups (2026-11-20):** (1) the "AUTH: …" debug badge is loaded only in dev builds (`App.tsx`, lazy behind `import.meta.env.DEV`), so release builds do not contain it; checked in the built files. (2) An empty list puts the sheet back at peek. (3) The Map's location switch reads "Exact · Approx. · Hidden" (was "~1 km"), each with a description of what it does today (how your own position is drawn on your map); the 15- / 5-minute delays and the 800 m–2.5 km range are **not** in any label because nothing implements them (OQ-19). (4) A searched city is the reference point: distances, the count and the order are around it, and the count names it ("0 within 3 km of Tokyo"); the GPS button goes back to your position.
 
+### D19 Location sharing: owner decisions on the plan (owner, 2026-11-20; resolves OQ-19's open choices)
+Plan: `docs/ui-migration/PLAN_location_delays.md`. Nothing is built yet.
+- **Exact is removed from public sharing.** Others can only ever see a spot as **Approx.** (a point 800 m–2.5 km from the true spot, picked once on the server, shown **5 minutes** after the scan) or not at all (**Hidden**). No 15-minute exact mode is built. You always see your own spots at their true position.
+- **A — the Map switch becomes the sharing setting.** The Map switch and Settings › Privacy set the same profile setting (`profiles.location_sharing`: `approx` / `hidden`, default `approx`), the default for every new spot and post (post-a-spot and the composer can override it per spot or post).
+- **B — step 2 approved:** the phone sends the true position and the server applies the blur (this also fixes B-13). It touches protected files (`ScannerModal.tsx`, the store's record path, `components/scanner/PostComposer.tsx`), so the **exact diff is still shown to the owner before any edit**, and the scanner regression must stay at its baseline (12/15).
+- **C — existing spots are left as they are** (already blurred 1.5–2.2 km on the phone); only new spots follow the new rules.
+- **D — `pg_cron`:** the owner enables the extension on the Supabase project; a job runs every minute and publishes due spots.
+- **Labels** (only once the server part is live): "Approx. · 0.8–2.5 km, after 5 min" and "Hidden". Until then the Map switch keeps today's honest wording (D18).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

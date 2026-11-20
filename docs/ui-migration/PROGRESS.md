@@ -119,6 +119,13 @@ Start: branch `ui/replace-v1` at `5c26d99`, tree clean, `check:protected` OK.
 
 **Same day, owner: "Yes, plan it" (OQ-19).** Plan written: `docs/ui-migration/PLAN_location_delays.md` (what is shared today, the server design, 6 steps with approvals, decisions A–D). Found while planning: B-13 (the record path can upload an exact, unblurred position in a rare fallback; protected, not changed). Nothing built.
 
+**Same day, owner decisions on the location plan (DECISIONS D19):** Exact removed from public sharing (public = Approx. 800 m–2.5 km after 5 min, or Hidden); A = the Map switch becomes the sharing setting; B = step 2 approved (protected diff shown first); C = existing spots left; D = pg_cron. Written into DECISIONS D19 and the plan file. Owner: "Stop starting new work." Session stopped here; nothing built for the location plan.
+
+**Where to resume (2026-11-20, branch `ui/replace-v1`, last commit = this docs commit, tree clean apart from the untracked owner folders):**
+1. **Location plan (D19), step 1 next:** write `docs/ui-migration/db/migrations/<date>_location_sharing.sql` + rollback + apply guide + read-only checks: `profiles.location_sharing` (`approx` / `hidden`, default `approx`), `spot_locations` and `post_locations` (owner-only RLS), the `garage` BEFORE INSERT trigger (ring 800–2500 m picked once, `publish_at` = +5 min, hidden = no point), the `pg_cron` job (every minute; the owner enables the extension). Do not apply it. Then step 2: prepare the exact diff for `ScannerModal.tsx`, the store record path and `components/scanner/PostComposer.tsx` (true position, B-13 fix) and **show it to the owner before editing**; scanner regression must stay 12/15. Steps 3–6 as in the plan.
+2. **Or the UI queue: item 8c, Home fixed in place** (below), if the owner prefers.
+3. Still open: OQ-18 (profile link for the Profile's share icon).
+
 **Exact next step: item 8c, Home fixed in place (F01 type scale, F02 quests spacing, F06 all-quests screen; the old Home level card opens your Profile).** Read F01, F02, F06 in `APEX_UI_FIX_BRIEF.md` and `png/QuestsAll.png`. Open: OQ-18 (profile link for the Profile's share icon).
 
 ### 2026-11-17 (1 h, `APEX_SESSION_PROMPT.md`)

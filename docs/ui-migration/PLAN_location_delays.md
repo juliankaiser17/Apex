@@ -1,5 +1,14 @@
 # Plan: location delays and blur on the server (OPEN_QUESTIONS OQ-19)
 
+> **Owner decisions, 2026-11-20 (DECISIONS D19) — these override the text below where they differ:**
+> - **Exact is removed from public sharing.** Public modes are only **Approx.** (800 m–2.5 km, after 5 minutes) and
+>   **Hidden**. Ignore every "Exact … 15 minutes" mode below; you still see your own spots at their true position.
+> - **A:** the Map switch becomes the sharing setting (`profiles.location_sharing`: `approx` / `hidden`).
+> - **B:** step 2 approved (true position to the server, server-side blur, fixes B-13); the exact diff of the
+>   protected files is still shown to the owner before editing; scanner regression must stay 12/15.
+> - **C:** existing spots are left as they are.
+> - **D:** `pg_cron`; the owner enables the extension.
+
 Owner request (2026-11-20): "Exact" is shown to others after **15 minutes**; "Approx." is an area of **800 m–2.5 km**,
 shown after **5 minutes**; "Hidden" is never shown. This plan says what exists today, what has to change, in which
 order, and which steps touch protected files. Nothing here is built yet. Written from a read-only look at the code and
@@ -27,6 +36,8 @@ order, and which steps touch protected files. Nothing here is built yet. Written
 - **Labels** (once it works, not before): "Exact · others see it after 15 min", "Approx. · 0.8–2.5 km, after 5 min", "Hidden".
 
 ## 3. Design (additive; existing readers keep working)
+**With Exact removed (D19):** the trigger handles two modes only. `approx` gets the 800 m–2.5 km ring point and `publish_at` = `captured_at` + 5 minutes; `hidden` gets no public point. An incoming `exact` value is treated as `approx`. The `mode` check constraint allows only `approx` and `hidden`.
+
 **Private table for the true position.** New table `spot_locations` (`card_id` primary key → `garage.id`, `user_id`, `lat`, `lng`, `mode`, `captured_at`, `public_lat`, `public_lng`, `publish_at`, `published_at`). RLS: the owner reads and writes their own rows; nobody else reads it. Without a public read, the true position never leaves the owner.
 
 **The public columns stay where readers already look.** `garage.latitude/longitude` stay the public coordinates, but they are filled only when the delay is over:
@@ -52,7 +63,7 @@ order, and which steps touch protected files. Nothing here is built yet. Written
 
 **Without step 2** (protected files untouched), steps 1 and 3–6 still give real **delays** for all modes and the **Hidden** mode. But "Exact" would publish the phone-blurred point, not the true one, and "Approx." would be blurred twice: 1.5–2.2 km on the phone, then 0.8–2.5 km on the server. That's acceptable for privacy, but the labels would have to say "approximate" for both.
 
-## 5. Decisions for you
+## 5. Decisions (answered 2026-11-20, D19: A = the Map switch becomes the sharing setting; B = step 2 approved, diff shown first; C = leave existing spots; D = pg_cron; and Exact removed from public sharing)
 - **A. The Map switch:** (1) it becomes the sharing setting, with the same three choices as Settings (recommended: one setting, one place to understand it); or (2) it stays "how you see yourself" and only Settings sets sharing.
 - **B. Step 2 (protected scan path):** approve sending the true position to the server, so "Exact" can be exact. Without it, Exact is approximate too.
 - **C. Existing spots:** leave as they are (recommended) or re-blur them to the new ring.
