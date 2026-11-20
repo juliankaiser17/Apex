@@ -255,6 +255,14 @@ const health = await one(checksSql.split('-- 7.')[1].split('-- 8.')[0].replace(/
 check('health check: overdue / true point public / hidden with point / early point all 0',
   Number(health.overdue_spots) === 0 && Number(health.true_point_public) === 0 && Number(health.hidden_with_point) === 0 && Number(health.early_point) === 0, JSON.stringify(health));
 
+const oneRowSql = guide.split('```sql')[2].split('```')[0];
+const row = await one(oneRowSql);
+check('apply guide: the one-row check runs and reads as expected',
+  row.c2_rls === 'post_locations=true, spot_locations=true' && row.c4_grants === 'post_locations:authenticated:SELECT, spot_locations:authenticated:SELECT' &&
+  row.c5_triggers === 'garage=O, posts=O' && row.c6_job === 'apex-publish-locations * * * * * active=true' &&
+  Number(row.c7_true_point_public) === 0 && Number(row.c7_hidden_with_point) === 0 && Number(row.c7_early_point) === 0 &&
+  Number(row.c8_legacy_hidden) === 1 && Number(row.c9_legacy_reversible) === 2, JSON.stringify(row));
+
 // 6. The legacy files.
 const legacyHiddenCount = async () => Number((await one(`select count(*) as n from public.garage g where to_jsonb(g) #>> '{specs,privacyLevel}' = 'no_hunt_private' and g.latitude is not null`)).n);
 const reversibleCount = async () => Number((await one(`select count(*) as n from public.garage g where g.latitude is not null and not exists (select 1 from public.spot_locations s where s.card_id = g.id)`)).n);
