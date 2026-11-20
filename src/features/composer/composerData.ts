@@ -82,8 +82,8 @@ export const composerCopy = {
   noCards: 'Your garage is empty. Scan a car to tag it.',
   options: 'Options',
   showLocation: 'Show location',
-  locationShown: (label: string, mode: LocationMode) =>
-    `Shown as: ${label}${mode === 'radius' ? ', approx.' : ''} · visible after ${mode === 'exact' ? 15 : 5} minutes (your privacy setting)`,
+  // Exact is not offered (D19): any shown label is approximate and the server holds it back at least 5 minutes
+  locationShown: (label: string) => `Shown as: ${label}, approx. · visible after 5 minutes (your privacy setting)`,
   locationHidden: 'Hidden by your privacy setting (Settings › Location).',
   locationNoCity: 'Your city is not set, so there is nothing to show.',
   allowSharing: 'Allow sharing',
@@ -152,7 +152,7 @@ export function locationState(mode: LocationMode, city: string | null | undefine
   const label = (city || '').trim() || null;
   if (mode === 'hidden') return { available: false, text: composerCopy.locationHidden, label: null };
   if (!label) return { available: false, text: composerCopy.locationNoCity, label: null };
-  return { available: true, text: composerCopy.locationShown(label, mode), label };
+  return { available: true, text: composerCopy.locationShown(label), label };
 }
 
 // ── mentions and tags ─────────────────────────────────────────────────────────────────────────────────────────
@@ -364,8 +364,8 @@ export async function publishPost(input: PublishInput, now = new Date()): Promis
       allow_sharing: input.options.allowSharing,
       show_location: Boolean(loc),
       location_label: loc ? input.location.label : null,
-      location_precision: loc ? (input.location.mode === 'exact' ? 'exact' : 'approx') : null,
-      location_visible_at: loc ? new Date(now.getTime() + (input.location.mode === 'exact' ? 15 : 5) * 60000).toISOString() : null,
+      location_precision: loc ? 'approx' : null, // the server stores 'approx' whatever is sent (D19, D20)
+      location_visible_at: loc ? new Date(now.getTime() + 5 * 60000).toISOString() : null,
     });
   }
   const { data, error } = await supabase.from('posts').insert([row]).select('id, created_at').single();

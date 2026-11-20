@@ -3,6 +3,8 @@
  * its privacy delays are sample data (DECISIONS D2).
  */
 
+import { sharingCopy, type LocationSharing } from '../privacy/locationSharing';
+
 /** Same list as src/components/profile/ProfileCustomizationModal.tsx (the old screen keeps its own copy until cutover). */
 export const DRIVER_TITLES = [
   'Apex Spotter',
@@ -18,8 +20,9 @@ export const DRIVER_TITLES = [
 export type LocationMode = 'exact' | 'radius' | 'hidden';
 
 /**
- * The privacy radios keep the mockup's layout, but describe what the setting really does today: it changes how your
- * own live position shows on the map. The mockup's "shown after a 15-minute / 5-minute delay" waits for a backend.
+ * The privacy radios keep the mockup's layout. Since A2 they are the location-sharing setting saved on your account
+ * and applied by the server (src/features/privacy/locationSharing.ts; DECISIONS D19, D22): Approx. or Hidden. The
+ * mockup's "Exact · after 15 minutes" is not offered (D19).
  */
 export const settingsCopy = {
   title: 'Settings',
@@ -37,11 +40,11 @@ export const settingsCopy = {
   haptics: 'Haptics',
   hapticsDesc: 'Vibration on scans and rewards',
   privacy: 'Privacy',
-  privacyDesc: 'How your live position shows on the map',
+  privacyDesc: sharingCopy.title,
+  privacyNote: sharingCopy.note,
   locationOptions: [
-    { value: 'exact' as LocationMode, label: 'Exact location', description: 'Exact pin on the map' },
-    { value: 'radius' as LocationMode, label: 'Approximate area', description: 'About a 1 km zone' },
-    { value: 'hidden' as LocationMode, label: 'Hidden', description: 'Your position is not shown' },
+    { value: 'approx' as LocationSharing, label: sharingCopy.approx, description: sharingCopy.approxDesc },
+    { value: 'hidden' as LocationSharing, label: sharingCopy.hidden, description: sharingCopy.hiddenDesc },
   ],
   allowComments: 'Allow comments',
   allowCommentsDesc: 'On your posts',

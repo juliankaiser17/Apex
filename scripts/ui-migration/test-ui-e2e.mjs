@@ -209,6 +209,11 @@ test('settings: the new screen renders its sections and binds real settings', as
   await page.click('[role="radiogroup"][aria-label="Speed units"] [role="radio"]:has-text("MPH")');
   const units = await page.evaluate(() => window.useApexStore.getState().user.speedUnits);
   assert(units === 'mph', `speed units in the store: ${units}`);
+  // A2: two choices with the real behaviour; Exact is not offered (D19)
+  const privacy = page.locator('[role="radiogroup"][aria-label="Privacy"] [role="radio"]');
+  assert((await privacy.count()) === 2, `privacy choices: ${await privacy.count()}`);
+  assert((await privacy.first().innerText()).includes('Approx. · 0.8–2.5 km, after 5 min') && (await privacy.nth(1).innerText()).includes('Hidden'), `privacy labels: ${await privacy.allInnerTexts()}`);
+  assert((await page.locator('[role="radiogroup"][aria-label="Privacy"]:has-text("Exact")').count()) === 0, 'Exact is offered');
   await page.click('[role="radio"]:has-text("Hidden")');
   const mode = await page.evaluate(() => window.useApexStore.getState().locationDisplayMode);
   assert(mode === 'hidden', `location mode in the store: ${mode}`);
@@ -1261,7 +1266,7 @@ test('composer (F07, COMPOSER_EXTRAS on by default): 2 photos, crop, alt text, l
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
-test('composer (F07, COMPOSER_EXTRAS): 10-item limit, remove, drag to reorder (written in the new order), exact location waits 15 minutes', async ({ page, errors }) => {
+test('composer (F07, COMPOSER_EXTRAS): 10-item limit, remove, drag to reorder (written in the new order); an old "exact" setting is saved as Approx. (D19)', async ({ page, errors }) => {
   await bootApp(page);
   await asComposer(page, true);
   const files = await stubStorage(page);
@@ -1298,15 +1303,17 @@ test('composer (F07, COMPOSER_EXTRAS): 10-item limit, remove, drag to reorder (w
   }
   await page.mouse.up();
   await page.waitForTimeout(400);
-  // exact location: 15 minutes
-  assert((await cp.locator('[data-testid="cp-location-text"]').innerText()).includes('visible after 15 minutes') && !(await cp.locator('[data-testid="cp-location-text"]').innerText()).includes('approx.'), 'exact location text');
+  // an old screen's "exact" is no longer a mode (D19): it is saved as Approx., and the composer says so
+  assert((await page.evaluate(() => window.useApexStore.getState().locationDisplayMode)) === 'radius', 'the old "exact" value was not turned into Approx.');
+  assert((await cp.locator('[data-testid="cp-location-text"]').innerText()).startsWith('Shown as: London, approx. · visible after 5 minutes'), 'location text');
+  assert(!(await cp.locator('[data-testid="cp-location-text"]').innerText()).includes('15'), 'a 15-minute delay is claimed');
   await cp.locator('[data-testid="cp-location"]').click();
   await cp.locator('[data-testid="cp-post"]').click();
   await page.waitForSelector('[data-testid="composer"]', { state: 'detached', timeout: 5000 });
   const post = JSON.parse(calls.find(c => c.table === 'posts' && c.method === 'POST').body);
   const row = Array.isArray(post) ? post[0] : post;
   const delay = (Date.parse(row.location_visible_at) - Date.now()) / 60000;
-  assert(row.location_precision === 'exact' && delay > 14 && delay <= 15.1, `exact location ${row.location_precision} ${delay}`);
+  assert(row.location_precision === 'approx' && delay > 4 && delay <= 5.1, `location ${row.location_precision} ${delay}`);
   const media = JSON.parse(calls.find(c => c.table === 'post_media' && c.method === 'POST').body);
   assert(media.length === 2 && media[0].alt_text === 'FIXTURE second' && media[1].alt_text === 'FIXTURE first', `order after drag: ${media.map(m => m.alt_text)}`);
   assert(row.media_url === media[0].media_url, 'posts.media_url is not the new first item');
@@ -1564,15 +1571,22 @@ test('map sheet (F08, item 8b): peek → half → full → peek by dragging; fli
   await page.locator('[data-testid="nb-toggle"]').click(); // back to a known state: next step
   await sleep(350);
   const before = await snapOf(page);
-  const h = await page.locator('[data-testid="nb-handle"]').boundingBox();
-  await page.mouse.move(h.x + h.width / 2, h.y + 12);
-  await page.mouse.down();
-  await page.mouse.move(h.x + h.width / 2, h.y - 8, { steps: 2 });
-  await page.mouse.move(h.x + h.width / 2, h.y - 40, { steps: 2 });
-  await page.mouse.up();
-  await sleep(450);
   const order = ['peek', 'half', 'full'];
-  assert(order.indexOf(await snapOf(page)) === Math.min(2, order.indexOf(before) + 1), `flick from ${before} went to ${await snapOf(page)}`);
+  // A flick is a speed (> 500 px/s over the last ~100 ms). A loaded machine can deliver the four mouse events too
+  // slowly, and then the same 52 px is a slow drag that rightly settles back (failed this way twice, 2026-11-20,
+  // with the sheet unchanged). Up to 3 tries: a real regression fails all of them; it must never jump two steps.
+  let after = before;
+  for (let attempt = 0; attempt < 3 && after === before; attempt++) {
+    const h = await page.locator('[data-testid="nb-handle"]').boundingBox();
+    await page.mouse.move(h.x + h.width / 2, h.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(h.x + h.width / 2, h.y - 8, { steps: 2 });
+    await page.mouse.move(h.x + h.width / 2, h.y - 40, { steps: 2 });
+    await page.mouse.up();
+    await sleep(450);
+    after = await snapOf(page);
+  }
+  assert(order.indexOf(after) === Math.min(2, order.indexOf(before) + 1), `flick from ${before} went to ${after}`);
   // Escape and Android back collapse one step each
   while ((await snapOf(page)) !== 'full') { await page.locator('[data-testid="nb-toggle"]').click(); await sleep(300); }
   await page.keyboard.press('Escape');
@@ -1643,13 +1657,14 @@ test('map sheet (F08): rows, coarse times, filters, a car opens its spot on the 
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 }, { context: { geolocation: AT, permissions: ['geolocation'] } });
 
-test('map sheet follow-ups (owner 2026-11-20): an empty list rests at peek; a searched city drives the count and distances; "Approx." label', async ({ page, errors }) => {
+test('map sheet follow-ups (owner 2026-11-20): an empty list rests at peek; a searched city drives the count and distances; sharing switch labels (A2)', async ({ page, errors }) => {
   await bootApp(page);
   await seedNearby(page, 8, false);
-  // the privacy switch: "Approx." with an honest description, no delay claimed
-  const approx = page.locator('[data-testid="loc-radius"]');
-  assert((await approx.innerText()) === 'Approx.' && (await approx.getAttribute('aria-label')) === 'Approximate: an area of about 1 km around you on your map', 'Approx. label');
-  assert(!/min/i.test(await page.locator('[aria-label="Share my location as"]').innerText()), 'a delay is claimed');
+  // the sharing switch (A2, now enforced by the server): Approx. / Hidden, the real behaviour, no Exact
+  const approx = page.locator('[data-testid="loc-approx"]');
+  assert((await approx.innerText()) === 'Approx.' && (await approx.getAttribute('aria-label')).startsWith('Approx. · 0.8–2.5 km, after 5 min.'), `Approx. label: ${await approx.getAttribute('aria-label')}`);
+  assert((await page.locator('[data-testid="loc-exact"]').count()) === 0 && (await page.locator('[data-testid="loc-hidden"]').count()) === 1, 'choices');
+  assert((await page.locator('[data-testid="loc-caption"]').innerText()) === '0.8–2.5 km, after 5 min', 'caption');
   // empty while expanded → back to peek
   await page.locator('[data-testid="nb-toggle"]').click();
   await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="half"]');
@@ -1666,6 +1681,68 @@ test('map sheet follow-ups (owner 2026-11-20): an empty list rests at peek; a se
   const sub = await page.locator('[data-testid="nb-row"] .nb-sub').first().textContent();
   const km = parseFloat(sub);
   assert(km > 5000, `distance not from Tokyo: ${sub}`);
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { geolocation: AT, permissions: ['geolocation'] } });
+
+// A2 / B-8 (DECISIONS D22): the sharing setting is read from the server on start and every sign-in, saved through
+// the RPC (a failure reverts and says so), an old screen's change is saved too, a guest's stays on the phone; your own
+// cards are drawn at their recorded position (spot_locations), Hidden ones included. REST answered by local stubs.
+test('location sharing (A2, B-8): read from the server, saved through the RPC, failure reverts; own spots at their recorded position', async ({ page, errors }) => {
+  await bootApp(page);
+  let failRpc = true;
+  const calls = await stubRest(page, c => {
+    if (c.table === 'profiles' && c.query.includes('select=location_sharing')) return { body: [{ location_sharing: 'hidden' }] };
+    if (c.table === 'spot_locations') return { body: [{ card_id: 'fixture-own-1', lat: AT.latitude + 0.001, lng: AT.longitude + 0.001 }] };
+    if (c.table === 'rpc/set_location_sharing') return failRpc ? { status: 500, body: { message: 'FIXTURE failure' } } : { status: 200, body: JSON.parse(c.body).p_mode };
+  });
+  await page.evaluate(([at, me]) => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore.getState();
+    const base = s.garage[0] || {};
+    // your own card: this phone's copy is 0.1° (about 11 km) away, the recorded position is about 130 m away;
+    // marked Hidden (others never see it, you do)
+    const own = { ...base, id: 'fixture-own-1', make: 'Fixture', model: 'Own', rarity: 'epic', imageUrl: '', latApprox: at.latitude + 0.1, lngApprox: at.longitude + 0.1, isPublic: false, privacyLevel: 'no_hunt_private', createdAt: new Date().toISOString(), city: 'London' };
+    // someone else's Hidden card in the feed: never on your map
+    const theirs = { ...own, id: 'fixture-theirs-1', model: 'Theirs', latApprox: at.latitude + 0.001, lngApprox: at.longitude + 0.001 };
+    const post = { id: 'fixture-post-x', user: { id: 'someone', username: 'other', avatarUrl: '', level: 1 }, card: theirs, caption: '', likesCount: 0, commentsCount: 0, isLiked: false, createdAt: new Date().toISOString(), comments: [] };
+    // a different account first, then yours: the account change makes both syncs read the server (stubbed now)
+    window.useApexStore.setState({ user: { ...s.user, id: 'fixture-guest', latitude: at.latitude, longitude: at.longitude, city: 'London' }, garage: [own], feedPosts: [post], activeHunts: [] });
+    window.useApexStore.setState({ user: { ...window.useApexStore.getState().user, id: me } });
+    s.setActiveTab('map');
+  }, [AT, ME]);
+  // 1. the server's value is shown, mirrored into the old store field and kept on the phone
+  await page.waitForFunction(() => document.querySelector('[data-testid="loc-hidden"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 8000 });
+  assert(calls.some(c => c.table === 'profiles' && c.method === 'GET' && c.query.includes('select=location_sharing') && c.query.includes(`id=eq.${ME}`)), 'the setting was not read from the server');
+  assert((await page.locator('[data-testid="loc-caption"]').innerText()) === 'never shown to others', 'Hidden caption');
+  assert((await page.evaluate(() => window.useApexStore.getState().locationDisplayMode)) === 'hidden', 'store field not mirrored');
+  assert((await page.evaluate(me => localStorage.getItem(`apex.locationSharing.${me}`), ME)) === 'hidden', 'phone copy');
+  // 2. own spots: at the recorded position (≈130 m, so within 3 km), Hidden included; the other user's Hidden card is not shown
+  await page.waitForFunction(() => document.querySelector('[data-testid="nb-count"]')?.textContent === '1 within 3 km', null, { timeout: 8000 });
+  assert(calls.some(c => c.table === 'spot_locations' && c.query.includes(`user_id=eq.${ME}`)), 'own positions not read');
+  // 3. a failed save reverts and says so
+  await page.locator('[data-testid="loc-approx"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="loc-caption"]')?.textContent?.startsWith('Could not save'), null, { timeout: 5000 });
+  assert((await page.locator('[data-testid="loc-hidden"]').getAttribute('aria-pressed')) === 'true', 'a failed save did not revert');
+  assert((await page.locator('[data-testid="loc-caption"]').getAttribute('role')) === 'alert', 'the failure is not announced');
+  // 4. a working save
+  failRpc = false;
+  await page.locator('[data-testid="loc-approx"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="loc-caption"]')?.textContent === '0.8–2.5 km, after 5 min', null, { timeout: 5000 });
+  const rpcs = () => calls.filter(c => c.table === 'rpc/set_location_sharing').map(c => JSON.parse(c.body).p_mode);
+  assert(rpcs().join() === 'approx,approx', `rpc calls: ${rpcs()}`);
+  assert((await page.evaluate(me => localStorage.getItem(`apex.locationSharing.${me}`), ME)) === 'approx', 'phone copy after save');
+  // 5. an old screen's change (the store setter) is saved too
+  await page.evaluate(() => window.useApexStore.getState().setLocationDisplayMode('hidden'));
+  await page.waitForFunction(() => document.querySelector('[data-testid="loc-hidden"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5000 });
+  for (let i = 0; i < 20 && rpcs().length < 3; i++) await sleep(100);
+  assert(rpcs().join() === 'approx,approx,hidden', `rpc calls after the old screen: ${rpcs()}`);
+  // 6. a guest: the phone only, no server call
+  await page.evaluate(() => window.useApexStore.setState({ user: { ...window.useApexStore.getState().user, id: 'fixture-guest' } }));
+  await page.waitForFunction(() => document.querySelector('[data-testid="loc-approx"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5000 }); // a guest starts at the default
+  await page.locator('[data-testid="loc-hidden"]').click();
+  await sleep(300);
+  assert(rpcs().length === 3, 'a guest change called the server');
+  assert((await page.evaluate(() => localStorage.getItem('apex.locationSharing.guest'))) === 'hidden', 'guest phone copy');
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 }, { context: { geolocation: AT, permissions: ['geolocation'] } });
 

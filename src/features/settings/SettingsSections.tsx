@@ -10,7 +10,8 @@ import { sounds } from '../../utils/audio';
 import { isHapticsEnabled } from '../../utils/haptics';
 import { Button, Modal, RadioGroup, Segmented, Sheet, Toggle, toast, useAsyncButton, tokens } from '../../ui';
 import { featureFlags } from '../../ui/flags';
-import { DRIVER_TITLES, USERNAME_RE, settingsCopy as t, type LocationMode } from './settingsData';
+import { sharingCopy, useLocationSharing } from '../privacy/locationSharing';
+import { DRIVER_TITLES, USERNAME_RE, settingsCopy as t } from './settingsData';
 
 const caps = { fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--text-muted)', margin: '30px 0 4px' } as const;
 export const rowBtn = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: 0, background: 'none', border: 0, borderTop: '1px solid var(--hairline)', color: 'var(--text)', textAlign: 'left', cursor: 'pointer' } as const;
@@ -164,13 +165,15 @@ export function PreferencesSection() {
 }
 
 export function PrivacySection() {
-  const mode = useApexStore(s => s.locationDisplayMode) as LocationMode;
-  const setMode = useApexStore(s => s.setLocationDisplayMode);
+  const { mode, setMode, saving, error, signedIn } = useLocationSharing();
   return (
     <>
       <SectionLabel>{t.privacy}</SectionLabel>
       <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>{t.privacyDesc}</div>
-      <RadioGroup aria-label={t.privacy} value={mode} onChange={setMode} options={t.locationOptions} />
+      <RadioGroup aria-label={t.privacy} value={mode} onChange={m => void setMode(m)} options={t.locationOptions} />
+      <div data-testid="privacy-note" role={error ? 'alert' : undefined} style={{ fontSize: 11, color: error ? 'var(--danger)' : 'var(--text-muted)', margin: '6px 0 4px' }}>
+        {error ?? (saving ? sharingCopy.saving : `${t.privacyNote}${signedIn ? '' : ` ${sharingCopy.guest}`}`)}
+      </div>
       {featureFlags.commentSettings && (
         <Row title={t.allowComments} desc={t.allowCommentsDesc}>
           <Toggle checked={false} disabled aria-label={t.allowComments} onChange={() => {}} />

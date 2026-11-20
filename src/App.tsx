@@ -59,6 +59,8 @@ import { requestRealLocationPermission } from './utils/geolocation';
 import { applyAppTheme } from './utils/theme';
 
 import { logAuthTransition } from './utils/authLogger';
+import { startLocationSharingSync } from './features/privacy/locationSharing';
+import { startOwnSpotsSync } from './features/privacy/ownSpots';
 
 // The "AUTH: …" debug badge exists only in dev builds: release builds do not contain its code at all (it also
 // returns null outside dev). Owner request 2026-11-20.
@@ -72,6 +74,12 @@ const StoreScreenshotFixtures = import.meta.env.DEV
 
 export const App: React.FC = () => {
   const [isAuthReady, setIsAuthReady] = useState(false);
+  useEffect(() => {
+    // A2 / B-8: the location-sharing setting and your own spots' positions, read from the server on start and on
+    // every sign-in (src/features/privacy). Both are safe to call twice (StrictMode).
+    startLocationSharingSync();
+    startOwnSpotsSync();
+  }, []);
   useEffect(() => {
     document.title = 'APEX — Every Street Is a Track';
     logAuthTransition('AUTH_INIT_START');

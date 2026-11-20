@@ -13,6 +13,8 @@ import { requestRealLocationPermission, watchUserLocation } from '../../utils/ge
 import { getOptimizedImageUrl } from '../../utils/imageUrl';
 import { COLORS, getRarityToken } from '../../utils/designTokens';
 import { isNewUiEnabled } from '../../ui/flags';
+import { sharingCopy, useLocationSharing } from '../../features/privacy/locationSharing';
+import { useOwnSpots } from '../../features/privacy/ownSpots';
 
 // NEW_UI: the draggable "Nearby cars" sheet (item 8b, F08, DECISIONS D18) replaces the "Found nearby" panel and the
 // hunt banner; lazy so the old UI does not load it.
@@ -184,6 +186,8 @@ export interface MapSpotPin extends CarCard {
   lng: number;
   city: string;
   distance: string;
+  /** your own card (drawn at your recorded position, without the public "area" ring) */
+  isOwn?: boolean;
 }
 
 const ActiveHuntCard: React.FC<{
@@ -233,14 +237,15 @@ export const MapScreen: React.FC = () => {
     garage, 
     feedPosts, 
     activeHunts, 
-    user, 
-    locationDisplayMode, 
-    setLocationDisplayMode, 
-    updateUserProfile, 
+    user,
+    updateUserProfile,
     setSelectedCardForDetail, 
     setActiveTab, 
     openHuntModal 
   } = useApexStore();
+  // A2 (D19 A, D22): the switch is the sharing setting saved on the server; your own cards use your own positions
+  const sharing = useLocationSharing();
+  const ownPositions = useOwnSpots(s => s.positions);
   const [selectedPin, setSelectedPin] = useState<MapSpotPin | null>(null);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [selectedCity, setSelectedCity] = useState<CityLocation | null>(null);
@@ -313,21 +318,24 @@ export const MapScreen: React.FC = () => {
 
   const mapSpots = useMemo<MapSpotPin[]>(() => {
     const cardMap = new Map<string, CarCard>();
+    const ownIds = new Set<string>();
+    const hasPoint = (lat?: number, lng?: number) => Boolean(lat && lng && lat !== 0 && lng !== 0);
 
-    feedPosts.forEach(post => {
-      if (post.card && post.card.isPublic !== false && post.card.privacyLevel !== 'no_hunt_private') {
-        if (post.card.latApprox && post.card.lngApprox && post.card.latApprox !== 0 && post.card.lngApprox !== 0) {
-          cardMap.set(post.card.id, post.card);
-        }
-      }
+    // Your own cards first, Hidden ones included (only you see them): at the position recorded for them on the
+    // server (spot_locations, owner-only), else this phone's copy. The public columns hold only the public point.
+    garage.forEach(card => {
+      ownIds.add(card.id);
+      const own = ownPositions[card.id];
+      const lat = own?.lat ?? card.latApprox;
+      const lng = own?.lng ?? card.lngApprox;
+      if (hasPoint(lat, lng)) cardMap.set(card.id, { ...card, latApprox: lat, lngApprox: lng });
     });
 
-    garage.forEach(card => {
-      if (card.isPublic !== false && card.privacyLevel !== 'no_hunt_private') {
-        if (!cardMap.has(card.id) && card.latApprox && card.lngApprox && card.latApprox !== 0 && card.lngApprox !== 0) {
-          cardMap.set(card.id, card);
-        }
-      }
+    // Other people's cards: only what the server published (its public point).
+    feedPosts.forEach(post => {
+      const c = post.card;
+      if (!c || ownIds.has(c.id) || c.isPublic === false || c.privacyLevel === 'no_hunt_private') return;
+      if (hasPoint(c.latApprox, c.lngApprox)) cardMap.set(c.id, c);
     });
 
     const allCards = Array.from(cardMap.values());
@@ -355,10 +363,11 @@ export const MapScreen: React.FC = () => {
         lat,
         lng,
         city: card.city || 'Radar Sector',
-        distance: distanceStr
+        distance: distanceStr,
+        isOwn: ownIds.has(card.id)
       };
     });
-  }, [garage, feedPosts, liveCoords.latitude, liveCoords.longitude]);
+  }, [garage, feedPosts, ownPositions, liveCoords.latitude, liveCoords.longitude]);
 
   const activeMatchingHunt = useMemo(() => {
     if (!selectedPin) return null;
@@ -450,45 +459,29 @@ export const MapScreen: React.FC = () => {
             noWrap={true}
           />
 
-          {/* User Location Rendering — Exact GPS Pin vs 1km Approximate Circle vs Hidden */}
-          {liveCoords.latitude && liveCoords.longitude && locationDisplayMode !== 'hidden' && (
+          {/* Your live position: drawn for you only (it never leaves the phone), so always the real GPS pin. The
+              switch above is who can see your SPOTS (D22); it no longer changes how you see yourself. */}
+          {liveCoords.latitude && liveCoords.longitude && (
             <>
-              {locationDisplayMode === 'exact' ? (
-                <>
-                  {/* Real accuracy radius ring if available */}
-                  {liveAccuracyMeters && liveAccuracyMeters > 15 && (
-                    <Circle
-                      center={[liveCoords.latitude, liveCoords.longitude]}
-                      radius={liveAccuracyMeters}
-                      pathOptions={{
-                        color: '#E8B84B',
-                        fillColor: '#E8B84B',
-                        fillOpacity: 0.06,
-                        weight: 1,
-                        dashArray: '3 3'
-                      }}
-                    />
-                  )}
-                  <Marker
-                    position={[liveCoords.latitude, liveCoords.longitude]}
-                    icon={userGpsIcon}
-                    interactive={false}
-                  />
-                </>
-              ) : (
-                /* Approximate 1km Radius Zone — Area Circle Without Center Dot */
+              {/* Real accuracy radius ring if available */}
+              {liveAccuracyMeters && liveAccuracyMeters > 15 && (
                 <Circle
                   center={[liveCoords.latitude, liveCoords.longitude]}
-                  radius={1000}
+                  radius={liveAccuracyMeters}
                   pathOptions={{
                     color: '#E8B84B',
                     fillColor: '#E8B84B',
-                    fillOpacity: 0.12,
-                    weight: 1.5,
-                    dashArray: '6 6'
+                    fillOpacity: 0.06,
+                    weight: 1,
+                    dashArray: '3 3'
                   }}
                 />
               )}
+              <Marker
+                position={[liveCoords.latitude, liveCoords.longitude]}
+                icon={userGpsIcon}
+                interactive={false}
+              />
             </>
           )}
 
@@ -513,7 +506,8 @@ export const MapScreen: React.FC = () => {
           {mapSpots.map((spot) => {
             const conf = RARITY_CONFIG[spot.rarity];
             const icon = getCachedPinIcon(conf.color, spot.imageUrl);
-            const isApprox = spot.privacyLevel === 'public_blurred' || spot.privacyLevel === 'approximate_only' || !spot.privacyLevel;
+            // others' spots are a public point 0.8–2.5 km from the real one: the ring marks an area, not a place
+            const isApprox = !spot.isOwn;
 
             return (
               <React.Fragment key={spot.id}>
@@ -557,7 +551,7 @@ export const MapScreen: React.FC = () => {
                         <span className="text-[10px] font-data text-[#5A5550]">TAP TO VIEW CARD →</span>
                       </div>
                       <strong className="text-sm block leading-tight text-[#080808] font-display">{spot.make} {spot.model}</strong>
-                      <span className="text-xs text-[#E8B84B] font-semibold">Spotted in {spot.city} · 1km Area</span>
+                      <span className="text-xs text-[#E8B84B] font-semibold">Spotted in {spot.city} · {spot.isOwn ? 'your spot' : 'approx. area'}</span>
                     </div>
                   </Popup>
                 </Marker>
@@ -624,37 +618,46 @@ export const MapScreen: React.FC = () => {
           </button>
         </div>
 
-        {/* Location Privacy Switch — Exact / ~1 km / Hidden */}
-        <div
-          role="group"
-          aria-label="Share my location as"
-          className="self-start flex gap-0.5 rounded-full p-[3px] box-border"
-          style={{ background: 'rgba(23,24,27,0.94)', border: `1px solid ${COLORS.border}` }}
-        >
-          {/* Owner 2026-11-20: "~1 km" reads "Approx.". The descriptions say what the switch does today: it changes how
-              your own position is drawn on your map. The 15- / 5-minute delays and the 800 m–2.5 km range the owner
-              described are not implemented anywhere, so no label claims them (OPEN_QUESTIONS OQ-19). */}
-          {([
-            { id: 'exact' as const, label: 'Exact', describe: 'Exact: your precise position on your map' },
-            { id: 'radius' as const, label: 'Approx.', describe: 'Approximate: an area of about 1 km around you on your map' },
-            { id: 'hidden' as const, label: 'Hidden', describe: 'Hidden: your position is not shown' },
-          ]).map((opt) => {
-            const isActive = locationDisplayMode === opt.id;
-            return (
-              <button
-                key={opt.id}
-                onClick={() => { sounds.playTargetLock(); setLocationDisplayMode(opt.id); }}
-                aria-pressed={isActive}
-                aria-label={opt.describe}
-                title={opt.describe}
-                data-testid={`loc-${opt.id}`}
-                className="h-8 px-3.5 rounded-full text-[13px] cursor-pointer transition-colors"
-                style={isActive ? { background: COLORS.text, color: COLORS.background, fontWeight: 600 } : { color: '#B3B5BB', fontWeight: 500 }}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
+        {/* Location sharing switch (A2; D19 A, D22): who can see where you spotted a car, saved on your account and
+            applied by the server (migration 2026-11-20_location_sharing.sql). Exact is not offered (D19). */}
+        {/* one row (the nearby sheet's full snap starts 164 px below the Map top): "Approx." + its detail reads as
+            the label "Approx. · 0.8–2.5 km, after 5 min" */}
+        <div className="self-start flex flex-wrap items-center gap-x-1.5 gap-y-1 max-w-full">
+          <div
+            role="group"
+            aria-label={sharingCopy.title}
+            className="self-start flex gap-0.5 rounded-full p-[3px] box-border"
+            style={{ background: 'rgba(23,24,27,0.94)', border: `1px solid ${COLORS.border}` }}
+          >
+            {([
+              { id: 'approx' as const, label: sharingCopy.approxShort, describe: `${sharingCopy.approx}. ${sharingCopy.approxDesc}` },
+              { id: 'hidden' as const, label: sharingCopy.hidden, describe: `${sharingCopy.hidden}. ${sharingCopy.hiddenDesc}` },
+            ]).map((opt) => {
+              const isActive = sharing.mode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  onClick={() => { sounds.playTargetLock(); void sharing.setMode(opt.id); }}
+                  aria-pressed={isActive}
+                  aria-label={opt.describe}
+                  title={opt.describe}
+                  data-testid={`loc-${opt.id}`}
+                  className="h-8 px-3.5 rounded-full text-[13px] cursor-pointer transition-colors"
+                  style={isActive ? { background: COLORS.text, color: COLORS.background, fontWeight: 600 } : { color: '#B3B5BB', fontWeight: 500 }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          <span
+            data-testid="loc-caption"
+            role={sharing.error ? 'alert' : undefined}
+            className="px-2.5 py-1 rounded-full text-[11px] leading-tight"
+            style={{ background: 'rgba(23,24,27,0.94)', color: sharing.error ? '#ff8a80' : COLORS.textMuted }}
+          >
+            {sharing.error ?? (sharing.saving ? sharingCopy.saving : sharing.mode === 'hidden' ? sharingCopy.hiddenDetail : sharingCopy.approxDetail)}
+          </span>
         </div>
       </div>
 
