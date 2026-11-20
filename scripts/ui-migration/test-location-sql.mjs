@@ -191,6 +191,7 @@ const before = (await one('select count(*)::int as n from public.garage')).n;
 err = await errorOf(read('checks/2026-11-20_location_sharing_selftest.sql'));
 check('self-test: APEX SELF-TEST PASSED', /APEX SELF-TEST PASSED: 11 checks/.test(err || ''), err);
 results.push(`      self-test said: ${err}`);
+check('self-test reports the scan RPC (works in this stub)', /scan RPC works, its card has no coordinates/.test(err || ''), err);
 check('self-test saved nothing', (await one('select count(*)::int as n from public.garage')).n === before && (await one('select count(*)::int as n from public.spot_locations')).n === 0);
 
 // 3b. The self-test must be able to fail: a trigger that lets raw coordinates through is caught.
@@ -291,6 +292,37 @@ check('after the rollback: the scanned card shows its PUBLIC point, never the tr
 check('after the rollback: tables, job and column gone', !(await one("select to_regclass('public.spot_locations') as t")).t && (await q("select 1 from cron.job")).length === 0 && !(await q("select 1 from information_schema.columns where table_name = 'profiles' and column_name = 'location_sharing'")).length);
 err = await errorOf(noCron(read('migrations/2026-11-20_location_sharing.sql')));
 check('the migration applies again after a rollback', err === null, err);
+
+// 8. The live garage shape (owner's 22 columns, OPEN_QUESTIONS B-5): no image_hash / xp_awarded / caption, so the
+//    real record_car_scan fails. The migration and the self-test must still work (the owner's first self-test run
+//    on 2026-11-20 failed here: it used the RPC).
+{
+  const live = new PGlite();
+  await live.exec(STUB);
+  await live.exec('alter table public.garage drop column image_hash, drop column xp_awarded, drop column caption, drop column notes');
+  const cols = (await live.query("select count(*)::int as n from information_schema.columns where table_schema = 'public' and table_name = 'garage'")).rows[0].n;
+  check('live shape: garage has the 22 live columns', cols === 22, `${cols}`);
+  await live.exec(read('record_car_scan.sql'));
+  await live.exec(LEGACY_ROWS);
+  let e2 = null;
+  try {
+    await live.exec(noCron(read('migrations/2026-11-20_location_sharing.sql')));
+  } catch (e) {
+    e2 = String(e.message || e);
+  }
+  check('live shape: migration applies', e2 === null, e2);
+  let msg = null;
+  try {
+    await live.exec(read('checks/2026-11-20_location_sharing_selftest.sql'));
+  } catch (e) {
+    msg = String(e.message || e);
+  }
+  check('live shape: self-test PASSED, 11 checks', /APEX SELF-TEST PASSED: 11 checks/.test(msg || ''), msg);
+  check('live shape: self-test reports the broken scan RPC (B-5)', /scan RPC fails on its own.*image_hash/.test(msg || ''), msg);
+  results.push(`      live-shape self-test said: ${msg}`);
+  check('live shape: self-test saved nothing', (await live.query('select count(*)::int as n from public.spot_locations')).rows[0].n === 0);
+  await live.close();
+}
 
 console.log(results.join('\n'));
 console.log(`\n${passed}/${passed + failed} location SQL tests passed (PGlite ${(await one('select version() as v')).v.split(' ').slice(0, 2).join(' ')})`);

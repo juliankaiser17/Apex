@@ -213,6 +213,7 @@ On sign-in, unrecorded local cards are upserted directly into `garage` (`useApex
 - Every card goes through the `addCardToGarage` fallback: client-calculated XP plus a direct `garage` upsert. That upsert's 22 columns match the live table exactly, which suggests the table was shaped around the client upsert.
 
 **Confirm:** run the queries under #1. **Fix:** the server task with the cofounder (part of Option A), not UI work.
+**CONFIRMED 2026-11-20 on the live database:** the owner's first run of the A2 self-test called `record_car_scan` and got `ERROR 42703: column "image_hash" does not exist` (record_car_scan line 79, the duplicate check). So every scan RPC call fails and every scan is saved by the direct client upsert (no server XP, receipts, ledger or dedupe). This also matters for A3.1 (the daily cap must live where scans really go). The A2 trigger covers the direct-upsert path, so location privacy does not depend on this fix.
 
 ### B-6 (HIGH, cost) The per-user daily scan cap is never enforced
 - `src/api/analyze.ts:597-604` (protected) enforces `USER_DAILY_SCAN_CAP` against `profiles.daily_scans_count`.
