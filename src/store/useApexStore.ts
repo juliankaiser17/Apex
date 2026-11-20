@@ -1986,8 +1986,9 @@ export const useApexStore = create<ApexState>((set, get) => ({
             image_url: c.imageUrl || '',
             city: c.city || 'Local Area',
             country: c.country || 'Global',
-            latitude: c.latApprox || null,
-            longitude: c.lngApprox || null,
+            // A2 / B-14: a Hidden spot is saved without a position
+            latitude: c.privacyLevel === 'no_hunt_private' ? null : (c.latApprox || null),
+            longitude: c.privacyLevel === 'no_hunt_private' ? null : (c.lngApprox || null),
             horsepower: c.horsepower || 0,
             top_speed_kmh: c.topSpeedKmH || 0,
             xp_earned: c.xpEarned || 250,
@@ -2553,21 +2554,18 @@ export const useApexStore = create<ApexState>((set, get) => ({
       const updatedGarage = [authoritativeCard, ...state.garage];
       persistLightweightGarage(state.user.id, updatedGarage);
 
-      const xpResult = processXpGain(state.user, authoritativeXp, `${authoritativeRarity.toUpperCase()} Discovery`);
+      // 2b (item 11; needed once B-5 is fixed): onScanCompleted already awarded this scan's XP when the server
+      // recorded it; award it here only for a scan the server did not record
+      const alreadyAwarded = (newCard as any).serverRecorded === true;
+      const xpResult = processXpGain(state.user, alreadyAwarded ? 0 : authoritativeXp, `${authoritativeRarity.toUpperCase()} Discovery`);
       const updatedUser: UserProfile = {
         ...xpResult.updatedUser,
         totalSpots: (state.user.totalSpots || 0) + 1
       };
 
-      // Process 3-Tier Quests with real progress tracking
-      const questScanContext = {
-        card: authoritativeCard,
-        scanTimestamp: Date.now(),
-        city: authoritativeCard.city,
-        country: authoritativeCard.country
-      };
-      const questEval = processQuestScan(state.dailyQuests as any, questScanContext);
-      const updatedQuests = questEval.updatedQuests;
+      // item 11: onScanCompleted already counted this scan for the daily quests at scan time (always, recorded or
+      // not); counting it again here doubled every quest step
+      const updatedQuests = state.dailyQuests;
 
       // Missions must be authoritatively verified and claimed via claimMissionReward
       const updatedMissions = state.dailyMissions;
@@ -2635,8 +2633,9 @@ export const useApexStore = create<ApexState>((set, get) => ({
           image_url: authoritativeCard.imageUrl || '',
           city: authoritativeCard.city || 'Local Area',
           country: authoritativeCard.country || 'Global',
-          latitude: authoritativeCard.latApprox || null,
-          longitude: authoritativeCard.lngApprox || null,
+          // A2 / B-14: a Hidden spot is saved without a position
+          latitude: cardPrivacyLevel === 'no_hunt_private' ? null : (authoritativeCard.latApprox || null),
+          longitude: cardPrivacyLevel === 'no_hunt_private' ? null : (authoritativeCard.lngApprox || null),
           horsepower: authoritativeCard.horsepower || 0,
           top_speed_kmh: authoritativeCard.topSpeedKmH || 0,
           xp_earned: authoritativeCard.xpEarned || 250,
@@ -2646,6 +2645,8 @@ export const useApexStore = create<ApexState>((set, get) => ({
           confidence: authoritativeCard.aiConfidence || 0.95,
           specs: {
             imageHash: authoritativeCard.imageHash || null,
+            // A2 (D20): the spot's own choice; the server uses it over the profile default
+            locationSharing: cardPrivacyLevel === 'no_hunt_private' ? 'hidden' : 'approx',
             generation: authoritativeCard.generation,
             trim: authoritativeCard.trim,
             productionYears: authoritativeCard.productionYears,
@@ -3057,8 +3058,10 @@ export const useApexStore = create<ApexState>((set, get) => ({
         p_image_url: card.imageUrl,
         p_city: card.city || 'Local Area',
         p_country: card.country || 'Global',
-        p_latitude: card.latApprox !== 0 ? (card.latApprox || null) : null,
-        p_longitude: card.lngApprox !== 0 ? (card.lngApprox || null) : null,
+        // A2 / B-14: no position at scan time. The card is minted before you pick Approx. or Hidden; the position
+        // goes up only with the save (addCardToGarage), which knows your choice.
+        p_latitude: null,
+        p_longitude: null,
         p_horsepower: card.horsepower || 0,
         p_top_speed_kmh: card.topSpeedKmH || 0,
         p_caption: null, // Hard invariant: scan event never auto-publishes to community feed

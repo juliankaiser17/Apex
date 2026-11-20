@@ -50,6 +50,16 @@ export function isComposerExtrasEnabled(): boolean {
   }
 }
 
+/**
+ * A2 step 2 (protected-change window 1; DECISIONS D19 B, D23): the server applies the location rules (migration
+ * 2026-11-20_location_sharing.sql, live and verified 2026-11-20), so the scanner sends the measured position and the
+ * server keeps it owner-only. On by default. Build with `VITE_SERVER_LOCATION_SHARING=false` BEFORE any rollback of
+ * that migration: then the scanner blurs on the phone again, as before.
+ */
+export function isServerLocationSharingLive(): boolean {
+  return import.meta.env.VITE_SERVER_LOCATION_SHARING !== 'false';
+}
+
 export function setNewUiEnabled(on: boolean): void {
   try {
     if (on) localStorage.setItem(STORAGE_KEY, '1');

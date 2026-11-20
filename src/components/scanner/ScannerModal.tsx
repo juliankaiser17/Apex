@@ -4,6 +4,7 @@ import { useApexStore } from '../../store/useApexStore';
 import type { CarCard, RarityTier, LocalRarityInfo } from '../../types/apex';
 import { sounds } from '../../utils/audio';
 import { applySpatialOffset } from '../../utils/privacyPipeline';
+import { isServerLocationSharingLive } from '../../ui/flags';
 import { calculateLocalRarity, localRarityCache } from '../../utils/localRarityEngine';
 import { useLocalRarity } from '../../hooks/useLocalRarity';
 import { identifyVehicleWithAi, getAuthoritativeAccessToken } from '../../services/aiVisionService';
@@ -481,9 +482,13 @@ export const ScannerModal: React.FC = () => {
       onAnalysisStageResolved(3, candidateSummary);
 
       const locationSample = await sampleCoarseLocation();
-      const userLat = user.latitude || 35.6762;
-      const userLng = user.longitude || 139.6503;
-      const offset = applySpatialOffset(userLat, userLng);
+      // A2 step 2 (D19 B): the server applies the location rules (migration 2026-11-20_location_sharing.sql, live),
+      // so the measured position goes up and the server keeps it owner-only, publishing a random 0.8–2.5 km point
+      // after 5 minutes. No position: 0 (the store records "Location Unavailable"), never a sample city.
+      // The old phone-side blur stays only if the server part is switched off (before a rollback).
+      const offset = isServerLocationSharingLive()
+        ? { latApprox: user.latitude || 0, lngApprox: user.longitude || 0 }
+        : applySpatialOffset(user.latitude || 35.6762, user.longitude || 139.6503);
 
       const canonicalVehicleId = (aiResult?.canonical_vehicle_id || specResolution.canonicalId || `${make}-${model}`)
         .toLowerCase()

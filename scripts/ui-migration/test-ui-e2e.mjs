@@ -1746,6 +1746,71 @@ test('location sharing (A2, B-8): read from the server, saved through the RPC, f
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 }, { context: { geolocation: AT, permissions: ['geolocation'] } });
 
+// Protected-change window 1 (DECISIONS D23): the store's scan-time call and save, driven directly (no scanner, no AI,
+// REST stubbed). No position at scan time; Hidden saved without a position; Approx. with it and its choice; a scan the
+// server recorded gives its XP and quest step once (2b, item 11).
+test('scan record path (window 1): no position at scan time, Hidden saved without one, Approx. with one; XP and quests counted once', async ({ page, errors }) => {
+  await bootApp(page);
+  let rpcFails = false;
+  let n = 0;
+  const calls = await stubRest(page, c => {
+    if (c.table === 'rpc/record_car_scan') return rpcFails ? { status: 500, body: { message: 'FIXTURE failure' } } : { status: 200, body: { success: true, card_id: `00000000-0000-4000-8000-00000000c0${String(++n).padStart(2, '0')}`, xp_earned: 200, rarity: 'rare' } };
+    if (c.table === 'garage' && c.method === 'POST') return { status: 201, body: null };
+  });
+  await page.evaluate(([me, at]) => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore.getState();
+    window.useApexStore.setState({ user: { ...s.user, id: me, latitude: at.latitude, longitude: at.longitude, city: 'London', country: 'United Kingdom' }, authStatus: 'AUTHENTICATED', garage: [] });
+  }, [ME, AT]);
+  const run = (privacyMode, tag) =>
+    page.evaluate(async ([mode, t, at]) => {
+      const st = () => window.useApexStore.getState();
+      const quests = () => JSON.stringify(st().dailyQuests.map(q => q.currentCount));
+      const base = { ...(st().garage[0] || {}) };
+      const card = { ...base, id: crypto.randomUUID(), make: 'Fixture', model: `Window ${t}`, rarity: 'rare', imageUrl: '', imageHash: `fixture_hash_${t}_${Date.now()}`, latApprox: at.latitude + 0.002, lngApprox: at.longitude + 0.002, city: 'London', country: 'United Kingdom', createdAt: new Date().toISOString(), aiConfidence: 0.95 };
+      const xp0 = st().user.xp;
+      const q0 = quests();
+      await st().onScanCompleted(card);
+      const xp1 = st().user.xp;
+      const q1 = quests();
+      await st().addCardToGarage(card, undefined, { publishToFeed: false, privacyMode: mode });
+      return { xp0, xp1, xp2: st().user.xp, q0, q1, q2: quests(), recorded: card.serverRecorded === true };
+    }, [privacyMode, tag, AT]);
+  const upserts = () => calls.filter(c => c.table === 'garage' && c.method === 'POST').map(c => [].concat(JSON.parse(c.body))[0]);
+  const waitUpserts = async k => { for (let i = 0; i < 50 && upserts().length < k; i++) await sleep(100); };
+  const rpcs = () => calls.filter(c => c.table === 'rpc/record_car_scan').map(c => JSON.parse(c.body));
+
+  // 1. Approx., recorded by the server
+  const a = await run('approx_delayed_5', 'a');
+  await waitUpserts(1);
+  assert(a.recorded, 'the scan was not recorded');
+  assert(rpcs()[0].p_latitude === null && rpcs()[0].p_longitude === null, `scan-time call sent a position: ${JSON.stringify(rpcs()[0])}`);
+  assert(rpcs().length === 1, `the save called the RPC again: ${rpcs().length}`);
+  const u1 = upserts()[0];
+  assert(Math.abs(u1.latitude - (AT.latitude + 0.002)) < 1e-9 && Math.abs(u1.longitude - (AT.longitude + 0.002)) < 1e-9, `Approx. save without its position: ${u1.latitude}, ${u1.longitude}`);
+  assert(u1.specs?.locationSharing === 'approx', `specs.locationSharing: ${u1.specs?.locationSharing}`);
+  assert(a.xp1 !== a.xp0 && a.xp2 === a.xp1, `XP ${a.xp0} → scan ${a.xp1} → save ${a.xp2}: counted twice`);
+  assert(a.q2 === a.q1, `quests ${a.q0} → scan ${a.q1} → save ${a.q2}: counted twice`);
+
+  // 2. Hidden, recorded by the server: nothing sent at scan time or with the save
+  await run('private_hidden', 'h');
+  await waitUpserts(2);
+  assert(rpcs()[1].p_latitude === null && rpcs()[1].p_longitude === null, 'scan-time call sent a position (Hidden)');
+  const u2 = upserts()[1];
+  assert(u2.latitude === null && u2.longitude === null && u2.specs?.locationSharing === 'hidden', `Hidden save: ${u2.latitude}, ${u2.longitude}, ${u2.specs?.locationSharing}`);
+
+  // 3. the server does not record the scan (today's live state, B-5): XP counted once, by the save
+  rpcFails = true;
+  const f = await run('approx_delayed_5', 'f');
+  await waitUpserts(3);
+  assert(!f.recorded && f.xp1 === f.xp0 && f.xp2 !== f.xp1, `unrecorded scan XP ${f.xp0} → ${f.xp1} → ${f.xp2}`);
+  assert(f.q2 === f.q1, `unrecorded scan quests ${f.q0} → ${f.q1} → ${f.q2}: counted again by the save`);
+  // the save's own RPC attempt knows the choice (Approx.): the position may go with it
+  const lastRpc = rpcs()[rpcs().length - 1];
+  assert(rpcs().length === 4 && lastRpc.p_latitude !== null, `save-time RPC: ${rpcs().length} calls, ${lastRpc.p_latitude}`);
+  assert(errors.filter(e => !/record_car_scan|FIXTURE/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // ── runner ──
 const env = await startOffline();
 const failDir = path.join(env.repo, 'docs/ui-migration/test-runs', `ui-e2e-${new Date().toISOString().replace(/[:.]/g, '-')}`);
@@ -1753,7 +1818,9 @@ let failed = 0;
 // UI_E2E_PART=1 or 2 runs the first or second half (the whole suite outgrew one 10-minute run); unset runs all
 const part = process.env.UI_E2E_PART;
 const half = Math.ceil(tests.length / 2);
-const selected = part === '1' ? tests.slice(0, half) : part === '2' ? tests.slice(half) : tests;
+// UI_E2E_ONLY=<text> runs only the tests whose name contains it (for working on one test; the gate runs the halves)
+const only = process.env.UI_E2E_ONLY;
+const selected = only ? tests.filter(t => t.name.includes(only)) : part === '1' ? tests.slice(0, half) : part === '2' ? tests.slice(half) : tests;
 if (part) console.log(`part ${part}: tests ${part === '1' ? 1 : half + 1}–${part === '1' ? half : tests.length} of ${tests.length}`);
 try {
   for (const t of selected) {

@@ -5,6 +5,7 @@ import type { CarCard } from '../../types/apex';
 import { RARITY_CONFIG } from '../../utils/rarity';
 import { useApexStore } from '../../store/useApexStore';
 import { sounds } from '../../utils/audio';
+import { sharingCopy, useLocationSharing } from '../../features/privacy/locationSharing';
 
 interface PostComposerProps {
   card: CarCard;
@@ -14,7 +15,8 @@ interface PostComposerProps {
   onPostComplete?: () => void;
 }
 
-export type LocationPrivacyOption = 'approx_delayed_5' | 'exact_delayed_15' | 'private_hidden';
+// D19: Exact is not offered; the store still accepts the old value from older callers.
+export type LocationPrivacyOption = 'approx_delayed_5' | 'private_hidden';
 
 export const PostComposer: React.FC<PostComposerProps> = ({ 
   card, 
@@ -28,7 +30,9 @@ export const PostComposer: React.FC<PostComposerProps> = ({
   const { addCardToGarage, setActiveTab, setScannerOpen, friends } = useApexStore();
   
   const [caption, setCaption] = useState('');
-  const [privacyMode, setPrivacyMode] = useState<LocationPrivacyOption>('approx_delayed_5');
+  // default = your saved setting (Map switch / Settings › Privacy; A2, D22)
+  const saved = useLocationSharing(s => s.mode);
+  const [privacyMode, setPrivacyMode] = useState<LocationPrivacyOption>(saved === 'hidden' ? 'private_hidden' : 'approx_delayed_5');
   const [allowComments, setAllowComments] = useState(true);
   const [startHunt, setStartHunt] = useState(true);
   const [uploadState, setUploadState] = useState<'idle' | 'uploading' | 'success'>('idle');
@@ -146,8 +150,9 @@ export const PostComposer: React.FC<PostComposerProps> = ({
               Location Privacy
             </label>
             <div className="space-y-2">
-              {/* Option 1: Approximate 1km */}
-              <div 
+              {/* Option 1: Approx. (the server publishes a 0.8–2.5 km point after 5 minutes; A2) */}
+              <div
+                data-testid="psp-approx"
                 onClick={() => setPrivacyMode('approx_delayed_5')}
                 className={`p-3.5 rounded-2xl border transition-colors cursor-pointer flex items-center justify-between ${
                   privacyMode === 'approx_delayed_5' 
@@ -157,10 +162,10 @@ export const PostComposer: React.FC<PostComposerProps> = ({
               >
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-semibold text-white">1km Approximate Radius</span>
-                    <span className="text-[9px] font-semibold px-2 py-0.2 rounded-full bg-[#E8B84B] text-black">Default</span>
+                    <span className="text-sm font-semibold text-white">{sharingCopy.approx}</span>
+                    {saved !== 'hidden' && <span className="text-[9px] font-semibold px-2 py-0.2 rounded-full bg-[#E8B84B] text-black">Default</span>}
                   </div>
-                  <p className="text-xs text-white/50 mt-0.5">Creates a 1km zone on radar for community hunters.</p>
+                  <p className="text-xs text-white/50 mt-0.5">{sharingCopy.approxDesc}</p>
                 </div>
                 <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
                   privacyMode === 'approx_delayed_5' ? 'border-[#E8B84B] bg-[#E8B84B]' : 'border-white/30'
@@ -169,28 +174,9 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                 </div>
               </div>
 
-              {/* Option 2: Exact Location */}
-              <div 
-                onClick={() => setPrivacyMode('exact_delayed_15')}
-                className={`p-3.5 rounded-2xl border transition-colors cursor-pointer flex items-center justify-between ${
-                  privacyMode === 'exact_delayed_15' 
-                    ? 'bg-[#E8B84B]/10 border-[#E8B84B]/30' 
-                    : 'bg-[#141414] border-white/[0.08]'
-                }`}
-              >
-                <div>
-                  <span className="text-sm font-semibold text-white">Exact Location</span>
-                  <p className="text-xs text-white/50 mt-0.5">Pins the precise coordinates directly on the live map.</p>
-                </div>
-                <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                  privacyMode === 'exact_delayed_15' ? 'border-[#E8B84B] bg-[#E8B84B]' : 'border-white/30'
-                }`}>
-                  {privacyMode === 'exact_delayed_15' && <Check className="w-2.5 h-2.5 text-black" />}
-                </div>
-              </div>
-
-              {/* Option 3: Private Hidden */}
-              <div 
+              {/* Option 2: Hidden (Exact is not offered, D19) */}
+              <div
+                data-testid="psp-hidden"
                 onClick={() => setPrivacyMode('private_hidden')}
                 className={`p-3.5 rounded-2xl border transition-colors cursor-pointer flex items-center justify-between ${
                   privacyMode === 'private_hidden' 
@@ -201,8 +187,9 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                 <div className="flex items-center gap-2">
                   <Lock className="w-4 h-4 text-white/50" />
                   <div>
-                    <span className="text-sm font-semibold text-white">Private Only</span>
-                    <p className="text-xs text-white/50 mt-0.5">Only saved in your private garage collection.</p>
+                    <span className="text-sm font-semibold text-white">{sharingCopy.hidden}</span>
+                    {saved === 'hidden' && <span className="ml-1.5 text-[9px] font-semibold px-2 py-0.2 rounded-full bg-[#E8B84B] text-black">Default</span>}
+                    <p className="text-xs text-white/50 mt-0.5">{sharingCopy.hiddenDesc}</p>
                   </div>
                 </div>
                 <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
