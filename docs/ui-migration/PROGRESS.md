@@ -160,6 +160,37 @@ Start: branch `ui/replace-v1` at `60e2d28`, `check:protected` OK (693/693). Untr
 - **Guard put back** inside the window (`git checkout -- .claude/settings.json docs/ui-migration/PROTECTED_FILES.md`), before any commit.
 - Commits: A (this code, `--no-verify` on the owner's approval), B (re-protect: new checksums, BASE_COMMIT → A), C (GUARD_COMMIT → B).
 - **B-5 not applied** (release first; `db/APPLY_record_car_scan_columns.md`). Then the XP back-fill decision (OQ-21). **Next: A3.**
+- Commits: A `18319fc`, B `47c90b6`, C `704b73e`; `check:protected` OK (693/693), guard files identical to HEAD.
+
+**Session end 2026-11-21 (owner: "wrap up for tonight").** The three accounts with lost scan XP are the owner's own (OQ-21): no real user affected; back-fill optional.
+
+## WHERE TO RESUME (next session, from `APEX_NEXT_SESSION_PROMPT.md`)
+Branch `ui/replace-v1`, last commit = this wrap-up commit, tree clean apart from the untracked owner folders.
+Start as §1 says: read the docs, `git status --short`, `npm run check:protected`, then work in this order:
+1. **A3, cost guards** (next). A3.1 (per-user daily scan cap that works on the server) and the Pro cap need the scan RPC
+   working, i.e. B-5 applied; A3.1 also touches protected files (`src/api/analyze.ts`, the scan RPC): plan it as
+   protected-change window 2 (show diffs, owner lifts the guard by **text**, not line numbers, as in
+   `proposals/PROTECTED_WINDOW_1.md` 5a). A3.2 global daily budget (verify the existing one), A3.3 rate limits,
+   A3.4 per-user upload limits + report-only orphan job (OQ-19 a), A3.5 `COSTS.md`.
+2. **A4, data-leak audit** (`SECURITY_AUDIT.md`, report first). Carry in: OQ-20 (f) `sighting_contributions` geohash +
+   user id; `BASELINE.md` is guard-only by the hook, not in the checker's guard block (it holds BASE_COMMIT).
+3. **A5, children and age** (proposal in OPEN_QUESTIONS, build only after the owner confirms).
+4. **Part B, honest text** (privacy policy, Data safety, terms: drafts for a lawyer). Location is now: Approx. 0.8–2.5 km
+   after 5 min, or Hidden; true position owner-only.
+5. **Part C, Apex Pro + creator attribution.**
+6. Then Part D (remaining Update A items: 13, 11 rest, 12, 8c, OQ-18, 15).
+
+**Waiting on the owner:**
+- Release a build with window 1 (until then the Play Store version sends positions at scan time; the server keeps them
+  owner-only); **then** apply B-5 (`db/APPLY_record_car_scan_columns.md`) and paste its check + the location
+  self-test (T12 should say "scan RPC works").
+- OQ-21: XP back-fill for your own accounts, yes or drop.
+- Part E checklist (Supabase spend cap and alerts, AI billing budget, Vercel alerts, RevenueCat, Play Console, legal).
+
+**Tools for the next session:** `scripts/ui-migration/gate.ps1` (whole gate, outputs in `docs/ui-migration/test-runs/gate/`);
+`UI_E2E_ONLY=<name part>` runs one e2e test; `node scripts/ui-migration/test-location-sql.mjs` (SQL, PGlite, 69 tests).
+Edit nothing in the repo while `test:ui:e2e` runs. If the Bash tool fails with `fork: Permission denied`, restart
+Claude Code.
 
 Earlier state of this item (before the restart):
 - New: `src/features/privacy/locationSharing.ts`, `ownSpots.ts`. Touched: `App.tsx` (starts both syncs), `components/map/MapScreen.tsx` (switch, own spots, live pin, popup text), `features/settings/SettingsSections.tsx` + `settingsData.ts` (two choices), `features/composer/composerData.ts` (approx / 5 min only), `scripts/ui-migration/test-ui-e2e.mjs` (3 tests updated, 1 new: "location sharing (A2, B-8)").

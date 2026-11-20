@@ -338,6 +338,8 @@ unique index on `economy_ledger (reference_id) where reason = 'car_scan_backfill
 a second run pays nothing. A read-only dry-run query (per-user amounts, aggregates) first; rollback deletes the
 `car_scan_backfill` rows and subtracts them. **Decide:** the amount rule (recommended: server rarity, no duplicates)
 and whether to build it. Most of these accounts may be test accounts; the totals are small.
+**Owner, 2026-11-21: all three accounts are the owner's own.** So no real user lost XP. The back-fill is optional
+(only for the owner's accounts); not built. Decide later whether to drop it or run it for those accounts.
 
 ### B-13 (HIGH, privacy) The record path can upload an exact, unblurred position (found 2026-11-20, read-only, while planning OQ-19)
 In the store's record path (`addCardToGarage`, about lines 2355–2370; protected), if the scanner fell back to its built-in sample location, the card is given the user's exact GPS coordinates, and those go to `record_car_scan` without the 1.5–2.2 km blur, so every Feed reader can see them. Rare: it needs the location to arrive between the scan and the save. The fix touches the protected scan path; proposed as part of step 2 of the plan above (blur on the server). Not changed.
