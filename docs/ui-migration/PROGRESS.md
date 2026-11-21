@@ -202,7 +202,10 @@ Start as §1 says: read the docs, `git status --short`, `npm run check:protected
 4. **A5** (OQ-22, owner's answers), **Part C** (Pro + creator attribution; notes in its C0–C7), then Part D.
 
 **Waiting on the owner:**
-- The applies and window 2 above; the IP self-test answers.
+- The applies and window 2 above; the IP self-test answers. (`SUPABASE_SERVICE_ROLE_KEY` is set in Vercel since
+  2026-11-21 and the project redeployed; A3 still needs its migration to be enforced: OQ-A3 update.)
+- A separate `ADMIN_API_KEY` in Vercel (today the admin endpoint falls back to the service-role key); OQ-26 key
+  migration plan (legacy anon / service_role keys deprecated by Supabase).
 - Release a build with window 1; **then** apply B-5 (`db/APPLY_record_car_scan_columns.md`).
 - OQ-21 (XP back-fill, yes or drop), OQ-22 (A5 age rules), OQ-24 (guard self-test fix), OQ-25 (card photos).
 - Part E checklist (Supabase spend cap and alerts, AI billing budget, Vercel alerts, RevenueCat, Play Console, legal).

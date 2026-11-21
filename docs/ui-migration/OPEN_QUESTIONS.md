@@ -353,6 +353,25 @@ In the store's record path (`addCardToGarage`, about lines 2355–2370; protecte
    global budget in `/api/analyze`, the phone gate 3 → 10, the busy text. Lift the guard by the exact text in its
    section 5. **Update (D26):** the window also retires `/api/scans/ingest` (an open AI endpoint, review fix 1) and
    passes the client IP for the guest caps (fix 2).
+
+**Update 2026-11-21 (owner): `SUPABASE_SERVICE_ROLE_KEY` (the legacy service_role key) is set in Vercel and the
+project was redeployed.** Re-check (code + read-only live checks, same day):
+- `/api/analyze` reads it first (`src/api/analyze.ts:54`, `api/analyze.js:40733`: `SUPABASE_SERVICE_ROLE_KEY ||
+  VITE_SUPABASE_ANON_KEY`), so its database calls run as service_role once the deployed function has the value.
+- **The A3 limits are not server-enforced yet.** The cost-guards migration is not applied (catalog: none of its tables,
+  functions or triggers exist), so `/api/analyze`'s call to `check_and_consume_rate_limit` gets "function not found"
+  and silently falls back to per-instance memory; the daily cap and the global budget need window 2 on top. The key
+  makes step 1 above effective the moment the migration commits.
+- **Not confirmed live yet:** Supabase's API logs for the last 24 h show 12 requests in total and none with the
+  service-role key (no scan since the redeploy). After applying the migration, one scan from the app should show in
+  Supabase → Logs → API: `/rest/v1/rpc/check_and_consume_rate_limit` with status 200 and key role `service_role`.
+- Side effects of the key being set, already true now: `/api/account/delete` takes its service-role branch (SECURITY_AUDIT
+  L1: it can answer "removed" while removing nothing; the store's own `delete_user_account()` call still does the
+  deletion); `/api/admin/ai-control` accepts the service-role key as its admin password unless `ADMIN_API_KEY` is set
+  (set a separate one, OQ-26 step 1); the deployed `/api/missions/claim` is the pre-fix-9 version until a build with
+  fix 9 is deployed, so its race (R9) stays until then. Supabase's logs record `cf_connecting_ip` at its edge, which
+  makes `cf-connecting-ip` the likely answer in the "Client IP" self-test (the self-test confirms it reaches the database).
+- Key migration (legacy keys deprecated): OQ-26.
 3. Vercel firewall rule and billing alerts (`COSTS.md` sections 3 and 5).
 
 ### OQ-A4 (owner) Data-leak fixes from SECURITY_AUDIT.md (2026-11-21)
@@ -397,6 +416,59 @@ Existing accounts are asked once on the next app start (same screen), before the
 server, a `searchable` flag, the DM rule); age screen in onboarding (new UI); teen defaults applied by the server at
 sign-up and when the age is first given; honest labels in Settings ("Teen account: Hidden by default …"). Tests:
 under-13 blocked, teen defaults, DM rule, search exclusion.
+
+### OQ-26 (owner) Supabase API keys: legacy JWT keys → publishable / secret keys — PLAN ONLY, nothing changed (2026-11-21)
+**Why:** the app and the Vercel functions use the legacy JWT keys (`anon`, `service_role`). Supabase's docs (read
+2026-11-21, `docs/guides/api/api-keys`, `…/migrating-to-new-api-keys`): "deprecating the anon and service_role keys by
+the end of 2026", no removal date given; your notice says they retire in 2027. The new keys:
+- **publishable** `sb_publishable_…` → role `anon` (or `authenticated` with a user session); safe in the app;
+- **secret** `sb_secret_…` → `service_role` (bypasses RLS); server only; Supabase answers 401 when a secret key comes
+  with a browser User-Agent. Several secret keys can exist (one per backend part) and be rotated one at a time.
+- Neither is a JWT; both belong in the `apikey` header. User sessions are unchanged (users still get their own JWT).
+  Legacy keys can be re-activated if a missed client shows up after they are turned off.
+
+**Where each key is used today** (repo search, 2026-11-21):
+| Where | Runs on | Key today | Value from | After the move |
+|---|---|---|---|---|
+| `src/lib/supabase.ts` (protected) | the app (web bundle, Android copy) | anon | `VITE_SUPABASE_ANON_KEY` at build, else a hard-coded legacy anon JWT | publishable |
+| `src/services/aiVisionService.ts` (protected) | app → `/api/analyze` | anon, as an `apikey` header Vercel ignores | env, else hard-coded | publishable, or drop the header |
+| `src/api/analyze.ts` + `api/analyze.js` (protected) | Vercel | service_role (`SUPABASE_SERVICE_ROLE_KEY`, set since 2026-11-21), else **falls back to anon** | Vercel env | a secret key of its own; no anon fallback |
+| `src/api/account/delete.ts` + `api/account/delete.js` | Vercel | anon (user check) + service_role (admin delete) | env; anon hard-coded fallback | publishable + a secret key of its own |
+| `src/api/missions/claim.ts` + `api/missions/claim.js` | Vercel | anon + the caller's session (review fix 9: no service key) | env; hard-coded fallback | publishable |
+| `api/p/[id].js` | Vercel | anon, sent as `apikey` **and** `Authorization: Bearer` | env; hard-coded fallback | publishable, in `apikey` only |
+| `api/admin/ai-control.js` (protected) | Vercel | `ADMIN_API_KEY`, else **the service_role key used as its admin password** | Vercel env | its own `ADMIN_API_KEY`, never a Supabase key |
+| `api/scans/*`, `api/verifyIntegrity.js` | Vercel | none | — | — |
+| `android/app/src/main/assets/public/assets/index-*.js` | phones | anon, baked into the bundle | release build | new release |
+| live scripts (never-run list), `.env.local` | dev machine | anon / service_role | `.env*` | update `.env.local` |
+| Part C webhook (not built) | Vercel | — | — | a secret key of its own |
+
+**What changes in code (when you decide; protected parts in their own window, exact diffs first):**
+1. Servers read a new env value first (`SUPABASE_SECRET_KEY`, one per function where useful), then the old one, for one
+   deploy; the app reads `VITE_SUPABASE_PUBLISHABLE_KEY` first, then the old name.
+2. The hard-coded legacy anon JWT fallbacks go (5 files, 2 protected): a missing env value must fail loudly, not fall
+   back to a key that will stop working.
+3. `api/p/[id].js` sends the key only as `apikey`. `/api/analyze` drops its fallback to the anon key (with the A3
+   functions that fallback silently turns the limits off; window 2 already fails closed).
+4. supabase-js is 2.112.0; the docs give no minimum version, so test on a branch / staging project first: REST, sign-in,
+   Storage upload, Realtime chat, `auth.admin.deleteUser` with a secret key.
+5. Protected files touched: `src/lib/supabase.ts`, `src/services/aiVisionService.ts`, `src/api/analyze.ts` +
+   `api/analyze.js`, `api/admin/ai-control.js`.
+
+**Order:**
+1. Create the keys (Supabase → Settings → API Keys): one publishable; secret keys "analyze", "account" (later
+   "webhook"). Set a separate random `ADMIN_API_KEY` in Vercel now, so the admin endpoint stops accepting the
+   service-role key as its password (independent of the rest; can be done today).
+2. **New app release first**, with the publishable key. Legacy keys stay active, so installed old versions keep working.
+   Watch the version spread in Play Console.
+3. **Then switch the server:** add the secret keys in Vercel, deploy the code that reads them first, check Supabase →
+   Logs → API that server requests arrive with the new keys, then remove `SUPABASE_SERVICE_ROLE_KEY` from Vercel.
+4. **Then disable legacy:** first query the API logs for any request still using a legacy key (they record the key's
+   role and issuer per request), then deactivate; re-activate at once if something breaks.
+5. Separate and optional: JWT signing keys (asymmetric) for user sessions — not needed for this move.
+
+**Decision needed before step 4:** every installed app older than step 2 carries the legacy anon key and stops working
+(no sign-in, no Feed) once it is disabled. Either add a minimum-version check with an "update the app" screen in step 2
+(the app has none today), or wait until those versions are gone.
 
 ### OQ-25 (owner) Card photos out of the database — the real egress fix (review fix 10, 2026-11-21)
 Every card keeps its full scan photo (~1 MB) as text in `garage.image_url`, so every Feed / profile read downloads it

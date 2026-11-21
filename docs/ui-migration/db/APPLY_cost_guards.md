@@ -28,7 +28,7 @@ latest commit:** the review fixes changed this file before it was ever applied.
 
 ## Before
 1. Check that `SUPABASE_SERVICE_ROLE_KEY` is set in Vercel for Production (Settings → Environment Variables; look at
-   the name only). The new functions can only be called with it. If it is missing, everything keeps working as today
+   the name only). The new functions can only be called with it. **Done 2026-11-21 (owner), redeployed.** If it is missing, everything keeps working as today
    (the analyze limits stay per instance), and nothing tells you, so check it. (The missions endpoint no longer needs
    it: since review fix 9 it claims through `claim_mission_reward` with the user's own session.)
 
@@ -75,7 +75,8 @@ The scan quota does not depend on this (it uses the IP Vercel gives `/api/analyz
    ```
 2. Compare with your real IP (any "what is my IP" page). The right header shows your real IP in **both** answers;
    a header that shows `1.2.3.4` in the second answer can be faked by anyone and must not be used. Usually that is
-   `cf-connecting-ip` (or `xff-last`); `xff-first` is the one the review found spoofable.
+   `cf-connecting-ip` (Supabase's API logs record it at its edge) or `xff-last`; `xff-first` is the one the review
+   found spoofable.
 3. Set it (SQL editor): `update public.apex_settings set value = '<cf-connecting-ip | x-real-ip | xff-last>',
    updated_at = now() where key = 'client_ip_source';` — run the self-test again: `used_now` shows your IP.
 Paste me the two answers if you are unsure; they contain only your own IP. If c9 is 0 and the run showed "must be owner of table objects",
