@@ -1,0 +1,341 @@
+// Offline SQL test for the A3 cost-guards migration (DECISIONS D24). No network, no Supabase: PGlite (WebAssembly
+// Postgres, devDependency approved 2026-11-20) with a small Supabase-like stub: roles anon / authenticated /
+// service_role, auth.uid() from request.jwt.claims, Supabase's default grants, RLS, a storage.objects stand-in with
+// the live bucket policies, and a cron stand-in.
+// Run: node scripts/ui-migration/test-cost-guards-sql.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PGlite } from '@electric-sql/pglite';
+
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const read = rel => fs.readFileSync(path.join(repo, 'docs/ui-migration/db', rel), 'utf8');
+const MIGRATION = 'migrations/2026-11-21_cost_guards.sql';
+const ROLLBACK = 'migrations/2026-11-21_cost_guards_rollback.sql';
+// PGlite has no pg_cron: the stand-in lives in a schema called cron, so point the extension check at the schema.
+const noCron = sql =>
+  sql.split("select 1 from pg_extension where extname = 'pg_cron'").join("select 1 from pg_namespace where nspname = 'cron'");
+
+let passed = 0;
+let failed = 0;
+const results = [];
+const check = (name, ok, detail = '') => {
+  if (ok) passed++;
+  else failed++;
+  results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : `\n      ${detail}`}`);
+};
+
+const A = '00000000-0000-4000-8000-00000000000a';
+const B = '00000000-0000-4000-8000-00000000000b';
+const C = '00000000-0000-4000-8000-00000000000c';
+const POST = '00000000-0000-4000-8000-0000000000f1';
+
+const STUB = `
+create role anon nologin;
+create role authenticated nologin;
+create role service_role nologin bypassrls;
+create schema auth;
+create function auth.uid() returns uuid language sql stable as $$
+  select nullif((nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'), '')::uuid $$;
+create function auth.role() returns text language sql stable as $$
+  select coalesce((nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'), 'anon') $$;
+grant usage on schema auth to anon, authenticated, service_role;
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+
+-- the live profiles columns (2026-11-21)
+create table public.profiles (
+  id uuid primary key, username text, display_name text, avatar_url text, level integer default 1, xp integer default 0,
+  coins integer default 50, streak_days integer default 0, last_scan_at timestamptz, total_spots integer default 0,
+  rarest_find text, created_at timestamptz default now(), daily_scans_count integer default 0,
+  daily_scans_reset_at timestamptz, last_login_at timestamptz, city text, country text,
+  latitude double precision default 0, longitude double precision default 0, allow_hunts boolean default true,
+  default_privacy_level text, updated_at timestamptz, location_sharing text default 'approx');
+alter table public.profiles enable row level security;
+create policy p_sel on public.profiles for select using (true);
+create policy p_ins on public.profiles for insert with check (auth.uid() = id);
+create policy p_upd on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
+
+create table public.posts (id uuid primary key default gen_random_uuid(), user_id uuid not null, caption text,
+  media_url text, thumbnail_url text, created_at timestamptz default now());
+alter table public.posts enable row level security;
+create policy po_sel on public.posts for select using (true);
+create policy po_ins on public.posts for insert with check (auth.uid() = user_id);
+create table public.post_media (id uuid primary key default gen_random_uuid(), post_id uuid, media_url text, thumbnail_url text);
+alter table public.post_media enable row level security;
+create table public.post_comments (id uuid primary key default gen_random_uuid(), post_id uuid, user_id uuid, content text);
+alter table public.post_comments enable row level security;
+create policy pc_ins on public.post_comments for insert with check (auth.uid() = user_id);
+create table public.messages (id uuid primary key default gen_random_uuid(), conversation_id uuid, sender_id uuid, content text);
+alter table public.messages enable row level security;
+create policy m_ins on public.messages for insert with check (auth.uid() = sender_id);
+create table public.follows (follower_id uuid, following_id uuid, primary key (follower_id, following_id));
+alter table public.follows enable row level security;
+create policy f_ins on public.follows for insert with check (auth.uid() = follower_id);
+create table public.friend_requests (id uuid primary key default gen_random_uuid(), sender_id uuid, receiver_id uuid, status text);
+alter table public.friend_requests enable row level security;
+create policy fr_ins on public.friend_requests for insert with check (auth.uid() = sender_id);
+create table public.reports (id uuid primary key default gen_random_uuid(), reporter_id uuid, target_id text, reason text);
+alter table public.reports enable row level security;
+create policy r_ins on public.reports for insert with check (auth.uid() = reporter_id);
+
+-- storage stand-in: the live columns used and the live social-media policies
+create schema storage;
+grant usage on schema storage to anon, authenticated, service_role;
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid,
+  owner_id text, created_at timestamptz default now(), metadata jsonb);
+alter table storage.objects enable row level security;
+grant all on storage.objects to anon, authenticated, service_role;
+create function storage.foldername(name text) returns text[] language sql immutable as $$
+  select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+create policy "Authenticated users can upload to own directory." on storage.objects for insert
+  with check ((bucket_id = 'social-media') and (auth.role() = 'authenticated') and ((storage.foldername(name))[1] = (auth.uid())::text));
+create policy "Public media is readable by everyone." on storage.objects for select using (bucket_id = 'social-media');
+
+-- pg_cron stand-in
+create schema cron;
+create table cron.job (jobid serial primary key, jobname text unique, schedule text, command text);
+create function cron.schedule(p_name text, p_schedule text, p_command text) returns bigint language sql as $$
+  insert into cron.job (jobname, schedule, command) values (p_name, p_schedule, p_command)
+  on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid $$;
+create function cron.unschedule(p_name text) returns boolean language sql as $$
+  with d as (delete from cron.job where jobname = p_name returning 1) select exists (select 1 from d) $$;
+
+insert into public.profiles (id, username, xp, level, coins) values ('${A}', 'fixture_a', 120, 3, 80), ('${B}', 'fixture_b', 0, 1, 50);
+`;
+
+const pg = new PGlite();
+const q = async (sql, params) => (await pg.query(sql, params)).rows;
+const one = async (sql, params) => (await q(sql, params))[0];
+const errorOf = async sql => {
+  try {
+    await pg.exec(sql);
+    return null;
+  } catch (e) {
+    await pg.exec('rollback').catch(() => undefined);
+    return String(e.message || e);
+  }
+};
+process.on('unhandledRejection', e => {
+  console.error(`harness error: ${e?.message || e}`);
+  process.exit(2);
+});
+
+/** Runs fn as a role ('anon' | 'authenticated' | 'service_role') in its own transaction; commits when asked. */
+const as = async (role, sub, fn, { commit = false, ip = null } = {}) => {
+  await pg.exec('begin');
+  let ok = false;
+  try {
+    await pg.exec(`set local role ${role}`);
+    await pg.query(`select set_config('request.jwt.claims', $1, true), set_config('request.headers', $2, true)`, [
+      JSON.stringify(sub ? { sub, role } : { role }),
+      ip ? JSON.stringify({ 'x-forwarded-for': `${ip}, 10.0.0.1` }) : '',
+    ]);
+    const r = await fn();
+    ok = true;
+    return r;
+  } finally {
+    await pg.exec(commit && ok ? 'commit' : 'rollback');
+  }
+};
+/** One statement as that caller, committed; returns null or the error (message + SQLSTATE). */
+const tryAs = async (role, sub, sql, opts = {}) => {
+  try {
+    await as(role, sub, () => pg.exec(sql), { commit: true, ...opts });
+    return null;
+  } catch (e) {
+    return { message: String(e.message || e), code: e.code || '', detail: e.detail || '' };
+  }
+};
+const quota = (uid, free, pro, global) =>
+  as('service_role', null, () => one('select public.consume_scan_quota($1, $2, $3, $4) as r', [uid, free, pro, global]), { commit: true }).then(r => r.r);
+
+await pg.exec(STUB);
+
+// 1. Apply, twice.
+let err = await errorOf(noCron(read(MIGRATION)));
+check('migration applies', err === null, err);
+err = await errorOf(noCron(read(MIGRATION)));
+check('migration applies a second time without error', err === null, err);
+check('one prune job, daily', (await q("select schedule from cron.job where jobname = 'apex_rate_counters_prune'")).map(r => r.schedule).join() === '17 3 * * *');
+
+// 2. Nothing new is callable or readable by the app.
+for (const [fn, args] of [
+  ['check_and_consume_rate_limit', "'x', 1, 60"],
+  ['consume_scan_quota', `'${A}', 10, 30, 500`],
+  ['apex_rate_hit', "'x', 1, 60"],
+  ['apex_orphan_media_report', ''],
+]) {
+  for (const role of ['anon', 'authenticated']) {
+    const e = await tryAs(role, role === 'anon' ? null : A, `select public.${fn}(${args})`);
+    check(`${role} cannot call ${fn}`, e && /permission denied/.test(e.message), e?.message);
+  }
+}
+for (const role of ['anon', 'authenticated']) {
+  const e = await tryAs(role, role === 'anon' ? null : A, 'select * from public.apex_rate_counters');
+  check(`${role} cannot read the counters`, e && /permission denied/.test(e.message), e?.message);
+}
+
+// 3. check_and_consume_rate_limit (the function /api/analyze already calls).
+const rl = (id, max, win) =>
+  as('service_role', null, () => one('select public.check_and_consume_rate_limit($1, $2, $3) as r', [id, max, win]), { commit: true }).then(r => r.r);
+const tiers = [];
+for (let i = 0; i < 4; i++) tiers.push(await rl('user:abc:minute', 3, 60));
+check('rate limit: 3 allowed, the 4th refused', tiers.map(t => t.allowed).join() === 'true,true,true,false', JSON.stringify(tiers));
+check('rate limit: remaining counts down to 0', tiers.map(t => t.remaining).join() === '2,1,0,0', JSON.stringify(tiers));
+check('rate limit: reset within the window', tiers.every(t => t.reset_seconds >= 1 && t.reset_seconds <= 60));
+check('rate limit: another key is independent', (await rl('user:other:minute', 3, 60)).allowed === true);
+const idem = [await rl('idem:v2:key-1', 1, 3600), await rl('idem:v2:key-1', 1, 3600)];
+check('idempotency key: second use refused', idem[0].allowed === true && idem[1].allowed === false);
+check('rate limit: empty identifier refused', (await rl('', 3, 60)).allowed === false);
+await pg.exec("update public.apex_rate_counters set window_start = window_start - interval '2 minutes' where bucket = 'rl:user:abc:minute'");
+check('rate limit: a new window starts again', (await rl('user:abc:minute', 3, 60)).allowed === true);
+
+// 4. consume_scan_quota: per-user daily cap, Pro cap, global budget.
+const free = [];
+for (let i = 0; i < 11; i++) free.push(await quota(A, 10, 30, 500));
+check('free cap: 10 scans allowed', free.slice(0, 10).every(r => r.allowed === true), JSON.stringify(free[9]));
+check('free cap: the 11th refused with USER_DAILY_LIMIT_EXCEEDED', free[10].allowed === false && free[10].code === 'USER_DAILY_LIMIT_EXCEEDED' && free[10].cap === 10, JSON.stringify(free[10]));
+check('free cap: remaining counts down', free[0].remaining === 9 && free[9].remaining === 0);
+const pa = await one(`select daily_scans_count, daily_scans_reset_at = (date_trunc('day', now() at time zone 'utc') at time zone 'utc') as today from public.profiles where id = '${A}'`);
+check('the counter is stored on the profile (10, today)', pa.daily_scans_count === 10 && pa.today === true, JSON.stringify(pa));
+await pg.exec(`update public.profiles set daily_scans_reset_at = now() - interval '1 day' where id = '${A}'`);
+const fresh = await quota(A, 10, 30, 500);
+check("yesterday's count does not carry over (a new UTC day starts at 1)", fresh.allowed === true && fresh.used === 1, JSON.stringify(fresh));
+check('before the Pro columns exist, nobody is Pro', fresh.is_pro === false);
+
+// Apex Pro columns (as C6 will add them), then a Pro user gets 30.
+await pg.exec('alter table public.profiles add column is_pro boolean not null default false, add column pro_expires_at timestamptz');
+await pg.exec(`update public.profiles set is_pro = true, pro_expires_at = now() + interval '20 days', daily_scans_count = 10, daily_scans_reset_at = (date_trunc('day', now() at time zone 'utc') at time zone 'utc') where id = '${A}'`);
+const pro = await quota(A, 10, 30, 500);
+check('Pro: the 11th scan is allowed (cap 30)', pro.allowed === true && pro.cap === 30 && pro.is_pro === true, JSON.stringify(pro));
+await pg.exec(`update public.profiles set daily_scans_count = 30 where id = '${A}'`);
+check('Pro: the 31st refused', (await quota(A, 10, 30, 500)).code === 'USER_DAILY_LIMIT_EXCEEDED');
+await pg.exec(`update public.profiles set pro_expires_at = now() - interval '1 minute', daily_scans_count = 10 where id = '${A}'`);
+const expired = await quota(A, 10, 30, 500);
+check('expired Pro falls back to the free cap', expired.allowed === false && expired.cap === 10 && expired.is_pro === false, JSON.stringify(expired));
+await pg.exec(`update public.profiles set is_pro = true, pro_expires_at = null where id = '${A}'`);
+check('is_pro without an expiry date is not Pro', (await quota(A, 10, 30, 500)).is_pro === false);
+
+// Global budget (a fresh day counter: reset the global bucket for this check).
+await pg.exec("delete from public.apex_rate_counters where bucket = 'scan_global'");
+await pg.exec(`update public.profiles set daily_scans_count = 0, is_pro = false where id in ('${A}', '${B}')`);
+const g = [await quota(A, 10, 30, 3), await quota(B, 10, 30, 3), await quota(null, 10, 30, 3), await quota(B, 10, 30, 3)];
+check('global budget: 3 scans across users and guests, the 4th refused', g.map(r => r.allowed).join() === 'true,true,true,false' && g[3].code === 'GLOBAL_BUDGET_EXHAUSTED', JSON.stringify(g[3]));
+check('a refused-by-budget scan is not counted for the user', (await one(`select daily_scans_count from public.profiles where id = '${B}'`)).daily_scans_count === 1);
+check('a guest scan has no user cap', g[2].cap === null && g[2].allowed === true);
+check('unknown user: PROFILE_NOT_FOUND', (await quota(C, 10, 30, 500)).code === 'PROFILE_NOT_FOUND');
+err = await errorOf(`set role service_role; select public.consume_scan_quota('${A}', null, 30, 500); reset role;`);
+await pg.exec('reset role').catch(() => undefined);
+check('missing caps raise an error (caller fails closed)', /caps must be given/.test(err || ''), err);
+
+// 5. Profile guard.
+await pg.exec(`update public.profiles set xp = 120, level = 3, coins = 80, daily_scans_count = 7, is_pro = false, pro_expires_at = null where id = '${A}'`);
+err = await tryAs('authenticated', A, `update public.profiles set xp = 999999, level = 99, coins = 1e6, total_spots = 500, rarest_find = 'mythic',
+  daily_scans_count = 0, daily_scans_reset_at = now(), is_pro = true, pro_expires_at = now() + interval '1 year',
+  latitude = 51.5, longitude = -0.1, location_sharing = 'hidden', display_name = 'New Name', city = 'Leeds' where id = '${A}'`);
+const ga = await one(`select * from public.profiles where id = '${A}'`);
+check('guard: the app write itself succeeds (no error)', err === null, err?.message);
+check('guard: xp, level, coins, spots, rarest find unchanged', ga.xp === 120 && ga.level === 3 && ga.coins === 80 && ga.total_spots === 0 && ga.rarest_find === null, JSON.stringify(ga));
+check('guard: the scan counter cannot be reset by the app', ga.daily_scans_count === 7);
+check('guard: Pro cannot be switched on by the app', ga.is_pro === false && ga.pro_expires_at === null);
+check('guard: coordinates and location_sharing unchanged', ga.latitude === 0 && ga.longitude === 0 && ga.location_sharing === 'approx');
+check('guard: the editable fields do change', ga.display_name === 'New Name' && ga.city === 'Leeds');
+err = await tryAs('authenticated', C, `insert into public.profiles (id, username, xp, level, coins, is_pro, daily_scans_count) values ('${C}', 'new_c', 5000, 40, 99999, true, -50)`);
+const gc = await one(`select * from public.profiles where id = '${C}'`);
+check('guard: an app insert gets safe start values', err === null && gc && gc.xp === 0 && gc.level === 1 && gc.coins === 50 && gc.is_pro === false && gc.daily_scans_count === 0 && gc.username === 'new_c', err?.message || JSON.stringify(gc));
+err = await tryAs('authenticated', C, `insert into public.profiles (id, username, xp) values ('${C}', 'renamed_c', 777) on conflict (id) do update set username = excluded.username, xp = excluded.xp`);
+const gc2 = await one(`select username, xp from public.profiles where id = '${C}'`);
+check('guard: an app upsert changes the name, not the xp', err === null && gc2.username === 'renamed_c' && gc2.xp === 0, err?.message || JSON.stringify(gc2));
+err = await tryAs('service_role', null, `update public.profiles set xp = 4321, is_pro = true, pro_expires_at = now() + interval '30 days' where id = '${A}'`);
+const gs = await one(`select xp, is_pro from public.profiles where id = '${A}'`);
+check('guard: the service role (webhook, missions) can write stats and Pro', err === null && gs.xp === 4321 && gs.is_pro === true, err?.message || JSON.stringify(gs));
+await pg.exec(`create function public.test_definer_xp(p integer) returns void language sql security definer as $$ update public.profiles set xp = p where id = auth.uid() $$`);
+err = await tryAs('authenticated', A, 'select public.test_definer_xp(555)');
+check('guard: a security-definer function (like record_car_scan) can write stats', err === null && (await one(`select xp from public.profiles where id = '${A}'`)).xp === 555, err?.message);
+err = await tryAs('authenticated', B, `update public.profiles set display_name = 'hijack' where id = '${A}'`);
+check("guard: RLS still stops writing someone else's row", (await one(`select display_name from public.profiles where id = '${A}'`)).display_name === 'New Name');
+
+// 6. Write limits.
+const insertPosts = async (uid, n, ip = null) => {
+  let firstError = null;
+  let ok = 0;
+  for (let i = 0; i < n; i++) {
+    const e = await tryAs('authenticated', uid, `insert into public.posts (user_id, caption) values ('${uid}', 'p${i}')`, { ip });
+    if (e) {
+      firstError = firstError || e;
+    } else ok++;
+  }
+  return { ok, firstError };
+};
+const p1 = await insertPosts(A, 11);
+check('posts: 10 an hour, the 11th refused', p1.ok === 10 && p1.firstError, JSON.stringify(p1));
+check('posts: refused with SQLSTATE PT429 (HTTP 429) and "rate_limited"', p1.firstError?.code === 'PT429' && /rate_limited/.test(p1.firstError.message), JSON.stringify(p1.firstError));
+check('posts: a refused write does not count', (await one("select hits from public.apex_rate_counters where bucket like 'w:posts:u:%:3600'")).hits === 10);
+check('posts: another user is not affected', (await insertPosts(B, 1)).ok === 1);
+check('posts: the service role is not limited', (await tryAs('service_role', null, `insert into public.posts (user_id, caption) values ('${A}', 'server')`)) === null);
+let m = 0;
+for (let i = 0; i < 31; i++) if (!(await tryAs('authenticated', B, `insert into public.messages (sender_id, content) values ('${B}', 'm${i}')`))) m++;
+check('messages: 30 a minute', m === 30, String(m));
+let f = 0;
+for (let i = 0; i < 61; i++) if (!(await tryAs('authenticated', B, `insert into public.follows (follower_id, following_id) values ('${B}', gen_random_uuid())`))) f++;
+check('follows: 60 an hour', f === 60, String(f));
+// Per IP: lower the comment limits for this check only (the function is the one place for the numbers).
+await pg.exec(`create or replace function public.apex_write_limits(p_table text) returns integer[] language sql immutable as $$
+  select case p_table when 'post_comments' then array[[86400, 5, 3]] else null end $$`);
+const c1 = [];
+for (const uid of [A, A, B, C]) c1.push(await tryAs('authenticated', uid, `insert into public.post_comments (post_id, user_id, content) values ('${POST}', '${uid}', 'c')`, { ip: '203.0.113.9' }));
+check('per IP: 3 comments from one network, the 4th refused (different accounts)', c1.slice(0, 3).every(e => e === null) && c1[3]?.code === 'PT429' && /from this network/.test(c1[3].message + (c1[3].detail || '')), JSON.stringify(c1));
+check('per IP: another network is not affected', (await tryAs('authenticated', C, `insert into public.post_comments (post_id, user_id, content) values ('${POST}', '${C}', 'c')`, { ip: '198.51.100.7' })) === null);
+check('per IP: no header = per-user limits only', (await tryAs('authenticated', C, `insert into public.post_comments (post_id, user_id, content) values ('${POST}', '${C}', 'c')`)) === null);
+await pg.exec(noCron(read(MIGRATION))); // puts the real numbers back
+
+// 7. Upload limits (social-media).
+const upload = (uid, name, ip = null) =>
+  tryAs('authenticated', uid, `insert into storage.objects (bucket_id, name, owner, owner_id) values ('social-media', '${uid}/${name}', '${uid}', '${uid}')`, { ip });
+let u = 0;
+for (let i = 0; i < 61; i++) if (!(await upload(A, `a_${i}.webp`))) u++;
+check('uploads: 60 files an hour, the 61st refused', u === 60, String(u));
+check('uploads: refused as a policy violation', /row-level security/.test((await upload(A, 'x.webp'))?.message || ''));
+await pg.exec(`update storage.objects set created_at = now() - interval '2 hours' where owner_id = '${A}'`);
+u = 0;
+for (let i = 0; i < 61; i++) if (!(await upload(A, `b_${i}.webp`))) u++;
+check('uploads: 120 files a day', u === 60, String(u));
+let v = 0;
+for (let i = 0; i < 11; i++) if (!(await upload(B, `v_${i}.mp4`))) v++;
+check('uploads: 10 videos a day', v === 10, String(v));
+check('uploads: photos still allowed after the video limit', (await upload(B, 'after.webp')) === null);
+check('uploads: a guest still cannot upload', !!(await tryAs('anon', null, `insert into storage.objects (bucket_id, name) values ('social-media', 'x/y.webp')`)));
+check('uploads: own folder rule still applies', !!(await upload(C, `../${A}/z.webp`)) || !!(await tryAs('authenticated', C, `insert into storage.objects (bucket_id, name, owner_id) values ('social-media', '${A}/z.webp', '${C}')`)));
+
+// 8. Orphan report (report only).
+await pg.exec(`delete from storage.objects;
+  insert into storage.objects (bucket_id, name, owner_id, created_at, metadata) values
+  ('social-media', '${A}/used.webp', '${A}', now() - interval '3 days', '{"size": 1000}'),
+  ('social-media', '${A}/used_thumb.webp', '${A}', now() - interval '3 days', '{"size": 100}'),
+  ('social-media', '${A}/orphan.webp', '${A}', now() - interval '3 days', '{"size": 2000}'),
+  ('social-media', '${A}/new.webp', '${A}', now() - interval '1 hour', '{"size": 10}');
+  insert into public.posts (user_id, media_url, thumbnail_url) values ('${A}', 'https://x.supabase.co/storage/v1/object/public/social-media/${A}/used.webp',
+  'https://x.supabase.co/storage/v1/object/public/social-media/${A}/used_thumb.webp');`);
+const orphans = await q('select name, size_bytes from public.apex_orphan_media_report()');
+check('orphan report: only the old unreferenced file', orphans.length === 1 && orphans[0].name.endsWith('orphan.webp') && Number(orphans[0].size_bytes) === 2000, JSON.stringify(orphans));
+check('orphan report: deletes nothing', (await one('select count(*)::int as n from storage.objects')).n === 4);
+
+// 9. Rollback, then apply again.
+err = await errorOf(noCron(read(ROLLBACK)));
+check('rollback runs', err === null, err);
+const left = await one(`select to_regclass('public.apex_rate_counters') as t,
+  (select count(*)::int from pg_proc where proname in ('consume_scan_quota','check_and_consume_rate_limit','apex_profile_guard','apex_rate_hit','apex_upload_allowed')) as fns,
+  (select count(*)::int from pg_trigger where tgname in ('aa_apex_profile_guard','aa_apex_write_rate')) as trg,
+  (select count(*)::int from pg_policies where policyname = 'apex_upload_limits') as pol,
+  (select count(*)::int from cron.job where jobname = 'apex_rate_counters_prune') as job`);
+check('rollback removes everything it added', !left.t && left.fns === 0 && left.trg === 0 && left.pol === 0 && left.job === 0, JSON.stringify(left));
+check('rollback keeps the data (profiles, posts)', (await one('select count(*)::int as n from public.profiles')).n === 3);
+err = await errorOf(noCron(read(MIGRATION)));
+check('migration applies again after the rollback', err === null, err);
+
+console.log(results.join('\n'));
+console.log(`\ncost-guards SQL: ${passed}/${passed + failed} passed`);
+process.exit(failed ? 1 : 0);

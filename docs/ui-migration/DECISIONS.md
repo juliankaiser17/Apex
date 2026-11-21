@@ -352,6 +352,31 @@ BASE_COMMIT moved; then GUARD_COMMIT). Not applied yet: waiting for "guard lifte
 - `prepareImage` (`src/features/media/prepareImage.ts`) re-encodes every photo before upload (≤1600 px, ≤300 KB, WebP/JPEG), which also drops its metadata (EXIF can hold the GPS position). When the browser cannot decode a photo, both composers used to upload the original file unchanged. Now: the new composer removes the item and shows "This photo format isn't supported — try a JPEG or a screenshot" (no retry: it would fail the same way); the old Feed composer stops with the same message and posts nothing. No in-app conversion was added: the only decoder available is the browser's own, so a format it cannot decode cannot be converted reliably either.
 - Test: the composer e2e test now picks an undecodable file (message, no tile, no upload) and then a real 16 × 12 JPEG (re-encoded file and thumbnail uploaded). The other composer tests use the real JPEG.
 
+### D24 A3 cost guards: how the limits work (routine choices, 2026-11-21; migration and window 2 wait for the owner)
+Files: `db/migrations/2026-11-21_cost_guards.sql` (+ rollback, guide `db/APPLY_cost_guards.md`, PGlite test
+`scripts/ui-migration/test-cost-guards-sql.mjs` 69/69), `proposals/PROTECTED_WINDOW_2.md`, `api/p/[id].js`, `COSTS.md`.
+- **Live catalog read (read-only, metadata and counts only, no user rows) through the Supabase connector** on
+  2026-11-21, for A3 and A4: tables, RLS, grants, policies, triggers, functions, buckets. Found: the
+  `check_and_consume_rate_limit` function `/api/analyze` calls does not exist (all its limits are per instance), no
+  profile guard trigger exists, nothing increments `daily_scans_count`.
+- **Making the existing analyze limits real without touching protected code:** the migration creates the function
+  analyze already calls (service role only). Its numbers are analyze's own (30 / min, 120 / h, 300 / day; guests
+  5,000 / day); not changed.
+- **Scan cap + global budget:** one atomic `consume_scan_quota` per scan, UTC day, Pro read through `to_jsonb` so the
+  function needs no change when C6 adds `is_pro` / `pro_expires_at`. Pro = `is_pro` and `pro_expires_at` in the
+  future (no expiry = not Pro: there is no lifetime product). Fails closed in analyze (window 2). A scan that fails at
+  the AI provider still counts (no refund).
+- **Profile guard by whitelist, silent:** app writes (anon / authenticated) keep every column except username,
+  display name, avatar, city, country, hunts / privacy defaults, `updated_at`. Silent (no error) so old app versions
+  keep working; new columns are protected automatically. Security-definer functions and the service role pass.
+- **Write limits:** BEFORE INSERT triggers raising SQLSTATE `PT429` (PostgREST → HTTP 429); per user always, per IP
+  when `request.headers` carries `x-forwarded-for` (not verified live). Numbers in one function
+  (`apex_write_limits`), chosen far above normal use. Uploads: a RESTRICTIVE insert policy (counts the caller's files
+  of the last hour / day; a policy, not a trigger, because `storage.objects` belongs to Supabase's storage role).
+- **Public post link:** per-IP limit inside the function, per instance (60 / min, then the calm page with 429 and
+  `Retry-After`), plus a Vercel firewall rule recommended in `COSTS.md`. `vercel.json` (protected) unchanged.
+- **Phone gate:** `FREE_DAILY_SCAN_LIMIT` is 3 on the phone and 10 on the server; window 2 proposes 10 (protected).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

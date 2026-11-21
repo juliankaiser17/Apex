@@ -1,0 +1,381 @@
+-- Apex: cost guards and rate limits on the server (NEXT_SESSION_PROMPT A3; OPEN_QUESTIONS B-6 / S-6; DECISIONS D24).
+-- NOT APPLIED by the app or by Claude. Apply by hand in the Supabase SQL editor: docs/ui-migration/db/APPLY_cost_guards.md.
+-- Undo: 2026-11-21_cost_guards_rollback.sql.
+--
+-- Found on the live project (read-only catalog queries, 2026-11-21):
+--   * public.check_and_consume_rate_limit does NOT exist. /api/analyze calls it for its per-user / per-IP limits
+--     (30 a minute, 120 an hour, 300 a day), for the guest global budget (5,000 a day) and for its idempotency key,
+--     and silently falls back to a counter in the memory of one serverless instance. So every one of those limits is
+--     per instance, reset on every cold start: in practice there is no limit.
+--   * Nothing increments profiles.daily_scans_count, so the per-user daily cap (USER_DAILY_SCAN_CAP) never triggers.
+--   * The global budget for signed-in users (GLOBAL_DAILY_SCAN_BUDGET, default 500) is also an in-memory counter per
+--     instance.
+--   * profiles has an UPDATE policy "own row" with no column limit and no trigger: a signed-in user can write their
+--     own xp, level, coins, total_spots, daily_scans_count (so reset their own scan cap) and any column added later
+--     (Apex Pro's is_pro). The store's comment mentions a "protect_profile_stats_trigger"; it does not exist live.
+--   * No limits on posts, comments, messages, follows, friend requests, reports or uploads.
+--
+-- What this file adds (additive only; no drops, renames or type / default changes; one transaction):
+--   1. apex_rate_counters: fixed-window counters (no grants to anon / authenticated; RLS on, no policies).
+--   2. check_and_consume_rate_limit(p_identifier, p_max_requests, p_window_seconds): the function /api/analyze already
+--      calls. Service role only. Once it exists, the analyze limits above become real across instances WITHOUT any
+--      code change or deploy (they apply to every caller of /api/analyze from the moment this commits).
+--   3. consume_scan_quota(p_user_id, p_free_cap, p_pro_cap, p_global_cap): one atomic call per scan for the per-user
+--      daily cap (UTC day; Pro cap when profiles.is_pro is true and pro_expires_at is in the future, read through
+--      to_jsonb so this works before the Apex Pro columns exist) and the global daily scan budget. Service role only.
+--      Used by /api/analyze only after protected-change window 2 (proposals/PROTECTED_WINDOW_2.md).
+--   4. apex_profile_guard: BEFORE INSERT OR UPDATE on profiles. For calls made directly by anon / authenticated
+--      (the app through PostgREST), every column except the ones the app edits (username, display_name, avatar_url,
+--      city, country, allow_hunts, default_privacy_level, updated_at) keeps its stored value on UPDATE and gets its
+--      safe start value on INSERT. Security-definer functions (record_car_scan, set_location_sharing,
+--      claim_mission_reward, consume_scan_quota, the Apex Pro webhook writes) and the service role are not limited.
+--      Silent on purpose (no error): old app versions keep working; a forbidden value just does not stick.
+--   5. Per-user (and, where the client IP is visible, per-IP) limits on writes, as BEFORE INSERT triggers that raise
+--      SQLSTATE 'PT429' (PostgREST answers HTTP 429): posts, post_comments, messages, follows, friend_requests,
+--      reports. A refused write rolls back, so it does not count.
+--   6. Uploads to the social-media bucket: a RESTRICTIVE insert policy on storage.objects (per user: 60 files an
+--      hour, 120 files a day, of which at most 10 videos a day; a photo is 2 files: the photo and its thumbnail).
+--   7. apex_orphan_media_report(): REPORT ONLY (OPEN_QUESTIONS OQ-19 a). Lists social-media files older than 24 h
+--      that no post / post_media row points to. Deletes nothing. Service role / SQL editor only.
+--   8. A daily pg_cron job that removes counter windows older than 2 days (counters only; no user data). Skipped if
+--      pg_cron is not installed (it is: the location-sharing job uses it).
+--
+-- Limits (DECISIONS D24; change them by editing the numbers in apex_write_limits() and re-running that function):
+--   posts 10 / hour, 30 / day (IP 60 / day) · comments 20 / 10 min, 200 / day (IP 400 / day)
+--   messages 30 / min, 500 / day (IP 1,000 / day) · follows 60 / hour, 300 / day (IP 600 / day)
+--   friend requests 30 / hour, 100 / day (IP 200 / day) · reports 20 / day (IP 40 / day)
+--
+-- Not verified live (offline rule): whether Supabase's PostgREST passes the client IP in request.headers
+-- (x-forwarded-for). If it does not, the per-IP limits are skipped and the per-user limits still apply.
+
+begin;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 1. Counters
+-- ---------------------------------------------------------------------------------------------------------------
+create table if not exists public.apex_rate_counters (
+  bucket       text        not null,
+  window_start timestamptz not null,
+  hits         integer     not null default 0,
+  primary key (bucket, window_start)
+);
+alter table public.apex_rate_counters enable row level security;
+revoke all on public.apex_rate_counters from anon, authenticated;
+
+-- Internal: counts one hit in a fixed window and says whether it is still within p_max. Not callable by the app.
+create or replace function public.apex_rate_hit(p_bucket text, p_max integer, p_window_seconds integer)
+returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_start timestamptz := to_timestamp(floor(extract(epoch from now()) / p_window_seconds) * p_window_seconds);
+  v_hits integer;
+begin
+  insert into public.apex_rate_counters as c (bucket, window_start, hits)
+  values (p_bucket, v_start, 1)
+  on conflict (bucket, window_start) do update set hits = c.hits + 1
+  returning c.hits into v_hits;
+  return v_hits;
+end;
+$$;
+revoke all on function public.apex_rate_hit(text, integer, integer) from public, anon, authenticated;
+
+-- The client IP as PostgREST reports it (first x-forwarded-for entry), or null when not available.
+create or replace function public.apex_client_ip()
+returns text
+language sql
+stable
+set search_path = public, pg_temp
+as $$
+  select nullif(trim(split_part(coalesce(
+    (nullif(current_setting('request.headers', true), '')::json ->> 'x-forwarded-for'), ''), ',', 1)), '')
+$$;
+revoke all on function public.apex_client_ip() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 2. The function /api/analyze already calls (per-user / per-IP tiers, guest global budget, idempotency key)
+-- ---------------------------------------------------------------------------------------------------------------
+create or replace function public.check_and_consume_rate_limit(p_identifier text, p_max_requests integer, p_window_seconds integer)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_hits integer;
+  v_window integer := greatest(1, coalesce(p_window_seconds, 60));
+  v_reset integer;
+begin
+  if p_identifier is null or length(p_identifier) = 0 or length(p_identifier) > 300 or p_max_requests is null or p_max_requests < 0 then
+    return jsonb_build_object('allowed', false, 'remaining', 0, 'reset_seconds', v_window);
+  end if;
+  v_hits := public.apex_rate_hit('rl:' || p_identifier, p_max_requests, v_window);
+  v_reset := greatest(1, v_window - (floor(extract(epoch from now()))::bigint % v_window)::integer);
+  return jsonb_build_object('allowed', v_hits <= p_max_requests,
+                            'remaining', greatest(0, p_max_requests - v_hits),
+                            'reset_seconds', v_reset);
+end;
+$$;
+revoke all on function public.check_and_consume_rate_limit(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.check_and_consume_rate_limit(text, integer, integer) to service_role;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 3. Per-user daily scan cap + global daily scan budget, one atomic call per scan (UTC day)
+-- ---------------------------------------------------------------------------------------------------------------
+create or replace function public.consume_scan_quota(p_user_id uuid, p_free_cap integer, p_pro_cap integer, p_global_cap integer)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_day     timestamptz := (date_trunc('day', now() at time zone 'utc')) at time zone 'utc';
+  v_row     jsonb;
+  v_pro     boolean := false;
+  v_cap     integer := null;
+  v_used    integer := 0;
+  v_global  integer;
+begin
+  if p_free_cap is null or p_pro_cap is null or p_global_cap is null or p_free_cap < 0 or p_pro_cap < 0 or p_global_cap < 0 then
+    raise exception 'consume_scan_quota: caps must be given';
+  end if;
+
+  if p_user_id is not null then
+    select to_jsonb(p) into v_row from public.profiles p where p.id = p_user_id for update;
+    if v_row is null then
+      return jsonb_build_object('allowed', false, 'code', 'PROFILE_NOT_FOUND');
+    end if;
+    v_pro := coalesce((v_row ->> 'is_pro')::boolean, false)
+             and coalesce((v_row ->> 'pro_expires_at')::timestamptz > now(), false);
+    v_cap := case when v_pro then p_pro_cap else p_free_cap end;
+    if (v_row ->> 'daily_scans_reset_at')::timestamptz >= v_day then
+      v_used := coalesce((v_row ->> 'daily_scans_count')::integer, 0);
+    end if;
+    if v_used >= v_cap then
+      return jsonb_build_object('allowed', false, 'code', 'USER_DAILY_LIMIT_EXCEEDED', 'used', v_used, 'cap', v_cap,
+                                'is_pro', v_pro, 'resets_at', v_day + interval '1 day');
+    end if;
+  end if;
+
+  v_global := public.apex_rate_hit('scan_global', p_global_cap, 86400);
+  if v_global > p_global_cap then
+    return jsonb_build_object('allowed', false, 'code', 'GLOBAL_BUDGET_EXHAUSTED', 'resets_at', v_day + interval '1 day');
+  end if;
+
+  if p_user_id is not null then
+    update public.profiles
+       set daily_scans_count = v_used + 1,
+           daily_scans_reset_at = v_day
+     where id = p_user_id;
+  end if;
+
+  return jsonb_build_object('allowed', true, 'used', v_used + 1, 'cap', v_cap, 'is_pro', v_pro,
+                            'remaining', case when v_cap is null then null else greatest(0, v_cap - v_used - 1) end,
+                            'resets_at', v_day + interval '1 day');
+end;
+$$;
+revoke all on function public.consume_scan_quota(uuid, integer, integer, integer) from public, anon, authenticated;
+grant execute on function public.consume_scan_quota(uuid, integer, integer, integer) to service_role;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 4. Profile guard: the app may edit only its own profile fields; stats, counters and Pro status are server-only
+-- ---------------------------------------------------------------------------------------------------------------
+create or replace function public.apex_profile_guard()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+declare
+  v_editable constant text[] := array['username', 'display_name', 'avatar_url', 'city', 'country',
+                                      'allow_hunts', 'default_privacy_level', 'updated_at'];
+  v_new  jsonb;
+  v_keep jsonb;
+begin
+  -- Only direct calls from the app (PostgREST roles) are limited. Security-definer functions run as their owner and
+  -- the service role is its own role, so neither is affected.
+  if current_user not in ('anon', 'authenticated') then
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE' then
+    v_new := to_jsonb(new);
+    -- every column the app may not edit takes its stored value
+    v_keep := to_jsonb(old) - v_editable;
+    new := jsonb_populate_record(new, v_keep);
+    -- the id never changes through the app
+    new.id := old.id;
+    return new;
+  end if;
+
+  -- INSERT by the app (its own row, when the sign-up trigger did not create one): safe start values only.
+  new := jsonb_populate_record(new, jsonb_build_object(
+    'xp', 0, 'level', 1, 'coins', 50, 'streak_days', 0, 'total_spots', 0, 'rarest_find', 'None',
+    'last_scan_at', null, 'daily_scans_count', 0, 'daily_scans_reset_at', null, 'last_login_at', null,
+    'latitude', 0, 'longitude', 0, 'location_sharing', 'approx',
+    'is_pro', false, 'pro_expires_at', null, 'pro_title', null, 'pro_accent', null));
+  return new;
+end;
+$$;
+
+drop trigger if exists aa_apex_profile_guard on public.profiles;
+create trigger aa_apex_profile_guard
+  before insert or update on public.profiles
+  for each row execute function public.apex_profile_guard();
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 5. Write limits (per user; per IP when PostgREST reports it)
+-- ---------------------------------------------------------------------------------------------------------------
+-- One place for the numbers: table name -> list of [window seconds, max per user, max per IP (0 = none)].
+create or replace function public.apex_write_limits(p_table text)
+returns integer[]
+language sql
+immutable
+as $$
+  select case p_table
+    when 'posts'           then array[[3600, 10, 0], [86400, 30, 60]]
+    when 'post_comments'   then array[[600, 20, 0], [86400, 200, 400]]
+    when 'messages'        then array[[60, 30, 0], [86400, 500, 1000]]
+    when 'follows'         then array[[3600, 60, 0], [86400, 300, 600]]
+    when 'friend_requests' then array[[3600, 30, 0], [86400, 100, 200]]
+    when 'reports'         then array[[86400, 20, 40]]
+    else null
+  end
+$$;
+
+create or replace function public.apex_write_rate_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_limits integer[] := public.apex_write_limits(tg_table_name);
+  v_user   text := coalesce(auth.uid()::text, '');
+  v_ip     text := public.apex_client_ip();
+  i        integer;
+begin
+  -- Only direct app writes (anon / authenticated) are limited; server functions and the service role are not.
+  -- (security definer: current_user is the owner here, so the caller's role is read from the request.)
+  if coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') not in ('anon', 'authenticated') then
+    return new;
+  end if;
+  if v_limits is null then
+    return new;
+  end if;
+  for i in 1 .. array_length(v_limits, 1) loop
+    if v_user <> '' and public.apex_rate_hit(format('w:%s:u:%s:%s', tg_table_name, v_user, v_limits[i][1]), v_limits[i][2], v_limits[i][1]) > v_limits[i][2] then
+      raise exception using errcode = 'PT429', message = 'rate_limited',
+        detail = format('Too many %s. Try again later.', replace(tg_table_name, '_', ' '));
+    end if;
+    if v_ip is not null and v_limits[i][3] > 0
+       and public.apex_rate_hit(format('w:%s:ip:%s:%s', tg_table_name, v_ip, v_limits[i][1]), v_limits[i][3], v_limits[i][1]) > v_limits[i][3] then
+      raise exception using errcode = 'PT429', message = 'rate_limited',
+        detail = format('Too many %s from this network. Try again later.', replace(tg_table_name, '_', ' '));
+    end if;
+  end loop;
+  return new;
+end;
+$$;
+revoke all on function public.apex_write_rate_guard() from public, anon, authenticated;
+
+drop trigger if exists aa_apex_write_rate on public.posts;
+create trigger aa_apex_write_rate before insert on public.posts for each row execute function public.apex_write_rate_guard();
+drop trigger if exists aa_apex_write_rate on public.post_comments;
+create trigger aa_apex_write_rate before insert on public.post_comments for each row execute function public.apex_write_rate_guard();
+drop trigger if exists aa_apex_write_rate on public.messages;
+create trigger aa_apex_write_rate before insert on public.messages for each row execute function public.apex_write_rate_guard();
+drop trigger if exists aa_apex_write_rate on public.follows;
+create trigger aa_apex_write_rate before insert on public.follows for each row execute function public.apex_write_rate_guard();
+drop trigger if exists aa_apex_write_rate on public.friend_requests;
+create trigger aa_apex_write_rate before insert on public.friend_requests for each row execute function public.apex_write_rate_guard();
+drop trigger if exists aa_apex_write_rate on public.reports;
+create trigger aa_apex_write_rate before insert on public.reports for each row execute function public.apex_write_rate_guard();
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 6. Upload limits for the social-media bucket (counts the caller's files created in the last hour / day)
+-- ---------------------------------------------------------------------------------------------------------------
+create or replace function public.apex_upload_allowed(p_bucket text, p_name text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public, storage, pg_temp
+as $$
+declare
+  v_uid   text := auth.uid()::text;
+  v_hour  integer;
+  v_day   integer;
+  v_video integer;
+begin
+  if p_bucket is distinct from 'social-media' then
+    return true;
+  end if;
+  if v_uid is null then
+    return false;
+  end if;
+  select count(*) filter (where o.created_at > now() - interval '1 hour'),
+         count(*),
+         count(*) filter (where lower(o.name) ~ '\.(mp4|mov|m4v|webm)$')
+    into v_hour, v_day, v_video
+    from storage.objects o
+   where o.bucket_id = 'social-media'
+     and coalesce(o.owner_id, o.owner::text) = v_uid
+     and o.created_at > now() - interval '1 day';
+  if v_hour >= 60 or v_day >= 120 then
+    return false;
+  end if;
+  if lower(coalesce(p_name, '')) ~ '\.(mp4|mov|m4v|webm)$' and v_video >= 10 then
+    return false;
+  end if;
+  return true;
+end;
+$$;
+revoke all on function public.apex_upload_allowed(text, text) from public, anon;
+grant execute on function public.apex_upload_allowed(text, text) to authenticated;
+
+drop policy if exists "apex_upload_limits" on storage.objects;
+create policy "apex_upload_limits" on storage.objects
+  as restrictive for insert to authenticated
+  with check (public.apex_upload_allowed(bucket_id, name));
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 7. Orphan media report (report only; deletes nothing)
+-- ---------------------------------------------------------------------------------------------------------------
+create or replace function public.apex_orphan_media_report()
+returns table (name text, size_bytes bigint, created_at timestamptz)
+language sql
+stable
+security definer
+set search_path = public, storage, pg_temp
+as $$
+  with refs as (
+    select media_url as url from public.posts where media_url is not null
+    union select thumbnail_url from public.posts where thumbnail_url is not null
+    union select media_url from public.post_media where media_url is not null
+    union select thumbnail_url from public.post_media where thumbnail_url is not null
+  )
+  select o.name, coalesce((o.metadata ->> 'size')::bigint, 0), o.created_at
+    from storage.objects o
+   where o.bucket_id = 'social-media'
+     and o.created_at < now() - interval '24 hours'
+     and not exists (select 1 from refs r where r.url like '%/social-media/' || o.name)
+   order by o.created_at
+$$;
+revoke all on function public.apex_orphan_media_report() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 8. Prune old counter windows daily (counters only)
+-- ---------------------------------------------------------------------------------------------------------------
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.schedule('apex_rate_counters_prune', '17 3 * * *',
+      $job$delete from public.apex_rate_counters where window_start < now() - interval '2 days'$job$);
+  end if;
+end;
+$$;
+
+commit;

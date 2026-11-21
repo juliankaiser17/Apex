@@ -84,6 +84,28 @@ export async function loadPost(id, fetchImpl = fetch) {
   return post;
 }
 
+// Per-IP limit (A3.3, DECISIONS D24): at most RATE.max page builds a minute per client IP in this server instance,
+// before any database read. Best effort (each instance counts on its own); the CDN cache (5 minutes for a shown
+// post) and the Vercel firewall rule in COSTS.md do the rest.
+export const RATE = { max: 60, windowMs: 60_000 };
+const hits = new Map();
+export function clientIp(req) {
+  const h = (req && req.headers) || {};
+  const raw = h['x-vercel-forwarded-for'] || h['x-real-ip'] || h['x-forwarded-for'] || '';
+  return String(Array.isArray(raw) ? raw[0] : raw).split(',')[0].trim() || 'unknown';
+}
+export function overLimit(ip, now = Date.now()) {
+  if (hits.size > 5000) for (const [k, v] of hits) if (now > v.until) hits.delete(k);
+  const e = hits.get(ip);
+  if (!e || now > e.until) {
+    hits.set(ip, { n: 1, until: now + RATE.windowMs });
+    return false;
+  }
+  e.n += 1;
+  return e.n > RATE.max;
+}
+export const resetRateLimit = () => hits.clear();
+
 export default async function handler(req, res, fetchImpl = fetch) {
   const id = String((req.query && req.query.id) || '').trim();
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -92,6 +114,12 @@ export default async function handler(req, res, fetchImpl = fetch) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.statusCode = 405;
     return res.end(page({ status: 404 }));
+  }
+  if (overLimit(clientIp(req))) {
+    res.statusCode = 429;
+    res.setHeader('Retry-After', String(Math.ceil(RATE.windowMs / 1000)));
+    res.setHeader('Cache-Control', 'no-store');
+    return res.end(page({ status: 429 }));
   }
   let post = null;
   let failed = false;

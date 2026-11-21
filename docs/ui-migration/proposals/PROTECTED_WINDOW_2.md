@@ -1,0 +1,142 @@
+# Protected-change window 2: the daily scan cap that really works (A3.1, A3.2) — PROPOSAL, NOT APPLIED
+
+Status: written 2026-11-21, waiting for the owner's OK. Nothing below has been edited. Migration it depends on:
+`db/migrations/2026-11-21_cost_guards.sql` (tested offline, 69/69; owner applies). DECISIONS D24.
+
+## 1. In five lines
+1. **Server, `/api/analyze`** (`src/api/analyze.ts` + its bundle `api/analyze.js`, protected): one call to the new
+   `consume_scan_quota` before any AI call counts the scan on the server and checks the per-user daily cap (free 10,
+   Pro 30) and the global daily budget, atomically, across all instances. It replaces the read of a counter nobody
+   wrote. **Fails closed:** if the quota cannot be checked, no AI call ("Scanner is busy, try again later").
+2. **Phone, free-scan gate** (`src/utils/scanLimit.ts`, protected): `FREE_DAILY_SCAN_LIMIT` 3 → 10, so the phone stops
+   at the same number as the server (today the phone stops at 3 and the server says 10).
+3. **Phone, busy text** (`src/services/aiVisionService.ts`, protected, optional): "Scanner busy, please try
+   tomorrow!" → "Scanner is busy, try again later." (the brief's wording; the budget is a daily one, but a provider
+   429 is usually minutes).
+4. Even **without** this window, applying the migration already makes the existing analyze limits real (30 a minute,
+   120 an hour, 300 a day per user / IP; 5,000 a day for guests; the idempotency key), because the function they
+   call starts to exist. No deploy needed for that part.
+5. The scanner suite must stay 12/15 (offline). The window runs in one turn, as window 1.
+
+## 2. Order (each step needs the previous one)
+1. You apply `2026-11-21_cost_guards.sql` (guide `db/APPLY_cost_guards.md`) and paste the check output.
+2. You confirm in Vercel → Settings → Environment Variables (names only, never paste values) that
+   `SUPABASE_SERVICE_ROLE_KEY` is set for Production. Without it `consume_scan_quota` cannot be called and, with this
+   window, every signed-in scan would answer "Scanner is busy".
+3. Optional env values (defaults in brackets): `USER_DAILY_SCAN_CAP` [10], `PRO_DAILY_SCAN_CAP` [30],
+   `GLOBAL_DAILY_SCAN_BUDGET` [500]. This is the kill switch: set `GLOBAL_DAILY_SCAN_BUDGET=0` to stop all AI scans
+   ("Scanner is busy") without a code change (a redeploy applies new env values). `VISION_SCANNING_ENABLED=false`
+   still works as before (maintenance message).
+4. You lift the guard for exactly the files below (section 5), restart, say "guard lifted".
+5. I apply the diffs, run the scanner suite (must be 12/15), the gate, put the guard back, commit (A: code; B: new
+   checksums + BASE_COMMIT; C: GUARD_COMMIT), as in window 1.
+6. You deploy to Vercel (server part) and ship the next app release (phone part).
+
+## 3. The diffs
+
+### 3.1 `src/api/analyze.ts` — replace the whole block that starts with the comment
+`// 4.1 Server-Side User Daily Scan Cap Enforcement` and ends just before
+`// 4.2 Global Daily Free-Tier Budget Guard (Enforced BEFORE any AI provider call)` with:
+
+```ts
+  // 4.1 Per-user daily scan cap + global daily scan budget, counted on the server for every scan, atomically,
+  // before any AI provider call (A3.1 / A3.2, DECISIONS D24). Pro cap when profiles.is_pro is set by the webhook.
+  // Fails closed: if the quota cannot be checked, no AI call is made.
+  {
+    const freeCap = pipelineConfig.freeTierBudgets.userDailyScanCap;
+    const proCap = Number(process.env.PRO_DAILY_SCAN_CAP || 30);
+    const globalCap = pipelineConfig.freeTierBudgets.globalDailyScanBudget;
+    let quota: { allowed?: boolean; code?: string; cap?: number | null; is_pro?: boolean; remaining?: number | null; resets_at?: string } | null = null;
+    if (supabase) {
+      try {
+        const { data, error } = await supabase.rpc('consume_scan_quota', {
+          p_user_id: authenticatedUserId,
+          p_free_cap: freeCap,
+          p_pro_cap: proCap,
+          p_global_cap: globalCap
+        });
+        if (!error && data && typeof data.allowed === 'boolean') {
+          quota = data;
+        } else if (error) {
+          console.warn('[api/analyze] scan quota check failed:', error.message);
+        }
+      } catch (err: any) {
+        console.warn('[api/analyze] scan quota check error:', err?.message);
+      }
+    }
+    if (!quota || (!quota.allowed && quota.code !== 'USER_DAILY_LIMIT_EXCEEDED')) {
+      return res.status(503).json({
+        error: 'Scanner is busy, try again later.',
+        code: 'SCANNER_BUSY',
+        maintenance: false
+      });
+    }
+    if (!quota.allowed) {
+      return res.status(429).json({
+        error: `You have reached your daily scan limit of ${quota.cap} scans. Limit resets tomorrow.`,
+        code: 'USER_DAILY_LIMIT_EXCEEDED',
+        cap: quota.cap,
+        isPro: quota.is_pro === true,
+        resetsAt: quota.resets_at,
+        retryAfter: 86400
+      });
+    }
+    if (typeof quota.remaining === 'number') {
+      res.setHeader('X-Scans-Remaining', String(quota.remaining));
+    }
+  }
+
+```
+
+Not changed: the old in-memory counter in 4.2 stays as a second net (per instance, 500 by default, never stricter
+than the global budget). The old block's log line printed the user id; the new lines print no id (A4 "logs").
+
+### 3.2 `api/analyze.js` (the esbuild bundle Vercel runs) — the same change by hand
+`scripts/build_api.mjs` is on the never-run list (it rewrites every bundle). So the same block is replaced by hand:
+the lines from `  if (authenticatedUserId && supabase) {` (the one followed by
+`const { data: prof } = await supabase.from("profiles").select("daily_scans_count, daily_scans_reset_at")`) to the
+`  }` just before `  if (!checkAndConsumeFreeTierGlobalBudget()) {` become the JavaScript of 3.1 (the same code
+without the type annotation on `quota` and with `err?.message` for `err: any`). After the edit, `git diff --stat
+api/analyze.js` must show only that block (about 30 lines out, 45 in), and `node --check api/analyze.js` must pass.
+
+### 3.3 `src/utils/scanLimit.ts`
+```diff
+-export const FREE_DAILY_SCAN_LIMIT = 3;
++export const FREE_DAILY_SCAN_LIMIT = 10;
+```
+Pro users: the phone already lets `isPremium` users scan without its gate; the Pro build (Part C) sets `isPremium`
+from the server's Pro status through the existing `updateUserProfile` action, so the phone gate never stops a Pro user
+before the server's 30.
+
+### 3.4 `src/services/aiVisionService.ts` (optional; text only)
+Two lines, both `reason: 'Scanner busy, please try tomorrow!'` / `? 'Scanner busy, please try tomorrow!'`
+→ `'Scanner is busy, try again later.'`.
+
+## 4. What is true after the window
+| Rule (brief A3.1 / A3.2) | After | Checked by |
+|---|---|---|
+| The counter increments on every scan on the server | Yes: `consume_scan_quota` runs once per `/api/analyze` request that passes validation, before the cache and any AI call | PGlite 69/69 (`test-cost-guards-sql.mjs`); scanner suite 12/15 |
+| Over-cap requests are rejected before any AI call | Yes (429 `USER_DAILY_LIMIT_EXCEEDED`) | same |
+| Free 10 / Pro 30 | Yes; Pro read from `profiles.is_pro` + `pro_expires_at` (webhook only, C6) | PGlite: Pro allowed at 11, refused at 31, expired Pro = 10 |
+| A user cannot reset their own counter | Yes: the profile guard keeps `daily_scans_count` / `_reset_at` (and xp, coins, Pro) for app writes | PGlite |
+| Global daily budget across all instances, configurable | Yes (`GLOBAL_DAILY_SCAN_BUDGET`, UTC day); answer "Scanner is busy, try again later." | PGlite: 4th of 3 refused, not counted for the user |
+| Guests | Global budget + the existing per-IP tiers (now real); no per-user cap (no account) | PGlite |
+
+**Known limits (written down, not hidden):** a scan that fails at the AI provider still counts (no refund; simpler
+and safe for the bill); the day is the UTC day (resets at 01:00 in London in winter, 08:00 in Hong Kong).
+
+## 5. Lifting the guard for exactly these files (owner) — by text, not line numbers
+1. `.claude/settings.json`, in `permissions.deny`, delete these whole lines (search for the text):
+   - `"Edit(/src/api/analyze.ts)",`
+   - `"Edit(/api/analyze.js)",`
+   - `"Edit(/src/utils/scanLimit.ts)",`
+   - `"Edit(/src/services/aiVisionService.ts)",` (only if you approve 3.4)
+2. `docs/ui-migration/PROTECTED_FILES.md`, in the `protected` block, put `# ` at the **start** of these lines (search
+   for the text at the line start):
+   - `src/api/analyze.ts                    # /api/analyze: …`
+   - `api/analyze.js                        # esbuild output …`
+   - `src/utils/scanLimit.ts                # client free-scan gate …`
+   - `src/services/aiVisionService.ts       # identifyVehicleWithAi …` (only with 3.4)
+3. Restart Claude Code, then say "guard lifted". I check that the hook allows exactly these files and still denies
+   the others before editing anything.
+4. Put back inside the window: `git checkout -- .claude/settings.json docs/ui-migration/PROTECTED_FILES.md`.

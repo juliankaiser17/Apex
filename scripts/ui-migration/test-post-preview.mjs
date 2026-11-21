@@ -98,5 +98,29 @@ await test('POST is refused', async () => {
   assert(res.statusCode === 405 && calls.length === 0, 'accepted');
 });
 
-console.log(`\n${11 - failures}/11 post-link tests passed`);
+await test('per-IP limit: 60 a minute, then 429 without a database read; other IPs unaffected (A3.3)', async () => {
+  mod.resetRateLimit();
+  const req = ip => ({ method: 'GET', query: { id: ID }, headers: { 'x-vercel-forwarded-for': ip } });
+  const call = async ip => {
+    const calls = [];
+    const headers = {};
+    const res = { statusCode: 0, body: '', setHeader: (k, v) => (headers[k.toLowerCase()] = v), end: b => (res.body = b ?? '') };
+    await handler(req(ip), res, async u => (calls.push(u), { ok: true, status: 200, json: async () => [post()] }));
+    return { res, headers, calls };
+  };
+  for (let i = 0; i < mod.RATE.max; i++) {
+    const r = await call('203.0.113.5');
+    assert(r.res.statusCode === 200, `call ${i + 1}: ${r.res.statusCode}`);
+  }
+  const over = await call('203.0.113.5');
+  assert(over.res.statusCode === 429 && over.calls.length === 0, `over: ${over.res.statusCode}, reads ${over.calls.length}`);
+  assert(over.headers['retry-after'] === '60' && over.headers['cache-control'] === 'no-store', 'headers');
+  assert(over.res.body.includes("This post isn't available") && !over.res.body.includes('FIXTURE caption'), 'page');
+  assert((await call('198.51.100.1')).res.statusCode === 200, 'another IP was limited');
+  assert(mod.clientIp({ headers: { 'x-forwarded-for': '192.0.2.1, 10.0.0.1' } }) === '192.0.2.1' && mod.clientIp({}) === 'unknown', 'ip parsing');
+  assert(mod.overLimit('x', 0) === false && mod.overLimit('x', mod.RATE.windowMs + 1) === false, 'window resets');
+  mod.resetRateLimit();
+});
+
+console.log(`\n${12 - failures}/12 post-link tests passed`);
 process.exit(failures ? 1 : 0);
