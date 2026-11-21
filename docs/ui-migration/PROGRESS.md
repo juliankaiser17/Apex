@@ -164,31 +164,52 @@ Start: branch `ui/replace-v1` at `60e2d28`, `check:protected` OK (693/693). Untr
 
 **Session end 2026-11-21 (owner: "wrap up for tonight").** The three accounts with lost scan XP are the owner's own (OQ-21): no real user affected; back-fill optional.
 
+### 2026-11-21, later: A3 committed; A4, A5 proposal and Part B written (uncommitted at the end of that session)
+(See DECISIONS D24, D25; A3 = `4b6707a`.)
+
+### 2026-11-21, review of A3 / A4 and the 11 fixes (owner: review only, then "fix plan, in this order …")
+Start: `4b6707a`, `check:protected` OK. **Review (read-only):** 12 issues (SECURITY_AUDIT §9, R1–R11 + the Part C
+webhook notes). **Owner's order:** commit A4 as it is, then fixes 1–11, one commit each; protected files as exact diffs
+only; migrations additive, PGlite-tested, rollback + guide, owner applies; RevenueCat notes into Part C; check the live
+chat and sign-up functions before anything is applied (DECISIONS D26).
+- **Live checks (read-only catalog, owner-requested):** L8 chat fix safe (`get_or_create_direct_conversation` never
+  calls `is_conversation_member`); `handle_new_user` cannot raise stats (fixed values) but copied any avatar (fix 8).
+  **A3 and A4 are not applied live**, so the fixes changed those two files in place.
+- **Commits:** A4 `bab47ac` · fix 1 `c9ebd47` (ingest retired: window-2 diff) · fix 2 `b32c892` (guest caps, guest pool,
+  per-IP cap, savepoint) · fix 3 `9a2bd62` (parser revoked, card write limits, 6 MB cap) · fix 4 `01373a1` (no mock
+  purchases; app) · fix 5 `9a07c0f` (full photo cleaning JPEG / PNG / WebP, uncleanable not stored, honest report) ·
+  fix 6 `5f5b518` (upload limits by size / declared type, atomic trigger) · fix 7 `38d8e1c` (insert allowlist, no
+  self-delete) · fix 8 `f3d968b` (scan count / Pro out of profiles, avatars only from our storage; app) · fix 9 `655f867`
+  (missions endpoint through the atomic RPC) · fix 10 `de674ad` (read-only owner switches; why no read counter) · fix 11
+  `6e424b6` (IP header trusted only after a self-test) · Part C notes `e26fb1b`.
+- **Gate at the end (final state):** tsc 0, lint 0, build 0, `test:ui:e2e` part 1 26/26 + part 2 25/25, post-link
+  12/12, missions claim 13/13, SQL 69/69 (location) + 145/145 (cost guards) + 80/80 (security fixes), scanner 12/15 =
+  baseline, `test:guard` 106/107 (OQ-24, stale case, pre-existing) + 5/5, `check:protected` OK (693/693).
+- **Not provable offline (written down):** real concurrency (row locks reasoned), Storage's live write path (simulated
+  from its source), which IP header Supabase passes (owner self-test), Vercel deploys.
+
 ## WHERE TO RESUME (next session, from `APEX_NEXT_SESSION_PROMPT.md`)
-Branch `ui/replace-v1`, last commit = this wrap-up commit, tree clean apart from the untracked owner folders.
-Start as §1 says: read the docs, `git status --short`, `npm run check:protected`, then work in this order:
-1. **A3, cost guards** (next). A3.1 (per-user daily scan cap that works on the server) and the Pro cap need the scan RPC
-   working, i.e. B-5 applied; A3.1 also touches protected files (`src/api/analyze.ts`, the scan RPC): plan it as
-   protected-change window 2 (show diffs, owner lifts the guard by **text**, not line numbers, as in
-   `proposals/PROTECTED_WINDOW_1.md` 5a). A3.2 global daily budget (verify the existing one), A3.3 rate limits,
-   A3.4 per-user upload limits + report-only orphan job (OQ-19 a), A3.5 `COSTS.md`.
-2. **A4, data-leak audit** (`SECURITY_AUDIT.md`, report first). Carry in: OQ-20 (f) `sighting_contributions` geohash +
-   user id; `BASELINE.md` is guard-only by the hook, not in the checker's guard block (it holds BASE_COMMIT).
-3. **A5, children and age** (proposal in OPEN_QUESTIONS, build only after the owner confirms).
-4. **Part B, honest text** (privacy policy, Data safety, terms: drafts for a lawyer). Location is now: Approx. 0.8–2.5 km
-   after 5 min, or Hidden; true position owner-only.
-5. **Part C, Apex Pro + creator attribution.**
-6. Then Part D (remaining Update A items: 13, 11 rest, 12, 8c, OQ-18, 15).
+Branch `ui/replace-v1`, last commit = this progress commit, tree clean apart from the untracked owner folders.
+Start as §1 says: read the docs, `git status --short`, `npm run check:protected`, then:
+1. **Owner applies, in this order** (each guide has its checks): `db/APPLY_cost_guards.md` (incl. "Client IP" self-test)
+   → `db/APPLY_security_fixes.md` (+ optional storage-list, legacy-exif; then optional legacy-avatars from
+   `APPLY_cost_guards.md` step 3) → `db/APPLY_read_limits.md` (+ switch-on step). Use the files of the latest commit.
+2. **Protected-change window 2** (`proposals/PROTECTED_WINDOW_2.md`): retire `/api/scans/ingest` (3.0), the scan quota
+   with guest / IP caps in `/api/analyze` (3.1, 3.2), phone gate 3 → 10, optional busy text. Owner lifts the guard by the
+   text in section 5 (it splits `api/scans/**`), says "guard lifted"; apply, scanner 12/15, gate, re-protect (A/B/C).
+   Until it ships, `/api/scans/ingest` stays open: only `VISION_SCANNING_ENABLED=false` stops it.
+3. **OQ-25:** card photos to storage (the structural egress fix; protected store + scanner window) — owner decides when.
+4. **A5** (OQ-22, owner's answers), **Part C** (Pro + creator attribution; notes in its C0–C7), then Part D.
 
 **Waiting on the owner:**
-- Release a build with window 1 (until then the Play Store version sends positions at scan time; the server keeps them
-  owner-only); **then** apply B-5 (`db/APPLY_record_car_scan_columns.md`) and paste its check + the location
-  self-test (T12 should say "scan RPC works").
-- OQ-21: XP back-fill for your own accounts, yes or drop.
+- The applies and window 2 above; the IP self-test answers.
+- Release a build with window 1; **then** apply B-5 (`db/APPLY_record_car_scan_columns.md`).
+- OQ-21 (XP back-fill, yes or drop), OQ-22 (A5 age rules), OQ-24 (guard self-test fix), OQ-25 (card photos).
 - Part E checklist (Supabase spend cap and alerts, AI billing budget, Vercel alerts, RevenueCat, Play Console, legal).
 
 **Tools for the next session:** `scripts/ui-migration/gate.ps1` (whole gate, outputs in `docs/ui-migration/test-runs/gate/`);
-`UI_E2E_ONLY=<name part>` runs one e2e test; `node scripts/ui-migration/test-location-sql.mjs` (SQL, PGlite, 69 tests).
+`UI_E2E_ONLY=<name part>` runs one e2e test; SQL tests (PGlite): `test-location-sql.mjs`, `test-cost-guards-sql.mjs`,
+`test-security-fixes-sql.mjs`; endpoint tests: `test-post-preview.mjs`, `test-missions-claim.mjs`.
 Edit nothing in the repo while `test:ui:e2e` runs. If the Bash tool fails with `fork: Permission denied`, restart
 Claude Code.
 
