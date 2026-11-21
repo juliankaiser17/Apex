@@ -346,9 +346,9 @@ In the store's record path (`addCardToGarage`, about lines 2355–2370; protecte
 **Update 2026-11-20 (A2):** the migration fixes it on the server without touching the protected path: whatever position arrives is kept owner-only and only a random 0.8–2.5 km point is published after 5 minutes. Until the owner applies it, B-13 stays open.
 
 ### OQ-A3 (owner) Cost guards: apply the migration, then window 2 (2026-11-21)
-1. Apply `db/migrations/2026-11-21_cost_guards.sql` (`db/APPLY_cost_guards.md`; offline 69/69). It makes the existing
-   `/api/analyze` limits real at once and adds the profile guard, write and upload limits. Check first that
-   `SUPABASE_SERVICE_ROLE_KEY` is set in Vercel (name only).
+1. ~~Apply `db/migrations/2026-11-21_cost_guards.sql`~~ **Done 2026-11-21** (owner; the service-role key is set in
+   Vercel; verified read-only, see the update below). It made the existing `/api/analyze` limits real and added the
+   profile guard, write and upload limits.
 2. Protected-change window 2 (`proposals/PROTECTED_WINDOW_2.md`): the per-user daily cap (free 10 / Pro 30) and the
    global budget in `/api/analyze`, the phone gate 3 → 10, the busy text. Lift the guard by the exact text in its
    section 5. **Update (D26):** the window also retires `/api/scans/ingest` (an open AI endpoint, review fix 1) and
@@ -358,13 +358,16 @@ In the store's record path (`addCardToGarage`, about lines 2355–2370; protecte
 project was redeployed.** Re-check (code + read-only live checks, same day):
 - `/api/analyze` reads it first (`src/api/analyze.ts:54`, `api/analyze.js:40733`: `SUPABASE_SERVICE_ROLE_KEY ||
   VITE_SUPABASE_ANON_KEY`), so its database calls run as service_role once the deployed function has the value.
-- **The A3 limits are not server-enforced yet.** The cost-guards migration is not applied (catalog: none of its tables,
-  functions or triggers exist), so `/api/analyze`'s call to `check_and_consume_rate_limit` gets "function not found"
-  and silently falls back to per-instance memory; the daily cap and the global budget need window 2 on top. The key
-  makes step 1 above effective the moment the migration commits.
-- **Not confirmed live yet:** Supabase's API logs for the last 24 h show 12 requests in total and none with the
-  service-role key (no scan since the redeploy). After applying the migration, one scan from the app should show in
-  Supabase → Logs → API: `/rest/v1/rpc/check_and_consume_rate_limit` with status 200 and key role `service_role`.
+- ~~The A3 limits are not server-enforced yet~~ (true at the first check). **Later the same day the owner applied
+  step 1** (cost guards, security fixes, legacy avatars, read limits; PROGRESS session log). Verified read-only:
+  `check_and_consume_rate_limit`, the 8-argument `consume_scan_quota`, every trigger and policy are live,
+  `client_ip_source` = `cf-connecting-ip`, the pre-request hook is on. So `/api/analyze`'s per-user / per-IP limits
+  (30 a minute, 120 an hour, 300 a day; guests 5,000 a day in total) now count across all instances; the daily cap
+  (10 / 30) and the global budget still need window 2 (step 2).
+- **First use not seen yet:** the counters table was still empty at the check (no scan and no limited write since the
+  apply), and the API logs showed no request with the service-role key. One scan from the app confirms both: Supabase →
+  Logs → API shows `/rest/v1/rpc/check_and_consume_rate_limit` with status 200 and key role `service_role`, and
+  `select split_part(bucket, ':', 1), sum(hits) from public.apex_rate_counters group by 1;` shows an `rl` row.
 - Side effects of the key being set, already true now: `/api/account/delete` takes its service-role branch (SECURITY_AUDIT
   L1: it can answer "removed" while removing nothing; the store's own `delete_user_account()` call still does the
   deletion); `/api/admin/ai-control` checks `ADMIN_API_KEY`, which was already set, so its fallback to the
@@ -376,6 +379,11 @@ project was redeployed.** Re-check (code + read-only live checks, same day):
 3. Vercel firewall rule and billing alerts (`COSTS.md` sections 3 and 5).
 
 ### OQ-A4 (owner) Data-leak fixes from SECURITY_AUDIT.md (2026-11-21)
+**Update 2026-11-21: L0, L2, L5 and L8 are applied** (owner: main file, both optional files, then the legacy-avatars
+file). Verified read-only: both triggers live, own-folder list policy live, public list policy gone, chat check answers
+only about the caller, parser not callable by anon / authenticated; `apex_photo_metadata_report()`: 13 of 13 card
+photos clean; profile photos: 11 of 11 empty (no outside link left, none stored inside a profile). Still open below:
+L1, L4, L6, L7.
 - **L0 (CRITICAL):** apply `2026-11-21_security_fixes.sql` (metadata stripped from new card photos) and the optional
   `…_legacy_exif.sql` for the 13 stored cards (changes stored photos; not reversible). Later: card photo to storage
   (protected store).

@@ -188,12 +188,34 @@ chat and sign-up functions before anything is applied (DECISIONS D26).
 - **Not provable offline (written down):** real concurrency (row locks reasoned), Storage's live write path (simulated
   from its source), which IP header Supabase passes (owner self-test), Vercel deploys.
 
+### 2026-11-21, owner applied A3 + A4 on the live project (SQL editor; files of `13d9cb1`, unchanged in later commits)
+Applied in the order of WHERE TO RESUME step 1. Nothing was applied by Claude; the checks below are the owner's.
+1. **`2026-11-21_cost_guards.sql`**: owner reports the guide's check as expected.
+2. **Client IP:** the self-test ran; `apex_settings.client_ip_source` = **`cf-connecting-ip`** (owner pasted the value),
+   so per-IP limits are on. The first self-test calls failed with "Invalid API key" because a masked key was pasted;
+   the project's legacy anon key is valid and the same as in the repo. `used_now` after the switch: not reported.
+3. **`2026-11-21_security_fixes.sql` + optional `…_storage_list.sql` + optional `…_legacy_exif.sql`**: check row
+   pasted: `2, 1, 0, true, 0, false, false` = expected (both triggers, own-folder list policy, public list policy gone,
+   chat check hardened, no stored card photo with metadata, parser not callable by anon / authenticated).
+   Then **`2026-11-21_cost_guards_legacy_avatars.sql`** ("Success. No rows returned"); owner reports its check as
+   expected (no `outside_link`, profile guard back on).
+4. **`2026-11-21_read_limits.sql`** + switch-on (`pgrst.db_pre_request`): owner reports the check as expected
+   (`1, true, false, true`) and "everything as it should be".
+**Live now:** analyze limits across instances, profile guard, write / card / upload limits, per-IP limits on
+`cf-connecting-ip`, photo metadata cleaning, receiver-only friend accept, hardened chat check, no bucket listing, the
+read switches. **Not yet:** the per-user daily scan cap and the global budget for signed-in scans (window 2).
+**Verified by Claude (read-only catalog + counts, same day):** the migration files are unchanged since `13d9cb1`;
+every function in its newest form (8-argument quota, avatar rule, private counters, IP setting), all 12 triggers, the
+policies (public bucket listing gone), `client_ip_source` = `cf-connecting-ip`, read switches at their defaults, the
+hook on; photo report 13 / 13 clean; profile photos 11 / 11 empty. **First use not seen yet:** `apex_rate_counters` was
+empty and the API logs showed no service-role request, so no scan has run since the apply; one scan confirms it
+(OPEN_QUESTIONS OQ-A3 update).
+
 ## WHERE TO RESUME (next session, from `APEX_NEXT_SESSION_PROMPT.md`)
 Branch `ui/replace-v1`, last commit = this progress commit, tree clean apart from the untracked owner folders.
 Start as §1 says: read the docs, `git status --short`, `npm run check:protected`, then:
-1. **Owner applies, in this order** (each guide has its checks): `db/APPLY_cost_guards.md` (incl. "Client IP" self-test)
-   → `db/APPLY_security_fixes.md` (+ optional storage-list, legacy-exif; then optional legacy-avatars from
-   `APPLY_cost_guards.md` step 3) → `db/APPLY_read_limits.md` (+ switch-on step). Use the files of the latest commit.
+1. ~~Owner applies~~ **Done 2026-11-21** (session log above): cost guards, Client IP = `cf-connecting-ip`, security
+   fixes with both optional files, legacy avatars, read limits with the switch-on step.
 2. **Protected-change window 2** (`proposals/PROTECTED_WINDOW_2.md`): retire `/api/scans/ingest` (3.0), the scan quota
    with guest / IP caps in `/api/analyze` (3.1, 3.2), phone gate 3 → 10, optional busy text. Owner lifts the guard by the
    text in section 5 (it splits `api/scans/**`), says "guard lifted"; apply, scanner 12/15, gate, re-protect (A/B/C).
@@ -202,10 +224,11 @@ Start as §1 says: read the docs, `git status --short`, `npm run check:protected
 4. **A5** (OQ-22, owner's answers), **Part C** (Pro + creator attribution; notes in its C0–C7), then Part D.
 
 **Waiting on the owner:**
-- The applies and window 2 above; the IP self-test answers. (`SUPABASE_SERVICE_ROLE_KEY` is set in Vercel since
-  2026-11-21 and the project redeployed; A3 still needs its migration to be enforced: OQ-A3 update.)
-- A separate `ADMIN_API_KEY` in Vercel (today the admin endpoint falls back to the service-role key); OQ-26 key
-  migration plan (legacy anon / service_role keys deprecated by Supabase).
+- Window 2 above (the applies are done, 2026-11-21). (`SUPABASE_SERVICE_ROLE_KEY` is set in Vercel since 2026-11-21
+  and the project redeployed; the A3 migration is applied, so the analyze limits count across instances; the first
+  scan will show it.)
+- OQ-26 key migration plan (legacy anon / service_role keys deprecated by Supabase). `ADMIN_API_KEY` was already
+  set; the owner rotated it and redeployed (2026-11-21).
 - Release a build with window 1; **then** apply B-5 (`db/APPLY_record_car_scan_columns.md`).
 - OQ-21 (XP back-fill, yes or drop), OQ-22 (A5 age rules), OQ-24 (guard self-test fix), OQ-25 (card photos).
 - Part E checklist (Supabase spend cap and alerts, AI billing budget, Vercel alerts, RevenueCat, Play Console, legal).
