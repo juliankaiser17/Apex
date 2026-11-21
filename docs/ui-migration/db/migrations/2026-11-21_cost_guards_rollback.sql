@@ -45,7 +45,9 @@ drop table if exists public.apex_scan_usage;  -- daily counters only
 drop function if exists public.consume_scan_quota(uuid, text, integer, integer, integer, integer, integer, integer);
 drop function if exists public.consume_scan_quota(uuid, integer, integer, integer);
 drop function if exists public.check_and_consume_rate_limit(text, integer, integer);
+drop function if exists public.apex_ip_selftest();
 drop function if exists public.apex_client_ip();
+drop table if exists public.apex_settings;  -- settings only
 drop function if exists public.apex_rate_hit(text, integer, integer);
 drop table if exists public.apex_rate_counters;
 

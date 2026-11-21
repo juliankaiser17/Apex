@@ -57,9 +57,28 @@ select
   (to_regclass('public.apex_scan_usage') is not null and to_regclass('public.apex_entitlements') is not null) as c11_private_tables_true,
   has_table_privilege('authenticated', 'public.apex_scan_usage', 'SELECT') as c12_user_reads_scan_counts_false,
   has_table_privilege('authenticated', 'public.apex_entitlements', 'INSERT') as c13_user_writes_pro_false,
-  public.apex_avatar_allowed('https://example.com/x.jpg', gen_random_uuid()) as c14_outside_photo_allowed_false;
+  public.apex_avatar_allowed('https://example.com/x.jpg', gen_random_uuid()) as c14_outside_photo_allowed_false,
+  (select value from public.apex_settings where key = 'client_ip_source') as c15_ip_source;
 ```
-Expected: `13, 8, 1, 1, 1, false, false, false, 1, 1, true, false, false, false`. If c9 is 0 and the run showed "must be owner of table objects",
+Expected: `13, 8, 1, 1, 1, false, false, false, 1, 1, true, false, false, false, none` (c15 shows your choice once
+you have done "Client IP" below).
+
+## Client IP (review fix 11; do once, after applying)
+Per-IP limits (comments, posts, messages, …, and the network list in `APPLY_read_limits.md`) use one request header,
+and only after you confirm which one a client cannot fake. Until then they are skipped (per-user limits still apply).
+The scan quota does not depend on this (it uses the IP Vercel gives `/api/analyze`).
+1. From your own computer, in PowerShell (the anon key is public: it is in the app):
+   ```powershell
+   $k = '<anon key>'; $u = 'https://nxrtnexhyieiszgglhbn.supabase.co/rest/v1/rpc/apex_ip_selftest'
+   Invoke-RestMethod -Method Post -Uri $u -Headers @{ apikey = $k } -ContentType 'application/json' -Body '{}'
+   Invoke-RestMethod -Method Post -Uri $u -Headers @{ apikey = $k; 'X-Forwarded-For' = '1.2.3.4' } -ContentType 'application/json' -Body '{}'
+   ```
+2. Compare with your real IP (any "what is my IP" page). The right header shows your real IP in **both** answers;
+   a header that shows `1.2.3.4` in the second answer can be faked by anyone and must not be used. Usually that is
+   `cf-connecting-ip` (or `xff-last`); `xff-first` is the one the review found spoofable.
+3. Set it (SQL editor): `update public.apex_settings set value = '<cf-connecting-ip | x-real-ip | xff-last>',
+   updated_at = now() where key = 'client_ip_source';` — run the self-test again: `used_now` shows your IP.
+Paste me the two answers if you are unsure; they contain only your own IP. If c9 is 0 and the run showed "must be owner of table objects",
 Supabase no longer lets `postgres` add triggers to `storage.objects` (it could on 2026-11-21): tell me, the upload
 limits then fall back to the policy alone (early check, not atomic).
 

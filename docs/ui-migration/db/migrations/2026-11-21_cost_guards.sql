@@ -60,8 +60,10 @@
 --   messages 30 / min, 500 / day (IP 1,000 / day) · follows 60 / hour, 300 / day (IP 600 / day)
 --   friend requests 30 / hour, 100 / day (IP 200 / day) · reports 20 / day (IP 40 / day)
 --
--- Not verified live (offline rule): whether Supabase's PostgREST passes the client IP in request.headers
--- (x-forwarded-for). If it does not, the per-IP limits are skipped and the per-user limits still apply.
+-- Client IP (review fix 11): per-IP limits use only the header named in apex_settings.client_ip_source, 'none' until
+-- the owner's self-test (apex_ip_selftest, APPLY_cost_guards.md "Client IP"); until then they are skipped and the
+-- per-user limits still apply. The first X-Forwarded-For entry is never trusted by default: it is client-supplied
+-- whenever a proxy appends to the header.
 
 begin;
 
@@ -97,17 +99,90 @@ end;
 $$;
 revoke all on function public.apex_rate_hit(text, integer, integer) from public, anon, authenticated;
 
--- The client IP as PostgREST reports it (first x-forwarded-for entry), or null when not available.
+-- Owner-only settings (review fix 11). Nobody can read or change them through the API.
+create table if not exists public.apex_settings (
+  key        text primary key,
+  value      text not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.apex_settings enable row level security;
+revoke all on public.apex_settings from anon, authenticated;
+-- Which request header holds the real client IP. 'none' until the owner's self-test (APPLY_cost_guards.md, "Client
+-- IP") shows which header a client cannot fake: the first X-Forwarded-For entry is whatever the client sent whenever
+-- a proxy in front appends rather than replaces it. With 'none', per-IP limits are skipped; per-user limits apply.
+insert into public.apex_settings (key, value) values ('client_ip_source', 'none') on conflict (key) do nothing;
+
+-- The client IP from the configured header only ('cf-connecting-ip' | 'x-real-ip' | 'xff-last' | 'xff-first' |
+-- 'none'), or null. Only something shaped like an IP address is returned.
 create or replace function public.apex_client_ip()
 returns text
-language sql
+language plpgsql
 stable
+security definer
 set search_path = public, pg_temp
 as $$
-  select nullif(trim(split_part(coalesce(
-    (nullif(current_setting('request.headers', true), '')::json ->> 'x-forwarded-for'), ''), ',', 1)), '')
+declare
+  v_source  text;
+  v_headers json;
+  v_xff     text[];
+  v_ip      text;
+begin
+  select s.value into v_source from public.apex_settings s where s.key = 'client_ip_source';
+  if v_source is null or v_source = 'none' then
+    return null;
+  end if;
+  v_headers := nullif(current_setting('request.headers', true), '')::json;
+  if v_headers is null then
+    return null;
+  end if;
+  if v_source in ('xff-first', 'xff-last') then
+    v_xff := string_to_array(coalesce(v_headers ->> 'x-forwarded-for', ''), ',');
+    v_ip := case when v_source = 'xff-first' then v_xff[1] else v_xff[array_length(v_xff, 1)] end;
+  elsif v_source in ('cf-connecting-ip', 'x-real-ip') then
+    v_ip := v_headers ->> v_source;
+  end if;
+  v_ip := nullif(trim(coalesce(v_ip, '')), '');
+  if v_ip is null or v_ip !~ '^[0-9A-Fa-f:.]{2,45}$' then
+    return null;
+  end if;
+  return v_ip;
+exception when others then
+  return null;                         -- malformed headers: no IP, per-user limits still apply
+end;
 $$;
 revoke all on function public.apex_client_ip() from public, anon, authenticated;
+
+-- Self-test for the owner (callable by anyone, answers only about the caller's own request): which IP each candidate
+-- header carries, and which one the server uses now. Run it twice from your own computer, once with a fake
+-- X-Forwarded-For header; the right header is the one that shows your real IP both times (APPLY_cost_guards.md).
+create or replace function public.apex_ip_selftest()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_headers json;
+  v_xff     text[];
+begin
+  begin
+    v_headers := nullif(current_setting('request.headers', true), '')::json;
+  exception when others then
+    v_headers := null;
+  end;
+  v_xff := string_to_array(coalesce(v_headers ->> 'x-forwarded-for', ''), ',');
+  return jsonb_build_object(
+    'cf-connecting-ip', v_headers ->> 'cf-connecting-ip',
+    'x-real-ip', v_headers ->> 'x-real-ip',
+    'xff-first', nullif(trim(coalesce(v_xff[1], '')), ''),
+    'xff-last', nullif(trim(coalesce(v_xff[array_length(v_xff, 1)], '')), ''),
+    'configured_source', (select s.value from public.apex_settings s where s.key = 'client_ip_source'),
+    'used_now', public.apex_client_ip());
+end;
+$$;
+revoke all on function public.apex_ip_selftest() from public;
+grant execute on function public.apex_ip_selftest() to anon, authenticated;
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- 2. The function /api/analyze already calls (per-user / per-IP tiers, guest global budget, idempotency key)

@@ -480,6 +480,13 @@ migration files in place (each commit shows its diff); new areas get new files.
   never refused), switched on as a separate step. Storage downloads are outside the hook (Supabase docs). Max rows
   stays 1000 (the store's own-garage read). The structural cut of database egress is the card photo moving to
   storage (protected store and scanner): listed as the next protected window in OPEN_QUESTIONS (OQ-25), not built.
+- **Fix 11, IP header trust:** per-IP limits use only the header named in the owner-only `apex_settings`
+  (`client_ip_source`: `cf-connecting-ip` | `x-real-ip` | `xff-last` | `xff-first` | `none`), **`none` by default**:
+  Supabase does not document whether a client's X-Forwarded-For survives its gateway, so nothing is trusted until the
+  owner's two-call self-test (`apex_ip_selftest()`, callable by anyone, answers only about the caller's own request)
+  shows a header that does not change when a fake X-Forwarded-For is sent. Only an IP-shaped value is used; any
+  failure gives "no IP", never an error. Until then per-user limits carry the load. The scan quota's IP comes from
+  Vercel (trusted headers in `/api/analyze`), so it is not affected.
 
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.

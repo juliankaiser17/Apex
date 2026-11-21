@@ -140,7 +140,7 @@ const as = async (role, sub, fn, { commit = false, ip = null } = {}) => {
     await pg.exec(`set local role ${role}`);
     await pg.query(`select set_config('request.jwt.claims', $1, true), set_config('request.headers', $2, true)`, [
       JSON.stringify(sub ? { sub, role } : { role }),
-      ip ? JSON.stringify({ 'x-forwarded-for': `${ip}, 10.0.0.1` }) : '',
+      ip ? JSON.stringify({ 'x-forwarded-for': ip }) : '', // raw header: "client-supplied, …, added by the proxy"
     ]);
     const r = await fn();
     ok = true;
@@ -421,11 +421,47 @@ check('garage: an update that keeps the photo is not counted', (await tryAs('aut
 // Per IP: lower the comment limits for this check only (the function is the one place for the numbers).
 await pg.exec(`create or replace function public.apex_write_limits(p_table text) returns integer[] language sql immutable as $$
   select case p_table when 'post_comments' then array[[86400, 5, 3]] else null end $$`);
+const comment = (uid, xff) => tryAs('authenticated', uid, `insert into public.post_comments (post_id, user_id, content) values ('${POST}', '${uid}', 'c')`, { ip: xff });
+// Review fix 11: no header is trusted until the owner's self-test; then only the configured one.
+const c0 = [];
+for (const uid of [A, A, B, C]) c0.push(await comment(uid, '203.0.113.9'));
+check('fix 11: by default no header is trusted, so per-IP limits are skipped (per-user limits still apply)', c0.every(e => e === null), JSON.stringify(c0));
+await pg.exec("delete from public.apex_rate_counters where bucket like 'w:post_comments:%'");
+await pg.exec("update public.apex_settings set value = 'xff-last' where key = 'client_ip_source'");
 const c1 = [];
-for (const uid of [A, A, B, C]) c1.push(await tryAs('authenticated', uid, `insert into public.post_comments (post_id, user_id, content) values ('${POST}', '${uid}', 'c')`, { ip: '203.0.113.9' }));
-check('per IP: 3 comments from one network, the 4th refused (different accounts)', c1.slice(0, 3).every(e => e === null) && c1[3]?.code === 'PT429' && /from this network/.test(c1[3].message + (c1[3].detail || '')), JSON.stringify(c1));
-check('per IP: another network is not affected', (await tryAs('authenticated', C, `insert into public.post_comments (post_id, user_id, content) values ('${POST}', '${C}', 'c')`, { ip: '198.51.100.7' })) === null);
-check('per IP: no header = per-user limits only', (await tryAs('authenticated', C, `insert into public.post_comments (post_id, user_id, content) values ('${POST}', '${C}', 'c')`)) === null);
+let n = 0;
+for (const uid of [A, A, B, C]) c1.push(await comment(uid, `198.51.100.${++n}, 203.0.113.9`)); // a new fake first entry each time
+check('per IP: 3 comments from one network, the 4th refused (different accounts, a rotating fake first X-Forwarded-For entry does not help)',
+  c1.slice(0, 3).every(e => e === null) && c1[3]?.code === 'PT429' && /from this network/.test(c1[3].message + (c1[3].detail || '')), JSON.stringify(c1));
+check('per IP: another network is not affected', (await comment(C, '203.0.113.9, 198.51.100.7')) === null);
+check('per IP: no header = per-user limits only', (await comment(C, null)) === null);
+const ipFrom = async (source, headers) => {
+  await pg.exec(`update public.apex_settings set value = '${source}' where key = 'client_ip_source'`);
+  // apex_client_ip is called only by the server's own (security-definer) functions, so read it as the owner
+  await pg.exec('begin');
+  try {
+    await pg.query(`select set_config('request.headers', $1, true)`, [JSON.stringify(headers)]);
+    return (await one('select public.apex_client_ip() as ip')).ip;
+  } finally {
+    await pg.exec('rollback');
+  }
+};
+check('fix 11: the app cannot call apex_client_ip directly', /permission denied/.test((await tryAs('authenticated', A, 'select public.apex_client_ip()'))?.message || ''));
+const H = { 'cf-connecting-ip': '203.0.113.5', 'x-real-ip': '203.0.113.6', 'x-forwarded-for': '6.6.6.6, 203.0.113.7' };
+check('fix 11: each source reads only its own header', (await ipFrom('cf-connecting-ip', H)) === '203.0.113.5' && (await ipFrom('x-real-ip', H)) === '203.0.113.6'
+  && (await ipFrom('xff-last', H)) === '203.0.113.7' && (await ipFrom('xff-first', H)) === '6.6.6.6' && (await ipFrom('none', H)) === null);
+check('fix 11: something that is not an IP address is ignored', (await ipFrom('cf-connecting-ip', { 'cf-connecting-ip': '<script>x</script>' })) === null);
+await pg.exec("update public.apex_settings set value = 'none' where key = 'client_ip_source'");
+const st = await as('anon', null, async () => {
+  await pg.query(`select set_config('request.headers', $1, true)`, [JSON.stringify(H)]);
+  return (await one('select public.apex_ip_selftest() as r')).r;
+});
+check('fix 11: the self-test (callable signed out) shows every candidate header for the caller and what is used now',
+  st['cf-connecting-ip'] === '203.0.113.5' && st['xff-first'] === '6.6.6.6' && st['xff-last'] === '203.0.113.7' && st.configured_source === 'none' && st.used_now === null, JSON.stringify(st));
+for (const role of ['anon', 'authenticated']) {
+  const e1 = await tryAs(role, role === 'anon' ? null : A, "update public.apex_settings set value = 'xff-first' where key = 'client_ip_source'");
+  check(`fix 11: ${role} cannot change which header is trusted`, /permission denied/.test(e1?.message || ''), e1?.message);
+}
 await pg.exec(noCron(read(MIGRATION))); // puts the real numbers back
 
 // 7. Upload limits (social-media; review fix 6). Each upload replays Storage's own sequence (src/storage/uploader.ts):
@@ -557,8 +593,11 @@ const paused = await pre('anon', null);
 check('fix 10: signed-out reads can be paused (HTTP 503) while signed-in users keep working', paused?.code === 'PT503' && (await pre('authenticated', A)) === null, JSON.stringify(paused));
 check('fix 10: the service role is never refused', (await pre('service_role', null)) === null);
 await pg.exec(`update public.apex_read_controls set anon_reads = true, blocked_ips = array['203.0.113.66']`);
-const blockedNet = await pre('anon', null, { ip: '203.0.113.66' });
-check('fix 10: a blocked network is refused (HTTP 403)', blockedNet?.code === 'PT403', JSON.stringify(blockedNet));
+check('fix 10: a blocked network does nothing while no IP header is trusted (fix 11)', (await pre('anon', null, { ip: '203.0.113.66' })) === null);
+await pg.exec("update public.apex_settings set value = 'xff-last' where key = 'client_ip_source'");
+const blockedNet = await pre('anon', null, { ip: '1.2.3.4, 203.0.113.66' });
+check('fix 10: once the header is confirmed, a blocked network is refused (HTTP 403)', blockedNet?.code === 'PT403', JSON.stringify(blockedNet));
+await pg.exec("update public.apex_settings set value = 'none' where key = 'client_ip_source'");
 await pg.exec(`update public.apex_read_controls set blocked_ips = '{}', anon_reads = false`);
 check('fix 10: if the guard itself fails (malformed claims), the request passes', (await pre('anon', null, { claims: '{not json' })) === null);
 await pg.exec('update public.apex_read_controls set anon_reads = true');
