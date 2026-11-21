@@ -453,6 +453,19 @@ migration files in place (each commit shows its diff); new areas get new files.
   stops the app from deleting its own profile row (live had "Users can delete own profile"); account deletion uses
   `delete_user_account()` (security definer) and the endpoint's service role, which RLS does not bind. The store's
   direct-delete fallback only runs when that RPC call throws (a supabase-js call returns its error instead).
+- **Fix 8, private fields and avatars:** today's scan count moves to `apex_scan_usage` (FK to profiles, no grants, RLS
+  on, no policies; `profiles.daily_scans_count` stays, no longer written: additive). Apex Pro gets
+  `apex_entitlements` (own-row read; no client writes; the webhook writes with the service role) instead of new
+  `profiles` columns, so nobody else can see whether or until when someone pays; `apex_pro_active(uuid[])` returns
+  only the ids that are Pro now, for badges (at most 500 a call). The quota reads both. **Profile photo:** empty or a
+  file in our bucket under the user's own folder (`apex_avatar_allowed`, project address written in it), enforced
+  for every writer except the service role, so also for the sign-up trigger: new sign-ups start without a photo
+  (no Google picture, no Unsplash default); an unchanged value always passes (old rows and old app versions keep
+  saving). The Customize window uploads a picked photo through `prepareImage` (400 px, no metadata) to
+  `social-media/<uid>/avatar_<time>.webp` (`src/features/profile/avatarUpload.ts`); the DiceBear presets and the
+  typed-link field are gone; "Remove photo" saves an empty photo; guests are asked to sign in. Optional owner file
+  `2026-11-21_cost_guards_legacy_avatars.sql` cleans photos stored inside profiles (fix-5 cleaner) and removes outside
+  links. Rollback keeps `apex_entitlements` (it will hold who paid).
 
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.

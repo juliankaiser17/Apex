@@ -13,6 +13,13 @@ latest commit:** the review fixes changed this file before it was ever applied.
   coordinates, location sharing (still changed through its RPC) or Pro status. Names, avatar, city, country and the
   hunt / privacy fields still save. Old app versions keep working (no error; a forbidden value just does not stick).
   The app can no longer delete its own profile row (account deletion still works through its function / endpoint).
+- Private per-user values leave the public profile: today's scan count goes to `apex_scan_usage` (nobody can read it
+  through the API) and Apex Pro will live in `apex_entitlements` (each user reads only their own row; the webhook
+  writes it; badges ask `apex_pro_active()`, which says only "Pro now").
+- A profile photo must be empty or a file in our `social-media` bucket under the user's own folder, for every writer
+  except the service role. New sign-ups therefore start without a photo (no Google picture, no Unsplash default);
+  existing photos stay until the user changes them (optional clean-up below). This also applies to edits you make in
+  the SQL editor (use the service role, or pause the trigger, as the clean-up file does).
 - Posts, comments, messages, follows, friend requests, reports, cards and uploads get daily / hourly limits (numbers
   in the migration header). Normal use is far below them. Uploads are limited by count, by declared type and by size
   (2 MB a photo, 50 MB a video, 200 MB a day per user), counted by a trigger on Storage's own write.
@@ -28,6 +35,9 @@ latest commit:** the review fixes changed this file before it was ever applied.
 ## Apply
 1. Supabase → SQL Editor → New query. Paste the whole of `2026-11-21_cost_guards.sql`. Run.
 2. Expected: "Success. No rows returned". It is one transaction: on any error nothing is changed.
+3. Optional, after `2026-11-21_security_fixes.sql` is applied too (its photo cleaner is used): first run the read-only
+   count in the header of `2026-11-21_cost_guards_legacy_avatars.sql`, then the file. It cleans photos stored inside
+   profiles (metadata removed) and removes links to other servers (initials show). Not reversible.
 
 ## Check (read-only; paste the one row back)
 ```sql
@@ -43,9 +53,13 @@ select
   has_function_privilege('authenticated', 'public.check_and_consume_rate_limit(text,integer,integer)', 'EXECUTE') as c7_user_can_call_limit_false,
   has_table_privilege('authenticated', 'public.apex_rate_counters', 'SELECT') as c8_user_reads_counters_false,
   (select count(*) from pg_trigger where tgname = 'aa_apex_upload_guard') as c9_upload_trigger_1,
-  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'profiles' and policyname = 'apex_no_self_delete') as c10_no_self_delete_1;
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'profiles' and policyname = 'apex_no_self_delete') as c10_no_self_delete_1,
+  (to_regclass('public.apex_scan_usage') is not null and to_regclass('public.apex_entitlements') is not null) as c11_private_tables_true,
+  has_table_privilege('authenticated', 'public.apex_scan_usage', 'SELECT') as c12_user_reads_scan_counts_false,
+  has_table_privilege('authenticated', 'public.apex_entitlements', 'INSERT') as c13_user_writes_pro_false,
+  public.apex_avatar_allowed('https://example.com/x.jpg', gen_random_uuid()) as c14_outside_photo_allowed_false;
 ```
-Expected: `13, 8, 1, 1, 1, false, false, false, 1, 1`. If c9 is 0 and the run showed "must be owner of table objects",
+Expected: `13, 8, 1, 1, 1, false, false, false, 1, 1, true, false, false, false`. If c9 is 0 and the run showed "must be owner of table objects",
 Supabase no longer lets `postgres` add triggers to `storage.objects` (it could on 2026-11-21): tell me, the upload
 limits then fall back to the policy alone (early check, not atomic).
 

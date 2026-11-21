@@ -176,9 +176,10 @@ api/analyze.js` must show only that block (about 30 lines out, 45 in), and `node
 -export const FREE_DAILY_SCAN_LIMIT = 3;
 +export const FREE_DAILY_SCAN_LIMIT = 10;
 ```
-Pro users: the phone already lets `isPremium` users scan without its gate; the Pro build (Part C) sets `isPremium`
-from the server's Pro status through the existing `updateUserProfile` action, so the phone gate never stops a Pro user
-before the server's 30.
+Pro users: the phone already lets `isPremium` users scan without its gate. Since review fix 4 nothing sets it (the
+mock "Enthusiast" purchase is gone and `src/features/pro/mockPremiumReset.ts` clears an old value); the Pro build
+(Part C) will set it from the server's entitlement (`apex_entitlements`, review fix 8), so the phone gate never stops
+a Pro user before the server's 30, and a value set by hand on a phone still stops at the server's 10.
 
 ### 3.4 `src/services/aiVisionService.ts` (optional; text only)
 Two lines, both `reason: 'Scanner busy, please try tomorrow!'` / `? 'Scanner busy, please try tomorrow!'`
@@ -190,8 +191,8 @@ Two lines, both `reason: 'Scanner busy, please try tomorrow!'` / `? 'Scanner bus
 | No AI call without sign-in, cap and budget | Yes: `/api/scans/ingest` answers 410; `/api/analyze` is the only scan door | `test-ingest-retired.mjs`, `node --check` |
 | The counter increments on every scan on the server | Yes: `consume_scan_quota` runs once per `/api/analyze` request that passes validation, before the cache and any AI call | PGlite 69/69 (`test-cost-guards-sql.mjs`); scanner suite 12/15 |
 | Over-cap requests are rejected before any AI call | Yes (429 `USER_DAILY_LIMIT_EXCEEDED`) | same |
-| Free 10 / Pro 30 | Yes; Pro read from `profiles.is_pro` + `pro_expires_at` (webhook only, C6) | PGlite: Pro allowed at 11, refused at 31, expired Pro = 10 |
-| A user cannot reset their own counter | Yes: the profile guard keeps `daily_scans_count` / `_reset_at` (and xp, coins, Pro) for app writes | PGlite |
+| Free 10 / Pro 30 | Yes; Pro read from `apex_entitlements` (`is_pro` + `pro_expires_at`, webhook only, C6; review fix 8), the count from `apex_scan_usage` (not readable by anyone) | PGlite: Pro allowed at 11, refused at 31, expired Pro = 10 |
+| A user cannot reset their own counter | Yes: the count is in `apex_scan_usage` (no app access), profiles cannot be deleted by the app (fix 7), and the profile guard keeps xp / coins for app writes | PGlite |
 | Global daily budget across all instances, configurable | Yes (`GLOBAL_DAILY_SCAN_BUDGET`, UTC day); answer "Scanner is busy, try again later." | PGlite: 4th of 3 refused, not counted for the user |
 | Guests | 3 a day per IP and 100 a day for all guests together (inside the global budget); a guest with no IP is refused. A capped user who drops the sign-in token gets only those 3 | PGlite (fix 2) |
 | Guests cannot starve signed-in users | The guest pool is part of the global budget, so at least 400 of 500 stay for signed-in users | PGlite (fix 2) |

@@ -37,6 +37,11 @@ drop function if exists public.apex_upload_limits();
 drop function if exists public.apex_write_rate_guard();
 drop function if exists public.apex_write_limits(text);
 drop function if exists public.apex_profile_guard();
+drop function if exists public.apex_avatar_allowed(text, uuid);
+drop function if exists public.apex_pro_active(uuid[]);
+drop table if exists public.apex_scan_usage;  -- daily counters only
+-- public.apex_entitlements is KEPT: once the webhook runs it holds who paid for Pro. Drop it by hand only while it is
+-- empty (select count(*) from public.apex_entitlements;).
 drop function if exists public.consume_scan_quota(uuid, text, integer, integer, integer, integer, integer, integer);
 drop function if exists public.consume_scan_quota(uuid, integer, integer, integer);
 drop function if exists public.check_and_consume_rate_limit(text, integer, integer);

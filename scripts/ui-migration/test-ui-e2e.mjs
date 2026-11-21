@@ -656,6 +656,58 @@ test('profile (B-10): a Customize save keeps the dream car; only an explicit sho
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// Review fix 8 (D26): the profile photo is uploaded to our own storage (the server keeps nothing else); no third-party
+// preset pictures, no typed image links; a guest is told to sign in. Storage is answered by the local stub.
+test('profile photo (review fix 8): uploaded to our storage, no presets or links, guests asked to sign in', async ({ page, errors }) => {
+  await bootApp(page);
+  const calls = await stubStorage(page);
+  const openWindow = async () => {
+    await page.click('[data-testid="header-gear"]');
+    await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+    await page.locator('[data-testid="settings-appearance"]').scrollIntoViewIfNeeded();
+    await page.click('[data-testid="settings-appearance"]');
+    await page.waitForSelector('text=Customize Identity', { timeout: 8000 });
+  };
+  const save = async () => {
+    await page.click('button:has-text("Save Profile Identity")');
+    await page.waitForSelector('text=Customize Identity', { state: 'detached', timeout: 5000 });
+  };
+  // start without a photo (the fixture user has an old outside link, which the window may still show as theirs)
+  await page.evaluate(() => { const s = window.useApexStore; s.setState({ user: { ...s.getState().user, avatarUrl: '' } }); });
+  await openWindow();
+  for (const label of ['Presets', 'Image Link', 'Apply'])
+    assert((await page.locator(`button:has-text("${label}")`).count()) === 0, `"${label}" is still offered`);
+  assert((await page.locator('[data-testid="customize-window"] img[src^="http"]').count()) === 0, 'the window still shows a picture from another server');
+  // A guest (no account id) cannot upload.
+  await page.locator('[data-testid="avatar-file"]').setInputFiles([JPG]);
+  await page.waitForSelector('[data-testid="avatar-problem"]', { timeout: 5000 });
+  assert((await page.locator('[data-testid="avatar-problem"]').innerText()) === 'Sign in to add a profile photo.', 'guest message');
+  assert(calls.length === 0, 'a guest upload reached storage');
+  await save();
+  // A signed-in user: the photo is re-encoded and stored in their own folder; its storage URL is what is saved.
+  await page.evaluate(me => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString()); // the daily popup's mark is per user id
+    const s = window.useApexStore;
+    s.setState({ user: { ...s.getState().user, id: me, avatarUrl: '' } });
+  }, ME);
+  await openWindow();
+  await page.locator('[data-testid="avatar-file"]').setInputFiles([JPG]);
+  await page.waitForSelector('[data-testid="avatar-preview"]', { timeout: 8000 });
+  const up = calls.filter(c => c.method === 'POST');
+  assert(up.length === 1 && up[0].path.startsWith(`social-media/${ME}/avatar_`) && /\.(webp|jpg)$/.test(up[0].path), `upload: ${JSON.stringify(calls)}`);
+  const src = await page.locator('[data-testid="avatar-preview"]').getAttribute('src');
+  assert(src.includes(`/storage/v1/object/public/social-media/${ME}/avatar_`), `preview src: ${src}`);
+  await save();
+  assert((await page.evaluate(() => window.useApexStore.getState().user.avatarUrl)) === src, 'the storage URL was not saved');
+  // Remove photo.
+  await openWindow();
+  await page.click(`button:has-text("Remove photo")`);
+  assert((await page.locator('[data-testid="avatar-preview-empty"]').count()) === 1, 'no empty preview after Remove photo');
+  await save();
+  assert((await page.evaluate(() => window.useApexStore.getState().user.avatarUrl)) === '', 'the photo was not removed');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // Item 4b (DECISIONS D13): other users' profiles. Supabase REST is answered by a local stub on the page (page routes
 // win over the context's abort-everything route), so nothing leaves localhost; realtime sockets are closed unconnected.
 const ME = '00000000-0000-4000-8000-0000000000aa';

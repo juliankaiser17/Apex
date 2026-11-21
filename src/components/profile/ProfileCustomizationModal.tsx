@@ -1,34 +1,29 @@
 import React, { useState, useRef, useMemo } from 'react';
 import type { Badge } from '../../types/apex';
-import { 
-  X, 
-  Check, 
-  Camera, 
-  Sparkles, 
-  User, 
-  Award, 
-  Car, 
-  Palette, 
-  Upload, 
-  Link as LinkIcon 
+import {
+  X,
+  Check,
+  Camera,
+  Sparkles,
+  User,
+  Award,
+  Car,
+  Palette,
+  Upload,
+  Trash2
 } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
 import { sounds } from '../../utils/audio';
 import { hapticTap, hapticSuccess } from '../../utils/haptics';
+import { avatarCopy, AvatarUploadError, uploadAvatar } from '../../features/profile/avatarUpload';
 
 interface ProfileCustomizationModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const AVATAR_PRESETS = [
-  { id: 'spectre', name: 'Carbon Spectre', url: 'https://api.dicebear.com/7.x/bottts/svg?seed=CarbonSpectre' },
-  { id: 'drift', name: 'Drift Sensei', url: 'https://api.dicebear.com/7.x/bottts/svg?seed=DriftSensei' },
-  { id: 'ghost', name: 'Apex Ghost', url: 'https://api.dicebear.com/7.x/bottts/svg?seed=ApexGhost' },
-  { id: 'turbo', name: 'Turbo Nomad', url: 'https://api.dicebear.com/7.x/bottts/svg?seed=TurboNomad' },
-  { id: 'diamond', name: 'Diamond Pilot', url: 'https://api.dicebear.com/7.x/bottts/svg?seed=DiamondPilot' },
-  { id: 'falcon', name: 'Cyber Falcon', url: 'https://api.dicebear.com/7.x/bottts/svg?seed=CyberFalcon' }
-];
+// Review fix 8 (D26): no preset pictures from a third-party server and no typed image links any more; a photo is
+// uploaded to our own storage (src/features/profile/avatarUpload.ts), which is all the server keeps.
 
 const DRIVER_TITLES = [
   'Apex Spotter',
@@ -88,9 +83,8 @@ export const ProfileCustomizationModal: React.FC<ProfileCustomizationModalProps>
     return badges.find(b => b.slug === featuredBadgeSlug) || unlockedBadges[0] || null;
   }, [badges, unlockedBadges, featuredBadgeSlug]);
 
-  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
-  const [customUrlInput, setCustomUrlInput] = useState('');
-  const [showUrlField, setShowUrlField] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarProblem, setAvatarProblem] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -98,6 +92,7 @@ export const ProfileCustomizationModal: React.FC<ProfileCustomizationModalProps>
   if (!isOpen) return null;
 
   const handleSave = () => {
+    if (avatarUploading) return;
     hapticSuccess();
     sounds.playTargetAcquired();
 
@@ -108,7 +103,8 @@ export const ProfileCustomizationModal: React.FC<ProfileCustomizationModalProps>
       username: cleanUsername || user.username,
       bio: bio.trim(),
       driverTitle,
-      avatarUrl: avatarUrl || user.avatarUrl,
+      // '' = "Remove photo"; an untouched photo keeps its stored value (the server keeps it as it is)
+      avatarUrl,
       // B-10 (owner-approved 2026-11-17): keep the stored favourite car / brand; picking a showcase card
       // in this window sets them (onClick below), the default showcase card never does.
       favoriteCar: favoriteCar.trim(),
@@ -126,24 +122,27 @@ export const ProfileCustomizationModal: React.FC<ProfileCustomizationModalProps>
     }, 400);
   };
 
-  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      if (dataUrl) {
-        setAvatarUrl(dataUrl);
-        hapticTap();
-      }
-    };
-    reader.readAsDataURL(file);
+  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || avatarUploading) return;
+    setAvatarProblem(null);
+    setAvatarUploading(true);
+    try {
+      setAvatarUrl(await uploadAvatar(user.id, file));
+      hapticTap();
+    } catch (err) {
+      setAvatarProblem(err instanceof AvatarUploadError ? err.message : avatarCopy.failed);
+    } finally {
+      setAvatarUploading(false);
+    }
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-      <div 
+      <div
+        data-testid="customize-window"
         className="w-full max-w-lg bg-[#0E0E0E] border border-white/10 rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-200"
         style={{ borderColor: `${cardThemeColor}40` }}
       >
@@ -180,25 +179,39 @@ export const ProfileCustomizationModal: React.FC<ProfileCustomizationModalProps>
             </label>
             <div className="flex items-center gap-4">
               <div className="relative group">
-                <img 
-                  src={avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400'} 
-                  alt="Avatar Preview" 
-                  className="w-20 h-20 rounded-2xl object-cover border-2 shadow-lg"
-                  style={{ borderColor: cardThemeColor, boxShadow: `0 0 16px ${cardThemeColor}40` }}
-                />
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt="Avatar Preview"
+                    data-testid="avatar-preview"
+                    className="w-20 h-20 rounded-2xl object-cover border-2 shadow-lg"
+                    style={{ borderColor: cardThemeColor, boxShadow: `0 0 16px ${cardThemeColor}40` }}
+                  />
+                ) : (
+                  <div
+                    data-testid="avatar-preview-empty"
+                    className="w-20 h-20 rounded-2xl border-2 shadow-lg bg-white/[0.04] flex items-center justify-center text-white/40"
+                    style={{ borderColor: cardThemeColor }}
+                  >
+                    <User className="w-8 h-8" />
+                  </div>
+                )}
                 <button
                   type="button"
+                  aria-label={avatarCopy.upload}
+                  disabled={avatarUploading}
                   onClick={() => fileInputRef.current?.click()}
                   className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 rounded-2xl flex items-center justify-center text-white transition-opacity cursor-pointer"
                 >
                   <Camera className="w-5 h-5" />
                 </button>
-                <input 
-                  type="file" 
-                  ref={fileInputRef} 
-                  accept="image/*" 
-                  className="hidden" 
-                  onChange={handleImageFileChange} 
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  data-testid="avatar-file"
+                  onChange={handleImageFileChange}
                 />
               </div>
 
@@ -206,87 +219,34 @@ export const ProfileCustomizationModal: React.FC<ProfileCustomizationModalProps>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      hapticTap();
-                      setShowAvatarPicker(!showAvatarPicker);
-                      setShowUrlField(false);
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-white/[0.05] border border-white/10 hover:border-white/20 text-xs text-white flex items-center gap-1.5 transition-all"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Presets
-                  </button>
-                  <button
-                    type="button"
+                    disabled={avatarUploading}
                     onClick={() => {
                       hapticTap();
                       fileInputRef.current?.click();
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-white/[0.05] border border-white/10 hover:border-white/20 text-xs text-white flex items-center gap-1.5 transition-all"
+                    className="px-3 py-1.5 rounded-xl bg-white/[0.05] border border-white/10 hover:border-white/20 text-xs text-white flex items-center gap-1.5 transition-all disabled:opacity-50"
                   >
-                    <Upload className="w-3.5 h-3.5" /> Upload Photo
+                    <Upload className="w-3.5 h-3.5" /> {avatarUploading ? avatarCopy.uploading : avatarCopy.upload}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      hapticTap();
-                      setShowUrlField(!showUrlField);
-                      setShowAvatarPicker(false);
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-white/[0.05] border border-white/10 hover:border-white/20 text-xs text-white flex items-center gap-1.5 transition-all"
-                  >
-                    <LinkIcon className="w-3.5 h-3.5" /> Image Link
-                  </button>
-                </div>
-
-                {showUrlField && (
-                  <div className="flex gap-2 pt-1 animate-in fade-in">
-                    <input 
-                      type="url"
-                      placeholder="Paste image URL..."
-                      value={customUrlInput}
-                      onChange={(e) => setCustomUrlInput(e.target.value)}
-                      className="flex-1 bg-black/60 border border-white/10 rounded-xl px-3 py-1 text-xs text-white placeholder-white/30 focus:outline-none focus:border-white/30"
-                    />
+                  {avatarUrl && !avatarUploading && (
                     <button
                       type="button"
                       onClick={() => {
-                        if (customUrlInput.trim()) {
-                          setAvatarUrl(customUrlInput.trim());
-                          setShowUrlField(false);
-                          setCustomUrlInput('');
-                          hapticTap();
-                        }
+                        hapticTap();
+                        setAvatarUrl('');
+                        setAvatarProblem(null);
                       }}
-                      className="px-3 py-1 rounded-xl bg-[#E8B84B] text-xs font-semibold text-black"
+                      className="px-3 py-1.5 rounded-xl bg-white/[0.05] border border-white/10 hover:border-white/20 text-xs text-white flex items-center gap-1.5 transition-all"
                     >
-                      Apply
+                      <Trash2 className="w-3.5 h-3.5" /> {avatarCopy.remove}
                     </button>
-                  </div>
+                  )}
+                </div>
+                {avatarProblem && (
+                  <p role="alert" data-testid="avatar-problem" className="text-[11px] text-red-300">{avatarProblem}</p>
                 )}
               </div>
             </div>
-
-            {/* Presets Grid */}
-            {showAvatarPicker && (
-              <div className="p-3 bg-black/50 border border-white/10 rounded-2xl grid grid-cols-6 gap-2 mt-2 animate-in fade-in">
-                {AVATAR_PRESETS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      hapticTap();
-                      setAvatarUrl(p.url);
-                    }}
-                    className={`p-1 rounded-xl border transition-all hover:scale-105 ${
-                      avatarUrl === p.url ? 'border-amber-400 bg-amber-400/10' : 'border-white/10 bg-white/[0.02]'
-                    }`}
-                    title={p.name}
-                  >
-                    <img src={p.url} alt={p.name} className="w-full h-auto rounded-lg" />
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* 2. Names & Identity */}
@@ -499,12 +459,21 @@ export const ProfileCustomizationModal: React.FC<ProfileCustomizationModalProps>
               />
 
               <div className="relative flex items-center gap-3.5">
-                <img 
-                  src={avatarUrl || user.avatarUrl} 
-                  alt="Avatar" 
-                  className="w-14 h-14 rounded-2xl object-cover border-2 shadow-lg shrink-0"
-                  style={{ borderColor: cardThemeColor }}
-                />
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt="Avatar"
+                    className="w-14 h-14 rounded-2xl object-cover border-2 shadow-lg shrink-0"
+                    style={{ borderColor: cardThemeColor }}
+                  />
+                ) : (
+                  <div
+                    className="w-14 h-14 rounded-2xl border-2 shadow-lg shrink-0 bg-white/[0.04] flex items-center justify-center text-white/40"
+                    style={{ borderColor: cardThemeColor }}
+                  >
+                    <User className="w-6 h-6" />
+                  </div>
+                )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <h4 className="text-sm font-bold text-white truncate">{displayName || user.displayName}</h4>
@@ -583,7 +552,8 @@ export const ProfileCustomizationModal: React.FC<ProfileCustomizationModalProps>
           <button
             type="button"
             onClick={handleSave}
-            className="px-6 py-2.5 rounded-xl font-bold text-xs text-white flex items-center gap-2 shadow-xl active:scale-95 transition-all cursor-pointer"
+            disabled={avatarUploading}
+            className="px-6 py-2.5 rounded-xl font-bold text-xs text-white flex items-center gap-2 shadow-xl active:scale-95 transition-all cursor-pointer disabled:opacity-60"
             style={{ 
               backgroundColor: cardThemeColor, 
               boxShadow: `0 4px 16px ${cardThemeColor}60` 

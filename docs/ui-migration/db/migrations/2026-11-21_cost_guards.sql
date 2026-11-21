@@ -33,7 +33,12 @@
 --      (the app through PostgREST), every column except the ones the app edits (username, display_name, avatar_url,
 --      city, country, allow_hunts, default_privacy_level, updated_at) keeps its stored value on UPDATE and gets its
 --      column default (start stats for xp / level / coins) on INSERT, also for columns added later (review fix 7).
---      A restrictive policy stops the app from deleting its own profile row (delete + re-insert reset the stats). Security-definer functions (record_car_scan, set_location_sharing,
+--      A restrictive policy stops the app from deleting its own profile row (delete + re-insert reset the stats).
+--      The profile photo must be empty or a file in our bucket under the user's own folder, for every writer except
+--      the service role, so also for the sign-up trigger (review fix 8).
+--   3a. apex_scan_usage (today's scan count) and apex_entitlements (Apex Pro, own-row read, webhook writes) keep
+--      private per-user values out of profiles, which everyone can read; apex_pro_active() answers only "Pro now"
+--      for badges (review fix 8). Security-definer functions (record_car_scan, set_location_sharing,
 --      claim_mission_reward, consume_scan_quota, the Apex Pro webhook writes) and the service role are not limited.
 --      Silent on purpose (no error): old app versions keep working; a forbidden value just does not stick.
 --   5. Per-user (and, where the client IP is visible, per-IP) limits on writes, as BEFORE INSERT triggers that raise
@@ -132,6 +137,56 @@ revoke all on function public.check_and_consume_rate_limit(text, integer, intege
 grant execute on function public.check_and_consume_rate_limit(text, integer, integer) to service_role;
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- 3a. Private per-user rows (review fix 8): kept out of profiles, which everyone can read in full
+-- ---------------------------------------------------------------------------------------------------------------
+-- Today's scan count. Nobody reads it through the API (no grants, RLS on, no policies); only consume_scan_quota.
+-- (profiles.daily_scans_count / daily_scans_reset_at stay where they are, no longer written: additive only.)
+create table if not exists public.apex_scan_usage (
+  user_id    uuid primary key references public.profiles (id) on delete cascade,
+  day        date not null,
+  used       integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table public.apex_scan_usage enable row level security;
+revoke all on public.apex_scan_usage from anon, authenticated;
+
+-- Apex Pro (Part C): written only by the RevenueCat webhook (service role). A user can read their own row; nobody
+-- else can see whether, or until when, someone pays. Badges use apex_pro_active(), which says only "Pro now".
+create table if not exists public.apex_entitlements (
+  user_id        uuid primary key references public.profiles (id) on delete cascade,
+  is_pro         boolean not null default false,
+  pro_expires_at timestamptz,
+  product_id     text,
+  store          text,
+  environment    text,
+  updated_at     timestamptz not null default now()
+);
+alter table public.apex_entitlements enable row level security;
+revoke all on public.apex_entitlements from anon, authenticated;
+grant select on public.apex_entitlements to authenticated;
+drop policy if exists "apex_own_entitlement_read" on public.apex_entitlements;
+create policy "apex_own_entitlement_read" on public.apex_entitlements
+  for select to authenticated
+  using (auth.uid() = user_id);
+
+-- Which of these users are Pro right now (for badges). Nothing else: no expiry, no product. At most 500 ids a call.
+create or replace function public.apex_pro_active(p_user_ids uuid[])
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select e.user_id
+    from public.apex_entitlements e
+   where e.user_id = any (p_user_ids[1:500])
+     and e.is_pro
+     and e.pro_expires_at > now()
+$$;
+revoke all on function public.apex_pro_active(uuid[]) from public;
+grant execute on function public.apex_pro_active(uuid[]) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- 3. Scan quota, one atomic call per scan (UTC day): per user, per guest IP, guest pool, per IP, global budget
 -- ---------------------------------------------------------------------------------------------------------------
 -- Codes (allowed = false): PROFILE_NOT_FOUND, USER_DAILY_LIMIT_EXCEEDED, CLIENT_IP_UNKNOWN (guest without an IP),
@@ -147,9 +202,11 @@ set search_path = public, pg_temp
 as $$
 declare
   v_day     timestamptz := (date_trunc('day', now() at time zone 'utc')) at time zone 'utc';
+  v_today   date := (now() at time zone 'utc')::date;
   v_resets  timestamptz := v_day + interval '1 day';
   v_ip      text := nullif(left(trim(coalesce(p_client_ip, '')), 64), '');
-  v_row     jsonb;
+  v_uday    date;
+  v_uused   integer;
   v_pro     boolean := false;
   v_cap     integer := null;
   v_used    integer := 0;
@@ -161,16 +218,17 @@ begin
   end if;
 
   if p_user_id is not null then
-    select to_jsonb(p) into v_row from public.profiles p where p.id = p_user_id for update;
-    if v_row is null then
+    if not exists (select 1 from public.profiles p where p.id = p_user_id) then
       return jsonb_build_object('allowed', false, 'code', 'PROFILE_NOT_FOUND');
     end if;
-    v_pro := coalesce((v_row ->> 'is_pro')::boolean, false)
-             and coalesce((v_row ->> 'pro_expires_at')::timestamptz > now(), false);
+    -- today's count lives in apex_scan_usage (review fix 8); the row is locked until the scan is counted
+    insert into public.apex_scan_usage (user_id, day, used) values (p_user_id, v_today, 0) on conflict (user_id) do nothing;
+    select u.day, u.used into v_uday, v_uused from public.apex_scan_usage u where u.user_id = p_user_id for update;
+    v_used := case when v_uday = v_today then coalesce(v_uused, 0) else 0 end;
+    select coalesce(e.is_pro and e.pro_expires_at > now(), false) into v_pro
+      from public.apex_entitlements e where e.user_id = p_user_id;
+    v_pro := coalesce(v_pro, false);
     v_cap := case when v_pro then p_pro_cap else p_free_cap end;
-    if (v_row ->> 'daily_scans_reset_at')::timestamptz >= v_day then
-      v_used := coalesce((v_row ->> 'daily_scans_count')::integer, 0);
-    end if;
     if v_used >= v_cap then
       return jsonb_build_object('allowed', false, 'code', 'USER_DAILY_LIMIT_EXCEEDED', 'used', v_used, 'cap', v_cap,
                                 'is_pro', v_pro, 'resets_at', v_resets);
@@ -196,10 +254,9 @@ begin
       raise exception using errcode = 'AQ001', message = 'GLOBAL_BUDGET_EXHAUSTED';
     end if;
     if p_user_id is not null then
-      update public.profiles
-         set daily_scans_count = v_used + 1,
-             daily_scans_reset_at = v_day
-       where id = p_user_id;
+      update public.apex_scan_usage
+         set day = v_today, used = v_used + 1, updated_at = now()
+       where user_id = p_user_id;
     end if;
   exception when sqlstate 'AQ001' then
     v_code := sqlerrm;
@@ -219,6 +276,23 @@ grant execute on function public.consume_scan_quota(uuid, text, integer, integer
 -- ---------------------------------------------------------------------------------------------------------------
 -- 4. Profile guard: the app may edit only its own profile fields; stats, counters and Pro status are server-only
 -- ---------------------------------------------------------------------------------------------------------------
+-- Review fix 8: a profile photo is empty or a file in our social-media bucket under the user's own folder. Any other
+-- link would make every viewer's phone load it from someone else's server (their IP address = rough area, and the
+-- time they looked). The project address is public (it is in the app). Change it here if the project ever moves.
+create or replace function public.apex_avatar_allowed(p_url text, p_user_id uuid)
+returns boolean
+language sql
+immutable
+as $$
+  select p_url is null or p_url = ''
+      or (p_user_id is not null
+          and length(p_url) <= 400
+          and position('..' in p_url) = 0
+          and p_url !~ '[[:space:]?#]'
+          and strpos(p_url, chr(92)) = 0
+          and starts_with(p_url, 'https://nxrtnexhyieiszgglhbn.supabase.co/storage/v1/object/public/social-media/' || p_user_id::text || '/'))
+$$;
+
 create or replace function public.apex_profile_guard()
 returns trigger
 language plpgsql
@@ -234,6 +308,20 @@ declare
   v_val   jsonb;
   v_col   record;
 begin
+  -- Profile photo (review fix 8), for every writer except the service role: also the sign-up trigger
+  -- (handle_new_user copies sign-up metadata, a Google picture, or an Unsplash default) and the SQL editor. A refused
+  -- photo stays as it was (update) or is left empty (insert); an unchanged value always passes, so old rows keep
+  -- working until the user picks a new photo.
+  if current_user <> 'service_role' then
+    if tg_op = 'INSERT' then
+      if not public.apex_avatar_allowed(new.avatar_url, new.id) then
+        new.avatar_url := null;
+      end if;
+    elsif new.avatar_url is distinct from old.avatar_url and not public.apex_avatar_allowed(new.avatar_url, new.id) then
+      new.avatar_url := old.avatar_url;
+    end if;
+  end if;
+
   -- Only direct calls from the app (PostgREST roles) are limited. Security-definer functions run as their owner and
   -- the service role is its own role, so neither is affected.
   if current_user not in ('anon', 'authenticated') then

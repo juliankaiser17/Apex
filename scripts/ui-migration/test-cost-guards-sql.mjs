@@ -165,7 +165,6 @@ const quota = (uid, caps = {}, ip = '198.51.100.20') => {
     [uid, ip, c.free, c.pro, c.global, c.guestIp, c.guestPool, c.ip]), { commit: true }).then(r => r.r);
 };
 const hitsOf = async bucket => (await one('select coalesce(sum(hits), 0)::int as n from public.apex_rate_counters where bucket = $1', [bucket])).n;
-const TODAY = "(date_trunc('day', now() at time zone 'utc') at time zone 'utc')";
 
 await pg.exec(STUB);
 
@@ -208,38 +207,62 @@ check('rate limit: empty identifier refused', (await rl('', 3, 60)).allowed === 
 await pg.exec("update public.apex_rate_counters set window_start = window_start - interval '2 minutes' where bucket = 'rl:user:abc:minute'");
 check('rate limit: a new window starts again', (await rl('user:abc:minute', 3, 60)).allowed === true);
 
-// 4. consume_scan_quota: per-user daily cap, Pro cap, global budget.
+// 4. consume_scan_quota: per-user daily cap, Pro cap, global budget. Today's count lives in apex_scan_usage and Pro in
+// apex_entitlements (review fix 8), never in the world-readable profiles row.
+const setUsage = (uid, used, daysAgo = 0) => pg.exec(`insert into public.apex_scan_usage (user_id, day, used)
+  values ('${uid}', (now() at time zone 'utc')::date - ${daysAgo}, ${used})
+  on conflict (user_id) do update set day = excluded.day, used = excluded.used`);
+const usedOf = async uid => (await one(`select coalesce((select used from public.apex_scan_usage where user_id = '${uid}'), 0)::int as n`)).n;
+const setPro = (uid, isPro, expires) => pg.exec(`insert into public.apex_entitlements (user_id, is_pro, pro_expires_at)
+  values ('${uid}', ${isPro}, ${expires}) on conflict (user_id) do update set is_pro = excluded.is_pro, pro_expires_at = excluded.pro_expires_at`);
+const resetUsage = () => pg.exec(`delete from public.apex_scan_usage where user_id in ('${A}', '${B}'); delete from public.apex_entitlements`);
 const free = [];
 for (let i = 0; i < 11; i++) free.push(await quota(A));
 check('free cap: 10 scans allowed', free.slice(0, 10).every(r => r.allowed === true), JSON.stringify(free[9]));
 check('free cap: the 11th refused with USER_DAILY_LIMIT_EXCEEDED', free[10].allowed === false && free[10].code === 'USER_DAILY_LIMIT_EXCEEDED' && free[10].cap === 10, JSON.stringify(free[10]));
 check('free cap: remaining counts down', free[0].remaining === 9 && free[9].remaining === 0);
-const pa = await one(`select daily_scans_count, daily_scans_reset_at = (date_trunc('day', now() at time zone 'utc') at time zone 'utc') as today from public.profiles where id = '${A}'`);
-check('the counter is stored on the profile (10, today)', pa.daily_scans_count === 10 && pa.today === true, JSON.stringify(pa));
-await pg.exec(`update public.profiles set daily_scans_reset_at = now() - interval '1 day' where id = '${A}'`);
+const ua = await one(`select used, day = (now() at time zone 'utc')::date as today from public.apex_scan_usage where user_id = '${A}'`);
+check('fix 8: the counter is kept in apex_scan_usage (10, today)', ua.used === 10 && ua.today === true, JSON.stringify(ua));
+check('fix 8: …and nothing is written to the world-readable profiles row', (await one(`select daily_scans_count from public.profiles where id = '${A}'`)).daily_scans_count === 0);
+for (const role of ['anon', 'authenticated']) {
+  const e1 = await tryAs(role, role === 'anon' ? null : A, 'select * from public.apex_scan_usage');
+  check(`fix 8: ${role} cannot read anyone's scan count (even their own)`, e1 && /permission denied/.test(e1.message), e1?.message);
+}
+await setUsage(A, 10, 1);
 const fresh = await quota(A);
 check("yesterday's count does not carry over (a new UTC day starts at 1)", fresh.allowed === true && fresh.used === 1, JSON.stringify(fresh));
-check('before the Pro columns exist, nobody is Pro', fresh.is_pro === false);
+check('without an entitlement row nobody is Pro', fresh.is_pro === false);
 
-// Apex Pro columns (as C6 will add them), then a Pro user gets 30.
-await pg.exec('alter table public.profiles add column is_pro boolean not null default false, add column pro_expires_at timestamptz');
-await pg.exec(`update public.profiles set is_pro = true, pro_expires_at = now() + interval '20 days', daily_scans_count = 10, daily_scans_reset_at = (date_trunc('day', now() at time zone 'utc') at time zone 'utc') where id = '${A}'`);
+// Apex Pro from apex_entitlements (written by the webhook in Part C): a Pro user gets 30.
+await setPro(A, true, "now() + interval '20 days'");
+await setUsage(A, 10);
 const pro = await quota(A);
 check('Pro: the 11th scan is allowed (cap 30)', pro.allowed === true && pro.cap === 30 && pro.is_pro === true, JSON.stringify(pro));
-await pg.exec(`update public.profiles set daily_scans_count = 30 where id = '${A}'`);
+await setUsage(A, 30);
 check('Pro: the 31st refused', (await quota(A)).code === 'USER_DAILY_LIMIT_EXCEEDED');
-await pg.exec(`update public.profiles set pro_expires_at = now() - interval '1 minute', daily_scans_count = 10 where id = '${A}'`);
+await setPro(A, true, "now() - interval '1 minute'");
+await setUsage(A, 10);
 const expired = await quota(A);
 check('expired Pro falls back to the free cap', expired.allowed === false && expired.cap === 10 && expired.is_pro === false, JSON.stringify(expired));
-await pg.exec(`update public.profiles set is_pro = true, pro_expires_at = null where id = '${A}'`);
+await setPro(A, true, 'null');
 check('is_pro without an expiry date is not Pro', (await quota(A)).is_pro === false);
+await setPro(B, true, "now() + interval '5 days'");
+err = await tryAs('authenticated', A, `insert into public.apex_entitlements (user_id, is_pro, pro_expires_at) values ('${C}', true, now() + interval '1 year')`);
+check('fix 8: the app cannot write an entitlement (no fake Pro)', !!err && /permission denied/.test(err.message), err?.message);
+err = await tryAs('authenticated', A, `update public.apex_entitlements set is_pro = true, pro_expires_at = now() + interval '1 year' where user_id = '${A}'`);
+check('fix 8: …nor change its own', !!err && /permission denied/.test(err.message), err?.message);
+const ownEnt = await as('authenticated', A, () => q('select user_id from public.apex_entitlements'));
+check("fix 8: a user reads only their own entitlement (not who else pays, or until when)", ownEnt.length === 1 && ownEnt[0].user_id === A, JSON.stringify(ownEnt));
+check('fix 8: anon reads no entitlement', !!(await tryAs('anon', null, 'select * from public.apex_entitlements')) || (await as('anon', null, () => q('select * from public.apex_entitlements'))).length === 0);
+const badges = await as('anon', null, () => q(`select * from public.apex_pro_active(array['${A}', '${B}', '${C}']::uuid[]) as id`));
+check('fix 8: apex_pro_active says only who is Pro now (B), callable by anyone', badges.length === 1 && badges[0].id === B && Object.keys(badges[0]).length === 1, JSON.stringify(badges));
 
 // Global budget (a fresh day counter: reset the scan buckets for this check).
 await pg.exec("delete from public.apex_rate_counters where bucket like 'scan_%'");
-await pg.exec(`update public.profiles set daily_scans_count = 0, is_pro = false where id in ('${A}', '${B}')`);
+await resetUsage();
 const g = [await quota(A, { global: 3 }), await quota(B, { global: 3 }), await quota(null, { global: 3 }, '203.0.113.50'), await quota(B, { global: 3 })];
 check('global budget: 3 scans across users and guests, the 4th refused', g.map(r => r.allowed).join() === 'true,true,true,false' && g[3].code === 'GLOBAL_BUDGET_EXHAUSTED', JSON.stringify(g[3]));
-check('a refused-by-budget scan is not counted for the user', (await one(`select daily_scans_count from public.profiles where id = '${B}'`)).daily_scans_count === 1);
+check('a refused-by-budget scan is not counted for the user', (await usedOf(B)) === 1);
 check('a guest scan has no user cap', g[2].cap === null && g[2].allowed === true);
 check('unknown user: PROFILE_NOT_FOUND', (await quota(C)).code === 'PROFILE_NOT_FOUND');
 err = await errorOf(`set role service_role; select public.consume_scan_quota('${A}', '1.2.3.4', null, 30, 500, 3, 100, 100); reset role;`);
@@ -248,20 +271,20 @@ check('missing caps raise an error (caller fails closed)', /caps must be given/.
 
 // 4b. Guests and budget starvation (review fix 2, DECISIONS D26).
 await pg.exec("delete from public.apex_rate_counters where bucket like 'scan_%'");
-await pg.exec(`update public.profiles set daily_scans_count = 0, daily_scans_reset_at = null, is_pro = false where id in ('${A}', '${B}')`);
+await resetUsage();
 check('guest without an IP is refused (fails closed)', (await quota(null, {}, null)).code === 'CLIENT_IP_UNKNOWN');
 const guests = [];
 for (let i = 0; i < 4; i++) guests.push(await quota(null, {}, '203.0.113.7'));
 check('guest: 3 scans a day per IP, the 4th refused', guests.map(r => r.allowed).join() === 'true,true,true,false' && guests[3].code === 'GUEST_DAILY_LIMIT_EXCEEDED', JSON.stringify(guests[3]));
 check('guest: another IP has its own 3', (await quota(null, {}, '203.0.113.8')).allowed === true);
-await pg.exec(`update public.profiles set daily_scans_count = 10, daily_scans_reset_at = ${TODAY} where id = '${A}'`);
+await setUsage(A, 10);
 check('capped user, signed in: refused', (await quota(A, {}, '203.0.113.9')).code === 'USER_DAILY_LIMIT_EXCEEDED');
 const dropped = [];
 for (let i = 0; i < 4; i++) dropped.push(await quota(null, {}, '203.0.113.9'));
 check('capped user without the sign-in token: only the guest allowance (3), then refused',
   dropped.filter(r => r.allowed).length === 3 && dropped[3].code === 'GUEST_DAILY_LIMIT_EXCEEDED', JSON.stringify(dropped.map(r => r.code || 'ok')));
 await pg.exec("delete from public.apex_rate_counters where bucket like 'scan_%'");
-await pg.exec(`update public.profiles set daily_scans_count = 0, daily_scans_reset_at = null where id in ('${A}', '${B}')`);
+await resetUsage();
 const pool = [];
 for (let i = 0; i < 6; i++) pool.push(await quota(null, { global: 10, guestPool: 4 }, `192.0.2.${i + 1}`));
 check('guest pool: 4 guest scans a day in total (6 different IPs), then GUEST_BUDGET_EXHAUSTED',
@@ -273,41 +296,70 @@ check('then the global budget is spent', (await quota(B, { global: 10, guestPool
 check('refused scans count nowhere (global 10, guest pool 4)', (await hitsOf('scan_global')) === 10 && (await hitsOf('scan_guest_pool')) === 4,
   `${await hitsOf('scan_global')} / ${await hitsOf('scan_guest_pool')}`);
 await pg.exec("delete from public.apex_rate_counters where bucket like 'scan_%'");
-await pg.exec(`update public.profiles set daily_scans_count = 0, daily_scans_reset_at = null where id in ('${A}', '${B}')`);
+await resetUsage();
 const oneIp = [];
 for (let i = 0; i < 6; i++) oneIp.push(await quota(i % 2 ? A : B, { ip: 5 }, '198.51.100.99'));
 check('per IP: 5 scans a day across accounts, the 6th refused', oneIp.filter(r => r.allowed).length === 5 && oneIp[5].code === 'IP_DAILY_LIMIT_EXCEEDED', JSON.stringify(oneIp.map(r => r.code || 'ok')));
-check('per IP: the refused scan is not counted for its user',
-  (await one(`select sum(daily_scans_count)::int as n from public.profiles where id in ('${A}', '${B}')`)).n === 5);
+check('per IP: the refused scan is not counted for its user', (await usedOf(A)) + (await usedOf(B)) === 5);
 await pg.exec("delete from public.apex_rate_counters where bucket like 'scan_%'");
-await pg.exec(`update public.profiles set daily_scans_count = 0, daily_scans_reset_at = null where id in ('${A}', '${B}')`);
+await resetUsage();
 
 // 5. Profile guard.
-await pg.exec(`update public.profiles set xp = 120, level = 3, coins = 80, daily_scans_count = 7, is_pro = false, pro_expires_at = null where id = '${A}'`);
+await pg.exec(`update public.profiles set xp = 120, level = 3, coins = 80, daily_scans_count = 7 where id = '${A}'`);
 err = await tryAs('authenticated', A, `update public.profiles set xp = 999999, level = 99, coins = 1e6, total_spots = 500, rarest_find = 'mythic',
-  daily_scans_count = 0, daily_scans_reset_at = now(), is_pro = true, pro_expires_at = now() + interval '1 year',
+  daily_scans_count = 0, daily_scans_reset_at = now(),
   latitude = 51.5, longitude = -0.1, location_sharing = 'hidden', display_name = 'New Name', city = 'Leeds' where id = '${A}'`);
 const ga = await one(`select * from public.profiles where id = '${A}'`);
 check('guard: the app write itself succeeds (no error)', err === null, err?.message);
 check('guard: xp, level, coins, spots, rarest find unchanged', ga.xp === 120 && ga.level === 3 && ga.coins === 80 && ga.total_spots === 0 && ga.rarest_find === null, JSON.stringify(ga));
-check('guard: the scan counter cannot be reset by the app', ga.daily_scans_count === 7);
-check('guard: Pro cannot be switched on by the app', ga.is_pro === false && ga.pro_expires_at === null);
+check('guard: the old scan counter column cannot be changed by the app', ga.daily_scans_count === 7);
 check('guard: coordinates and location_sharing unchanged', ga.latitude === 0 && ga.longitude === 0 && ga.location_sharing === 'approx');
 check('guard: the editable fields do change', ga.display_name === 'New Name' && ga.city === 'Leeds');
-err = await tryAs('authenticated', C, `insert into public.profiles (id, username, xp, level, coins, is_pro, daily_scans_count) values ('${C}', 'new_c', 5000, 40, 99999, true, -50)`);
+err = await tryAs('authenticated', C, `insert into public.profiles (id, username, xp, level, coins, daily_scans_count) values ('${C}', 'new_c', 5000, 40, 99999, -50)`);
 const gc = await one(`select * from public.profiles where id = '${C}'`);
-check('guard: an app insert gets safe start values', err === null && gc && gc.xp === 0 && gc.level === 1 && gc.coins === 50 && gc.is_pro === false && gc.daily_scans_count === 0 && gc.username === 'new_c', err?.message || JSON.stringify(gc));
+check('guard: an app insert gets safe start values', err === null && gc && gc.xp === 0 && gc.level === 1 && gc.coins === 50 && gc.daily_scans_count === 0 && gc.username === 'new_c', err?.message || JSON.stringify(gc));
 err = await tryAs('authenticated', C, `insert into public.profiles (id, username, xp) values ('${C}', 'renamed_c', 777) on conflict (id) do update set username = excluded.username, xp = excluded.xp`);
 const gc2 = await one(`select username, xp from public.profiles where id = '${C}'`);
 check('guard: an app upsert changes the name, not the xp', err === null && gc2.username === 'renamed_c' && gc2.xp === 0, err?.message || JSON.stringify(gc2));
-err = await tryAs('service_role', null, `update public.profiles set xp = 4321, is_pro = true, pro_expires_at = now() + interval '30 days' where id = '${A}'`);
-const gs = await one(`select xp, is_pro from public.profiles where id = '${A}'`);
-check('guard: the service role (webhook, missions) can write stats and Pro', err === null && gs.xp === 4321 && gs.is_pro === true, err?.message || JSON.stringify(gs));
+err = await tryAs('service_role', null, `update public.profiles set xp = 4321 where id = '${A}'`);
+check('guard: the service role (missions, webhook) can write stats', err === null && (await one(`select xp from public.profiles where id = '${A}'`)).xp === 4321, err?.message);
 await pg.exec(`create function public.test_definer_xp(p integer) returns void language sql security definer as $$ update public.profiles set xp = p where id = auth.uid() $$`);
 err = await tryAs('authenticated', A, 'select public.test_definer_xp(555)');
 check('guard: a security-definer function (like record_car_scan) can write stats', err === null && (await one(`select xp from public.profiles where id = '${A}'`)).xp === 555, err?.message);
 err = await tryAs('authenticated', B, `update public.profiles set display_name = 'hijack' where id = '${A}'`);
 check("guard: RLS still stops writing someone else's row", (await one(`select display_name from public.profiles where id = '${A}'`)).display_name === 'New Name');
+
+// Review fix 8: profile photo only from our bucket, the user's own folder (app, sign-up trigger, SQL editor).
+const OWN = uid => `https://nxrtnexhyieiszgglhbn.supabase.co/storage/v1/object/public/social-media/${uid}/avatar_1.webp`;
+const avatarOf = async uid => (await one(`select avatar_url from public.profiles where id = '${uid}'`)).avatar_url;
+await tryAs('authenticated', A, `update public.profiles set avatar_url = '${OWN(A)}' where id = '${A}'`);
+check('fix 8: a photo in your own folder of our bucket is saved', (await avatarOf(A)) === OWN(A));
+for (const [name, url] of [
+  ['a link to another server', 'https://tracker.example/pixel.gif?u=1'],
+  ["a file in someone else's folder", OWN(B)],
+  ['a lookalike host', `https://nxrtnexhyieiszgglhbn.supabase.co.evil.example/storage/v1/object/public/social-media/${A}/x.webp`],
+  ['a path with ..', `https://nxrtnexhyieiszgglhbn.supabase.co/storage/v1/object/public/social-media/${A}/../${B}/x.webp`],
+  ['a data URL', 'data:image/jpeg;base64,/9j/2Q=='],
+  ['a DiceBear preset', 'https://api.dicebear.com/7.x/bottts/svg?seed=ApexGhost'],
+]) {
+  await tryAs('authenticated', A, `update public.profiles set avatar_url = $$${url}$$ where id = '${A}'`);
+  check(`fix 8: ${name} is refused (the photo stays as it was)`, (await avatarOf(A)) === OWN(A));
+}
+await tryAs('authenticated', A, `update public.profiles set avatar_url = '' where id = '${A}'`);
+check('fix 8: removing the photo works', (await avatarOf(A)) === '');
+await pg.exec(`update public.profiles set avatar_url = 'https://images.unsplash.com/old.jpg' where id = '${B}'`);
+check('fix 8: the SQL editor is held to the same rule (an outside link is refused)', (await avatarOf(B)) !== 'https://images.unsplash.com/old.jpg');
+await pg.exec(`alter table public.profiles disable trigger aa_apex_profile_guard; update public.profiles set avatar_url = 'https://images.unsplash.com/old.jpg' where id = '${B}'; alter table public.profiles enable trigger aa_apex_profile_guard`);
+err = await tryAs('authenticated', B, `update public.profiles set display_name = 'B again', avatar_url = 'https://images.unsplash.com/old.jpg' where id = '${B}'`);
+check('fix 8: an old outside photo sent back unchanged still saves the rest (old rows keep working)', err === null && (await one(`select display_name from public.profiles where id = '${B}'`)).display_name === 'B again' && (await avatarOf(B)) === 'https://images.unsplash.com/old.jpg', err?.message);
+const E = '00000000-0000-4000-8000-0000000000ee';
+await pg.exec(`create function public.test_signup(p uuid) returns void language sql security definer as $$
+  insert into public.profiles (id, username, avatar_url) values (p, 'from_signup', 'https://lh3.googleusercontent.com/a/photo=s96') $$`);
+await pg.exec(`select public.test_signup('${E}')`);
+check('fix 8: the sign-up trigger path (security definer, as handle_new_user) cannot store an outside photo', (await avatarOf(E)) === null);
+err = await tryAs('service_role', null, `update public.profiles set avatar_url = 'https://lh3.googleusercontent.com/a/x' where id = '${E}'`);
+check('fix 8: the service role is not limited', err === null && (await avatarOf(E)) === 'https://lh3.googleusercontent.com/a/x', err?.message);
+await pg.exec(`delete from public.profiles where id = '${E}'`);
 
 // Review fix 7: the insert is an allowlist too (column defaults, also for columns added later); no self-delete.
 const D = '00000000-0000-4000-8000-00000000000d';
@@ -318,7 +370,7 @@ const gd = await one(`select username, created_at > now() - interval '1 minute' 
 check('fix 7: an app insert cannot choose created_at (column default)', err === null && gd.fresh === true, err?.message || JSON.stringify(gd));
 check('fix 7: a column added later is safe on insert (default / null)', gd.teen === false && gd.referral_locked_at === null, JSON.stringify(gd));
 check('fix 7: coordinates and location sharing take their defaults; start stats as at sign-up', gd.location_sharing === 'approx' && gd.latitude === 0 && gd.coins === 50 && gd.xp === 0 && gd.username === 'new_d', JSON.stringify(gd));
-await pg.exec(`update public.profiles set daily_scans_count = 10, daily_scans_reset_at = ${TODAY} where id = '${D}'`);
+await setUsage(D, 10);
 err = await tryAs('authenticated', D, `delete from public.profiles where id = '${D}'`);
 check('fix 7: the app cannot delete its own profile (the delete + re-insert reset is gone)',
   (await one(`select count(*)::int as n from public.profiles where id = '${D}'`)).n === 1 && (await quota(D, {}, '203.0.113.77')).code === 'USER_DAILY_LIMIT_EXCEEDED', err?.message);
@@ -453,6 +505,27 @@ await pg.exec(`delete from storage.objects;
 const orphans = await q('select name, size_bytes from public.apex_orphan_media_report()');
 check('orphan report: only the old unreferenced file', orphans.length === 1 && orphans[0].name.endsWith('orphan.webp') && Number(orphans[0].size_bytes) === 2000, JSON.stringify(orphans));
 check('orphan report: deletes nothing', (await one('select count(*)::int as n from storage.objects')).n === 4);
+
+// Review fix 8: the optional legacy-avatars file (needs the security-fixes migration in the same database).
+await pg.exec(`create table if not exists public.conversation_members (conversation_id uuid, user_id uuid);
+  create or replace function public.is_conversation_member(p_conv_id uuid, p_user_id uuid) returns boolean language sql stable as $$ select false $$;`);
+err = await errorOf(read('migrations/2026-11-21_security_fixes.sql'));
+check('fix 8: the security-fixes migration applies on top (its photo cleaner is used below)', err === null, err);
+const segB = (m, body) => Buffer.concat([Buffer.from([0xff, m, ((body.length + 2) >> 8) & 255, (body.length + 2) & 255]), body]);
+const exifJpeg = Buffer.concat([Buffer.from([0xff, 0xd8]), segB(0xe1, Buffer.from('Exif\0\0MM\0*apex-gps-avatar', 'latin1')),
+  segB(0xdb, Buffer.from([0, 1])), Buffer.from([0xff, 0xda, 0, 8, 1, 2, 3, 4, 5, 6, 0x12, 0x34, 0xff, 0xd9])]);
+await pg.exec('alter table public.profiles disable trigger aa_apex_profile_guard');
+await pg.exec(`update public.profiles set avatar_url = 'data:image/jpeg;base64,${exifJpeg.toString('base64')}' where id = '${A}';
+  update public.profiles set avatar_url = 'https://images.unsplash.com/photo-1534528741775' where id = '${B}';
+  update public.profiles set avatar_url = '${OWN(C)}' where id = '${C}'`);
+await pg.exec('alter table public.profiles enable trigger aa_apex_profile_guard');
+err = await errorOf(read('migrations/2026-11-21_cost_guards_legacy_avatars.sql'));
+const la = await avatarOf(A);
+check('fix 8 legacy avatars: a photo inside the profile keeps its picture and loses its metadata',
+  err === null && la.startsWith('data:image/jpeg;base64,') && !Buffer.from(la.split(',')[1], 'base64').includes(Buffer.from('apex-gps-avatar')), err || la.slice(0, 60));
+check('fix 8 legacy avatars: an outside link is removed', (await avatarOf(B)) === null);
+check('fix 8 legacy avatars: a photo in the own folder stays', (await avatarOf(C)) === OWN(C));
+check('fix 8 legacy avatars: the profile guard is switched back on', (await one(`select tgenabled from pg_trigger where tgname = 'aa_apex_profile_guard'`)).tgenabled === 'O');
 
 // 9. Rollback, then apply again.
 err = await errorOf(noCron(read(ROLLBACK)));
