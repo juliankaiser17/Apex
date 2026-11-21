@@ -377,6 +377,25 @@ Files: `db/migrations/2026-11-21_cost_guards.sql` (+ rollback, guide `db/APPLY_c
   `Retry-After`), plus a Vercel firewall rule recommended in `COSTS.md`. `vercel.json` (protected) unchanged.
 - **Phone gate:** `FREE_DAILY_SCAN_LIMIT` is 3 on the phone and 10 on the server; window 2 proposes 10 (protected).
 
+### D25 A4 audit, A5 proposal, Part B drafts (routine choices, 2026-11-21)
+- **Audit method:** repo reads plus read-only catalog queries and counts on the live project (no rows, emails,
+  positions, messages or photos read). For L0 the queries counted EXIF / GPS markers in the first bytes of the photo
+  column, without returning any photo. Report `SECURITY_AUDIT.md`; fixes are files for the owner, not applied.
+- **Fix design:** small additive pieces that keep every existing reader and the protected store working: triggers
+  that keep stored values (friend request sender / receiver), a function body that answers only about the caller
+  (`is_conversation_member`, same signature and grants), a server-side JPEG metadata strip (no image decoding, so
+  pixel data is byte for byte the same). What would remove data or change behaviour for old apps is optional, in its
+  own file (storage listing, the stored-photo clean-up).
+- **Not fixed here (protected or bigger):** L4 anti-cheat, L6 profile column exposure (the protected store reads its
+  own profile with those columns; column grants would break it), L7 city delay, the card photo moving to storage.
+- **Part B:** `docs/store/PRIVACY_POLICY_DRAFT.md` rewritten so that every sentence matches the app on 2026-11-21;
+  gaps are written as **[UNTIL FIXED]** notes, owner facts as **[OWNER]**; new `DATA_SAFETY_DRAFT.md` and
+  `TERMS_DRAFT.md`. All three are marked as drafts for a lawyer, not legal advice. Third parties found on the way:
+  OpenStreetMap tiles and Nominatim, BigDataCloud (place names from the phone's position), Google Fonts; no analytics
+  or crash SDK; `@capacitor/push-notifications` is installed but unused.
+- **`.gitignore`:** `.env*` with `!.env.example` (L11); nothing tracked matched.
+- **Gate for docs / SQL-only items:** SQL tests, guard, `check:protected`; no e2e run (no app code changed).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

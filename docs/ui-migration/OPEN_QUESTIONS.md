@@ -344,3 +344,62 @@ and whether to build it. Most of these accounts may be test accounts; the totals
 ### B-13 (HIGH, privacy) The record path can upload an exact, unblurred position (found 2026-11-20, read-only, while planning OQ-19)
 In the store's record path (`addCardToGarage`, about lines 2355–2370; protected), if the scanner fell back to its built-in sample location, the card is given the user's exact GPS coordinates, and those go to `record_car_scan` without the 1.5–2.2 km blur, so every Feed reader can see them. Rare: it needs the location to arrive between the scan and the save. The fix touches the protected scan path; proposed as part of step 2 of the plan above (blur on the server). Not changed.
 **Update 2026-11-20 (A2):** the migration fixes it on the server without touching the protected path: whatever position arrives is kept owner-only and only a random 0.8–2.5 km point is published after 5 minutes. Until the owner applies it, B-13 stays open.
+
+### OQ-A3 (owner) Cost guards: apply the migration, then window 2 (2026-11-21)
+1. Apply `db/migrations/2026-11-21_cost_guards.sql` (`db/APPLY_cost_guards.md`; offline 69/69). It makes the existing
+   `/api/analyze` limits real at once and adds the profile guard, write and upload limits. Check first that
+   `SUPABASE_SERVICE_ROLE_KEY` is set in Vercel (name only).
+2. Protected-change window 2 (`proposals/PROTECTED_WINDOW_2.md`): the per-user daily cap (free 10 / Pro 30) and the
+   global budget in `/api/analyze`, the phone gate 3 → 10, the busy text. Lift the guard by the exact text in its
+   section 5.
+3. Vercel firewall rule and billing alerts (`COSTS.md` sections 3 and 5).
+
+### OQ-A4 (owner) Data-leak fixes from SECURITY_AUDIT.md (2026-11-21)
+- **L0 (CRITICAL):** apply `2026-11-21_security_fixes.sql` (metadata stripped from new card photos) and the optional
+  `…_legacy_exif.sql` for the 13 stored cards (changes stored photos; not reversible). Later: card photo to storage
+  (protected store).
+- **L1 (CRITICAL):** account-deletion endpoint fix (it deletes the user's uploaded files; your OK), and look at the 13
+  sign-in accounts without a profile in Supabase → Authentication.
+- **L2, L8 (HIGH / MEDIUM):** in the same main migration.
+- **L5 (HIGH):** optional `…_storage_list.sql` (stops listing the public bucket).
+- **L4 (HIGH, anti-cheat):** server-signed scan results + a "photo of a screen?" check: protected scanner and AI
+  engine, a larger piece of work. Decide whether and when.
+- **L6, L7 (MEDIUM):** last sign-in / last scan times readable on every profile; a card's city shown at once. Both need
+  the protected store (own profile read through a function; city delayed with the point).
+
+### OQ-22 (owner) Children and age: what to ask at sign-up, and teen defaults (A5) — PROPOSAL, nothing built (2026-11-21)
+**Why now:** car spotting attracts teenagers; Apex has public profiles, DMs from anyone, a map of spots and (soon)
+creator links. Today the app asks nothing about age, and the privacy-policy draft only says "not for children under
+13" without any check. UK users fall under the ICO Age Appropriate Design Code (the "Children's Code": high-privacy
+defaults for under-18s, location off by default, no nudging to weaken privacy); Hong Kong's PDPO has no age code, but
+the same care applies. The legal points are for the lawyer; this is the product proposal.
+
+**(a) What to ask at sign-up, pick one:**
+1. **Month and year of birth (recommended).** Under 13: sign-up stops ("Apex is for people aged 13 and over").
+   13–17: teen account with the defaults below. 18+: today's defaults. Stored on the server in an owner-only column,
+   never shown to others. Needed if the teen defaults are to apply automatically.
+2. **"I am 13 or older" checkbox.** Simplest; blocks only self-declared under-13s. Teen defaults cannot apply (no age
+   known), so either everyone gets them or nobody does.
+Existing accounts are asked once on the next app start (same screen), before the Map and Feed.
+
+**(b) Proposed defaults for 13–17 (only after you confirm):**
+- Location sharing **Hidden** by default (they may switch to Approx.; the server rule stays the same).
+- **DMs only from friends** (accepted friend requests); messages from others are not delivered. Needs a server rule on
+  `messages` / `get_or_create_direct_conversation` (migration).
+- **Profile not searchable** (not in spotter search or Rank lists for non-friends); the profile still opens from their
+  own posts. Needs a server column, and the search and rank queries must respect it.
+- No hunts started from their spots (hunts are not live yet, B-12).
+- Apex Pro: Google Play handles purchases by minors (family and parental rules); no change in the app.
+- Creator codes: allowed (no personal data), or off for under-18s: your call.
+
+**(c) Build plan once decided:** additive migration (owner-only birth month / year, a teen flag computed by the
+server, a `searchable` flag, the DM rule); age screen in onboarding (new UI); teen defaults applied by the server at
+sign-up and when the age is first given; honest labels in Settings ("Teen account: Hidden by default …"). Tests:
+under-13 blocked, teen defaults, DM rule, search exclusion.
+
+### OQ-24 (owner, guard tooling) Guard self-test 106/107 since window 1 (2026-11-21)
+`scripts/ui-migration/test-guard-hook.mjs`, case "Bash: sanctioned revert to base", runs
+`git checkout 91ba2d0 -- src/store/useApexStore.ts` and expects "allow". The hook allows a revert only to the current
+`BASE_COMMIT`, which window 1 moved to `18319fc` (owner-approved, D23), so the case now gets "deny". The hook is right;
+the test is stale. Proposed: the case reads `BASE_COMMIT` from `BASELINE.md` instead of the fixed hash. Not changed
+without your OK (guard tooling).

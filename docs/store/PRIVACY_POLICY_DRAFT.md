@@ -1,107 +1,106 @@
-# Privacy Policy for Apex
+# Privacy Policy for Apex — DRAFT
 
-**Effective Date**: October 11, 2026  
-**Last Updated**: October 11, 2026  
-**Application**: Apex: Supercar Spotter  
-**Legal Entity**: `TODO(owner: Insert Legal Entity Name or Independent Developer Name)`  
-**Contact**: `privacy@apexspotter.app` (`TODO(owner)`)  
+> **DRAFT for review by a lawyer. Not legal advice. Do not publish as is.** Rewritten 2026-11-21 so that every
+> sentence matches what the app does on that date (checked against the code and the live database settings,
+> `docs/ui-migration/SECURITY_AUDIT.md`). Lines marked **[OWNER]** need a fact only you have; lines marked
+> **[UNTIL FIXED]** describe a gap honestly and should change when the fix ships. The previous draft promised a
+> 15-minute exact location mode, a ~1.5 km blur, a 3-day card recovery, crash reports, Play Integrity checks and
+> deletion of photos, none of which the app did; those promises are removed.
 
----
+**Effective date:** [OWNER] · **App:** Apex (Google Play: `org.juliankaiser.apex`) · **Who we are:** [OWNER: legal
+name / company, country] · **Contact:** [OWNER: privacy e-mail]
 
-## 1. Introduction
+## 1. What Apex is
+Apex lets you photograph cars, turns each photo into a collectible card, and lets you share spots, posts and
+messages with other spotters.
 
-Apex ("we," "our," or "us") provides the Apex: Supercar Spotter mobile application. This Privacy Policy describes how we collect, use, disclose, and protect personal information when you use our mobile application and related online services.
+## 2. What we collect
+**When you create an account**
+- Your e-mail address and a sign-in ID (from e-mail sign-up or Google Sign-In). With Google Sign-In we also receive
+  your name and profile photo from Google.
+- What you choose to add: username, display name, profile photo, bio, driver title, dream car, city and country.
 
-We design Apex to help enthusiasts celebrate supercars while maintaining strict control over personal location privacy and media.
+**When you scan a car**
+- The photo. It is sent to our AI provider to identify the car (section 4).
+- The card: make, model, rarity, the time of the scan, and the photo, stored on our servers with your card.
+- Where you scanned it, if you allow location: your phone's position (see section 3 for who can see it).
+- How many scans you made today (to apply the daily scan limit).
 
----
+**When you use the social features**
+- Posts (photos, videos, captions, tagged cars), comments, likes, follows, friend requests, reports and blocks.
+- Direct messages: the text, who sent it, when, and when it was read. Messages are stored on our servers and are
+  readable by the people in the chat. They are not end-to-end encrypted.
 
-## 2. Information We Collect
+**Automatically**
+- Your IP address and device type, in our servers' request logs and to apply limits against abuse (for example how
+  many scans or posts come from one network). [OWNER: log retention of Vercel / Supabase plan.]
+- We do not use advertising IDs, analytics or crash-reporting services. We do not collect your location in the
+  background; the app uses location only while it is open.
 
-### A. Information You Provide
-- **Account Credentials**: When registering or signing in via Google Sign-In or email, we collect your email address, unique account identifier, display name, and avatar image.
-- **User-Generated Content**: Vehicle photos captured with your device camera, captions, comments, and direct messages sent to friends.
+**If you buy Apex Pro** (when available): your subscription status, product, price, currency, country and
+renewal / cancellation events, received from RevenueCat and Google Play. We never receive your card or bank
+details; Google Play handles payment.
 
-### B. Information Collected Automatically
-- **Location Information**: When you scan a vehicle or view the map, we collect geographic coordinates (latitude and longitude) with your permission. You have granular control over how location is displayed using our Three-Tier Location Privacy Settings.
-- **Device & Connection Diagnostics**: Technical telemetry necessary for operational reliability, including device model, operating system version, and anonymous crash stack traces.
-- **Play Integrity Data**: Ephemeral tokens provided by Google Play Integrity to verify app authenticity and prevent bot abuse.
+**If you came through a creator's link or code:** the link's source and campaign (for example "tiktok" and the
+creator's handle) or the creator code you entered, attached to your account, so we can pay that creator a share of
+your subscription.
 
----
+## 3. Your location: who can see what
+- **You** always see your own spots at the position where you scanned them.
+- **Other people** see a spot either **approximately** — a point 0.8–2.5 km from where you were, in a random
+  direction chosen once by our server, shown no earlier than 5 minutes after the scan — or **not at all**
+  (Hidden). You choose the default in Settings › Privacy or on the Map, and can choose per spot when you post it.
+  Your exact position is kept in a part of our database that only your account can read.
+- **The city and country** of a card are shown with the card to anyone who can see it, straight away.
+  [UNTIL FIXED: SECURITY_AUDIT L7 — if the city is delayed with the point, update this sentence.]
+- **Your live position** on the Map is shown only on your own phone.
+- To show place names, your phone sends its position to a map-lookup service (OpenStreetMap Nominatim or
+  BigDataCloud) when you open the Map or set your city. Map pictures are loaded from OpenStreetMap's tile servers.
+- **Photo metadata:** photos you post are re-encoded on your phone before upload, which removes their camera
+  metadata (which can include the GPS position). [UNTIL FIXED: SECURITY_AUDIT L0 — card photos: say "removed by our
+  server" only once the fix is applied.]
 
-## 3. How We Use Your Information
+## 4. Who processes your data for us
+| Service | What for | What they receive |
+|---|---|---|
+| Supabase | database, sign-in, file storage, realtime chat | everything stored in your account |
+| Vercel | our server functions and web pages | requests to them, incl. scan photos and IP address |
+| Google (Gemini AI) and/or Cloudflare (Workers AI) [OWNER: which one is switched on] | identifying the car in a scan photo | the photo |
+| Google (Sign-In, Google Play) | signing in; app distribution; payments | as in Google's own terms |
+| RevenueCat (when Apex Pro is on) | managing subscriptions | your account ID and purchase events |
+| OpenStreetMap / Nominatim, BigDataCloud | place names and map pictures | your phone's position or the map area you view, and your IP address |
+| Google Fonts | the app's typefaces | your IP address |
+[OWNER / lawyer: whether the AI provider may use photos to improve its models depends on the plan you use (Google's
+paid API terms differ from its free tier). Do not state "not used for training" until this is confirmed.]
+We do not sell your personal data and we do not share it with advertisers.
 
-We use the information collected solely for the following purposes:
-1. **Vehicle Identification & Card Minting**: Processing captured vehicle photos through our AI vision engine to recognize make, model, trim, and engineering specs.
-2. **Local Rarity Engine**: Computing aggregate sighting prevalence within geographical regions so rarity reflects real local sightings.
-3. **Community & Social Interaction**: Displaying your public cards on the community feed, leaderboards, and facilitating 5-minute timed hunts.
-4. **Account & Service Security**: Authenticating sessions, preventing unauthorized access, and enforcing terms of service.
+## 5. What other users can see
+Your username, display name, profile photo, level, XP, number of spots, your cards (car, rarity, photo, city /
+country, scan date) and your public posts and comments. Friends-only posts are shown only to your friends. Who
+follows whom is public. [UNTIL FIXED: SECURITY_AUDIT L6 — the profile record also exposes the time of your last
+sign-in and last scan to other users; remove this note when fixed.]
 
----
+## 6. How long we keep data, and deleting it
+- We keep your data while your account exists.
+- **Deleting a card** removes it from your garage in the app. [UNTIL FIXED: OPEN_QUESTIONS B-2 — the server copy
+  of a deleted card is not removed today; it is removed when you delete your account.]
+- **Deleting your account** (Settings › Delete account) removes your profile, cards and their positions, posts,
+  comments, follows, friend requests, the messages you sent, your blocks and reports, your rewards history and your
+  sign-in account. Messages other people sent you stay in their chats. [UNTIL FIXED: SECURITY_AUDIT L1 — photos and
+  videos you posted are not yet deleted from file storage; do not publish this section until they are.]
+- Subscription and creator-payout records may be kept as required for accounting and tax, with your account
+  removed from them. [OWNER / lawyer: period.]
+- Server request logs: [OWNER: retention].
+- A web page to request deletion without the app: [OWNER: URL — Google Play requires one].
 
-## 4. Location Privacy: You Decide What Others See
+## 7. Children
+Apex is not for children under 13. [OWNER: see OPEN_QUESTIONS OQ-22 — age check at sign-up and teen defaults;
+describe them here once decided.]
 
-We recognize that automotive location data can be sensitive. Apex provides three user-controlled location settings for every post:
-- **Public with 15-Minute Delay**: Shows the spot location on the community map only after a 15-minute delay (ensuring the vehicle has departed).
-- **Approximate / Coarse (Default)**: Obfuscates coordinates to a general ~1.5 km neighborhood area or city name.
-- **Hidden / Private**: Omits location entirely from community maps; visible only in your private garage.
+## 8. Your rights
+Depending on where you live (for example the UK GDPR or Hong Kong's Personal Data (Privacy) Ordinance), you can ask
+to see, correct, export or delete your data, or object to some uses. Contact: [OWNER]. [Lawyer: controller details,
+legal bases, international transfers (Supabase / Vercel regions), the right to complain to the ICO / PCPD.]
 
-We do NOT request or collect background location data. Location is accessed only while the application is active on screen.
-
----
-
-## 5. Photo Privacy, Faces & License Plates
-
-When photographing supercars in public spaces, photos may incidentally capture license plates or bystanders.
-- **Public Posts**: We encourage users to photograph vehicles without capturing faces or personal identifiers. We are working toward automated client-side blurring of license plates and human faces.
-- **Private Garage**: Photos stored in your private garage remain accessible only by your account.
-- **AI Processing**: Photos submitted for vehicle recognition are processed by our vision service providers (Google Gemini and Cloudflare) under strict enterprise data protection terms. Customer inference images are **not used to train AI models**.
-
----
-
-## 6. How Information is Shared
-
-We do not sell, rent, or monetize your personal information to third-party data brokers or advertisers. We share information only with trusted service providers:
-- **Database & Storage**: Supabase (AWS infrastructure) for secure database and encrypted image storage.
-- **Vision Inference**: Google Cloud (Vertex AI / Gemini) and Cloudflare Workers AI for automated vehicle identification.
-- **Hosting & CDN**: Vercel and Cloudflare for global content delivery.
-- **Legal Compliance**: Where required by law, subpoena, or urgent safety request.
-
----
-
-## 7. Data Retention and Account Deletion
-
-- **Retention**: We retain personal account data for as long as your account is active.
-- **Soft Deletion Holding Period**: Cards deleted from your garage are held in a 3-day recovery holding state before being permanently erased.
-- **Full Account Deletion**: You can permanently delete your account at any time:
-  - **In-App**: Go to Profile $\rightarrow$ Settings $\rightarrow$ "Delete Account".
-  - **Web**: Submit a request via our public deletion page: `https://apexspotter.app/account-deletion` (`TODO(owner)`).
-  - Upon deletion, your profile, authentication records, photos, comments, and garage cards are permanently purged from our databases and storage buckets within 30 days.
-
----
-
-## 8. Children's Privacy
-
-Apex is not directed to children under 13 years of age (or under 16 in the European Economic Area). We do not knowingly collect personal information from children under these ages. If we discover that a child has provided us with personal information, we will delete it immediately.
-
----
-
-## 9. Your Rights (GDPR & CCPA/CPRA)
-
-Depending on your jurisdiction, you have the right to:
-- Access, review, and receive a portable copy of your personal data.
-- Correct inaccurate or outdated information.
-- Request erasure of your personal data ("Right to be Forgotten").
-- Object to or restrict certain processing activities.
-
-To exercise any of these rights, contact us at `privacy@apexspotter.app` (`TODO(owner)`).
-
----
-
-## 10. Changes to This Policy
-
-We may update this Privacy Policy from time to time. We will notify you of material changes by posting the new policy in the app and updating the "Effective Date" at the top.
-
----
-
-*Note: This draft has been prepared by technical engineering and must be reviewed by the owner and legal counsel before publication (Gate G8).*
+## 9. Changes
+We will show a notice in the app when this policy changes in a way that matters.

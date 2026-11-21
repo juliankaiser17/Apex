@@ -16,6 +16,9 @@ dist-ssr
 .env
 *.local
 .env.*.local
+# every other env file too (.env.production, .env.development, …); only the example is tracked (A4 L11)
+.env*
+!.env.example
 
 # Editor directories and files
 .vscode/*
