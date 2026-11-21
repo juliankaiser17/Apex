@@ -426,6 +426,24 @@ server, a `searchable` flag, the DM rule); age screen in onboarding (new UI); te
 sign-up and when the age is first given; honest labels in Settings ("Teen account: Hidden by default …"). Tests:
 under-13 blocked, teen defaults, DM rule, search exclusion.
 
+### OQ-27 (later) Fix 8 follow-up: new users lose their Google photo — PROPOSAL, nothing built (2026-11-21)
+Found in the security review of `bab47ac..HEAD` (owner: "log it, later"). Since the profile guard is live
+(`2026-11-21_cost_guards.sql`, review fix 8), `handle_new_user` still copies the Google `picture` link at sign-up, and
+the guard blanks it because it is not a file in our bucket. Live check (counts only): all 11 profiles have no photo.
+**Proposal (safe server-side copy; not a protected file):**
+- New endpoint `POST /api/account/import-avatar`, called by the app once after sign-in with the user's session.
+- It ignores the request body: the user id comes from the verified token, and the picture link is read with the
+  service role from that user's own `auth.users` record (identity data), never from the client.
+- Only `https://lh3.googleusercontent.com/…` is fetched, with no redirects followed, a 1 MB cap, a 5 s timeout, and only
+  JPEG / PNG / WebP by the bytes (not the label). Anything else: no photo, no error shown.
+- Server-side re-encode to 400 px with no metadata, upload with the service role as
+  `social-media/<uid>/avatar_google_<ts>.jpg`, then set `profiles.avatar_url` with the service role (passes the guard).
+- Once per user: only while `avatar_url` is empty, and recorded in a new owner-only table `apex_avatar_imports`
+  (`user_id` primary key, `status`, `at`; additive migration, no app access). Existing users get it on their next
+  sign-in.
+- Privacy: Google sees only Vercel's IP address, never a viewer's. The privacy policy draft should mention the copy.
+- Tests offline: stubbed fetch for host / redirect / size / type refusals, once-only, guard passes the stored URL.
+
 ### OQ-26 (owner) Supabase API keys: legacy JWT keys → publishable / secret keys — PLAN ONLY, nothing changed (2026-11-21)
 **Why:** the app and the Vercel functions use the legacy JWT keys (`anon`, `service_role`). Supabase's docs (read
 2026-11-21, `docs/guides/api/api-keys`, `…/migrating-to-new-api-keys`): "deprecating the anon and service_role keys by
@@ -489,6 +507,10 @@ thumbnail to storage (as the composer does) and keep only the URL. Touches the p
 (`useApexStore.ts` record path, `cardImageStorage.ts`, `ScannerModal.tsx`), so it needs its own protected-change
 window with exact diffs first. Your call on when; until then: spend cap, egress alert, and the switches in
 `db/APPLY_read_limits.md`.
+**Owner, 2026-11-21: agreed; planned for the next protected window, after the release.** Exact diffs first for the
+three files above; an additive migration with a one-off move of the existing cards (re-encode, upload, keep only the
+URL); scanner suite 12/15. It also removes most of the database-growth risk from the security review (6 MB photos in
+`garage`).
 
 ### OQ-24 (owner, guard tooling) Guard self-test 106/107 since window 1 (2026-11-21)
 `scripts/ui-migration/test-guard-hook.mjs`, case "Bash: sanctioned revert to base", runs
