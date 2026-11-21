@@ -1,8 +1,9 @@
 # Apply guide: cost guards and rate limits (A3; DECISIONS D24)
 
 Files: `migrations/2026-11-21_cost_guards.sql`, undo `migrations/2026-11-21_cost_guards_rollback.sql`.
-Tested offline in PGlite: `node scripts/ui-migration/test-cost-guards-sql.mjs` (69/69, 2026-11-21). Not run on the
-live project by Claude (you apply it).
+Tested offline in PGlite: `node scripts/ui-migration/test-cost-guards-sql.mjs` (all cases pass; the count grows with
+each review fix, DECISIONS D26). Not run on the live project by Claude (you apply it). **Use the version from the
+latest commit:** the review fixes changed this file before it was ever applied.
 
 ## What changes the moment it commits
 - `/api/analyze`'s existing limits become real across all server instances (they used a function that did not
@@ -35,7 +36,7 @@ select
   (select count(*) from pg_trigger where tgname = 'aa_apex_profile_guard') as c3_profile_guard_1,
   (select count(*) from pg_policies where schemaname = 'storage' and policyname = 'apex_upload_limits') as c4_upload_policy_1,
   (select count(*) from cron.job where jobname = 'apex_rate_counters_prune') as c5_prune_job_1,
-  has_function_privilege('anon', 'public.consume_scan_quota(uuid,integer,integer,integer)', 'EXECUTE') as c6_anon_can_call_quota_false,
+  has_function_privilege('anon', 'public.consume_scan_quota(uuid,text,integer,integer,integer,integer,integer,integer)', 'EXECUTE') as c6_anon_can_call_quota_false,
   has_function_privilege('authenticated', 'public.check_and_consume_rate_limit(text,integer,integer)', 'EXECUTE') as c7_user_can_call_limit_false,
   has_table_privilege('authenticated', 'public.apex_rate_counters', 'SELECT') as c8_user_reads_counters_false;
 ```

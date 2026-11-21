@@ -410,6 +410,13 @@ migration files in place (each commit shows its diff); new areas get new files.
   section 3.0, applied in window 2). Retiring beats adding sign-in and a quota: the app never calls it, so less code
   reaches the AI. `.vercelignore` was not used: Vercel's docs do not say it applies to Git deployments.
   `COSTS.md` now says the budget and the `GLOBAL_DAILY_SCAN_BUDGET=0` switch do not cover it until then.
+- **Fix 2, guests and budget starvation:** `consume_scan_quota(user, client_ip, free, pro, global, guest_ip,
+  guest_pool, ip_cap)`. Guests: 3 scans a day per IP and 100 a day for all guests together, inside the global
+  budget (so signed-in users always keep at least 400 of 500); a guest with no IP is refused. Every scan also counts
+  per IP across accounts (100 a day; a shared network that needs more gets a higher `IP_DAILY_SCAN_CAP`). All
+  counters are raised inside one savepoint, so a refused scan counts nowhere. The IP is the one `/api/analyze`
+  already trusts (Vercel's own headers). Numbers are env values in window 2, chosen at the guest allowance the phone
+  gives today (3) and well above a normal user's day.
 
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.

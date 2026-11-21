@@ -27,7 +27,8 @@ Status: written 2026-11-21, waiting for the owner's OK. Nothing below has been e
    `SUPABASE_SERVICE_ROLE_KEY` is set for Production. Without it `consume_scan_quota` cannot be called and, with this
    window, every signed-in scan would answer "Scanner is busy".
 3. Optional env values (defaults in brackets): `USER_DAILY_SCAN_CAP` [10], `PRO_DAILY_SCAN_CAP` [30],
-   `GLOBAL_DAILY_SCAN_BUDGET` [500]. This is the kill switch: set `GLOBAL_DAILY_SCAN_BUDGET=0` to stop all AI scans
+   `GLOBAL_DAILY_SCAN_BUDGET` [500], `GUEST_DAILY_SCAN_CAP` [3 per IP], `GUEST_DAILY_SCAN_BUDGET` [100, all guests,
+   inside the global budget], `IP_DAILY_SCAN_CAP` [100 per IP, all accounts]. This is the kill switch: set `GLOBAL_DAILY_SCAN_BUDGET=0` to stop all AI scans
    ("Scanner is busy") without a code change (a redeploy applies new env values). `VISION_SCANNING_ENABLED=false`
    still works as before (maintenance message).
 4. You lift the guard for exactly the files below (section 5), restart, say "guard lifted".
@@ -95,21 +96,30 @@ A new offline test (`scripts/ui-migration/test-ingest-retired.mjs`, written in t
 `// 4.2 Global Daily Free-Tier Budget Guard (Enforced BEFORE any AI provider call)` with:
 
 ```ts
-  // 4.1 Per-user daily scan cap + global daily scan budget, counted on the server for every scan, atomically,
-  // before any AI provider call (A3.1 / A3.2, DECISIONS D24). Pro cap when profiles.is_pro is set by the webhook.
+  // 4.1 Scan quota, counted on the server for every scan, atomically, before any AI provider call (A3.1 / A3.2,
+  // DECISIONS D24, D26 fix 2): per-user daily cap (Pro cap when the webhook has set Pro), guests per IP and from a
+  // guest pool inside the global budget, every scan per IP across accounts, and the global daily budget.
   // Fails closed: if the quota cannot be checked, no AI call is made.
   {
+    const num = (v: string | undefined, d: number) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : d);
     const freeCap = pipelineConfig.freeTierBudgets.userDailyScanCap;
-    const proCap = Number(process.env.PRO_DAILY_SCAN_CAP || 30);
+    const proCap = num(process.env.PRO_DAILY_SCAN_CAP, 30);
     const globalCap = pipelineConfig.freeTierBudgets.globalDailyScanBudget;
+    const guestIpCap = num(process.env.GUEST_DAILY_SCAN_CAP, 3);
+    const guestPoolCap = num(process.env.GUEST_DAILY_SCAN_BUDGET, 100);
+    const ipCap = num(process.env.IP_DAILY_SCAN_CAP, 100);
     let quota: { allowed?: boolean; code?: string; cap?: number | null; is_pro?: boolean; remaining?: number | null; resets_at?: string } | null = null;
     if (supabase) {
       try {
         const { data, error } = await supabase.rpc('consume_scan_quota', {
           p_user_id: authenticatedUserId,
+          p_client_ip: clientIp,
           p_free_cap: freeCap,
           p_pro_cap: proCap,
-          p_global_cap: globalCap
+          p_global_cap: globalCap,
+          p_guest_ip_cap: guestIpCap,
+          p_guest_pool_cap: guestPoolCap,
+          p_ip_cap: ipCap
         });
         if (!error && data && typeof data.allowed === 'boolean') {
           quota = data;
@@ -120,7 +130,13 @@ A new offline test (`scripts/ui-migration/test-ingest-retired.mjs`, written in t
         console.warn('[api/analyze] scan quota check error:', err?.message);
       }
     }
-    if (!quota || (!quota.allowed && quota.code !== 'USER_DAILY_LIMIT_EXCEEDED')) {
+    const limitText: Record<string, string> = {
+      USER_DAILY_LIMIT_EXCEEDED: `You have reached your daily scan limit of ${quota?.cap} scans. Limit resets tomorrow.`,
+      GUEST_DAILY_LIMIT_EXCEEDED: 'Sign in to keep scanning today.',
+      GUEST_BUDGET_EXHAUSTED: 'Sign in to keep scanning today.',
+      IP_DAILY_LIMIT_EXCEEDED: 'Too many scans from this network today. Try again tomorrow.'
+    };
+    if (!quota || (!quota.allowed && !limitText[quota.code || ''])) {
       return res.status(503).json({
         error: 'Scanner is busy, try again later.',
         code: 'SCANNER_BUSY',
@@ -129,9 +145,9 @@ A new offline test (`scripts/ui-migration/test-ingest-retired.mjs`, written in t
     }
     if (!quota.allowed) {
       return res.status(429).json({
-        error: `You have reached your daily scan limit of ${quota.cap} scans. Limit resets tomorrow.`,
-        code: 'USER_DAILY_LIMIT_EXCEEDED',
-        cap: quota.cap,
+        error: limitText[quota.code as string],
+        code: quota.code,
+        cap: quota.cap ?? null,
         isPro: quota.is_pro === true,
         resetsAt: quota.resets_at,
         retryAfter: 86400
@@ -177,7 +193,9 @@ Two lines, both `reason: 'Scanner busy, please try tomorrow!'` / `? 'Scanner bus
 | Free 10 / Pro 30 | Yes; Pro read from `profiles.is_pro` + `pro_expires_at` (webhook only, C6) | PGlite: Pro allowed at 11, refused at 31, expired Pro = 10 |
 | A user cannot reset their own counter | Yes: the profile guard keeps `daily_scans_count` / `_reset_at` (and xp, coins, Pro) for app writes | PGlite |
 | Global daily budget across all instances, configurable | Yes (`GLOBAL_DAILY_SCAN_BUDGET`, UTC day); answer "Scanner is busy, try again later." | PGlite: 4th of 3 refused, not counted for the user |
-| Guests | Global budget + the existing per-IP tiers (now real); no per-user cap (no account) | PGlite |
+| Guests | 3 a day per IP and 100 a day for all guests together (inside the global budget); a guest with no IP is refused. A capped user who drops the sign-in token gets only those 3 | PGlite (fix 2) |
+| Guests cannot starve signed-in users | The guest pool is part of the global budget, so at least 400 of 500 stay for signed-in users | PGlite (fix 2) |
+| One network cannot farm accounts | Every scan also counts per IP across accounts (100 a day; shared networks: raise `IP_DAILY_SCAN_CAP`) | PGlite (fix 2) |
 
 **Known limits (written down, not hidden):** a scan that fails at the AI provider still counts (no refund; simpler
 and safe for the bill); the day is the UTC day (resets at 01:00 in London in winter, 08:00 in Hong Kong).

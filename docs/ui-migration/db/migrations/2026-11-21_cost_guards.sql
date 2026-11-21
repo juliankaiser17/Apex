@@ -20,10 +20,15 @@
 --   2. check_and_consume_rate_limit(p_identifier, p_max_requests, p_window_seconds): the function /api/analyze already
 --      calls. Service role only. Once it exists, the analyze limits above become real across instances WITHOUT any
 --      code change or deploy (they apply to every caller of /api/analyze from the moment this commits).
---   3. consume_scan_quota(p_user_id, p_free_cap, p_pro_cap, p_global_cap): one atomic call per scan for the per-user
---      daily cap (UTC day; Pro cap when profiles.is_pro is true and pro_expires_at is in the future, read through
---      to_jsonb so this works before the Apex Pro columns exist) and the global daily scan budget. Service role only.
---      Used by /api/analyze only after protected-change window 2 (proposals/PROTECTED_WINDOW_2.md).
+--   3. consume_scan_quota(p_user_id, p_client_ip, p_free_cap, p_pro_cap, p_global_cap, p_guest_ip_cap,
+--      p_guest_pool_cap, p_ip_cap): one atomic call per scan (UTC day). Signed in: the per-user daily cap (Pro cap when
+--      profiles.is_pro is true and pro_expires_at is in the future, read through to_jsonb so this works before the
+--      Apex Pro columns exist). Guest (no user): a per-IP daily cap and a guest pool inside the global budget, so a
+--      capped user who drops the sign-in token gets only the small guest allowance and guests can never drain the
+--      budget signed-in users need; a guest with no IP is refused. Every scan: a per-IP daily cap across accounts and
+--      the global daily budget. All counters move together or not at all (savepoint), so a refused scan counts
+--      nowhere. Service role only. Used by /api/analyze only after protected-change window 2
+--      (proposals/PROTECTED_WINDOW_2.md). DECISIONS D24, D26 (review fix 2).
 --   4. apex_profile_guard: BEFORE INSERT OR UPDATE on profiles. For calls made directly by anon / authenticated
 --      (the app through PostgREST), every column except the ones the app edits (username, display_name, avatar_url,
 --      city, country, allow_hunts, default_privacy_level, updated_at) keeps its stored value on UPDATE and gets its
@@ -122,9 +127,14 @@ revoke all on function public.check_and_consume_rate_limit(text, integer, intege
 grant execute on function public.check_and_consume_rate_limit(text, integer, integer) to service_role;
 
 -- ---------------------------------------------------------------------------------------------------------------
--- 3. Per-user daily scan cap + global daily scan budget, one atomic call per scan (UTC day)
+-- 3. Scan quota, one atomic call per scan (UTC day): per user, per guest IP, guest pool, per IP, global budget
 -- ---------------------------------------------------------------------------------------------------------------
-create or replace function public.consume_scan_quota(p_user_id uuid, p_free_cap integer, p_pro_cap integer, p_global_cap integer)
+-- Codes (allowed = false): PROFILE_NOT_FOUND, USER_DAILY_LIMIT_EXCEEDED, CLIENT_IP_UNKNOWN (guest without an IP),
+-- GUEST_DAILY_LIMIT_EXCEEDED (this IP's guest scans), GUEST_BUDGET_EXHAUSTED (all guest scans today),
+-- IP_DAILY_LIMIT_EXCEEDED (all scans from this IP today, any account), GLOBAL_BUDGET_EXHAUSTED.
+create or replace function public.consume_scan_quota(p_user_id uuid, p_client_ip text, p_free_cap integer, p_pro_cap integer,
+                                                     p_global_cap integer, p_guest_ip_cap integer, p_guest_pool_cap integer,
+                                                     p_ip_cap integer)
 returns jsonb
 language plpgsql
 security definer
@@ -132,13 +142,16 @@ set search_path = public, pg_temp
 as $$
 declare
   v_day     timestamptz := (date_trunc('day', now() at time zone 'utc')) at time zone 'utc';
+  v_resets  timestamptz := v_day + interval '1 day';
+  v_ip      text := nullif(left(trim(coalesce(p_client_ip, '')), 64), '');
   v_row     jsonb;
   v_pro     boolean := false;
   v_cap     integer := null;
   v_used    integer := 0;
-  v_global  integer;
+  v_code    text;
 begin
-  if p_free_cap is null or p_pro_cap is null or p_global_cap is null or p_free_cap < 0 or p_pro_cap < 0 or p_global_cap < 0 then
+  if p_free_cap is null or p_pro_cap is null or p_global_cap is null or p_guest_ip_cap is null or p_guest_pool_cap is null
+     or p_ip_cap is null or least(p_free_cap, p_pro_cap, p_global_cap, p_guest_ip_cap, p_guest_pool_cap, p_ip_cap) < 0 then
     raise exception 'consume_scan_quota: caps must be given';
   end if;
 
@@ -155,29 +168,48 @@ begin
     end if;
     if v_used >= v_cap then
       return jsonb_build_object('allowed', false, 'code', 'USER_DAILY_LIMIT_EXCEEDED', 'used', v_used, 'cap', v_cap,
-                                'is_pro', v_pro, 'resets_at', v_day + interval '1 day');
+                                'is_pro', v_pro, 'resets_at', v_resets);
     end if;
+  elsif v_ip is null then
+    return jsonb_build_object('allowed', false, 'code', 'CLIENT_IP_UNKNOWN');
   end if;
 
-  v_global := public.apex_rate_hit('scan_global', p_global_cap, 86400);
-  if v_global > p_global_cap then
-    return jsonb_build_object('allowed', false, 'code', 'GLOBAL_BUDGET_EXHAUSTED', 'resets_at', v_day + interval '1 day');
-  end if;
-
-  if p_user_id is not null then
-    update public.profiles
-       set daily_scans_count = v_used + 1,
-           daily_scans_reset_at = v_day
-     where id = p_user_id;
+  -- Every counter is raised inside this block; if one is over its cap the block is undone, so nothing counts.
+  begin
+    if p_user_id is null then
+      if public.apex_rate_hit('scan_guest_ip:' || v_ip, p_guest_ip_cap, 86400) > p_guest_ip_cap then
+        raise exception using errcode = 'AQ001', message = 'GUEST_DAILY_LIMIT_EXCEEDED';
+      end if;
+      if public.apex_rate_hit('scan_guest_pool', p_guest_pool_cap, 86400) > p_guest_pool_cap then
+        raise exception using errcode = 'AQ001', message = 'GUEST_BUDGET_EXHAUSTED';
+      end if;
+    end if;
+    if v_ip is not null and public.apex_rate_hit('scan_ip:' || v_ip, p_ip_cap, 86400) > p_ip_cap then
+      raise exception using errcode = 'AQ001', message = 'IP_DAILY_LIMIT_EXCEEDED';
+    end if;
+    if public.apex_rate_hit('scan_global', p_global_cap, 86400) > p_global_cap then
+      raise exception using errcode = 'AQ001', message = 'GLOBAL_BUDGET_EXHAUSTED';
+    end if;
+    if p_user_id is not null then
+      update public.profiles
+         set daily_scans_count = v_used + 1,
+             daily_scans_reset_at = v_day
+       where id = p_user_id;
+    end if;
+  exception when sqlstate 'AQ001' then
+    v_code := sqlerrm;
+  end;
+  if v_code is not null then
+    return jsonb_build_object('allowed', false, 'code', v_code, 'cap', v_cap, 'is_pro', v_pro, 'resets_at', v_resets);
   end if;
 
   return jsonb_build_object('allowed', true, 'used', v_used + 1, 'cap', v_cap, 'is_pro', v_pro,
                             'remaining', case when v_cap is null then null else greatest(0, v_cap - v_used - 1) end,
-                            'resets_at', v_day + interval '1 day');
+                            'resets_at', v_resets);
 end;
 $$;
-revoke all on function public.consume_scan_quota(uuid, integer, integer, integer) from public, anon, authenticated;
-grant execute on function public.consume_scan_quota(uuid, integer, integer, integer) to service_role;
+revoke all on function public.consume_scan_quota(uuid, text, integer, integer, integer, integer, integer, integer) from public, anon, authenticated;
+grant execute on function public.consume_scan_quota(uuid, text, integer, integer, integer, integer, integer, integer) to service_role;
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- 4. Profile guard: the app may edit only its own profile fields; stats, counters and Pro status are server-only

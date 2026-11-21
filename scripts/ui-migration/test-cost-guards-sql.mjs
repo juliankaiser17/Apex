@@ -149,8 +149,15 @@ const tryAs = async (role, sub, sql, opts = {}) => {
     return { message: String(e.message || e), code: e.code || '', detail: e.detail || '' };
   }
 };
-const quota = (uid, free, pro, global) =>
-  as('service_role', null, () => one('select public.consume_scan_quota($1, $2, $3, $4) as r', [uid, free, pro, global]), { commit: true }).then(r => r.r);
+// consume_scan_quota(user, client_ip, free, pro, global, guest_ip, guest_pool, ip_cap); defaults = window 2's env defaults.
+const CAPS = { free: 10, pro: 30, global: 500, guestIp: 3, guestPool: 100, ip: 100 };
+const quota = (uid, caps = {}, ip = '198.51.100.20') => {
+  const c = { ...CAPS, ...caps };
+  return as('service_role', null, () => one('select public.consume_scan_quota($1, $2, $3, $4, $5, $6, $7, $8) as r',
+    [uid, ip, c.free, c.pro, c.global, c.guestIp, c.guestPool, c.ip]), { commit: true }).then(r => r.r);
+};
+const hitsOf = async bucket => (await one('select coalesce(sum(hits), 0)::int as n from public.apex_rate_counters where bucket = $1', [bucket])).n;
+const TODAY = "(date_trunc('day', now() at time zone 'utc') at time zone 'utc')";
 
 await pg.exec(STUB);
 
@@ -164,7 +171,7 @@ check('one prune job, daily', (await q("select schedule from cron.job where jobn
 // 2. Nothing new is callable or readable by the app.
 for (const [fn, args] of [
   ['check_and_consume_rate_limit', "'x', 1, 60"],
-  ['consume_scan_quota', `'${A}', 10, 30, 500`],
+  ['consume_scan_quota', `'${A}', '198.51.100.1', 10, 30, 500, 3, 100, 100`],
   ['apex_rate_hit', "'x', 1, 60"],
   ['apex_orphan_media_report', ''],
 ]) {
@@ -195,41 +202,77 @@ check('rate limit: a new window starts again', (await rl('user:abc:minute', 3, 6
 
 // 4. consume_scan_quota: per-user daily cap, Pro cap, global budget.
 const free = [];
-for (let i = 0; i < 11; i++) free.push(await quota(A, 10, 30, 500));
+for (let i = 0; i < 11; i++) free.push(await quota(A));
 check('free cap: 10 scans allowed', free.slice(0, 10).every(r => r.allowed === true), JSON.stringify(free[9]));
 check('free cap: the 11th refused with USER_DAILY_LIMIT_EXCEEDED', free[10].allowed === false && free[10].code === 'USER_DAILY_LIMIT_EXCEEDED' && free[10].cap === 10, JSON.stringify(free[10]));
 check('free cap: remaining counts down', free[0].remaining === 9 && free[9].remaining === 0);
 const pa = await one(`select daily_scans_count, daily_scans_reset_at = (date_trunc('day', now() at time zone 'utc') at time zone 'utc') as today from public.profiles where id = '${A}'`);
 check('the counter is stored on the profile (10, today)', pa.daily_scans_count === 10 && pa.today === true, JSON.stringify(pa));
 await pg.exec(`update public.profiles set daily_scans_reset_at = now() - interval '1 day' where id = '${A}'`);
-const fresh = await quota(A, 10, 30, 500);
+const fresh = await quota(A);
 check("yesterday's count does not carry over (a new UTC day starts at 1)", fresh.allowed === true && fresh.used === 1, JSON.stringify(fresh));
 check('before the Pro columns exist, nobody is Pro', fresh.is_pro === false);
 
 // Apex Pro columns (as C6 will add them), then a Pro user gets 30.
 await pg.exec('alter table public.profiles add column is_pro boolean not null default false, add column pro_expires_at timestamptz');
 await pg.exec(`update public.profiles set is_pro = true, pro_expires_at = now() + interval '20 days', daily_scans_count = 10, daily_scans_reset_at = (date_trunc('day', now() at time zone 'utc') at time zone 'utc') where id = '${A}'`);
-const pro = await quota(A, 10, 30, 500);
+const pro = await quota(A);
 check('Pro: the 11th scan is allowed (cap 30)', pro.allowed === true && pro.cap === 30 && pro.is_pro === true, JSON.stringify(pro));
 await pg.exec(`update public.profiles set daily_scans_count = 30 where id = '${A}'`);
-check('Pro: the 31st refused', (await quota(A, 10, 30, 500)).code === 'USER_DAILY_LIMIT_EXCEEDED');
+check('Pro: the 31st refused', (await quota(A)).code === 'USER_DAILY_LIMIT_EXCEEDED');
 await pg.exec(`update public.profiles set pro_expires_at = now() - interval '1 minute', daily_scans_count = 10 where id = '${A}'`);
-const expired = await quota(A, 10, 30, 500);
+const expired = await quota(A);
 check('expired Pro falls back to the free cap', expired.allowed === false && expired.cap === 10 && expired.is_pro === false, JSON.stringify(expired));
 await pg.exec(`update public.profiles set is_pro = true, pro_expires_at = null where id = '${A}'`);
-check('is_pro without an expiry date is not Pro', (await quota(A, 10, 30, 500)).is_pro === false);
+check('is_pro without an expiry date is not Pro', (await quota(A)).is_pro === false);
 
-// Global budget (a fresh day counter: reset the global bucket for this check).
-await pg.exec("delete from public.apex_rate_counters where bucket = 'scan_global'");
+// Global budget (a fresh day counter: reset the scan buckets for this check).
+await pg.exec("delete from public.apex_rate_counters where bucket like 'scan_%'");
 await pg.exec(`update public.profiles set daily_scans_count = 0, is_pro = false where id in ('${A}', '${B}')`);
-const g = [await quota(A, 10, 30, 3), await quota(B, 10, 30, 3), await quota(null, 10, 30, 3), await quota(B, 10, 30, 3)];
+const g = [await quota(A, { global: 3 }), await quota(B, { global: 3 }), await quota(null, { global: 3 }, '203.0.113.50'), await quota(B, { global: 3 })];
 check('global budget: 3 scans across users and guests, the 4th refused', g.map(r => r.allowed).join() === 'true,true,true,false' && g[3].code === 'GLOBAL_BUDGET_EXHAUSTED', JSON.stringify(g[3]));
 check('a refused-by-budget scan is not counted for the user', (await one(`select daily_scans_count from public.profiles where id = '${B}'`)).daily_scans_count === 1);
 check('a guest scan has no user cap', g[2].cap === null && g[2].allowed === true);
-check('unknown user: PROFILE_NOT_FOUND', (await quota(C, 10, 30, 500)).code === 'PROFILE_NOT_FOUND');
-err = await errorOf(`set role service_role; select public.consume_scan_quota('${A}', null, 30, 500); reset role;`);
+check('unknown user: PROFILE_NOT_FOUND', (await quota(C)).code === 'PROFILE_NOT_FOUND');
+err = await errorOf(`set role service_role; select public.consume_scan_quota('${A}', '1.2.3.4', null, 30, 500, 3, 100, 100); reset role;`);
 await pg.exec('reset role').catch(() => undefined);
 check('missing caps raise an error (caller fails closed)', /caps must be given/.test(err || ''), err);
+
+// 4b. Guests and budget starvation (review fix 2, DECISIONS D26).
+await pg.exec("delete from public.apex_rate_counters where bucket like 'scan_%'");
+await pg.exec(`update public.profiles set daily_scans_count = 0, daily_scans_reset_at = null, is_pro = false where id in ('${A}', '${B}')`);
+check('guest without an IP is refused (fails closed)', (await quota(null, {}, null)).code === 'CLIENT_IP_UNKNOWN');
+const guests = [];
+for (let i = 0; i < 4; i++) guests.push(await quota(null, {}, '203.0.113.7'));
+check('guest: 3 scans a day per IP, the 4th refused', guests.map(r => r.allowed).join() === 'true,true,true,false' && guests[3].code === 'GUEST_DAILY_LIMIT_EXCEEDED', JSON.stringify(guests[3]));
+check('guest: another IP has its own 3', (await quota(null, {}, '203.0.113.8')).allowed === true);
+await pg.exec(`update public.profiles set daily_scans_count = 10, daily_scans_reset_at = ${TODAY} where id = '${A}'`);
+check('capped user, signed in: refused', (await quota(A, {}, '203.0.113.9')).code === 'USER_DAILY_LIMIT_EXCEEDED');
+const dropped = [];
+for (let i = 0; i < 4; i++) dropped.push(await quota(null, {}, '203.0.113.9'));
+check('capped user without the sign-in token: only the guest allowance (3), then refused',
+  dropped.filter(r => r.allowed).length === 3 && dropped[3].code === 'GUEST_DAILY_LIMIT_EXCEEDED', JSON.stringify(dropped.map(r => r.code || 'ok')));
+await pg.exec("delete from public.apex_rate_counters where bucket like 'scan_%'");
+await pg.exec(`update public.profiles set daily_scans_count = 0, daily_scans_reset_at = null where id in ('${A}', '${B}')`);
+const pool = [];
+for (let i = 0; i < 6; i++) pool.push(await quota(null, { global: 10, guestPool: 4 }, `192.0.2.${i + 1}`));
+check('guest pool: 4 guest scans a day in total (6 different IPs), then GUEST_BUDGET_EXHAUSTED',
+  pool.filter(r => r.allowed).length === 4 && pool[5].code === 'GUEST_BUDGET_EXHAUSTED', JSON.stringify(pool.map(r => r.code || 'ok')));
+const signedIn = [];
+for (let i = 0; i < 6; i++) signedIn.push(await quota(i % 2 ? A : B, { global: 10, guestPool: 4 }, `192.0.2.${101 + i}`));
+check('guests cannot drain the budget: signed-in users still get the other 6 of 10', signedIn.every(r => r.allowed === true), JSON.stringify(signedIn.map(r => r.code || 'ok')));
+check('then the global budget is spent', (await quota(B, { global: 10, guestPool: 4 }, '192.0.2.200')).code === 'GLOBAL_BUDGET_EXHAUSTED');
+check('refused scans count nowhere (global 10, guest pool 4)', (await hitsOf('scan_global')) === 10 && (await hitsOf('scan_guest_pool')) === 4,
+  `${await hitsOf('scan_global')} / ${await hitsOf('scan_guest_pool')}`);
+await pg.exec("delete from public.apex_rate_counters where bucket like 'scan_%'");
+await pg.exec(`update public.profiles set daily_scans_count = 0, daily_scans_reset_at = null where id in ('${A}', '${B}')`);
+const oneIp = [];
+for (let i = 0; i < 6; i++) oneIp.push(await quota(i % 2 ? A : B, { ip: 5 }, '198.51.100.99'));
+check('per IP: 5 scans a day across accounts, the 6th refused', oneIp.filter(r => r.allowed).length === 5 && oneIp[5].code === 'IP_DAILY_LIMIT_EXCEEDED', JSON.stringify(oneIp.map(r => r.code || 'ok')));
+check('per IP: the refused scan is not counted for its user',
+  (await one(`select sum(daily_scans_count)::int as n from public.profiles where id in ('${A}', '${B}')`)).n === 5);
+await pg.exec("delete from public.apex_rate_counters where bucket like 'scan_%'");
+await pg.exec(`update public.profiles set daily_scans_count = 0, daily_scans_reset_at = null where id in ('${A}', '${B}')`);
 
 // 5. Profile guard.
 await pg.exec(`update public.profiles set xp = 120, level = 3, coins = 80, daily_scans_count = 7, is_pro = false, pro_expires_at = null where id = '${A}'`);
