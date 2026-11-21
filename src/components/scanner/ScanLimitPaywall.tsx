@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, Crown, X } from 'lucide-react';
-import { sounds } from '../../utils/audio';
+import { Camera, X } from 'lucide-react';
+import { FREE_DAILY_SCAN_LIMIT } from '../../utils/scanLimit';
 
 interface ScanLimitPaywallProps {
   onClose: () => void;
-  onUpgrade: () => void;
+  /**
+   * Still passed by the (protected) scanner. Not used any more: there is nothing to upgrade to yet (review fix 4,
+   * DECISIONS D26); the old button opened a free "Enthusiast" trial that was never charged.
+   */
+  onUpgrade?: () => void;
 }
 
 function msUntilMidnight(): number {
@@ -20,7 +24,7 @@ function formatCountdown(ms: number): string {
   return `${hours}h ${minutes}m`;
 }
 
-export const ScanLimitPaywall: React.FC<ScanLimitPaywallProps> = ({ onClose, onUpgrade }) => {
+export const ScanLimitPaywall: React.FC<ScanLimitPaywallProps> = ({ onClose }) => {
   const [remaining, setRemaining] = useState(msUntilMidnight());
 
   useEffect(() => {
@@ -45,22 +49,18 @@ export const ScanLimitPaywall: React.FC<ScanLimitPaywallProps> = ({ onClose, onU
         OUT OF FREE SCANS
       </h2>
       <p className="text-sm text-[#9A9088] max-w-xs mb-1">
-        You've used today's 3 free scans.
+        You've used today's {FREE_DAILY_SCAN_LIMIT} free scans.
       </p>
       <p className="text-xs text-[#6A6560] font-data mb-7">
         Resets in {formatCountdown(remaining)}
       </p>
 
       <button
-        onClick={() => {
-          sounds.playTargetLock();
-          onUpgrade();
-        }}
-        className="w-full max-w-xs py-3.5 rounded-xl bg-[#E8B84B] text-black font-display text-lg tracking-wider flex items-center justify-center gap-2 glow-accent"
+        onClick={onClose}
+        className="w-full max-w-xs py-3.5 rounded-xl bg-[#1A1A1A] border border-[#2C2C2C] text-[#F0EBE3] font-display text-lg tracking-wider"
       >
-        <Crown className="w-5 h-5" /> UPGRADE TO ENTHUSIAST
+        OK
       </button>
-      <p className="text-xs text-[#9A9088] mt-3">Unlimited scans, bonus XP, and exclusive card skins.</p>
     </div>
   );
 };

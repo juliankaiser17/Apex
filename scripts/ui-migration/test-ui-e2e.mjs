@@ -269,6 +269,48 @@ test('header (F04): Home gear opens the NEW Settings; the old screen is not reac
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+test('no mock purchases (review fix 4): no prices, no trial, no free coins; a saved mock premium is cleared', async ({ page, errors }) => {
+  await bootApp(page);
+  // A premium flag the old mock saved on a phone is cleared as soon as it appears.
+  await page.evaluate(() => {
+    const s = window.useApexStore;
+    s.setState({ user: { ...s.getState().user, isPremium: true, premiumUntil: '2099-01-01T00:00:00.000Z' } });
+  });
+  await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === false, null, { timeout: 3000 });
+  assert((await page.evaluate(() => window.useApexStore.getState().user.premiumUntil)) === undefined, 'premiumUntil kept');
+  // Settings: the membership row says Pro is not available (no "upgrade").
+  await page.click('[data-testid="header-gear"]');
+  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+  const memberRow = await page.locator('[data-testid="settings-membership"]').innerText();
+  assert(/isn't available yet/.test(memberRow) && !/upgrade/i.test(memberRow), `membership row: ${memberRow}`);
+  // Coins: balance and how to earn; no price, no buy button, no coins added.
+  const coinsBefore = await page.evaluate(() => window.useApexStore.getState().user.coins || 0);
+  await page.click('[data-testid="settings-coins"]');
+  const coins = page.locator('[data-testid="coins-sheet"]');
+  await coins.waitFor({ timeout: 5000 });
+  const coinsText = await coins.innerText();
+  assert(!/\$\s?\d/.test(coinsText), `a price is shown: ${coinsText}`);
+  assert(/aren't on sale yet/.test(coinsText) && /daily missions/.test(coinsText), `coins sheet text: ${coinsText}`);
+  assert((await coins.locator('button').count()) === 1, 'the coins sheet has a button other than Close');
+  await coins.locator('button[aria-label="Close"]').click();
+  assert((await page.evaluate(() => window.useApexStore.getState().user.coins || 0)) === coinsBefore, 'coins changed');
+  // The old mock itself, called directly, no longer adds coins (no packs exist).
+  const mock = await page.evaluate(() => window.useApexStore.getState().purchaseCoinPack('coins_medium'));
+  assert(mock.success === false, `the mock coin purchase still succeeds: ${JSON.stringify(mock)}`);
+  assert((await page.evaluate(() => window.useApexStore.getState().user.coins || 0)) === coinsBefore, 'the mock added coins');
+  // Apex Pro: "not available yet", no price, no trial, no subscribe; nothing is granted.
+  await page.evaluate(() => window.useApexStore.getState().toggleEnthusiastModal(true));
+  const pro = page.locator('[data-testid="pro-not-available"]');
+  await pro.waitFor({ timeout: 5000 });
+  const proText = await pro.innerText();
+  assert(/isn't available yet/.test(proText), `Pro sheet text: ${proText}`);
+  assert(!/\$\s?\d|trial|month|subscribe/i.test(proText), `price, trial or subscribe wording: ${proText}`);
+  await pro.locator('button:has-text("OK")').click();
+  assert((await page.evaluate(() => window.useApexStore.getState().enthusiastModalOpen)) === false, 'Pro sheet still open');
+  assert((await page.evaluate(() => window.useApexStore.getState().user.isPremium)) === false, 'premium was granted');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 test('header (F04): Feed shows "Feed" + Upload, no profile icon; Upload opens the NEW composer (item 7)', async ({ page }) => {
   await bootApp(page);
   await page.evaluate(() => window.useApexStore.getState().setActiveTab('social'));

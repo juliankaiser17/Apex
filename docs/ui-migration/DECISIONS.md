@@ -422,6 +422,15 @@ migration files in place (each commit shows its diff); new areas get new files.
   parser). Card writes join the write limits: 60 cards an hour and 300 a day per user (RPC inserts and the store's
   sync upserts count, every proposed row is one), 60 photo changes a day; a photo over 6 MB of text is refused (HTTP
   413; `/api/analyze` accepts at most 4.5 MB, a card photo is about 1 MB).
+- **Fix 4, no mock purchases (app only, no protected file):** the "Enthusiast" sheet (free "7-day trial", "$4.99 /
+  month", never charged) is now "Apex Pro isn't available yet / Nothing is on sale in Apex right now" with an OK
+  button. The coin shop (packs $1.99–$19.99 added for free) shows the balance, "Coin packs aren't on sale yet" and
+  "You earn coins from daily missions"; `coinPacks.ts` lists no packs, so the store's mock refuses every pack even if
+  called. The scan-limit sheet drops "Upgrade to Enthusiast" (OK button; the count comes from `FREE_DAILY_SCAN_LIMIT`);
+  Settings rows and skin labels say "Apex Pro" / "isn't available yet". `src/features/pro/mockPremiumReset.ts` clears
+  a premium flag the old mock saved, now and whenever it comes back (store `setState` / `subscribe`; the store stays
+  untouched). Coins the mock already added stay on those phones (phone-only; server coins are guarded by A3), and
+  skins already equipped stay equipped. Part C must replace the reset module when Pro comes from the server.
 
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.

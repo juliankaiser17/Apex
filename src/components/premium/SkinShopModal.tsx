@@ -65,7 +65,7 @@ export const SkinShopModal: React.FC = () => {
           onClick={() => toggleCoinShop(true)}
           className="flex items-center justify-center gap-1.5 text-xs text-[#9A9088] font-data"
         >
-          <Coins className="w-3.5 h-3.5 text-[#E8B84B]" /> {(user.coins || 0).toLocaleString()} coins · Add more
+          <Coins className="w-3.5 h-3.5 text-[#E8B84B]" /> {(user.coins || 0).toLocaleString()} coins · How to earn more
         </button>
 
         <div className="grid grid-cols-2 gap-3">
@@ -95,7 +95,7 @@ export const SkinShopModal: React.FC = () => {
                 <span className="text-xs font-bold text-white drop-shadow">{skin.name}</span>
                 {skin.enthusiastOnly ? (
                   <span className="flex items-center gap-1 text-[10px] font-bold text-black bg-[#FFA500] px-1.5 py-0.5 rounded-full">
-                    <Crown className="w-2.5 h-2.5" /> Enthusiast
+                    <Crown className="w-2.5 h-2.5" /> Apex Pro
                   </span>
                 ) : (
                   <span className="text-[10px] font-bold text-white/90 drop-shadow flex items-center gap-1">

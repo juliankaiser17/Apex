@@ -61,6 +61,7 @@ import { applyAppTheme } from './utils/theme';
 import { logAuthTransition } from './utils/authLogger';
 import { startLocationSharingSync } from './features/privacy/locationSharing';
 import { startOwnSpotsSync } from './features/privacy/ownSpots';
+import { startMockPremiumReset } from './features/pro/mockPremiumReset';
 
 // The "AUTH: …" debug badge exists only in dev builds: release builds do not contain its code at all (it also
 // returns null outside dev). Owner request 2026-11-20.
@@ -79,6 +80,8 @@ export const App: React.FC = () => {
     // every sign-in (src/features/privacy). Both are safe to call twice (StrictMode).
     startLocationSharingSync();
     startOwnSpotsSync();
+    // Review fix 4 (D26): clears a premium flag the old mock purchase saved without any payment.
+    startMockPremiumReset();
   }, []);
   useEffect(() => {
     document.title = 'APEX — Every Street Is a Track';

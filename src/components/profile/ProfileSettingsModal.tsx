@@ -234,7 +234,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                 <Coins className="w-5 h-5 text-[#E8B84B] shrink-0" />
                 <div className="text-left min-w-0">
                   <p className="text-sm font-bold text-white">{(user.coins || 0).toLocaleString()}</p>
-                  <p className="text-[10px] text-white/50">Add coins →</p>
+                  <p className="text-[10px] text-white/50">How to earn →</p>
                 </div>
               </button>
               <button
@@ -246,8 +246,8 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
               >
                 <Crown className="w-5 h-5 shrink-0" style={{ color: user.isPremium ? '#FFA500' : '#9A9088' }} />
                 <div className="text-left min-w-0">
-                  <p className="text-sm font-bold text-white">{user.isPremium ? 'Enthusiast' : 'Free'}</p>
-                  <p className="text-[10px] text-white/50">{user.isPremium ? 'Active' : 'Upgrade →'}</p>
+                  <p className="text-sm font-bold text-white">{user.isPremium ? 'Apex Pro' : 'Free'}</p>
+                  <p className="text-[10px] text-white/50">{user.isPremium ? 'Active' : 'Pro not available yet'}</p>
                 </div>
               </button>
             </div>
