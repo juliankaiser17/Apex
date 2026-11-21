@@ -367,8 +367,9 @@ project was redeployed.** Re-check (code + read-only live checks, same day):
   Supabase → Logs → API: `/rest/v1/rpc/check_and_consume_rate_limit` with status 200 and key role `service_role`.
 - Side effects of the key being set, already true now: `/api/account/delete` takes its service-role branch (SECURITY_AUDIT
   L1: it can answer "removed" while removing nothing; the store's own `delete_user_account()` call still does the
-  deletion); `/api/admin/ai-control` accepts the service-role key as its admin password unless `ADMIN_API_KEY` is set
-  (set a separate one, OQ-26 step 1); the deployed `/api/missions/claim` is the pre-fix-9 version until a build with
+  deletion); `/api/admin/ai-control` checks `ADMIN_API_KEY`, which was already set, so its fallback to the
+  service-role key was never in use (owner rotated `ADMIN_API_KEY` to a new random value and redeployed, 2026-11-21;
+  the code fallback itself goes in OQ-26); the deployed `/api/missions/claim` is the pre-fix-9 version until a build with
   fix 9 is deployed, so its race (R9) stays until then. Supabase's logs record `cf_connecting_ip` at its edge, which
   makes `cf-connecting-ip` the likely answer in the "Client IP" self-test (the self-test confirms it reaches the database).
 - Key migration (legacy keys deprecated): OQ-26.
@@ -436,7 +437,7 @@ the end of 2026", no removal date given; your notice says they retire in 2027. T
 | `src/api/account/delete.ts` + `api/account/delete.js` | Vercel | anon (user check) + service_role (admin delete) | env; anon hard-coded fallback | publishable + a secret key of its own |
 | `src/api/missions/claim.ts` + `api/missions/claim.js` | Vercel | anon + the caller's session (review fix 9: no service key) | env; hard-coded fallback | publishable |
 | `api/p/[id].js` | Vercel | anon, sent as `apikey` **and** `Authorization: Bearer` | env; hard-coded fallback | publishable, in `apikey` only |
-| `api/admin/ai-control.js` (protected) | Vercel | `ADMIN_API_KEY`, else **the service_role key used as its admin password** | Vercel env | its own `ADMIN_API_KEY`, never a Supabase key |
+| `api/admin/ai-control.js` (protected) | Vercel | `ADMIN_API_KEY` (set; rotated by the owner 2026-11-21). The code would use the service_role key as its admin password if that value were ever missing | Vercel env | `ADMIN_API_KEY` only: remove the service-role fallback (a missing value should refuse) |
 | `api/scans/*`, `api/verifyIntegrity.js` | Vercel | none | — | — |
 | `android/app/src/main/assets/public/assets/index-*.js` | phones | anon, baked into the bundle | release build | new release |
 | live scripts (never-run list), `.env.local` | dev machine | anon / service_role | `.env*` | update `.env.local` |
@@ -448,7 +449,9 @@ the end of 2026", no removal date given; your notice says they retire in 2027. T
 2. The hard-coded legacy anon JWT fallbacks go (5 files, 2 protected): a missing env value must fail loudly, not fall
    back to a key that will stop working.
 3. `api/p/[id].js` sends the key only as `apikey`. `/api/analyze` drops its fallback to the anon key (with the A3
-   functions that fallback silently turns the limits off; window 2 already fails closed).
+   functions that fallback silently turns the limits off; window 2 already fails closed). `/api/admin/ai-control` drops
+   its fallback to `SUPABASE_SERVICE_ROLE_KEY`: if `ADMIN_API_KEY` were ever missing, the admin password would quietly
+   become the database's master key, sent as an HTTP header; without the fallback a missing value just answers 500.
 4. supabase-js is 2.112.0; the docs give no minimum version, so test on a branch / staging project first: REST, sign-in,
    Storage upload, Realtime chat, `auth.admin.deleteUser` with a secret key.
 5. Protected files touched: `src/lib/supabase.ts`, `src/services/aiVisionService.ts`, `src/api/analyze.ts` +
@@ -456,8 +459,8 @@ the end of 2026", no removal date given; your notice says they retire in 2027. T
 
 **Order:**
 1. Create the keys (Supabase → Settings → API Keys): one publishable; secret keys "analyze", "account" (later
-   "webhook"). Set a separate random `ADMIN_API_KEY` in Vercel now, so the admin endpoint stops accepting the
-   service-role key as its password (independent of the rest; can be done today).
+   "webhook"). `ADMIN_API_KEY` needs nothing: it was already set, and the owner rotated it to a new random value and
+   redeployed on 2026-11-21.
 2. **New app release first**, with the publishable key. Legacy keys stay active, so installed old versions keep working.
    Watch the version spread in Play Console.
 3. **Then switch the server:** add the secret keys in Vercel, deploy the code that reads them first, check Supabase →
