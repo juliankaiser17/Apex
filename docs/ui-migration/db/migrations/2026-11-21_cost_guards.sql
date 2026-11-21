@@ -32,7 +32,8 @@
 --   4. apex_profile_guard: BEFORE INSERT OR UPDATE on profiles. For calls made directly by anon / authenticated
 --      (the app through PostgREST), every column except the ones the app edits (username, display_name, avatar_url,
 --      city, country, allow_hunts, default_privacy_level, updated_at) keeps its stored value on UPDATE and gets its
---      safe start value on INSERT. Security-definer functions (record_car_scan, set_location_sharing,
+--      column default (start stats for xp / level / coins) on INSERT, also for columns added later (review fix 7).
+--      A restrictive policy stops the app from deleting its own profile row (delete + re-insert reset the stats). Security-definer functions (record_car_scan, set_location_sharing,
 --      claim_mission_reward, consume_scan_quota, the Apex Pro webhook writes) and the service role are not limited.
 --      Silent on purpose (no error): old app versions keep working; a forbidden value just does not stick.
 --   5. Per-user (and, where the client IP is visible, per-IP) limits on writes, as BEFORE INSERT triggers that raise
@@ -227,8 +228,11 @@ as $$
 declare
   v_editable constant text[] := array['username', 'display_name', 'avatar_url', 'city', 'country',
                                       'allow_hunts', 'default_privacy_level', 'updated_at'];
-  v_new  jsonb;
-  v_keep jsonb;
+  v_new   jsonb;
+  v_keep  jsonb;
+  v_reset jsonb := '{}'::jsonb;
+  v_val   jsonb;
+  v_col   record;
 begin
   -- Only direct calls from the app (PostgREST roles) are limited. Security-definer functions run as their owner and
   -- the service role is its own role, so neither is affected.
@@ -246,12 +250,25 @@ begin
     return new;
   end if;
 
-  -- INSERT by the app (its own row, when the sign-up trigger did not create one): safe start values only.
-  new := jsonb_populate_record(new, jsonb_build_object(
-    'xp', 0, 'level', 1, 'coins', 50, 'streak_days', 0, 'total_spots', 0, 'rarest_find', 'None',
-    'last_scan_at', null, 'daily_scans_count', 0, 'daily_scans_reset_at', null, 'last_login_at', null,
-    'latitude', 0, 'longitude', 0, 'location_sharing', 'approx',
-    'is_pro', false, 'pro_expires_at', null, 'pro_title', null, 'pro_accent', null));
+  -- INSERT by the app (its own row, when the sign-up trigger did not create one), review fix 7: an allowlist like the
+  -- update above. Every column the app may not edit gets its column default (read from the catalog, so a column
+  -- added later, e.g. a teen or referral flag, is safe without changing this function), or null without a default.
+  -- The start stats match the sign-up trigger (handle_new_user: level 1, xp 0, 50 coins).
+  for v_col in
+    select a.attname::text as name, pg_get_expr(d.adbin, d.adrelid) as def
+      from pg_attribute a
+      left join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
+     where a.attrelid = 'public.profiles'::regclass and a.attnum > 0 and not a.attisdropped and a.attgenerated = ''
+       and a.attname::text <> 'id' and a.attname::text <> all (v_editable)
+  loop
+    v_val := null;
+    if v_col.def is not null then
+      execute format('select to_jsonb(%s)', v_col.def) into v_val;
+    end if;
+    v_reset := v_reset || jsonb_build_object(v_col.name, v_val);
+  end loop;
+  new := jsonb_populate_record(new, v_reset || jsonb_build_object(
+    'xp', 0, 'level', 1, 'coins', 50, 'streak_days', 0, 'total_spots', 0, 'rarest_find', 'None'));
   return new;
 end;
 $$;
@@ -260,6 +277,15 @@ drop trigger if exists aa_apex_profile_guard on public.profiles;
 create trigger aa_apex_profile_guard
   before insert or update on public.profiles
   for each row execute function public.apex_profile_guard();
+
+-- Review fix 7: the app cannot delete its own profile row any more (a delete + re-insert reset the stats and the
+-- scan counter). Account deletion keeps working: delete_user_account() is security definer (the table owner is not
+-- bound by RLS) and /api/account/delete uses the service role. The store's direct-delete fallback runs only when
+-- that RPC call throws.
+drop policy if exists "apex_no_self_delete" on public.profiles;
+create policy "apex_no_self_delete" on public.profiles
+  as restrictive for delete to anon, authenticated
+  using (false);
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- 5. Write limits (per user; per IP when PostgREST reports it)

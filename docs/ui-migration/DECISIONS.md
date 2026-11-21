@@ -447,6 +447,12 @@ migration files in place (each commit shows its diff); new areas get new files.
   the current counters. Type is the declared MIME type Storage records: the database never sees file contents, and
   the 2 MB photo cap makes a mislabelled video pointless. 200 MB a day = four maximum-size videos, far above a normal
   day; one place to change (`apex_upload_limits`).
+- **Fix 7, profile insert guard:** on an app INSERT every column outside the editable list gets its column default,
+  read from the catalog and evaluated, or null (so a column added later, a teen flag or a referral lock, cannot be
+  set by the app); start stats as the sign-up trigger gives them (level 1, xp 0, 50 coins). A restrictive policy
+  stops the app from deleting its own profile row (live had "Users can delete own profile"); account deletion uses
+  `delete_user_account()` (security definer) and the endpoint's service role, which RLS does not bind. The store's
+  direct-delete fallback only runs when that RPC call throws (a supabase-js call returns its error instead).
 
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.

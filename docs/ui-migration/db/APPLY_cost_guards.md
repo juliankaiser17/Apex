@@ -12,6 +12,7 @@ latest commit:** the review fixes changed this file before it was ever applied.
 - App writes to `profiles` can no longer change xp, level, coins, total spots, rarest find, the scan counter, the
   coordinates, location sharing (still changed through its RPC) or Pro status. Names, avatar, city, country and the
   hunt / privacy fields still save. Old app versions keep working (no error; a forbidden value just does not stick).
+  The app can no longer delete its own profile row (account deletion still works through its function / endpoint).
 - Posts, comments, messages, follows, friend requests, reports, cards and uploads get daily / hourly limits (numbers
   in the migration header). Normal use is far below them. Uploads are limited by count, by declared type and by size
   (2 MB a photo, 50 MB a video, 200 MB a day per user), counted by a trigger on Storage's own write.
@@ -41,9 +42,10 @@ select
   has_function_privilege('anon', 'public.consume_scan_quota(uuid,text,integer,integer,integer,integer,integer,integer)', 'EXECUTE') as c6_anon_can_call_quota_false,
   has_function_privilege('authenticated', 'public.check_and_consume_rate_limit(text,integer,integer)', 'EXECUTE') as c7_user_can_call_limit_false,
   has_table_privilege('authenticated', 'public.apex_rate_counters', 'SELECT') as c8_user_reads_counters_false,
-  (select count(*) from pg_trigger where tgname = 'aa_apex_upload_guard') as c9_upload_trigger_1;
+  (select count(*) from pg_trigger where tgname = 'aa_apex_upload_guard') as c9_upload_trigger_1,
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'profiles' and policyname = 'apex_no_self_delete') as c10_no_self_delete_1;
 ```
-Expected: `13, 8, 1, 1, 1, false, false, false, 1`. If c9 is 0 and the run showed "must be owner of table objects",
+Expected: `13, 8, 1, 1, 1, false, false, false, 1, 1`. If c9 is 0 and the run showed "must be owner of table objects",
 Supabase no longer lets `postgres` add triggers to `storage.objects` (it could on 2026-11-21): tell me, the upload
 limits then fall back to the policy alone (early check, not atomic).
 

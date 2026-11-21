@@ -57,6 +57,7 @@ alter table public.profiles enable row level security;
 create policy p_sel on public.profiles for select using (true);
 create policy p_ins on public.profiles for insert with check (auth.uid() = id);
 create policy p_upd on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
+create policy p_del on public.profiles for delete using (auth.uid() = id); -- live: "Users can delete own profile."
 
 create table public.posts (id uuid primary key default gen_random_uuid(), user_id uuid not null, caption text,
   media_url text, thumbnail_url text, created_at timestamptz default now());
@@ -307,6 +308,25 @@ err = await tryAs('authenticated', A, 'select public.test_definer_xp(555)');
 check('guard: a security-definer function (like record_car_scan) can write stats', err === null && (await one(`select xp from public.profiles where id = '${A}'`)).xp === 555, err?.message);
 err = await tryAs('authenticated', B, `update public.profiles set display_name = 'hijack' where id = '${A}'`);
 check("guard: RLS still stops writing someone else's row", (await one(`select display_name from public.profiles where id = '${A}'`)).display_name === 'New Name');
+
+// Review fix 7: the insert is an allowlist too (column defaults, also for columns added later); no self-delete.
+const D = '00000000-0000-4000-8000-00000000000d';
+await pg.exec("alter table public.profiles add column teen boolean default false, add column referral_locked_at timestamptz");
+err = await tryAs('authenticated', D, `insert into public.profiles (id, username, created_at, last_login_at, teen, referral_locked_at, location_sharing, latitude)
+  values ('${D}', 'new_d', '2019-01-01', '2019-01-01', true, '2019-01-01', 'hidden', 51.5)`);
+const gd = await one(`select username, created_at > now() - interval '1 minute' as fresh, teen, referral_locked_at, location_sharing, latitude, coins, xp from public.profiles where id = '${D}'`);
+check('fix 7: an app insert cannot choose created_at (column default)', err === null && gd.fresh === true, err?.message || JSON.stringify(gd));
+check('fix 7: a column added later is safe on insert (default / null)', gd.teen === false && gd.referral_locked_at === null, JSON.stringify(gd));
+check('fix 7: coordinates and location sharing take their defaults; start stats as at sign-up', gd.location_sharing === 'approx' && gd.latitude === 0 && gd.coins === 50 && gd.xp === 0 && gd.username === 'new_d', JSON.stringify(gd));
+await pg.exec(`update public.profiles set daily_scans_count = 10, daily_scans_reset_at = ${TODAY} where id = '${D}'`);
+err = await tryAs('authenticated', D, `delete from public.profiles where id = '${D}'`);
+check('fix 7: the app cannot delete its own profile (the delete + re-insert reset is gone)',
+  (await one(`select count(*)::int as n from public.profiles where id = '${D}'`)).n === 1 && (await quota(D, {}, '203.0.113.77')).code === 'USER_DAILY_LIMIT_EXCEEDED', err?.message);
+await pg.exec(`create function public.test_definer_delete(p uuid) returns void language sql security definer as $$ delete from public.profiles where id = p $$`);
+err = await tryAs('authenticated', D, `select public.test_definer_delete('${D}')`);
+check('fix 7: account deletion through a security-definer function (delete_user_account) still works',
+  err === null && (await one(`select count(*)::int as n from public.profiles where id = '${D}'`)).n === 0, err?.message);
+await pg.exec('alter table public.profiles drop column teen, drop column referral_locked_at');
 
 // 6. Write limits.
 const insertPosts = async (uid, n, ip = null) => {
