@@ -40,7 +40,7 @@ store it anywhere you can see; Google's billing page shows the real totals.
 |---|---|---|
 | Plan | Must be **Pro** before the creator launch (Part E), **spend cap on** | the spend cap stops surprise overage; with it on, the project slows / pauses features at the quota instead of billing |
 | Database size | tiny (11 profiles, 13 cards on 2026-11-21) | counters from A3 are pruned daily |
-| File storage (`social-media` bucket) | photos ≤ 300 KB + thumbnail; videos ≤ 50 MB / 60 s | upload limits from A3 (120 files / 10 videos per user per day); orphan report `apex_orphan_media_report()` |
+| File storage (`social-media` bucket) | photos ≤ 300 KB + thumbnail; videos ≤ 50 MB / 60 s (sizes the app makes; the server allows 2 MB a photo) | upload limits from A3 (per user a day: 120 files, 10 videos, 200 MB; counted on Storage's own write, by declared type and real size); orphan report `apex_orphan_media_report()` |
 | Egress (bandwidth: every photo / video someone views) | public bucket, served from Supabase | the largest storage-side cost driver; videos dominate |
 | **Card photos inside the database** | every card stores its full scan photo as text in `garage.image_url` (~1 MB per card, 13 of 13 cards on 2026-11-21) | every Feed / profile read of `garage(*)` downloads ~1 MB per card shown (database egress), and 1,000 users × 20 cards ≈ 20 GB of database (the Pro plan includes 8 GB). Fix: photo to storage as a ≤300 KB file (protected store; SECURITY_AUDIT L0) |
 | Realtime, auth (monthly active users) | chat, follows, friend requests | well inside Pro quotas at this size |

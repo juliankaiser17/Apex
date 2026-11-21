@@ -39,8 +39,11 @@
 --      SQLSTATE 'PT429' (PostgREST answers HTTP 429): posts, post_comments, messages, follows, friend_requests,
 --      reports, garage (cards; plus a limit on photo changes, review fix 3). A refused write rolls back, so it does
 --      not count.
---   6. Uploads to the social-media bucket: a RESTRICTIVE insert policy on storage.objects (per user: 60 files an
---      hour, 120 files a day, of which at most 10 videos a day; a photo is 2 files: the photo and its thumbnail).
+--   6. Uploads to the social-media bucket (review fix 6): per user 60 files an hour, 120 a day, 10 videos a day and
+--      200 MB a day; a photo is at most 2 MB, a video 50 MB (a photo is 2 files: the photo and its thumbnail). Type =
+--      the declared MIME type Storage records, never the file name. Counted atomically by a trigger on
+--      storage.objects (it fires on Storage's superuser write); a RESTRICTIVE policy refuses early when the declared
+--      size / type or the current counters are already over.
 --   7. apex_orphan_media_report(): REPORT ONLY (OPEN_QUESTIONS OQ-19 a). Lists social-media files older than 24 h
 --      that no post / post_media row points to. Deletes nothing. Service role / SQL editor only.
 --   8. A daily pg_cron job that removes counter windows older than 2 days (counters only; no user data). Skipped if
@@ -341,20 +344,133 @@ create trigger aa_apex_write_rate_photo before update of image_url on public.gar
   execute function public.apex_write_rate_guard('garage_photo');
 
 -- ---------------------------------------------------------------------------------------------------------------
--- 6. Upload limits for the social-media bucket (counts the caller's files created in the last hour / day)
+-- 6. Upload limits for the social-media bucket (review fix 6, DECISIONS D26): by size and declared type, atomic
 -- ---------------------------------------------------------------------------------------------------------------
-create or replace function public.apex_upload_allowed(p_bucket text, p_name text)
+-- How Supabase Storage writes (its source, src/storage/uploader.ts): first a caller-role RLS probe (an insert that is
+-- rolled back, carrying the declared type and length), then the upload, then the real objects row written AS
+-- SUPERUSER with the stored file's size and type; if that write fails, Storage deletes the uploaded file. So:
+--   * the authoritative limit is a TRIGGER on storage.objects (it fires on the superuser write too). It raises
+--     per-user day / hour counters in apex_rate_counters; the counter row stays locked until the transaction ends,
+--     so parallel uploads are counted one after another (no count-then-insert race). Probe rows roll back, so only
+--     real uploads count; a refused upload counts nowhere;
+--   * the RESTRICTIVE policy is only an early check on the declared type / length and the current counters, so an
+--     upload that is obviously over the limit is refused before its bytes are sent.
+-- Type = the declared MIME type Storage records (the database never sees file contents, so it cannot sniff them).
+-- That is enough for the bill: anything declared as an image is capped at 2 MB, so a video named or labelled as a
+-- photo cannot get past the video limits. An overwrite through upsert counts as a new upload (twice: insert try and
+-- update); the app never overwrites (upsert: false). One place for the numbers:
+create or replace function public.apex_upload_limits()
+returns jsonb
+language sql
+immutable
+as $$
+  select jsonb_build_object(
+    'files_hour', 60,                  -- a photo is 2 files (photo + thumbnail)
+    'files_day', 120,
+    'videos_day', 10,
+    'kb_day', 200 * 1024,              -- 200 MB of uploads a day per user
+    'image_max_bytes', 2 * 1024 * 1024, -- the app sends photos of at most ~300 KB
+    'video_max_bytes', 50 * 1024 * 1024)
+$$;
+
+-- Adds p_amount to a fixed-window counter and returns the new total (the row is locked until commit).
+create or replace function public.apex_rate_add(p_bucket text, p_amount integer, p_window_seconds integer)
+returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_start timestamptz := to_timestamp(floor(extract(epoch from now()) / p_window_seconds) * p_window_seconds);
+  v_hits  integer;
+begin
+  insert into public.apex_rate_counters as c (bucket, window_start, hits)
+  values (p_bucket, v_start, p_amount)
+  on conflict (bucket, window_start) do update set hits = c.hits + p_amount
+  returning c.hits into v_hits;
+  return v_hits;
+end;
+$$;
+revoke all on function public.apex_rate_add(text, integer, integer) from public, anon, authenticated;
+
+-- Reads a counter of the current window without changing it.
+create or replace function public.apex_rate_peek(p_bucket text, p_window_seconds integer)
+returns integer
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce((select c.hits from public.apex_rate_counters c
+                    where c.bucket = p_bucket
+                      and c.window_start = to_timestamp(floor(extract(epoch from now()) / p_window_seconds) * p_window_seconds)), 0)
+$$;
+revoke all on function public.apex_rate_peek(text, integer) from public, anon, authenticated;
+
+-- The authoritative check, on every write of a social-media object that has an owner.
+create or replace function public.apex_storage_upload_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  l      jsonb := public.apex_upload_limits();
+  v_uid  text := coalesce(new.owner_id, new.owner::text);
+  v_type text := lower(coalesce(new.metadata ->> 'mimetype', ''));
+  v_size bigint := coalesce(nullif(new.metadata ->> 'size', '')::bigint, nullif(new.metadata ->> 'contentLength', '')::bigint);
+  v_kind text;
+begin
+  if new.bucket_id is distinct from 'social-media' or v_uid is null then
+    return new;                        -- other buckets; server-side files without an owner
+  end if;
+  if tg_op = 'UPDATE' and new.version is not distinct from old.version
+     and (new.metadata ->> 'size') is not distinct from (old.metadata ->> 'size') then
+    return new;                        -- not new content (metadata or access-time update)
+  end if;
+  v_kind := case when v_type like 'image/%' then 'image' when v_type like 'video/%' then 'video'
+                 when v_type = '' then 'unknown' else 'other' end;
+  if v_kind = 'other' then
+    raise exception using errcode = 'PT415', message = 'file_type_not_allowed', detail = 'Only photos and videos can be uploaded.';
+  end if;
+  if v_size is not null and ((v_kind = 'image' and v_size > (l ->> 'image_max_bytes')::bigint)
+                          or (v_kind = 'video' and v_size > (l ->> 'video_max_bytes')::bigint)) then
+    raise exception using errcode = 'PT413', message = 'file_too_large', detail = 'This file is too large to upload.';
+  end if;
+  if public.apex_rate_add('up:fh:' || v_uid, 1, 3600) > (l ->> 'files_hour')::integer
+     or public.apex_rate_add('up:fd:' || v_uid, 1, 86400) > (l ->> 'files_day')::integer then
+    raise exception using errcode = 'PT429', message = 'upload_limit', detail = 'Too many uploads. Try again later.';
+  end if;
+  if v_kind = 'video' and public.apex_rate_add('up:vd:' || v_uid, 1, 86400) > (l ->> 'videos_day')::integer then
+    raise exception using errcode = 'PT429', message = 'upload_limit', detail = 'Daily video limit reached. Try again tomorrow.';
+  end if;
+  if v_size is not null
+     and public.apex_rate_add('up:kb:' || v_uid, ceil(v_size / 1024.0)::integer, 86400) > (l ->> 'kb_day')::integer then
+    raise exception using errcode = 'PT429', message = 'upload_limit', detail = 'Daily upload size reached. Try again tomorrow.';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.apex_storage_upload_guard() from public, anon, authenticated;
+
+drop trigger if exists aa_apex_upload_guard on storage.objects;
+create trigger aa_apex_upload_guard
+  before insert or update on storage.objects
+  for each row execute function public.apex_storage_upload_guard();
+
+-- The early check (policy; runs as the caller during Storage's probe, before the bytes are sent).
+create or replace function public.apex_upload_allowed(p_bucket text, p_name text, p_metadata jsonb)
 returns boolean
 language plpgsql
 stable
 security definer
-set search_path = public, storage, pg_temp
+set search_path = public, pg_temp
 as $$
 declare
-  v_uid   text := auth.uid()::text;
-  v_hour  integer;
-  v_day   integer;
-  v_video integer;
+  l      jsonb := public.apex_upload_limits();
+  v_uid  text := auth.uid()::text;
+  v_type text := lower(coalesce(p_metadata ->> 'mimetype', ''));
+  v_size bigint := coalesce(nullif(p_metadata ->> 'contentLength', '')::bigint, nullif(p_metadata ->> 'size', '')::bigint);
 begin
   if p_bucket is distinct from 'social-media' then
     return true;
@@ -362,30 +478,35 @@ begin
   if v_uid is null then
     return false;
   end if;
-  select count(*) filter (where o.created_at > now() - interval '1 hour'),
-         count(*),
-         count(*) filter (where lower(o.name) ~ '\.(mp4|mov|m4v|webm)$')
-    into v_hour, v_day, v_video
-    from storage.objects o
-   where o.bucket_id = 'social-media'
-     and coalesce(o.owner_id, o.owner::text) = v_uid
-     and o.created_at > now() - interval '1 day';
-  if v_hour >= 60 or v_day >= 120 then
+  if v_type <> '' and v_type not like 'image/%' and v_type not like 'video/%' then
     return false;
   end if;
-  if lower(coalesce(p_name, '')) ~ '\.(mp4|mov|m4v|webm)$' and v_video >= 10 then
+  if v_size is not null and ((v_type like 'image/%' and v_size > (l ->> 'image_max_bytes')::bigint)
+                          or (v_type like 'video/%' and v_size > (l ->> 'video_max_bytes')::bigint)) then
+    return false;
+  end if;
+  if public.apex_rate_peek('up:fh:' || v_uid, 3600) >= (l ->> 'files_hour')::integer
+     or public.apex_rate_peek('up:fd:' || v_uid, 86400) >= (l ->> 'files_day')::integer then
+    return false;
+  end if;
+  if v_type like 'video/%' and public.apex_rate_peek('up:vd:' || v_uid, 86400) >= (l ->> 'videos_day')::integer then
+    return false;
+  end if;
+  if public.apex_rate_peek('up:kb:' || v_uid, 86400) + coalesce(ceil(v_size / 1024.0)::integer, 0) > (l ->> 'kb_day')::integer then
     return false;
   end if;
   return true;
 end;
 $$;
-revoke all on function public.apex_upload_allowed(text, text) from public, anon;
-grant execute on function public.apex_upload_allowed(text, text) to authenticated;
+revoke all on function public.apex_upload_allowed(text, text, jsonb) from public, anon;
+grant execute on function public.apex_upload_allowed(text, text, jsonb) to authenticated;
 
 drop policy if exists "apex_upload_limits" on storage.objects;
+-- The first draft of this (never applied) file had a two-argument version counting files by name; gone.
+drop function if exists public.apex_upload_allowed(text, text);
 create policy "apex_upload_limits" on storage.objects
   as restrictive for insert to authenticated
-  with check (public.apex_upload_allowed(bucket_id, name));
+  with check (public.apex_upload_allowed(bucket_id, name, metadata));
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- 7. Orphan media report (report only; deletes nothing)

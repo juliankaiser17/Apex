@@ -14,6 +14,7 @@ end;
 $$;
 
 drop policy if exists "apex_upload_limits" on storage.objects;
+drop trigger if exists aa_apex_upload_guard on storage.objects;
 
 drop trigger if exists aa_apex_write_rate on public.posts;
 drop trigger if exists aa_apex_write_rate on public.post_comments;
@@ -26,7 +27,12 @@ drop trigger if exists aa_apex_write_rate_photo on public.garage;
 drop trigger if exists aa_apex_profile_guard on public.profiles;
 
 drop function if exists public.apex_orphan_media_report();
+drop function if exists public.apex_upload_allowed(text, text, jsonb);
 drop function if exists public.apex_upload_allowed(text, text);
+drop function if exists public.apex_storage_upload_guard();
+drop function if exists public.apex_rate_peek(text, integer);
+drop function if exists public.apex_rate_add(text, integer, integer);
+drop function if exists public.apex_upload_limits();
 drop function if exists public.apex_write_rate_guard();
 drop function if exists public.apex_write_limits(text);
 drop function if exists public.apex_profile_guard();

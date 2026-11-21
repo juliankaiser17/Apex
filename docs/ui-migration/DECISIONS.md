@@ -439,6 +439,14 @@ migration files in place (each commit shows its diff); new areas get new files.
   keeps its copy): privacy before a picture for others. Linear (≈ 110 ms per MB in PGlite, 0.5–4 MB) with a step cap,
   so crafted files stop early. Honest check: `apex_photo_metadata_report()` runs the same cleaner over every stored
   photo; the old 48-byte probe is gone.
+- **Fix 6, upload limits:** Supabase Storage (its source) probes RLS as the caller in a rolled-back savepoint, uploads,
+  then writes the `objects` row as superuser with the stored size and type, deleting the file if that write fails.
+  So the authoritative limit is a trigger on `storage.objects` (live catalog: `postgres` may create triggers there)
+  with atomic counters (row lock until commit): per user 60 files an hour, 120 a day, 10 videos a day, 200 MB a day;
+  2 MB a photo, 50 MB a video; other types refused. The policy only refuses early from the declared type / length and
+  the current counters. Type is the declared MIME type Storage records: the database never sees file contents, and
+  the 2 MB photo cap makes a mislabelled video pointless. 200 MB a day = four maximum-size videos, far above a normal
+  day; one place to change (`apex_upload_limits`).
 
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.

@@ -90,13 +90,15 @@ create policy g_sel on public.garage for select using (true);
 create schema storage;
 grant usage on schema storage to anon, authenticated, service_role;
 create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid,
-  owner_id text, created_at timestamptz default now(), metadata jsonb);
+  owner_id text, created_at timestamptz default now(), metadata jsonb, version text, unique (bucket_id, name));
 alter table storage.objects enable row level security;
 grant all on storage.objects to anon, authenticated, service_role;
 create function storage.foldername(name text) returns text[] language sql immutable as $$
   select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 create policy "Authenticated users can upload to own directory." on storage.objects for insert
   with check ((bucket_id = 'social-media') and (auth.role() = 'authenticated') and ((storage.foldername(name))[1] = (auth.uid())::text));
+create policy "Users can update own uploaded media." on storage.objects for update
+  using ((bucket_id = 'social-media') and ((auth.uid())::text = (storage.foldername(name))[1]));
 create policy "Public media is readable by everyone." on storage.objects for select using (bucket_id = 'social-media');
 
 -- pg_cron stand-in
@@ -353,23 +355,71 @@ check('per IP: another network is not affected', (await tryAs('authenticated', C
 check('per IP: no header = per-user limits only', (await tryAs('authenticated', C, `insert into public.post_comments (post_id, user_id, content) values ('${POST}', '${C}', 'c')`)) === null);
 await pg.exec(noCron(read(MIGRATION))); // puts the real numbers back
 
-// 7. Upload limits (social-media).
-const upload = (uid, name, ip = null) =>
-  tryAs('authenticated', uid, `insert into storage.objects (bucket_id, name, owner, owner_id) values ('social-media', '${uid}/${name}', '${uid}', '${uid}')`, { ip });
+// 7. Upload limits (social-media; review fix 6). Each upload replays Storage's own sequence (src/storage/uploader.ts):
+// a caller-role RLS probe carrying the declared type and length, rolled back to a savepoint, then the real row written
+// as superuser with the stored file's size and type, in one transaction.
+const MB = 1024 * 1024;
+const upload = async (uid, name, type, size, { bucket = 'social-media', probeOnly = false, version = 'v1' } = {}) => {
+  try {
+    await pg.exec('begin');
+    await pg.exec('set local role authenticated');
+    await pg.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid, role: 'authenticated' })]);
+    await pg.exec('savepoint probe');
+    await pg.query(`insert into storage.objects (bucket_id, name, owner, owner_id, version, metadata) values ($1, $2, $3::uuid, $3::text, $4, $5::jsonb)
+      on conflict (bucket_id, name) do update set version = excluded.version, metadata = excluded.metadata`,
+      [bucket, `${uid}/${name}`, uid, version, JSON.stringify({ mimetype: type, contentLength: size })]);
+    await pg.exec('rollback to savepoint probe');
+    if (probeOnly) {
+      await pg.exec('rollback');
+      return null;
+    }
+    await pg.exec('reset role');
+    await pg.query(`insert into storage.objects (bucket_id, name, owner, owner_id, version, metadata) values ($1, $2, $3::uuid, $3::text, $4, $5::jsonb)
+      on conflict (bucket_id, name) do update set version = excluded.version, metadata = excluded.metadata`,
+      [bucket, `${uid}/${name}`, uid, version, JSON.stringify({ size, mimetype: type })]);
+    await pg.exec('commit');
+    return null;
+  } catch (e) {
+    await pg.exec('rollback').catch(() => undefined);
+    return String(e.message || e) + (e.detail ? ` (${e.detail})` : '');
+  }
+};
+const counter = async key => (await one('select coalesce(sum(hits), 0)::int as n from public.apex_rate_counters where bucket = $1', [key])).n;
+const U1 = '00000000-0000-4000-8000-0000000000e1';
+const U2 = '00000000-0000-4000-8000-0000000000e2';
+const U3 = '00000000-0000-4000-8000-0000000000e3';
+const U4 = '00000000-0000-4000-8000-0000000000e4';
+check('uploads: a normal photo + thumbnail go up', (await upload(U1, 'p.webp', 'image/webp', 250_000)) === null && (await upload(U1, 'p_thumb.webp', 'image/webp', 30_000)) === null);
+check('uploads: a probe alone (upload abandoned) counts nothing', (await upload(U1, 'gone.webp', 'image/webp', 1000, { probeOnly: true })) === null && (await counter(`up:fd:${U1}`)) === 2);
+let e = await upload(U1, 'big.webp', 'image/webp', 3 * MB);
+check('uploads: a photo over 2 MB is refused', !!e && (await counter(`up:fd:${U1}`)) === 2, e);
+e = await upload(U1, 'movie.jpg', 'image/jpeg', 45 * MB);
+check('uploads: a 45 MB file declared as a photo is refused (type is never taken from the name)', !!e, e);
+e = await upload(U1, 'doc.pdf', 'application/pdf', 1000);
+check('uploads: a type other than photo / video is refused', !!e, e);
 let u = 0;
-for (let i = 0; i < 61; i++) if (!(await upload(A, `a_${i}.webp`))) u++;
+for (let i = 0; i < 61; i++) if (!(await upload(U2, `a_${i}.webp`, 'image/webp', 100_000))) u++;
 check('uploads: 60 files an hour, the 61st refused', u === 60, String(u));
-check('uploads: refused as a policy violation', /row-level security/.test((await upload(A, 'x.webp'))?.message || ''));
-await pg.exec(`update storage.objects set created_at = now() - interval '2 hours' where owner_id = '${A}'`);
+check('uploads: once over, the probe itself refuses (before any bytes are sent)', /row-level security|upload_limit/.test((await upload(U2, 'x.webp', 'image/webp', 1000, { probeOnly: true })) || ''));
+check('uploads: refused uploads count nowhere', (await counter(`up:fh:${U2}`)) === 60 && (await counter(`up:fd:${U2}`)) === 60);
+await pg.exec(`update public.apex_rate_counters set window_start = window_start - interval '2 hours' where bucket = 'up:fh:${U2}'`);
 u = 0;
-for (let i = 0; i < 61; i++) if (!(await upload(A, `b_${i}.webp`))) u++;
+for (let i = 0; i < 61; i++) if (!(await upload(U2, `b_${i}.webp`, 'image/webp', 100_000))) u++;
 check('uploads: 120 files a day', u === 60, String(u));
 let v = 0;
-for (let i = 0; i < 11; i++) if (!(await upload(B, `v_${i}.mp4`))) v++;
-check('uploads: 10 videos a day', v === 10, String(v));
-check('uploads: photos still allowed after the video limit', (await upload(B, 'after.webp')) === null);
+for (let i = 0; i < 11; i++) if (!(await upload(U3, `clip_${i}.jpg`, 'video/mp4', MB))) v++;
+check('uploads: 10 videos a day, counted by declared type (all named .jpg)', v === 10, String(v));
+check('uploads: photos still allowed after the video limit', (await upload(U3, 'after.webp', 'image/webp', 200_000)) === null);
+let big = 0;
+for (let i = 0; i < 4; i++) if (!(await upload(U4, `v_${i}.mp4`, 'video/mp4', 50 * MB))) big++;
+e = await upload(U4, 'one-more.webp', 'image/webp', MB);
+check('uploads: 200 MB a day per user (4 videos of 50 MB, then even a 1 MB photo is refused)', big === 4 && !!e, `${big} / ${e}`);
+const before = await counter(`up:fd:${U1}`);
+check('uploads: an overwrite with new content counts', (await upload(U1, 'p.webp', 'image/webp', 260_000, { version: 'v2' })) === null && (await counter(`up:fd:${U1}`)) > before);
+check('uploads: a server file without an owner is not limited', (await errorOf(`insert into storage.objects (bucket_id, name, metadata) values ('social-media', 'system/x.mp4', '{"size": 52428800, "mimetype": "video/mp4"}')`)) === null);
+check('uploads: another bucket is not limited', (await errorOf(`insert into storage.objects (bucket_id, name, owner_id, metadata) values ('other', 'x/big.bin', '${U1}', '{"size": 99999999, "mimetype": "application/zip"}')`)) === null);
 check('uploads: a guest still cannot upload', !!(await tryAs('anon', null, `insert into storage.objects (bucket_id, name) values ('social-media', 'x/y.webp')`)));
-check('uploads: own folder rule still applies', !!(await upload(C, `../${A}/z.webp`)) || !!(await tryAs('authenticated', C, `insert into storage.objects (bucket_id, name, owner_id) values ('social-media', '${A}/z.webp', '${C}')`)));
+check('uploads: own folder rule still applies', !!(await tryAs('authenticated', C, `insert into storage.objects (bucket_id, name, owner_id, metadata) values ('social-media', '${A}/z.webp', '${C}', '{"mimetype": "image/webp", "contentLength": 10}')`)));
 
 // 8. Orphan report (report only).
 await pg.exec(`delete from storage.objects;
@@ -388,8 +438,9 @@ check('orphan report: deletes nothing', (await one('select count(*)::int as n fr
 err = await errorOf(noCron(read(ROLLBACK)));
 check('rollback runs', err === null, err);
 const left = await one(`select to_regclass('public.apex_rate_counters') as t,
-  (select count(*)::int from pg_proc where proname in ('consume_scan_quota','check_and_consume_rate_limit','apex_profile_guard','apex_rate_hit','apex_upload_allowed')) as fns,
-  (select count(*)::int from pg_trigger where tgname in ('aa_apex_profile_guard','aa_apex_write_rate','aa_apex_write_rate_photo')) as trg,
+  (select count(*)::int from pg_proc where proname in ('consume_scan_quota','check_and_consume_rate_limit','apex_profile_guard','apex_rate_hit','apex_upload_allowed',
+     'apex_storage_upload_guard','apex_rate_add','apex_rate_peek','apex_upload_limits')) as fns,
+  (select count(*)::int from pg_trigger where tgname in ('aa_apex_profile_guard','aa_apex_write_rate','aa_apex_write_rate_photo','aa_apex_upload_guard')) as trg,
   (select count(*)::int from pg_policies where policyname = 'apex_upload_limits') as pol,
   (select count(*)::int from cron.job where jobname = 'apex_rate_counters_prune') as job`);
 check('rollback removes everything it added', !left.t && left.fns === 0 && left.trg === 0 && left.pol === 0 && left.job === 0, JSON.stringify(left));
