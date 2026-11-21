@@ -32,7 +32,7 @@ latest commit:** the review fixes changed this file before it was ever applied.
 select
   (select count(*) from pg_proc where proname in ('check_and_consume_rate_limit','consume_scan_quota','apex_rate_hit',
      'apex_profile_guard','apex_write_rate_guard','apex_upload_allowed','apex_orphan_media_report','apex_write_limits','apex_client_ip')) as c1_functions_9,
-  (select count(*) from pg_trigger where tgname = 'aa_apex_write_rate') as c2_write_triggers_6,
+  (select count(*) from pg_trigger where tgname in ('aa_apex_write_rate', 'aa_apex_write_rate_photo')) as c2_write_triggers_8,
   (select count(*) from pg_trigger where tgname = 'aa_apex_profile_guard') as c3_profile_guard_1,
   (select count(*) from pg_policies where schemaname = 'storage' and policyname = 'apex_upload_limits') as c4_upload_policy_1,
   (select count(*) from cron.job where jobname = 'apex_rate_counters_prune') as c5_prune_job_1,
@@ -40,7 +40,7 @@ select
   has_function_privilege('authenticated', 'public.check_and_consume_rate_limit(text,integer,integer)', 'EXECUTE') as c7_user_can_call_limit_false,
   has_table_privilege('authenticated', 'public.apex_rate_counters', 'SELECT') as c8_user_reads_counters_false;
 ```
-Expected: `9, 6, 1, 1, 1, false, false, false`.
+Expected: `9, 8, 1, 1, 1, false, false, false`.
 
 A day later (optional, read-only): are the analyze limits counting?
 ```sql

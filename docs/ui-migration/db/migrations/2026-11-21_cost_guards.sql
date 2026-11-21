@@ -37,7 +37,8 @@
 --      Silent on purpose (no error): old app versions keep working; a forbidden value just does not stick.
 --   5. Per-user (and, where the client IP is visible, per-IP) limits on writes, as BEFORE INSERT triggers that raise
 --      SQLSTATE 'PT429' (PostgREST answers HTTP 429): posts, post_comments, messages, follows, friend_requests,
---      reports. A refused write rolls back, so it does not count.
+--      reports, garage (cards; plus a limit on photo changes, review fix 3). A refused write rolls back, so it does
+--      not count.
 --   6. Uploads to the social-media bucket: a RESTRICTIVE insert policy on storage.objects (per user: 60 files an
 --      hour, 120 files a day, of which at most 10 videos a day; a photo is 2 files: the photo and its thumbnail).
 --   7. apex_orphan_media_report(): REPORT ONLY (OPEN_QUESTIONS OQ-19 a). Lists social-media files older than 24 h
@@ -260,7 +261,11 @@ create trigger aa_apex_profile_guard
 -- ---------------------------------------------------------------------------------------------------------------
 -- 5. Write limits (per user; per IP when PostgREST reports it)
 -- ---------------------------------------------------------------------------------------------------------------
--- One place for the numbers: table name -> list of [window seconds, max per user, max per IP (0 = none)].
+-- One place for the numbers: limit key (the table name, or the trigger's argument) -> list of
+-- [window seconds, max per user, max per IP (0 = none)].
+-- garage (review fix 3): card inserts, also the ones record_car_scan makes for the caller and the store's sync
+-- upserts (each proposed row counts); garage_photo: changes of a card's photo. Far above a real day (the scan cap
+-- is 10 / 30 a day), low enough that nobody can fill the database with 1 MB photos.
 create or replace function public.apex_write_limits(p_table text)
 returns integer[]
 language sql
@@ -273,6 +278,8 @@ as $$
     when 'follows'         then array[[3600, 60, 0], [86400, 300, 600]]
     when 'friend_requests' then array[[3600, 30, 0], [86400, 100, 200]]
     when 'reports'         then array[[86400, 20, 40]]
+    when 'garage'          then array[[3600, 60, 0], [86400, 300, 0]]
+    when 'garage_photo'    then array[[86400, 60, 0]]
     else null
   end
 $$;
@@ -284,7 +291,8 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_limits integer[] := public.apex_write_limits(tg_table_name);
+  v_key    text := coalesce(tg_argv[0], tg_table_name);
+  v_limits integer[] := public.apex_write_limits(v_key);
   v_user   text := coalesce(auth.uid()::text, '');
   v_ip     text := public.apex_client_ip();
   i        integer;
@@ -298,14 +306,14 @@ begin
     return new;
   end if;
   for i in 1 .. array_length(v_limits, 1) loop
-    if v_user <> '' and public.apex_rate_hit(format('w:%s:u:%s:%s', tg_table_name, v_user, v_limits[i][1]), v_limits[i][2], v_limits[i][1]) > v_limits[i][2] then
+    if v_user <> '' and public.apex_rate_hit(format('w:%s:u:%s:%s', v_key, v_user, v_limits[i][1]), v_limits[i][2], v_limits[i][1]) > v_limits[i][2] then
       raise exception using errcode = 'PT429', message = 'rate_limited',
-        detail = format('Too many %s. Try again later.', replace(tg_table_name, '_', ' '));
+        detail = format('Too many %s. Try again later.', replace(v_key, '_', ' '));
     end if;
     if v_ip is not null and v_limits[i][3] > 0
-       and public.apex_rate_hit(format('w:%s:ip:%s:%s', tg_table_name, v_ip, v_limits[i][1]), v_limits[i][3], v_limits[i][1]) > v_limits[i][3] then
+       and public.apex_rate_hit(format('w:%s:ip:%s:%s', v_key, v_ip, v_limits[i][1]), v_limits[i][3], v_limits[i][1]) > v_limits[i][3] then
       raise exception using errcode = 'PT429', message = 'rate_limited',
-        detail = format('Too many %s from this network. Try again later.', replace(tg_table_name, '_', ' '));
+        detail = format('Too many %s from this network. Try again later.', replace(v_key, '_', ' '));
     end if;
   end loop;
   return new;
@@ -325,6 +333,12 @@ drop trigger if exists aa_apex_write_rate on public.friend_requests;
 create trigger aa_apex_write_rate before insert on public.friend_requests for each row execute function public.apex_write_rate_guard();
 drop trigger if exists aa_apex_write_rate on public.reports;
 create trigger aa_apex_write_rate before insert on public.reports for each row execute function public.apex_write_rate_guard();
+drop trigger if exists aa_apex_write_rate on public.garage;
+create trigger aa_apex_write_rate before insert on public.garage for each row execute function public.apex_write_rate_guard();
+drop trigger if exists aa_apex_write_rate_photo on public.garage;
+create trigger aa_apex_write_rate_photo before update of image_url on public.garage
+  for each row when (old.image_url is distinct from new.image_url)
+  execute function public.apex_write_rate_guard('garage_photo');
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- 6. Upload limits for the social-media bucket (counts the caller's files created in the last hour / day)

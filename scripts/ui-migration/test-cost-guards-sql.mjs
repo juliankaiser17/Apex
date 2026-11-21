@@ -80,6 +80,11 @@ create policy fr_ins on public.friend_requests for insert with check (auth.uid()
 create table public.reports (id uuid primary key default gen_random_uuid(), reporter_id uuid, target_id text, reason text);
 alter table public.reports enable row level security;
 create policy r_ins on public.reports for insert with check (auth.uid() = reporter_id);
+create table public.garage (id uuid primary key default gen_random_uuid(), user_id uuid, make text, image_url text);
+alter table public.garage enable row level security;
+create policy g_ins on public.garage for insert with check (auth.uid() = user_id);
+create policy g_upd on public.garage for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy g_sel on public.garage for select using (true);
 
 -- storage stand-in: the live columns used and the live social-media policies
 create schema storage;
@@ -325,6 +330,19 @@ check('messages: 30 a minute', m === 30, String(m));
 let f = 0;
 for (let i = 0; i < 61; i++) if (!(await tryAs('authenticated', B, `insert into public.follows (follower_id, following_id) values ('${B}', gen_random_uuid())`))) f++;
 check('follows: 60 an hour', f === 60, String(f));
+// Garage (review fix 3): card inserts and photo changes are limited per user; RPC inserts count too.
+let gIns = 0;
+for (let i = 0; i < 61; i++) if (!(await tryAs('authenticated', C, `insert into public.garage (user_id, make) values ('${C}', 'car ${i}')`))) gIns++;
+check('garage: 60 cards an hour, the 61st refused', gIns === 60, String(gIns));
+check('garage: refused with PT429', (await tryAs('authenticated', C, `insert into public.garage (user_id, make) values ('${C}', 'x')`))?.code === 'PT429');
+await pg.exec(`create function public.test_definer_card() returns void language sql security definer as $$ insert into public.garage (user_id, make) values (auth.uid(), 'rpc') $$`);
+check('garage: an RPC insert (like record_car_scan) counts for the caller', (await tryAs('authenticated', C, 'select public.test_definer_card()'))?.code === 'PT429');
+check('garage: the service role is not limited', (await tryAs('service_role', null, `insert into public.garage (user_id, make) values ('${C}', 'srv')`)) === null);
+const card = (await one(`select id from public.garage where user_id = '${C}' limit 1`)).id;
+let gPh = 0;
+for (let i = 0; i < 61; i++) if (!(await tryAs('authenticated', C, `update public.garage set image_url = 'data:image/jpeg;base64,v${i}' where id = '${card}'`))) gPh++;
+check('garage: 60 photo changes a day, the 61st refused', gPh === 60, String(gPh));
+check('garage: an update that keeps the photo is not counted', (await tryAs('authenticated', C, `update public.garage set make = 'renamed', image_url = image_url where id = '${card}'`)) === null);
 // Per IP: lower the comment limits for this check only (the function is the one place for the numbers).
 await pg.exec(`create or replace function public.apex_write_limits(p_table text) returns integer[] language sql immutable as $$
   select case p_table when 'post_comments' then array[[86400, 5, 3]] else null end $$`);
@@ -371,7 +389,7 @@ err = await errorOf(noCron(read(ROLLBACK)));
 check('rollback runs', err === null, err);
 const left = await one(`select to_regclass('public.apex_rate_counters') as t,
   (select count(*)::int from pg_proc where proname in ('consume_scan_quota','check_and_consume_rate_limit','apex_profile_guard','apex_rate_hit','apex_upload_allowed')) as fns,
-  (select count(*)::int from pg_trigger where tgname in ('aa_apex_profile_guard','aa_apex_write_rate')) as trg,
+  (select count(*)::int from pg_trigger where tgname in ('aa_apex_profile_guard','aa_apex_write_rate','aa_apex_write_rate_photo')) as trg,
   (select count(*)::int from pg_policies where policyname = 'apex_upload_limits') as pol,
   (select count(*)::int from cron.job where jobname = 'apex_rate_counters_prune') as job`);
 check('rollback removes everything it added', !left.t && left.fns === 0 && left.trg === 0 && left.pol === 0 && left.job === 0, JSON.stringify(left));

@@ -4,6 +4,7 @@
 --
 --   L0  garage.image_url: camera metadata (EXIF, which can hold the exact GPS position) is removed from every card
 --       photo written from now on. Existing cards: optional file 2026-11-21_security_fixes_legacy_exif.sql.
+--       The parser is callable by nobody but the trigger, and a photo over 6 MB of text is refused (review fix 3).
 --   L2  friend_requests: only the RECEIVER can accept a request; nobody can change who sent it or who got it.
 --       (Today the sender can set status = 'accepted' on their own request and becomes a "friend": friends-only
 --       posts and "friends can comment" open to them.) A BEFORE UPDATE trigger for app calls only.
@@ -119,9 +120,14 @@ begin
 end;
 $$;
 
+-- Nobody but this file's triggers may run the parser (it is CPU work; review fix 3, DECISIONS D26).
+revoke all on function public.apex_strip_jpeg_metadata(bytea) from public, anon, authenticated;
+
+-- security definer: the trigger runs as the writing user, who may no longer call the parser directly.
 create or replace function public.apex_garage_image_guard()
 returns trigger
 language plpgsql
+security definer
 set search_path = public, pg_temp
 as $$
 declare
@@ -129,6 +135,12 @@ declare
   v_raw    bytea;
   v_clean  bytea;
 begin
+  -- A card photo is about 1 MB of text; /api/analyze accepts at most 4.5 MB. Anything far above is refused
+  -- (PostgREST answers HTTP 413), so one write can neither fill the database nor keep the parser busy.
+  if NEW.image_url is not null and length(NEW.image_url) > 6 * 1024 * 1024 then
+    raise exception using errcode = 'PT413', message = 'photo_too_large',
+      detail = 'This photo is too large to save. Try a smaller photo.';
+  end if;
   if NEW.image_url is null or left(NEW.image_url, length(v_prefix)) <> v_prefix then
     return NEW;
   end if;
@@ -144,6 +156,8 @@ begin
   return NEW;
 end;
 $$;
+
+revoke all on function public.apex_garage_image_guard() from public, anon, authenticated;
 
 drop trigger if exists aa_apex_garage_image_guard on public.garage;
 create trigger aa_apex_garage_image_guard

@@ -151,6 +151,15 @@ check('migration applies', err === null, err);
 err = await errorOf(read(M));
 check('migration applies a second time without error', err === null, err);
 
+// Review fix 3: the parser is not callable by the app or the public; huge photos are refused.
+for (const role of ['anon', 'authenticated']) {
+  const e = await tryAs(role, role === 'anon' ? null : A, `select public.apex_strip_jpeg_metadata('\\xffd8ffd9'::bytea)`);
+  check(`fix 3: ${role} cannot run the photo parser`, /permission denied/.test(e || ''), e);
+}
+err = await tryAs('authenticated', A, `insert into public.garage (user_id, make, image_url) values ('${A}', 'huge', 'data:image/jpeg;base64,${'A'.repeat(6 * 1024 * 1024)}')`);
+check('fix 3: a photo over 6 MB of text is refused (photo_too_large)', /photo_too_large/.test(err || ''), err);
+check('fix 3: …and nothing is saved', (await one(`select count(*)::int as n from public.garage where make = 'huge'`)).n === 0);
+
 // L0: metadata stripped from card photos.
 err = await tryAs('authenticated', A, `insert into public.garage (id, user_id, make, image_url) values ('${CARD}', '${A}', 'Ferrari', '${dataUrl(jpeg)}')`);
 let stored = (await one(`select image_url from public.garage where id = '${CARD}'`)).image_url;

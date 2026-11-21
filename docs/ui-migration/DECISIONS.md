@@ -417,6 +417,11 @@ migration files in place (each commit shows its diff); new areas get new files.
   counters are raised inside one savepoint, so a refused scan counts nowhere. The IP is the one `/api/analyze`
   already trusts (Vercel's own headers). Numbers are env values in window 2, chosen at the guest allowance the phone
   gives today (3) and well above a normal user's day.
+- **Fix 3, photo parser and card writes:** `apex_strip_jpeg_metadata` is revoked from public / anon / authenticated;
+  the garage trigger that calls it became security definer (it runs as the writing user, who can no longer call the
+  parser). Card writes join the write limits: 60 cards an hour and 300 a day per user (RPC inserts and the store's
+  sync upserts count, every proposed row is one), 60 photo changes a day; a photo over 6 MB of text is refused (HTTP
+  413; `/api/analyze` accepts at most 4.5 MB, a card photo is about 1 MB).
 
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.

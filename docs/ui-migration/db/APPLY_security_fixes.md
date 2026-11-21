@@ -8,8 +8,9 @@ Files in `migrations/`:
 | `2026-11-21_security_fixes_legacy_exif.sql` (optional) | L0: strips metadata from the 13 card photos already stored. Not reversible (no copy of the metadata is kept) | the main file |
 | `…_rollback.sql`, `…_storage_list_rollback.sql` | undo | — |
 
-Tested offline in PGlite: `node scripts/ui-migration/test-security-fixes-sql.mjs` (40/40, 2026-11-21). Not run on
-the live project by Claude.
+Tested offline in PGlite: `node scripts/ui-migration/test-security-fixes-sql.mjs` (all cases pass; the count grows
+with each review fix, DECISIONS D26). Not run on the live project by Claude. **Use the version from the latest
+commit:** the review fixes changed these files before they were ever applied.
 
 ## Apply
 1. SQL Editor → paste `2026-11-21_security_fixes.sql` → Run → "Success. No rows returned".
@@ -25,9 +26,11 @@ select
   (select pg_get_functiondef('public.is_conversation_member'::regproc) like '%auth.uid()%') as c4_member_check_hardened_true,
   (select count(*) filter (where position('RXhpZg' in substr(image_url, 24, 64)) > 0
                               or position('V4aWYA' in substr(image_url, 24, 64)) > 0
-                              or position('FeGlmA' in substr(image_url, 24, 64)) > 0) from public.garage) as c5_cards_with_exif_0_if_step3;
+                              or position('FeGlmA' in substr(image_url, 24, 64)) > 0) from public.garage) as c5_cards_with_exif_0_if_step3,
+  has_function_privilege('anon', 'public.apex_strip_jpeg_metadata(bytea)', 'EXECUTE') as c6_anon_runs_parser_false,
+  has_function_privilege('authenticated', 'public.apex_strip_jpeg_metadata(bytea)', 'EXECUTE') as c7_user_runs_parser_false;
 ```
-Expected: `2, 1, 0 (1 if you skipped step 2), true, 0 (2 if you skipped step 3)`.
+Expected: `2, 1, 0 (1 if you skipped step 2), true, 0 (2 if you skipped step 3), false, false`.
 
 ## After applying, in the app
 Nothing changes for normal use: chats, friend requests (accept by the receiver), uploads and removing your own

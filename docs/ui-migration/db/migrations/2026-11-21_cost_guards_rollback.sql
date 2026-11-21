@@ -21,6 +21,8 @@ drop trigger if exists aa_apex_write_rate on public.messages;
 drop trigger if exists aa_apex_write_rate on public.follows;
 drop trigger if exists aa_apex_write_rate on public.friend_requests;
 drop trigger if exists aa_apex_write_rate on public.reports;
+drop trigger if exists aa_apex_write_rate on public.garage;
+drop trigger if exists aa_apex_write_rate_photo on public.garage;
 drop trigger if exists aa_apex_profile_guard on public.profiles;
 
 drop function if exists public.apex_orphan_media_report();
