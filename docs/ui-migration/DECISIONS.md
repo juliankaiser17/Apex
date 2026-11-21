@@ -466,6 +466,13 @@ migration files in place (each commit shows its diff); new areas get new files.
   typed-link field are gone; "Remove photo" saves an empty photo; guests are asked to sign in. Optional owner file
   `2026-11-21_cost_guards_legacy_avatars.sql` cleans photos stored inside profiles (fix-5 cleaner) and removes outside
   links. Rollback keeps `apex_entitlements` (it will hold who paid).
+- **Fix 9, mission claim race:** `/api/missions/claim` (the app's fallback when the RPC is missing) now makes one call,
+  the live `claim_mission_reward` RPC (read-only catalog check: it inserts the claim first under the unique
+  `(user_id, claim_key)` index, then adds XP and coins, in one transaction), with the caller's own session. No direct
+  table access, no service key; "already claimed" → 409, "requirement not met" → 400, other errors → 500 without
+  details. The amounts and the XP formula are the RPC's, the same as the app's primary path (the old endpoint used a
+  within-level formula). `src/api/missions/claim.ts` and its hand-kept bundle `api/missions/claim.js` are edited
+  together (`build_api` is never-run). Offline test `test-missions-claim.mjs` (in `gate.ps1`).
 
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.

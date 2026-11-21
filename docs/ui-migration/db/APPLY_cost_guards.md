@@ -29,8 +29,8 @@ latest commit:** the review fixes changed this file before it was ever applied.
 ## Before
 1. Check that `SUPABASE_SERVICE_ROLE_KEY` is set in Vercel for Production (Settings → Environment Variables; look at
    the name only). The new functions can only be called with it. If it is missing, everything keeps working as today
-   (the analyze limits stay per instance), but the missions endpoint would also lose its XP write (it falls back to
-   the user's own key, which the profile guard now limits). So: set it first if it is missing.
+   (the analyze limits stay per instance), and nothing tells you, so check it. (The missions endpoint no longer needs
+   it: since review fix 9 it claims through `claim_mission_reward` with the user's own session.)
 
 ## Apply
 1. Supabase → SQL Editor → New query. Paste the whole of `2026-11-21_cost_guards.sql`. Run.

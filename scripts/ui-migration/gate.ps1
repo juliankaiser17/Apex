@@ -1,4 +1,4 @@
-param([string[]]$Steps = @('tsc','lint','build','e2e1','e2e2','guard','postlink','sql','costsql','secsql','scanner','protected'))
+param([string[]]$Steps = @('tsc','lint','build','e2e1','e2e2','guard','postlink','claim','sql','costsql','secsql','scanner','protected'))
 # Full gate for one finished item (APEX_NEXT_SESSION_PROMPT section 1). Each step's output goes to its own file in
 # docs/ui-migration/test-runs/gate/ (untracked), one summary line per step. Edit nothing in the repo while it runs
 # (the e2e dev server reloads on file changes).
@@ -25,6 +25,7 @@ foreach ($s in ($Steps | ForEach-Object { $_ -split ',' })) {
     'e2e2'      { $env:UI_E2E_PART = '2'; Step e2e2 { npm run test:ui:e2e }; Remove-Item Env:UI_E2E_PART }
     'guard'     { Step guard { npm run test:guard } }
     'postlink'  { Step postlink { node scripts/ui-migration/test-post-preview.mjs } }
+    'claim'     { Step claim { node scripts/ui-migration/test-missions-claim.mjs } }
     'sql'       { Step sql { node scripts/ui-migration/test-location-sql.mjs } }
     'costsql'   { Step costsql { node scripts/ui-migration/test-cost-guards-sql.mjs } }
     'secsql'    { Step secsql { node scripts/ui-migration/test-security-fixes-sql.mjs } }
