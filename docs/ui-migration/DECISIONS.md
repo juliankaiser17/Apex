@@ -431,6 +431,14 @@ migration files in place (each commit shows its diff); new areas get new files.
   a premium flag the old mock saved, now and whenever it comes back (store `setState` / `subscribe`; the store stays
   untouched). Coins the mock already added stay on those phones (phone-only; server coins are guarded by A3), and
   skins already equipped stay equipped. Part C must replace the reset module when Pro comes from the server.
+- **Fix 5, photo GPS cleaning:** the JPEG cleaner walks every segment (also between the scans of a progressive JPEG),
+  keeps APP0 JFIF, APP2 ICC, APP14 Adobe and the coding segments with the picture data byte for byte, and drops
+  APP1, other APP2 (MPF), APP3–13, APP15, comments and **everything after EOI**. PNG keeps only drawing chunks; WebP
+  drops EXIF / XMP / unknown chunks and fixes its flags and size. The format is read from the bytes (any label
+  spelling). **A photo the server cannot clean is not stored** (`image_url` = '', the column is NOT NULL; the phone
+  keeps its copy): privacy before a picture for others. Linear (≈ 110 ms per MB in PGlite, 0.5–4 MB) with a step cap,
+  so crafted files stop early. Honest check: `apex_photo_metadata_report()` runs the same cleaner over every stored
+  photo; the old 48-byte probe is gone.
 
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.

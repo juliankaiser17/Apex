@@ -4,6 +4,11 @@ begin;
 
 drop trigger if exists aa_apex_garage_image_guard on public.garage;
 drop function if exists public.apex_garage_image_guard();
+drop function if exists public.apex_photo_metadata_report();
+drop function if exists public.apex_photo_verdict(text);
+drop function if exists public.apex_clean_image_data_url(text);
+drop function if exists public.apex_strip_webp_metadata(bytea);
+drop function if exists public.apex_strip_png_metadata(bytea);
 drop function if exists public.apex_strip_jpeg_metadata(bytea);
 drop trigger if exists aa_apex_friend_request_guard on public.friend_requests;
 drop function if exists public.apex_friend_request_guard();

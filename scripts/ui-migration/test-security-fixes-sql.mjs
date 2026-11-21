@@ -3,8 +3,10 @@
 // Run: node scripts/ui-migration/test-security-fixes-sql.mjs
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import sharp from 'sharp';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = rel => fs.readFileSync(path.join(repo, 'docs/ui-migration/db', rel), 'utf8');
@@ -59,7 +61,7 @@ create policy "Members can view conversations." on public.conversations for sele
 create policy "Members can insert messages as themselves." on public.messages for insert with check ((auth.uid() = sender_id) and is_conversation_member(conversation_id, auth.uid()));
 create policy "Members can read messages." on public.messages for select using (is_conversation_member(conversation_id, auth.uid()));
 
-create table public.garage (id uuid primary key default gen_random_uuid(), user_id uuid, make text, image_url text,
+create table public.garage (id uuid primary key default gen_random_uuid(), user_id uuid, make text, image_url text not null,
   latitude double precision, longitude double precision);
 alter table public.garage enable row level security;
 create policy g_sel on public.garage for select using (true);
@@ -177,13 +179,19 @@ await pg.exec(`update public.garage set image_url = image_url where id = '${CARD
 check('L0: stripping is idempotent (a clean photo is not changed)', (await one(`select image_url from public.garage where id = '${CARD}'`)).image_url === before);
 for (const [name, value] of [
   ['an https URL', 'https://example.com/x.jpg'],
-  ['a PNG data URL', 'data:image/png;base64,iVBORw0KGgo='],
-  ['broken base64', 'data:image/jpeg;base64,@@@not base64@@@'],
-  ['a truncated JPEG', dataUrl(jpeg.subarray(0, 9))],
   ['empty', ''],
 ]) {
   await pg.exec(`update public.garage set image_url = $$${value}$$ where id = '${CARD}'`);
   check(`L0: ${name} is left unchanged`, (await one(`select image_url from public.garage where id = '${CARD}'`)).image_url === value);
+}
+// Review fix 5: a data URL the server cannot clean is not stored ('' — the column is NOT NULL live).
+for (const [name, value] of [
+  ['a PNG signature without chunks', 'data:image/png;base64,iVBORw0KGgo='],
+  ['broken base64', 'data:image/jpeg;base64,@@@not base64@@@'],
+  ['a JPEG cut inside its header', dataUrl(jpeg.subarray(0, 9))],
+]) {
+  await pg.exec(`update public.garage set image_url = $$${value}$$ where id = '${CARD}'`);
+  check(`fix 5: ${name} is not stored`, (await one(`select image_url from public.garage where id = '${CARD}'`)).image_url === '');
 }
 await pg.exec(`update public.garage set image_url = '${dataUrl(expected)}' where id = '${CARD}'`);
 await pg.exec('alter table public.garage disable trigger aa_apex_garage_image_guard');
@@ -201,6 +209,138 @@ check('L0 legacy: a pre-existing photo still has its EXIF', Buffer.from((await o
 err = await errorOf(read('migrations/2026-11-21_security_fixes_legacy_exif.sql'));
 bytes = Buffer.from((await one(`select image_url from public.garage where id = '${CARD}'`)).image_url.split(',')[1], 'base64');
 check('L0 legacy: the optional file strips existing photos', err === null && bytes.equals(expected), err);
+
+// Review fix 5: real photos (made with sharp) in every format and label spelling; pixels unchanged; bounded cost.
+const noise = (w, h, seed) => {
+  const b = Buffer.alloc(w * h * 3);
+  let x = seed;
+  for (let i = 0; i < b.length; i++) {
+    x = (x * 1103515245 + 12345) & 0x7fffffff;
+    b[i] = (x >> 16) & 255;
+  }
+  return b;
+};
+const GPS = { IFD0: { ImageDescription: 'apex-gps-test' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '51/1 30/1 26/1', GPSLongitudeRef: 'W', GPSLongitude: '0/1 7/1 39/1' } };
+const XMP = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:GPSLatitude="51,30.4N">apex-xmp-test</rdf:Description></rdf:RDF></x:xmpmeta>';
+const base = (w = 96, h = 64, seed = 7) => sharp(noise(w, h, seed), { raw: { width: w, height: h, channels: 3 } });
+const clean = async url => (await one('select public.apex_clean_image_data_url($1) as v', [url])).v;
+const bytesOf = url => Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
+const pixels = async b => sharp(b).raw().toBuffer();
+const has = (b, s) => Buffer.from(b).includes(Buffer.from(s, 'latin1'));
+const noMeta = b => ['Exif\0\0', 'apex-gps-test', 'apex-xmp-test', 'http://ns.adobe.com/xap'].every(s => !has(b, s));
+const urlOf = (b, type = 'jpeg') => `data:image/${type};base64,${b.toString('base64')}`;
+
+const jpgBase = await base().withExif(GPS).withIccProfile('srgb').jpeg({ quality: 85 }).toBuffer();
+const jpgProg = await base().withExif(GPS).withXmp(XMP).jpeg({ quality: 85, progressive: true }).toBuffer();
+check('fix 5 fixtures: the JPEGs carry EXIF with GPS (and XMP)', has(jpgBase, 'Exif\0\0') && has(jpgBase, 'apex-gps-test') && has(jpgProg, 'apex-xmp-test'));
+for (const [name, file] of [['baseline JPEG (EXIF + GPS + ICC)', jpgBase], ['progressive JPEG (EXIF + GPS + XMP)', jpgProg]]) {
+  const out = bytesOf(await clean(urlOf(file)));
+  const meta = await sharp(out).metadata();
+  check(`fix 5: ${name}: metadata gone`, noMeta(out) && !meta.exif && !meta.xmp);
+  check(`fix 5: ${name}: same pixels`, (await pixels(out)).equals(await pixels(file)));
+}
+const cleanBase = bytesOf(await clean(urlOf(jpgBase)));
+check('fix 5: the ICC colour profile is kept', !!(await sharp(cleanBase).metadata()).icc);
+check('fix 5: a progressive JPEG stays progressive', (await sharp(bytesOf(await clean(urlOf(jpgProg)))).metadata()).isProgressive === true);
+const trailer = await base(16, 16, 3).withExif(GPS).jpeg().toBuffer();
+check('fix 5: an image appended after the photo (with its own GPS) is dropped',
+  bytesOf(await clean(urlOf(Buffer.concat([jpgBase, trailer])))).equals(cleanBase));
+const injected = Buffer.concat([jpgBase.subarray(0, 2),
+  seg(0xe2, Buffer.from('MPF\0MM\0*apex-gps-test', 'latin1')), seg(0xed, Buffer.from('Photoshop 3.0\0apex-gps-test', 'latin1')),
+  seg(0xeb, Buffer.from('JPapex-gps-test', 'latin1')), seg(0xfe, Buffer.from('apex-gps-test', 'latin1')), jpgBase.subarray(2)]);
+check('fix 5: MPF, Photoshop / IPTC, JUMBF and comment segments are dropped', bytesOf(await clean(urlOf(injected))).equals(cleanBase));
+
+const pngChunk = (type, data) => {
+  const td = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(zlib.crc32(td));
+  return Buffer.concat([len, td, crc]);
+};
+let png = await base().withExif(GPS).png().toBuffer();
+const iendAt = png.lastIndexOf(Buffer.from('IEND', 'latin1')) - 4;
+png = Buffer.concat([png.subarray(0, iendAt), pngChunk('tEXt', Buffer.from('Comment\0apex-gps-test', 'latin1')),
+  pngChunk('tIME', Buffer.from([7, 234, 11, 21, 12, 0, 0])), png.subarray(iendAt), Buffer.from('trailing apex-gps-test', 'latin1')]);
+const pngOut = bytesOf(await clean(urlOf(png, 'png')));
+check('fix 5: PNG: eXIf / text / time chunks and trailing bytes gone',
+  !has(pngOut, 'apex-gps-test') && !has(pngOut, 'eXIf') && !has(pngOut, 'tEXt') && !has(pngOut, 'tIME'));
+check('fix 5: PNG: same pixels', (await pixels(pngOut)).equals(await pixels(png)));
+const webp = await base().withExif(GPS).withXmp(XMP).webp({ quality: 80 }).toBuffer();
+check('fix 5 fixture: the WebP carries EXIF and XMP chunks', has(webp, 'EXIF') && has(webp, 'apex-xmp-test'));
+const webpOut = bytesOf(await clean(urlOf(webp, 'webp')));
+check('fix 5: WebP: EXIF / XMP chunks gone, flags cleared, RIFF size right',
+  noMeta(webpOut) && !has(webpOut, 'EXIF') && !has(webpOut, 'XMP ') && webpOut.readUInt32LE(4) === webpOut.length - 8 && (webpOut[20] & 12) === 0);
+check('fix 5: WebP: same pixels', (await pixels(webpOut)).equals(await pixels(webp)));
+
+for (const head of ['data:image/JPG;base64,', 'data:image/jpeg;name=IMG_0001.jpg;base64,', 'DATA:IMAGE/JPEG;BASE64,', 'data:image/pjpeg;base64,']) {
+  const v = await clean(head + jpgBase.toString('base64'));
+  check(`fix 5: the label "${head}" is cleaned too`, v.startsWith('data:image/jpeg;base64,') && noMeta(bytesOf(v)));
+}
+const mislabelled = await clean(urlOf(png, 'jpeg'));
+check('fix 5: a PNG labelled JPEG is read as PNG and cleaned', mislabelled.startsWith('data:image/png;base64,') && !has(bytesOf(mislabelled), 'apex-gps-test'));
+for (const [name, value] of [
+  ['HEIC', urlOf(Buffer.from('\0\0\0\x18ftypheic apex-gps-test', 'latin1'), 'heic')],
+  ['GIF', urlOf(Buffer.from('GIF89a apex-gps-test', 'latin1'), 'gif')],
+  ['an SVG data URL', 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>'],
+  ['a text data URL', 'data:text/plain;base64,aGk='],
+]) check(`fix 5: ${name} cannot be cleaned, so it is not stored ('')`, (await clean(value)) === '');
+const link = 'https://x.supabase.co/storage/v1/object/public/social-media/a.webp';
+check('fix 5: a link is left as it is', (await clean(link)) === link);
+const cut = bytesOf(await clean(urlOf(jpgBase.subarray(0, Math.floor(jpgBase.length * 0.8)))));
+check('fix 5: a JPEG cut inside its picture data keeps what it has, ends with EOI, no metadata',
+  cut.subarray(-2).equals(Buffer.from([0xff, 0xd9])) && noMeta(cut));
+const once = await clean(urlOf(jpgProg));
+check('fix 5: cleaning a clean photo returns it unchanged', (await clean(once)) === once);
+
+err = await tryAs('authenticated', A, `insert into public.garage (user_id, make, image_url) values ('${A}', 'prog', '${urlOf(jpgProg)}')`);
+const storedProg = bytesOf((await one(`select image_url from public.garage where make = 'prog'`)).image_url);
+check('fix 5: through the trigger (signed-in insert): stored clean, same pixels', err === null && noMeta(storedProg) && (await pixels(storedProg)).equals(await pixels(jpgProg)), err);
+await tryAs('authenticated', A, `insert into public.garage (user_id, make, image_url) values ('${A}', 'heic', 'data:image/heic;base64,AAAAGGZ0eXBoZWlj')`);
+check('fix 5: through the trigger: a HEIC photo is not stored', (await one(`select image_url from public.garage where make = 'heic'`)).image_url === '');
+for (const role of ['anon', 'authenticated']) {
+  const sub = role === 'anon' ? null : A;
+  const e1 = await tryAs(role, sub, `select public.apex_clean_image_data_url('data:image/jpeg;base64,/9j/2Q==')`);
+  const e2 = await tryAs(role, sub, 'select * from public.apex_photo_metadata_report()');
+  check(`fix 5: ${role} cannot run the cleaner or the report`, /permission denied/.test(e1 || '') && /permission denied/.test(e2 || ''), `${e1} | ${e2}`);
+}
+
+// The honest check, before and after the optional legacy file.
+await pg.exec('alter table public.garage disable trigger aa_apex_garage_image_guard');
+await pg.exec('delete from public.garage');
+await pg.exec(`insert into public.garage (user_id, make, image_url) values
+  ('${A}', 'm1', '${urlOf(jpgBase)}'), ('${A}', 'm2', '${urlOf(webp, 'webp')}'), ('${A}', 'c1', '${urlOf(cleanBase)}'),
+  ('${A}', 'u1', 'data:image/heic;base64,AAAAGGZ0eXBoZWlj'), ('${A}', 'l1', 'https://example.com/x.jpg'), ('${A}', 'e1', '')`);
+await pg.exec('alter table public.garage enable trigger aa_apex_garage_image_guard');
+const report = async () => Object.fromEntries((await q('select verdict, items::int as n from public.apex_photo_metadata_report()')).map(r => [r.verdict, r.n]));
+const rep = await report();
+check('fix 5: the report counts every photo by verdict', rep.metadata === 2 && rep.clean === 1 && rep.cannot_clean === 1 && rep.link === 1 && rep.empty === 1, JSON.stringify(rep));
+err = await errorOf(read('migrations/2026-11-21_security_fixes_legacy_exif.sql'));
+const rep2 = await report();
+check('fix 5: after the legacy file no metadata and nothing uncleanable is left (the HEIC is removed)',
+  err === null && !rep2.metadata && !rep2.cannot_clean && rep2.clean === 3 && rep2.empty === 2 && rep2.link === 1, err || JSON.stringify(rep2));
+check('fix 5: …and the cleaned photos keep their pixels',
+  (await pixels(bytesOf((await one(`select image_url from public.garage where make = 'm1'`)).image_url))).equals(await pixels(jpgBase)));
+
+// Cost: crafted files stop at the step cap; real photos clean in linear time.
+const timed = async file => {
+  const t = Date.now();
+  const r = (await one('select public.apex_strip_jpeg_metadata($1) as v', [file])).v;
+  return { ms: Date.now() - t, out: r == null ? null : Buffer.from(r) };
+};
+const dense = Buffer.concat([Buffer.from([0xff, 0xd8]), seg(0xdb, Buffer.from([0, 1])), Buffer.from([0xff, 0xda, 0, 8, 1, 2, 3, 4, 5, 6]),
+  Buffer.alloc(1 << 20).map((_, i) => (i % 2 ? 0 : 0xff)), Buffer.from([0xff, 0xd9])]);
+const dt = await timed(dense);
+check(`fix 5: a crafted 1 MB file of stuffed bytes is refused at the step cap (${dt.ms} ms)`, dt.out === null && dt.ms < 5000);
+const empties = Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(1 << 20).map((_, i) => [0xff, 0xdb, 0x00, 0x02][i % 4]), Buffer.from([0xff, 0xd9])]);
+const et = await timed(empties);
+check(`fix 5: a crafted 1 MB file of empty segments is refused at the cap (${et.ms} ms)`, et.out === null && et.ms < 5000);
+const big1 = await base(1200, 900, 11).withExif(GPS).jpeg({ quality: 90 }).toBuffer();
+const big2 = await base(1700, 1270, 13).withExif(GPS).jpeg({ quality: 90 }).toBuffer();
+const t1 = await timed(big1);
+const t2 = await timed(big2);
+check(`fix 5: real photos clean in linear time (${(big1.length / 1048576).toFixed(1)} MB: ${t1.ms} ms, ${(big2.length / 1048576).toFixed(1)} MB: ${t2.ms} ms)`,
+  !!t1.out && !!t2.out && noMeta(t2.out) && t2.ms < 8000 && t2.ms <= 3.5 * Math.max(t1.ms, 50) * (big2.length / big1.length));
 
 // L2: only the receiver accepts.
 await pg.exec(`insert into public.friend_requests (id, sender_id, receiver_id, status) values
