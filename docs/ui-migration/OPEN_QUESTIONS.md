@@ -351,7 +351,8 @@ In the store's record path (`addCardToGarage`, about lines 2355–2370; protecte
    `SUPABASE_SERVICE_ROLE_KEY` is set in Vercel (name only).
 2. Protected-change window 2 (`proposals/PROTECTED_WINDOW_2.md`): the per-user daily cap (free 10 / Pro 30) and the
    global budget in `/api/analyze`, the phone gate 3 → 10, the busy text. Lift the guard by the exact text in its
-   section 5.
+   section 5. **Update (D26):** the window also retires `/api/scans/ingest` (an open AI endpoint, review fix 1) and
+   passes the client IP for the guest caps (fix 2).
 3. Vercel firewall rule and billing alerts (`COSTS.md` sections 3 and 5).
 
 ### OQ-A4 (owner) Data-leak fixes from SECURITY_AUDIT.md (2026-11-21)

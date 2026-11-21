@@ -1,9 +1,12 @@
-# Protected-change window 2: the daily scan cap that really works (A3.1, A3.2) — PROPOSAL, NOT APPLIED
+# Protected-change window 2: retire the open scan endpoint, and the daily scan cap that really works (A3.1, A3.2) — PROPOSAL, NOT APPLIED
 
 Status: written 2026-11-21, waiting for the owner's OK. Nothing below has been edited. Migration it depends on:
-`db/migrations/2026-11-21_cost_guards.sql` (tested offline, 69/69; owner applies). DECISIONS D24.
+`db/migrations/2026-11-21_cost_guards.sql` (tested offline; owner applies). DECISIONS D24, D26.
 
-## 1. In five lines
+## 1. In short
+0. **Server, `/api/scans/ingest`** (`api/scans/ingest.js`, protected, bundle-only): answers 410 "retired" instead of
+   sending any caller's image to the AI with no sign-in, no limit and no budget (review fix 1). The app never calls it
+   (it scans through `/api/analyze`; `/api/scans/status` and `/api/scans/correct` stay as they are).
 1. **Server, `/api/analyze`** (`src/api/analyze.ts` + its bundle `api/analyze.js`, protected): one call to the new
    `consume_scan_quota` before any AI call counts the scan on the server and checks the per-user daily cap (free 10,
    Pro 30) and the global daily budget, atomically, across all instances. It replaces the read of a counter nobody
@@ -33,6 +36,59 @@ Status: written 2026-11-21, waiting for the owner's OK. Nothing below has been e
 6. You deploy to Vercel (server part) and ship the next app release (phone part).
 
 ## 3. The diffs
+
+### 3.0 `api/scans/ingest.js` — retire the open AI endpoint (review fix 1)
+Replace the whole `handler` function at the end of the file (it starts with `async function handler(req, res) {`
+right after the `// api/scans/ingest.ts` comment and the `config` object, and ends just before `export {`):
+
+```diff
+ async function handler(req, res) {
+-  if (req.method !== "POST") {
+-    return res.status(405).json({ error: "Method not allowed: Must be POST." });
+-  }
+-  const { imageDataUrl, userId, idempotencyKey, priority, fileName, multiFrames } = req.body || {};
+-  if (!imageDataUrl || typeof imageDataUrl !== "string") {
+-    return res.status(400).json({ error: "Missing or invalid imageDataUrl." });
+-  }
+-  const clientIp = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "127.0.0.1";
+-  try {
+-    const response = await apexEngine.ingestScan({
+-      imageDataUrl,
+-      userId: userId || "anon_user",
+-      idempotencyKey,
+-      priority: priority || "HIGH",
+-      fileName,
+-      clientIp,
+-      multiFrames
+-    });
+-    return res.status(202).json({
+-      success: true,
+-      scan_id: response.scanId,
+-      status: response.status,
+-      queue_position: response.queuePosition,
+-      estimated_wait_ms: response.estimatedWaitMs,
+-      is_cached_hit: response.isCachedHit,
+-      result: response.result,
+-      trace_id: response.traceId
+-    });
+-  } catch (err) {
+-    return res.status(500).json({
+-      error: "Scan ingestion failed.",
+-      message: err?.message
+-    });
+-  }
++  // Retired (DECISIONS D26, review fix 1): this endpoint sent any caller's image to the AI with no sign-in, no limit
++  // and no budget. The app scans through /api/analyze only, so nothing calls it. The engine above is left as it is.
++  res.setHeader("Cache-Control", "no-store");
++  return res.status(410).json({
++    error: "This endpoint is retired. Scans go through /api/analyze.",
++    code: "ENDPOINT_RETIRED"
++  });
+ }
+```
+`node --check api/scans/ingest.js` must pass; `git diff --stat api/scans/ingest.js` must show only this function.
+A new offline test (`scripts/ui-migration/test-ingest-retired.mjs`, written in the window) imports the handler with
+`fetch` replaced by a function that throws, calls it with a POST body, and expects 410 and no `fetch` call.
 
 ### 3.1 `src/api/analyze.ts` — replace the whole block that starts with the comment
 `// 4.1 Server-Side User Daily Scan Cap Enforcement` and ends just before
@@ -115,6 +171,7 @@ Two lines, both `reason: 'Scanner busy, please try tomorrow!'` / `? 'Scanner bus
 ## 4. What is true after the window
 | Rule (brief A3.1 / A3.2) | After | Checked by |
 |---|---|---|
+| No AI call without sign-in, cap and budget | Yes: `/api/scans/ingest` answers 410; `/api/analyze` is the only scan door | `test-ingest-retired.mjs`, `node --check` |
 | The counter increments on every scan on the server | Yes: `consume_scan_quota` runs once per `/api/analyze` request that passes validation, before the cache and any AI call | PGlite 69/69 (`test-cost-guards-sql.mjs`); scanner suite 12/15 |
 | Over-cap requests are rejected before any AI call | Yes (429 `USER_DAILY_LIMIT_EXCEEDED`) | same |
 | Free 10 / Pro 30 | Yes; Pro read from `profiles.is_pro` + `pro_expires_at` (webhook only, C6) | PGlite: Pro allowed at 11, refused at 31, expired Pro = 10 |
@@ -131,12 +188,20 @@ and safe for the bill); the day is the UTC day (resets at 01:00 in London in win
    - `"Edit(/api/analyze.js)",`
    - `"Edit(/src/utils/scanLimit.ts)",`
    - `"Edit(/src/services/aiVisionService.ts)",` (only if you approve 3.4)
+   - and **replace** the line `"Edit(/api/scans/**)",` with these two lines (so `correct.js` and `status.js` stay
+     protected and only `ingest.js` is lifted):
+     `"Edit(/api/scans/correct.js)",`
+     `"Edit(/api/scans/status.js)",`
 2. `docs/ui-migration/PROTECTED_FILES.md`, in the `protected` block, put `# ` at the **start** of these lines (search
    for the text at the line start):
    - `src/api/analyze.ts                    # /api/analyze: …`
    - `api/analyze.js                        # esbuild output …`
    - `src/utils/scanLimit.ts                # client free-scan gate …`
    - `src/services/aiVisionService.ts       # identifyVehicleWithAi …` (only with 3.4)
+   - and **replace** the line that starts with `api/scans/**` with these three lines:
+     `api/scans/correct.js                  # bundle-only`
+     `api/scans/status.js                   # bundle-only`
+     `# api/scans/ingest.js                 # lifted for window 2`
 3. Restart Claude Code, then say "guard lifted". I check that the hook allows exactly these files and still denies
    the others before editing anything.
 4. Put back inside the window: `git checkout -- .claude/settings.json docs/ui-migration/PROTECTED_FILES.md`.

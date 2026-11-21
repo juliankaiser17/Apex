@@ -28,6 +28,10 @@ store it anywhere you can see; Google's billing page shows the real totals.
 - **Worst case per day = the global budget:** `GLOBAL_DAILY_SCAN_BUDGET` (default 500) × ≈ $0.006 ≈ **$3 a day,
   ≈ $90 a month** — only once window 2 makes the budget real (today it is per server instance, so there is no real
   ceiling; see `proposals/PROTECTED_WINDOW_2.md`). Raise it deliberately as users grow.
+- **Not covered by any budget until window 2 ships: `/api/scans/ingest`.** It is deployed (every file in `api/`
+  becomes a function), takes an image from anyone, with no sign-in, no limit and no budget, and sends it to the AI
+  with the server's keys (its only cap is a per-instance $25-a-day estimate). The app never calls it. Window 2
+  retires it (410). Until then, the only way to stop it is `VISION_SCANNING_ENABLED=false` (section 6).
 - A cheaper primary model would cut this by about 5× (3.1 Flash-Lite as primary); that is a scanner-accuracy decision
   (protected AI engine), not made here.
 
@@ -67,9 +71,11 @@ store it anywhere you can see; Google's billing page shows the real totals.
    `select split_part(bucket, ':', 2) as kind, sum(hits) from public.apex_rate_counters where window_start > now() - interval '1 day' group by 1;`
 
 ## 6. Kill switches (from the code)
-- `GLOBAL_DAILY_SCAN_BUDGET=0` → every scan answers "Scanner is busy, try again later" (after window 2).
-- `VISION_SCANNING_ENABLED=false` → maintenance message (works today).
-- `GEMINI_SCANNING_ENABLED=false` → same for the Gemini provider only (works today).
+- `GLOBAL_DAILY_SCAN_BUDGET=0` → every `/api/analyze` scan answers "Scanner is busy, try again later" (after window
+  2). It does **not** stop `/api/scans/ingest` (no budget there) until window 2 retires that endpoint.
+- `VISION_SCANNING_ENABLED=false` → maintenance message on `/api/analyze`; on `/api/scans/ingest` the paid provider
+  is skipped and a mock answer is returned (works today; the only switch that stops both).
+- `GEMINI_SCANNING_ENABLED=false` / `CLOUDFLARE_SCANNING_ENABLED=false` → same for that provider only (works today).
 A Vercel env change needs a redeploy to take effect.
 
 Sources: [Gemini Developer API pricing](https://ai.google.dev/gemini-api/docs/pricing),

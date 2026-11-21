@@ -396,6 +396,21 @@ Files: `db/migrations/2026-11-21_cost_guards.sql` (+ rollback, guide `db/APPLY_c
 - **`.gitignore`:** `.env*` with `!.env.example` (L11); nothing tracked matched.
 - **Gate for docs / SQL-only items:** SQL tests, guard, `check:protected`; no e2e run (no app code changed).
 
+### D26 Fixes from the review of A3 / A4 (owner: plan approved, 2026-11-21; one commit per fix)
+Owner rules: A4 committed as it was (`bab47ac`); protected files get exact diffs first, applied only after "guard
+lifted"; migrations additive, PGlite-tested, rollback + guide, the owner applies. **A3 and A4 are not applied on the
+live project** (read-only catalog check, 2026-11-21: none of their functions exist), so the fixes edit those two
+migration files in place (each commit shows its diff); new areas get new files.
+- **Live checks before applying (read-only catalog, owner-requested):** `get_or_create_direct_conversation` never calls
+  `is_conversation_member` (direct join) and all four policies that call it pass `auth.uid()` → the L8 change is safe.
+  The sign-up trigger `handle_new_user` writes id, username, display name, avatar (metadata `avatar_url` / `picture`,
+  else an Unsplash URL), city, country and fixed stats → it does not get around the stats guard; its avatar is
+  unchecked (fix 8).
+- **Fix 1, `/api/scans/ingest`:** retired with a 410 answer (protected bundle; diff in `proposals/PROTECTED_WINDOW_2.md`
+  section 3.0, applied in window 2). Retiring beats adding sign-in and a quota: the app never calls it, so less code
+  reaches the AI. `.vercelignore` was not used: Vercel's docs do not say it applies to Git deployments.
+  `COSTS.md` now says the budget and the `GLOBAL_DAILY_SCAN_BUDGET=0` switch do not cover it until then.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

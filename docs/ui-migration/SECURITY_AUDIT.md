@@ -134,6 +134,22 @@ personal data. The app's own `console.*` lines: no coordinates, payloads or toke
 - **Git history (66 commits, all branches):** `git log --all -G <patterns>` finds no commit that ever added or
   removed any of those patterns.
 
+## 9. Second review of A3 / A4 (2026-11-21) and where each fix lands (DECISIONS D26)
+Section 4 above skipped `api/scans/*` as "protected; not changed"; the review read them. Commit = the fix's own commit.
+| # | Sev | Finding | Fix |
+|---|---|---|---|
+| R1 | CRITICAL | `/api/scans/ingest` sends anyone's image to the AI: no sign-in, no limit, no budget; outside every A3 guard and the `GLOBAL_DAILY_SCAN_BUDGET=0` switch | fix 1: retired (410) in window 2 |
+| R2 | HIGH | No token = guest: past the daily cap at 300 / IP / day; guests and users share one global budget (two IPs drain it) | fix 2 |
+| R3 | HIGH | `apex_strip_jpeg_metadata` callable by anyone and quadratic (database CPU); `garage` writes unlimited | fix 3 (+ linear rewrite in fix 5) |
+| R4 | HIGH | Live "Enthusiast" purchase and coin packs are mocks: free premium / coins, fake prices | fix 4 |
+| R5 | MEDIUM | L0 cleaner keeps metadata after the first SOS (appended images), skips other prefixes, fails open; its check reads 48 bytes | fix 5 |
+| R6 | MEDIUM | Upload limits count files, detect videos by name, not atomic | fix 6 |
+| R7 | MEDIUM | Profile guard: INSERT is a denylist; delete + re-insert resets the scan counter | fix 7 |
+| R8 | MEDIUM | A3 writes a per-scan counter to world-readable `profiles`; Pro expiry would be public there; `avatar_url` free-form (viewers' IPs) | fix 8 |
+| R9 | MEDIUM | `/api/missions/claim` fallback: check, award, then record (race, stacked rewards) | fix 9 |
+| R10 | MEDIUM | Reads unlimited (egress) | fix 10 |
+| R11 | LOW | Per-IP limits trust the first `X-Forwarded-For` entry | fix 11 |
+
 ## 8. Card photos inside the database (L0)
 - Measured (counts only, no photo opened): 13 cards, all with a `data:image/jpeg;base64,…` photo in `image_url`
   (average 974 kB of text each); 2 start with an EXIF block; in 1 of those the EXIF has a GPS directory tag.
