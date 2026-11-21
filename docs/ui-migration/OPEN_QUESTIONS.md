@@ -398,6 +398,15 @@ server, a `searchable` flag, the DM rule); age screen in onboarding (new UI); te
 sign-up and when the age is first given; honest labels in Settings ("Teen account: Hidden by default …"). Tests:
 under-13 blocked, teen defaults, DM rule, search exclusion.
 
+### OQ-25 (owner) Card photos out of the database — the real egress fix (review fix 10, 2026-11-21)
+Every card keeps its full scan photo (~1 MB) as text in `garage.image_url`, so every Feed / profile read downloads it
+(database egress) and the database grows ~1 MB per card. Requests cannot be counted in the database (PostgREST reads
+are read-only), so the lasting cut is structural: the scanner / store upload a re-encoded ≤300 KB photo plus a 400 px
+thumbnail to storage (as the composer does) and keep only the URL. Touches the protected store and scanner
+(`useApexStore.ts` record path, `cardImageStorage.ts`, `ScannerModal.tsx`), so it needs its own protected-change
+window with exact diffs first. Your call on when; until then: spend cap, egress alert, and the switches in
+`db/APPLY_read_limits.md`.
+
 ### OQ-24 (owner, guard tooling) Guard self-test 106/107 since window 1 (2026-11-21)
 `scripts/ui-migration/test-guard-hook.mjs`, case "Bash: sanctioned revert to base", runs
 `git checkout 91ba2d0 -- src/store/useApexStore.ts` and expects "allow". The hook allows a revert only to the current

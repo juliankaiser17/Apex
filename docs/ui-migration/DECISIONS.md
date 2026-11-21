@@ -473,6 +473,13 @@ migration files in place (each commit shows its diff); new areas get new files.
   details. The amounts and the XP formula are the RPC's, the same as the app's primary path (the old endpoint used a
   within-level formula). `src/api/missions/claim.ts` and its hand-kept bundle `api/missions/claim.js` are edited
   together (`build_api` is never-run). Offline test `test-missions-claim.mjs` (in `gate.ps1`).
+- **Fix 10, read / egress:** a per-request read limit cannot live in the database: PostgREST runs GETs in read-only
+  transactions and `db_pre_request` runs inside them, so it cannot write a counter (shown in PGlite). So
+  `2026-11-21_read_limits.sql` adds a read-only `apex_pre_request()` with owner switches (`apex_read_controls`: pause
+  signed-out requests → 503, block accounts / networks → 403; its own failures let the request through; service role
+  never refused), switched on as a separate step. Storage downloads are outside the hook (Supabase docs). Max rows
+  stays 1000 (the store's own-garage read). The structural cut of database egress is the card photo moving to
+  storage (protected store and scanner): listed as the next protected window in OPEN_QUESTIONS (OQ-25), not built.
 
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.

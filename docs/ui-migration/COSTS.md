@@ -41,7 +41,7 @@ store it anywhere you can see; Google's billing page shows the real totals.
 | Plan | Must be **Pro** before the creator launch (Part E), **spend cap on** | the spend cap stops surprise overage; with it on, the project slows / pauses features at the quota instead of billing |
 | Database size | tiny (11 profiles, 13 cards on 2026-11-21) | counters from A3 are pruned daily |
 | File storage (`social-media` bucket) | photos ≤ 300 KB + thumbnail; videos ≤ 50 MB / 60 s (sizes the app makes; the server allows 2 MB a photo) | upload limits from A3 (per user a day: 120 files, 10 videos, 200 MB; counted on Storage's own write, by declared type and real size); orphan report `apex_orphan_media_report()` |
-| Egress (bandwidth: every photo / video someone views) | public bucket, served from Supabase | the largest storage-side cost driver; videos dominate |
+| Egress (bandwidth: every photo / video someone views) | public bucket, served from Supabase | the largest storage-side cost driver; videos dominate. Reads cannot be counted in the database (PostgREST runs reads in read-only transactions), so the guards are: the spend cap and an egress alert (section 5), the owner switches of `read_limits.sql` (pause signed-out requests, block an account or network; review fix 10), and the structural fix below |
 | **Card photos inside the database** | every card stores its full scan photo as text in `garage.image_url` (~1 MB per card, 13 of 13 cards on 2026-11-21) | every Feed / profile read of `garage(*)` downloads ~1 MB per card shown (database egress), and 1,000 users × 20 cards ≈ 20 GB of database (the Pro plan includes 8 GB). Fix: photo to storage as a ≤300 KB file (protected store; SECURITY_AUDIT L0) |
 | Realtime, auth (monthly active users) | chat, follows, friend requests | well inside Pro quotas at this size |
 
@@ -64,7 +64,9 @@ store it anywhere you can see; Google's billing page shows the real totals.
 ## 5. Alerts the owner should set (Part E)
 1. **Google Cloud billing** (the project that owns `GEMINI_API_KEY`): a budget with email alerts at 50 %, 90 %, 100 %,
    e.g. a $50 monthly budget to start. Optionally cap the API quota per day in the Cloud console.
-2. **Supabase:** Pro plan, spend cap on, usage e-mails on; check Reports → Storage / Egress weekly at launch.
+2. **Supabase:** Pro plan, spend cap on, usage e-mails on; check Reports → Storage / Egress weekly at launch. Keep
+   API "Max rows" at 1000: the store reads up to 1000 of a user's own cards in one request (`useApexStore.ts`), so a
+   lower number would silently hide cards. In an egress incident, use the switches in `db/APPLY_read_limits.md`.
 3. **Vercel:** Spend Management with a monthly amount and a notification; the firewall rule in section 3.
 4. **RevenueCat:** webhook failure notifications on (so Pro status never silently stops updating).
 5. **Daily look (2 minutes, SQL editor, read-only)** after the A3 migration:

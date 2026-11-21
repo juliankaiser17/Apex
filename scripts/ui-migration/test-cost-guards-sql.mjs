@@ -34,6 +34,7 @@ const STUB = `
 create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
+create role authenticator nologin;
 create schema auth;
 create function auth.uid() returns uuid language sql stable as $$
   select nullif((nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'), '')::uuid $$;
@@ -526,6 +527,48 @@ check('fix 8 legacy avatars: a photo inside the profile keeps its picture and lo
 check('fix 8 legacy avatars: an outside link is removed', (await avatarOf(B)) === null);
 check('fix 8 legacy avatars: a photo in the own folder stays', (await avatarOf(C)) === OWN(C));
 check('fix 8 legacy avatars: the profile guard is switched back on', (await one(`select tgenabled from pg_trigger where tgname = 'aa_apex_profile_guard'`)).tgenabled === 'O');
+
+// Review fix 10: read / egress controls (a read-only pre-request hook; PostgREST runs reads in read-only transactions).
+err = await errorOf(read('migrations/2026-11-21_read_limits.sql'));
+check('fix 10: the read-limits migration applies on top of the cost guards', err === null, err);
+err = await errorOf(`begin read only; select public.apex_rate_hit('why', 1, 60); commit;`);
+check('fix 10: (why there is no counter) a write in a read-only transaction fails, so reads cannot be counted', /read-only transaction/.test(err || ''), err);
+const pre = async (role, sub, { ip = null, claims = null } = {}) => {
+  try {
+    await pg.exec('begin read only'); // like a GET through PostgREST
+    await pg.exec(`set local role ${role}`);
+    await pg.query(`select set_config('request.jwt.claims', $1, true), set_config('request.headers', $2, true)`,
+      [claims ?? JSON.stringify(sub ? { sub, role } : { role }), ip ? JSON.stringify({ 'x-forwarded-for': ip }) : '']);
+    await pg.query('select public.apex_pre_request()');
+    await pg.exec('commit');
+    return null;
+  } catch (e) {
+    await pg.exec('rollback').catch(() => undefined);
+    return { message: String(e.message || e), code: e.code || '' };
+  }
+};
+check('fix 10: by default every request passes (in a read-only transaction, like a GET)', (await pre('anon', null)) === null && (await pre('authenticated', A)) === null);
+await pg.exec(`update public.apex_read_controls set blocked_users = array['${B}']::uuid[]`);
+const blockedUser = await pre('authenticated', B);
+check('fix 10: a blocked account is refused (HTTP 403)', blockedUser?.code === 'PT403', JSON.stringify(blockedUser));
+check('fix 10: …other accounts are not', (await pre('authenticated', A)) === null);
+await pg.exec(`update public.apex_read_controls set blocked_users = '{}', anon_reads = false`);
+const paused = await pre('anon', null);
+check('fix 10: signed-out reads can be paused (HTTP 503) while signed-in users keep working', paused?.code === 'PT503' && (await pre('authenticated', A)) === null, JSON.stringify(paused));
+check('fix 10: the service role is never refused', (await pre('service_role', null)) === null);
+await pg.exec(`update public.apex_read_controls set anon_reads = true, blocked_ips = array['203.0.113.66']`);
+const blockedNet = await pre('anon', null, { ip: '203.0.113.66' });
+check('fix 10: a blocked network is refused (HTTP 403)', blockedNet?.code === 'PT403', JSON.stringify(blockedNet));
+await pg.exec(`update public.apex_read_controls set blocked_ips = '{}', anon_reads = false`);
+check('fix 10: if the guard itself fails (malformed claims), the request passes', (await pre('anon', null, { claims: '{not json' })) === null);
+await pg.exec('update public.apex_read_controls set anon_reads = true');
+for (const role of ['anon', 'authenticated']) {
+  const e1 = await tryAs(role, role === 'anon' ? null : A, 'select * from public.apex_read_controls');
+  const e2 = await tryAs(role, role === 'anon' ? null : A, 'update public.apex_read_controls set anon_reads = false');
+  check(`fix 10: ${role} can neither read nor change the switches`, /permission denied/.test(e1?.message || '') && /permission denied/.test(e2?.message || ''), `${e1?.message} | ${e2?.message}`);
+}
+err = await errorOf(read('migrations/2026-11-21_read_limits_rollback.sql'));
+check('fix 10: rollback removes the hook and the switches', err === null && (await one(`select to_regproc('public.apex_pre_request') is null and to_regclass('public.apex_read_controls') is null as gone`)).gone === true, err);
 
 // 9. Rollback, then apply again.
 err = await errorOf(noCron(read(ROLLBACK)));
