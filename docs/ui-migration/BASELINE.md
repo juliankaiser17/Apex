@@ -1,6 +1,6 @@
 # Baseline for the UI migration
 
-BASE_COMMIT: `acc35ff24a96fa2237f1b0ad4f33f8bf282e8443`
+BASE_COMMIT: `07c2686d4a16f2c5ac9fce3a3be6cfbf640ca11b`
 
 **Base moves (owner-approved).** `check:protected` compares every protected file with this commit, so after an approved
 protected change the base moves to that change's commit (together with new checksums), and anything changed after it
@@ -13,6 +13,8 @@ is flagged again.
   `src/utils/scanLimit.ts`).
 - 2026-11-22, protected-change window 3 (DECISIONS D31, `proposals/PROTECTED_WINDOW_3.md`): from `c66f192` to
   commit A `acc35ff` (`src/store/useApexStore.ts`).
+- 2026-11-22, owner's `npx cap sync android` for the internal-testing build (DECISIONS D32): from `acc35ff` to
+  `07c2686` (the Android web bundle and Capacitor files; the manifest now lists 746 files).
 
 | Item | Value |
 |---|---|
