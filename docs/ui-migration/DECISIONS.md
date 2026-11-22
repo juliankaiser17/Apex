@@ -590,6 +590,12 @@ Owner answers (2026-11-22): window 3 removes the XP bonus; install RevenueCat no
   earns the same XP for the same scan), "no mock purchases" unchanged; scanner suite 12/15.
 - `.gitignore` was changed by the owner's `vercel link` (`.vercel` added); left for the owner to commit.
 
+### D32 Android sync for the internal-testing build re-protected (owner, 2026-11-22)
+The owner ran `npm run build` + `npx cap sync android` after window 3 and asked for the re-protect. Checked first: the
+bundle is newer than window 3 and contains it, carries the Play RevenueCat key (`goog_`, a public SDK key), and no
+service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (Android files, `--no-verify`), `d63236b`
+(746 checksums, BASE_COMMIT), then GUARD_COMMIT. The install-referrer plugin is not in this build.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
