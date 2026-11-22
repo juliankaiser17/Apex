@@ -16,12 +16,12 @@
 | 7 | Post composer (F07) | L | **Done** (2026-11-19, D16). Migration applied (owner); `COMPOSER_EXTRAS` **on**; "Start a hunt" hidden (B-12) |
 | 8 | Share sheet (F09); then show the Profile's share icon (`featureFlags.profileShare`) | S | **Done** (2026-11-19, D17): sheet + public post link (`api/p/[id].js`, live after deploy); Share to story waits for item 9; profile share icon waits for OQ-18 |
 | 8b | Map "cars nearby" sheet (F08) | M | **Done** (2026-11-20, D18) |
-| 8c | Home fixed in place: type scale (F01), quests spacing (F02), all-quests screen (F06); the old Home level card opens your Profile (D3, D12 c). No Home redesign | M | **Next** |
+| 8c | Home fixed in place: type scale (F01), quests spacing (F02), all-quests screen (F06); the old Home level card opens your Profile (D3, D12 c). No Home redesign | M | **v1.2** (owner, 2026-11-22) |
 | 9 | New card system (brief §5, F12; also Dial and Pips, D-P1-7), swapped into every place cards appear today; then the Profile placeholders | L | Queued |
 | 10 | Card details tabs (F11) | L | Queued |
 | 11 | App-side fixes 2a (duplicate guard) and 2b (no repeat XP or quests for a recorded scan); honest reveal labels "Saved to your garage" / "Add to garage" (D1, D12 b) | S | Queued |
-| 12 | Map lighter: base, roads, labels brighter; markers stay clear; before / after | S | Queued. The capture may load tiles from the app's existing tile host, for this item only (D12 d) |
-| 13 | Scanner: "3 scans left today" overlaps "Live Viewfinder"; layout only | S | Queued. **Protected file: show the exact change and ask first**; scanner suite must match 12/15 |
+| 12 | Map lighter: base, roads, labels brighter; markers stay clear; before / after | S | **v1.2** (owner, 2026-11-22). The capture may load tiles from the app's existing tile host, for this item only (D12 d) |
+| 13 | Scanner: "3 scans left today" overlaps "Live Viewfinder"; layout only | S | **v1.2** (owner, 2026-11-22). **Protected file: show the exact change and ask first**; scanner suite must match 12/15 |
 | 14 | Performance on a Samsung Galaxy A54: measure first, then fix lag (card after a scan, flips, sheets, scrolling) | M | Queued. No phone or emulator on this PC: the owner tests on the phone from a checklist |
 | 14b | Restyle the badge showcase and the Customize window in the new style (D12 a) | S | Queued |
 | 15 | Release: `NEW_UI` on for the finished screens, device test checklist, release build | M | Queued. The owner publishes (no push, merge or release from here) |
@@ -211,6 +211,17 @@ hook on; photo report 13 / 13 clean; profile photos 11 / 11 empty. **First use n
 empty and the API logs showed no service-role request, so no scan has run since the apply; one scan confirms it
 (OPEN_QUESTIONS OQ-A3 update).
 
+### 2026-11-22 (owner: 10 h, weekly usage limited; start `8397403`, `check:protected` OK 693/693, tree clean)
+**Owner's order today:** protected-change window 2 (owner lifts the guard) + one quick re-review → Part C core
+(paywall, server Pro via the RevenueCat webhook, free 10 / Pro 30 scan cap) → creator attribution if time allows →
+stop and report remaining usage. One gate per finished part. Part B drafts exist since `bab47ac`; touched again only
+where Part C changes what the app does (subscriptions, referral).
+**Moved to v1.2 (owner, 2026-11-22):** Part D UI items 8c (Home fixed in place), 12 (lighter map), 13 (scanner text
+overlap), OQ-18 profile link; and A5 (age confirmation / minors rules, OQ-22) incl. its build work.
+**Release blockers that stay in v1 (owner):** L1 (account deletion really deletes, incl. files) and L6 (profile
+columns readable by everyone) must be done before release, even if after Pro.
+Window 2 anchors checked against the code at `8397403`: all four files still match the proposal's text.
+
 ## WHERE TO RESUME (next session, from `APEX_NEXT_SESSION_PROMPT.md`)
 Branch `ui/replace-v1`, last commit = this progress commit, tree clean apart from the untracked owner folders.
 Start as §1 says: read the docs, `git status --short`, `npm run check:protected`, then:
@@ -221,7 +232,8 @@ Start as §1 says: read the docs, `git status --short`, `npm run check:protected
    text in section 5 (it splits `api/scans/**`), says "guard lifted"; apply, scanner 12/15, gate, re-protect (A/B/C).
    Until it ships, `/api/scans/ingest` stays open: only `VISION_SCANNING_ENABLED=false` stops it.
 3. **OQ-25:** card photos to storage (the structural egress fix; protected store + scanner window) — owner decides when.
-4. **A5** (OQ-22, owner's answers), **Part C** (Pro + creator attribution; notes in its C0–C7), then Part D.
+4. **Part C** (Pro + creator attribution; notes in its C0–C7); **L1 + L6 before release**. A5 and the Part D UI
+   items (8c, 12, 13, OQ-18 profile link) are **v1.2** (owner, 2026-11-22).
 
 **Waiting on the owner:**
 - Window 2 above (the applies are done, 2026-11-21). (`SUPABASE_SERVICE_ROLE_KEY` is set in Vercel since 2026-11-21
