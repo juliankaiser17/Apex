@@ -222,6 +222,16 @@ overlap), OQ-18 profile link; and A5 (age confirmation / minors rules, OQ-22) in
 columns readable by everyone) must be done before release, even if after Pro.
 Window 2 anchors checked against the code at `8397403`: all four files still match the proposal's text.
 
+**Protected-change window 2: applied** (owner "guard lifted"; DECISIONS D27). Commits A `c66f192` (code + test,
+`--no-verify`), B `aede16e` (checksums, BASE_COMMIT), C `ea131c0` (GUARD_COMMIT). Guard put back before the gate.
+- Kill-switch fix inside the lifted files (`GLOBAL_DAILY_SCAN_BUDGET=0` gave 500 through `pipelineConfig`).
+- **Gate:** tsc 0, lint 0, build 0, `test:ui:e2e` 26/26 + 25/25, post-link 12/12, claim 13/13, SQL 69/69 + 145/145 +
+  80/80, new `test-scan-quota.mjs` 35/35, scanner 12/15 = baseline, `test:guard` 106/107 (OQ-24, pre-existing) + 5/5,
+  `check:protected` OK (693/693) after C.
+- **Owner:** deploy to Vercel for the server part (ingest 410, quota); the phone part (gate 10, busy text) ships with
+  the next app release. Until deployed, `/api/scans/ingest` stays open.
+- **Found for Part C:** `isPremium` = +10 % XP per scan in the protected store (D27); Pro must not set it until removed.
+
 ## WHERE TO RESUME (next session, from `APEX_NEXT_SESSION_PROMPT.md`)
 Branch `ui/replace-v1`, last commit = this progress commit, tree clean apart from the untracked owner folders.
 Start as §1 says: read the docs, `git status --short`, `npm run check:protected`, then:
