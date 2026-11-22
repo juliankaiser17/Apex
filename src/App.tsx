@@ -61,7 +61,6 @@ import { applyAppTheme } from './utils/theme';
 import { logAuthTransition } from './utils/authLogger';
 import { startLocationSharingSync } from './features/privacy/locationSharing';
 import { startOwnSpotsSync } from './features/privacy/ownSpots';
-import { startMockPremiumReset } from './features/pro/mockPremiumReset';
 import { startProSync } from './features/pro/proStatus';
 import { startReferralSync } from './features/pro/referral';
 import ProPaywallHost from './features/pro/ProPaywallHost';
@@ -83,9 +82,8 @@ export const App: React.FC = () => {
     // every sign-in (src/features/privacy). Both are safe to call twice (StrictMode).
     startLocationSharingSync();
     startOwnSpotsSync();
-    // Review fix 4 (D26): clears a premium flag the old mock purchase saved without any payment.
-    startMockPremiumReset();
-    // Part C (D28): Apex Pro from the server's own entitlement row; RevenueCat logIn / logOut with the account.
+    // Part C (D28, D31): Apex Pro from the server's own entitlement row; RevenueCat logIn / logOut with the account;
+    // the store's isPremium follows it (this also clears a premium flag the old mock purchase saved, review fix 4).
     startProSync();
     // Part C (D29): Play install referrer read once; attached to the account at sign-in (server decides).
     startReferralSync();

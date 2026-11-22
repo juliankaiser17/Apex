@@ -4,9 +4,10 @@
  * the server from the same row (consume_scan_quota); this module only shows it and keeps RevenueCat's app user id in
  * step with the Supabase account.
  *
- * Not done here on purpose: setting the store's `user.isPremium`. In the protected store `isPremium` also adds +10 %
- * XP per scan (selling winning, against C0), so Pro sets it only after protected-change window 3 removes that bonus
- * (DECISIONS D27, D28). Until then `mockPremiumReset.ts` keeps clearing any old mock value.
+ * It also owns the store's `user.isPremium` (window 3, DECISIONS D31; it replaced `mockPremiumReset.ts`): always equal
+ * to the server's Pro for the signed-in account, false for guests and until the first answer. `isPremium` lifts the
+ * phone's own scan gate (the server still caps Pro at 30) and unlocks the Enthusiast-only card skins; it no longer
+ * changes XP (the store's +10 % bonus was removed in window 3). A value set by hand on a phone is put back at once.
  */
 import { create } from 'zustand';
 import { isValidUuid, supabase } from '../../lib/supabase';
@@ -56,6 +57,17 @@ export async function waitForServerPro(tries = 6, delayMs = 2000): Promise<boole
   return false;
 }
 
+/** Keeps `user.isPremium` equal to the server's Pro for the signed-in account (and clears the old mock's date). */
+function syncPremiumFlag(): void {
+  const user = useApexStore.getState().user;
+  if (!user) return;
+  const pro = useProStatus.getState();
+  const want = pro.isPro && pro.userId !== null && pro.userId === signedInId();
+  if (Boolean(user.isPremium) !== want || user.premiumUntil) {
+    useApexStore.setState({ user: { ...user, isPremium: want, premiumUntil: undefined } });
+  }
+}
+
 let started = false;
 /** Safe to call more than once (StrictMode). */
 export function startProSync(): void {
@@ -63,6 +75,7 @@ export function startProSync(): void {
   started = true;
   let lastId: string | null | undefined;
   const onUser = () => {
+    syncPremiumFlag();
     const id = signedInId();
     if (id === lastId) return;
     lastId = id;
@@ -71,6 +84,7 @@ export function startProSync(): void {
   };
   onUser();
   useApexStore.subscribe(onUser);
+  useProStatus.subscribe(syncPremiumFlag);
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && signedInId()) void refreshProStatus().catch(() => {});

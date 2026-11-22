@@ -255,6 +255,9 @@ Tests: `test-account-delete.mjs` 23/23, `test-profile-columns-sql.mjs` 28/28, e2
 "revert, re-sync later" and ran `git checkout -- android/` + `git clean` (the guard blocks both for Claude: OQ-24);
 `check:protected` OK afterwards. **Re-run `npx cap sync android` at the release build.**
 
+**Protected-change window 3: applied** (D31): XP bonus removed, own profile through `get_my_profile()`, Pro sets
+`isPremium`. **`get_my_profile.sql` must be live before this build ships.** Commits A / B / C below in git log.
+
 ## WHERE TO RESUME (2026-11-22 end)
 1. **Owner:** deploy to Vercel (window 2 server part + webhook); apply `2026-11-22_apex_pro.sql` then
    `…_creator_attribution.sql` (`db/APPLY_apex_pro.md`), set `REVENUECAT_WEBHOOK_AUTH`, RevenueCat webhook + test event.

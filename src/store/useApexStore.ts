@@ -1786,9 +1786,8 @@ export const useApexStore = create<ApexState>((set, get) => ({
           const coreColumns = 'id, username, display_name, avatar_url, level, xp, coins, streak_days, last_scan_at, total_spots, rarest_find, created_at, daily_scans_count, daily_scans_reset_at, last_login_at';
 
           const profilePromise = supabase
-            .from('profiles')
+            .rpc('get_my_profile')
             .select(fullColumns)
-            .eq('id', userId)
             .maybeSingle();
           const profileTimeout = new Promise<any>((resolve) => 
             setTimeout(() => resolve({ data: null, error: new Error('TIMEOUT') }), 4000)
@@ -1797,9 +1796,8 @@ export const useApexStore = create<ApexState>((set, get) => ({
           if (res?.error && (res.error.code === '42703' || res.error.message?.includes('city') || res.error.message?.includes('does not exist'))) {
             // Fallback to core columns if city/country does not exist in the remote database yet
             res = await supabase
-              .from('profiles')
+              .rpc('get_my_profile')
               .select(coreColumns)
-              .eq('id', userId)
               .maybeSingle();
           }
           if (res?.data) profile = res.data;
@@ -2528,11 +2526,6 @@ export const useApexStore = create<ApexState>((set, get) => ({
       console.warn('RPC record_car_scan execution fallback:', dbErr);
     }
   }
-
-    // Enthusiast perk: +10% XP on every discovery.
-    if (get().user.isPremium) {
-      authoritativeXp = Math.round(authoritativeXp * 1.1);
-    }
 
     const authoritativeCard: CarCard = {
       ...newCard,

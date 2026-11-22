@@ -101,4 +101,6 @@ await db.exec(read('2026-11-22_get_my_profile_rollback.sql'));
 check('step 1 rollback drops the function', (await db.query("select count(*)::int n from pg_proc where proname = 'get_my_profile'")).rows[0].n === 0);
 
 console.log(`\nprofile columns SQL: ${passed}/${passed + failed} passed`);
-process.exit(failed ? 1 : 0);
+// close PGlite and let Node exit by itself: process.exit() while PGlite closes trips a libuv assertion on Windows
+await db.close();
+process.exitCode = failed ? 1 : 0;

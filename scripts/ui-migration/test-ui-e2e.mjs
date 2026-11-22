@@ -1913,7 +1913,10 @@ test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be
   assert(/You have Apex Pro/i.test(await pw.innerText()) && /Active until/.test(await pw.locator('[data-testid="pw-active"]').innerText()), 'active state');
   assert((await pw.locator('[data-testid="pw-buy"]').count()) === 0, 'a Pro user is offered a purchase');
   assert(/Active/.test(await row.innerText()), `row after Pro: ${await row.innerText()}`);
-  assert((await page.evaluate(() => window.useApexStore.getState().user.isPremium)) === false, 'server Pro set isPremium before window 3');
+  // window 3 (D31): server Pro sets isPremium (phone gate off; no XP bonus any more); a hand-set false is put back
+  await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === true, null, { timeout: 5000 });
+  await page.evaluate(() => window.useApexStore.setState({ user: { ...window.useApexStore.getState().user, isPremium: false } }));
+  await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === true, null, { timeout: 3000 });
   await page.keyboard.press('Escape');
   await pw.waitFor({ state: 'detached', timeout: 5000 });
   // 4. an expired row is not Pro
@@ -1921,11 +1924,15 @@ test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be
   await row.click();
   await pw.locator('[data-testid="pw-mock"]').waitFor({ timeout: 8000 });
   assert((await pw.locator('[data-testid="pw-active"]').count()) === 0, 'expired Pro shown as active');
+  await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === false, null, { timeout: 5000 });
+  await page.evaluate(() => window.useApexStore.setState({ user: { ...window.useApexStore.getState().user, isPremium: true } }));
+  await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === false, null, { timeout: 3000 }); // hand-set true is cleared
   await page.keyboard.press('Escape');
   await pw.waitFor({ state: 'detached', timeout: 5000 });
   // 5. switching to a guest clears Pro
   await page.evaluate(() => window.useApexStore.setState({ user: { ...window.useApexStore.getState().user, id: 'fixture-guest' } }));
   await page.waitForFunction(() => /Free/.test(document.querySelector('[data-testid="settings-pro"]')?.textContent || ''), null, { timeout: 5000 });
+  assert((await page.evaluate(() => window.useApexStore.getState().user.isPremium)) === false, 'a guest kept isPremium');
   // 6. a guest is asked to sign in, no plans loaded
   await row.click();
   await pw.locator('[data-testid="pw-guest"]').waitFor({ timeout: 5000 });
@@ -1987,7 +1994,9 @@ test('scan record path (window 1): no position at scan time, Hidden saved withou
   await bootApp(page);
   let rpcFails = false;
   let n = 0;
+  let proRow = [];
   const calls = await stubRest(page, c => {
+    if (c.table === 'apex_entitlements') return { body: proRow };
     if (c.table === 'rpc/record_car_scan') return rpcFails ? { status: 500, body: { message: 'FIXTURE failure' } } : { status: 200, body: { success: true, card_id: `00000000-0000-4000-8000-00000000c0${String(++n).padStart(2, '0')}`, xp_earned: 200, rarity: 'rare' } };
     if (c.table === 'garage' && c.method === 'POST') return { status: 201, body: null };
   });
@@ -2042,6 +2051,14 @@ test('scan record path (window 1): no position at scan time, Hidden saved withou
   // the save's own RPC attempt knows the choice (Approx.): the position may go with it
   const lastRpc = rpcs()[rpcs().length - 1];
   assert(rpcs().length === 4 && lastRpc.p_latitude !== null, `save-time RPC: ${rpcs().length} calls, ${lastRpc.p_latitude}`);
+
+  // 4. window 3 (D31): a Pro user (server says Pro → isPremium) earns exactly the same XP for the same scan (no +10 %)
+  proRow = [{ is_pro: true, pro_expires_at: '2099-01-31T00:00:00Z' }];
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === true, null, { timeout: 5000 });
+  const p = await run('approx_delayed_5', 'p');
+  await waitUpserts(4);
+  assert(!p.recorded && p.xp2 - p.xp1 === f.xp2 - f.xp1, `Pro XP ${p.xp2 - p.xp1} vs free XP ${f.xp2 - f.xp1} for the same scan`);
   assert(errors.filter(e => !/record_car_scan|FIXTURE/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 

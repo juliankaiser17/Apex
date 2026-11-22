@@ -578,6 +578,18 @@ Owner answers (2026-11-22): window 3 removes the XP bonus; install RevenueCat no
 - **Not done:** the delete endpoint's live Storage behaviour (offline fake only); the 13 sign-in accounts without a
   profile (owner, Auth dashboard).
 
+### D31 Protected-change window 3 applied (owner: "guard lifted", 2026-11-22; `proposals/PROTECTED_WINDOW_3.md`)
+- `src/store/useApexStore.ts` only (hook checked: it alone was allowed): the +10 % XP for `isPremium` removed; the two
+  own-profile reads in `initializeSession` go through `rpc('get_my_profile').select(…)`. 2 insertions, 9 deletions
+  (the proposal estimated 4 insertions; the `.select(…)` lines stayed as context). Guard put back right after.
+- Not protected: `proStatus.ts` owns `isPremium` (= server Pro for the signed-in account; false for guests, expired,
+  before the first answer; a hand-set value is put back); `mockPremiumReset.ts` removed (and its call in `App.tsx`).
+- **Release order:** `2026-11-22_get_my_profile.sql` must be applied before this build ships (without it the store
+  finds no own profile). `PRO_BILLING` may now go on once RevenueCat and the Play products exist.
+- Tests: e2e "apex pro" (server Pro → isPremium, hand-set values corrected), "scan record path" step 4 (a Pro user
+  earns the same XP for the same scan), "no mock purchases" unchanged; scanner suite 12/15.
+- `.gitignore` was changed by the owner's `vercel link` (`.vercel` added); left for the owner to commit.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
