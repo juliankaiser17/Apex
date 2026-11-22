@@ -126,7 +126,8 @@ export const findUserByUsername = async (username: string): Promise<UserProfile 
   try {
     const { data } = await supabase
       .from('profiles')
-      .select('*')
+      // L6 (D30): another user's profile, public columns only (coins, last scan / sign-in and position are private)
+      .select('id, username, display_name, avatar_url, level, xp, streak_days, total_spots, rarest_find, city, country')
       .ilike('username', clean)
       .maybeSingle();
 
@@ -135,21 +136,21 @@ export const findUserByUsername = async (username: string): Promise<UserProfile 
         id: data.id,
         username: data.username,
         displayName: data.display_name || data.username,
-        email: data.email || '',
+        email: '', // never another user's email
         avatarUrl: data.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400',
-        persona: data.persona || 'unspecified',
+        persona: 'unspecified',
         level: data.level || 1,
         xp: data.xp || 0,
-        coins: data.coins || 0,
+        coins: 0, // private (L6)
         streakDays: data.streak_days || 0,
-        streakLastAt: (data.streak_days && data.streak_days > 0) ? (data.streak_last_at || data.last_scan_at) : undefined,
+        streakLastAt: undefined, // private (L6)
         rankGlobal: 1,
         rankCountry: 1,
         rankCity: 1,
         city: data.city || '',
         country: data.country || '',
-        latitude: data.latitude || 0,
-        longitude: data.longitude || 0,
+        latitude: 0, // private (L6)
+        longitude: 0,
         countryCode: 'GLOBAL',
         isPremium: false,
         totalSpots: data.total_spots || 0,

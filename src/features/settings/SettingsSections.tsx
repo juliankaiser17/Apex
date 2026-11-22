@@ -12,6 +12,7 @@ import { Button, Modal, RadioGroup, Segmented, Sheet, Toggle, toast, useAsyncBut
 import { featureFlags } from '../../ui/flags';
 import { sharingCopy, useLocationSharing } from '../privacy/locationSharing';
 import { DRIVER_TITLES, USERNAME_RE, settingsCopy as t } from './settingsData';
+import { requestAccountDeletion } from './accountDeletion';
 
 const caps = { fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--text-muted)', margin: '30px 0 4px' } as const;
 export const rowBtn = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: 0, background: 'none', border: 0, borderTop: '1px solid var(--hairline)', color: 'var(--text)', textAlign: 'left', cursor: 'pointer' } as const;
@@ -238,7 +239,15 @@ export function AccountSection({ onClose }: { onClose: () => void }) {
   const logoutUser = useApexStore(s => s.logoutUser);
   const deleteAccount = useApexStore(s => s.deleteAccount);
   const [confirm, setConfirm] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  // L1 (D30): the server must confirm the deletion before the phone is cleared and the user signed out.
   const [status, run] = useAsyncButton(async () => {
+    setDeleteError(null);
+    const r = await requestAccountDeletion();
+    if (!r.ok) {
+      setDeleteError(r.message);
+      throw new Error(r.message);
+    }
     await deleteAccount();
     setConfirm(false);
     onClose();
@@ -265,6 +274,11 @@ export function AccountSection({ onClose }: { onClose: () => void }) {
       <Modal open={confirm} onClose={() => status === 'idle' && setConfirm(false)} labelledBy="settings-delete-title">
         <h2 id="settings-delete-title" className="ui-display" style={{ margin: 0, fontSize: 22 }}>{t.deleteTitle}</h2>
         <p style={{ margin: '8px 0 16px', fontSize: 13, color: 'var(--text-muted)' }}>{t.deleteBody}</p>
+        {deleteError && (
+          <p role="alert" data-testid="settings-delete-error" style={{ margin: '-6px 0 14px', fontSize: 13, color: 'var(--danger)' }}>
+            {deleteError}
+          </p>
+        )}
         <div style={{ display: 'flex', gap: 10 }}>
           <Button variant="outline" onClick={() => setConfirm(false)} disabled={status !== 'idle'}>
             {t.cancel}

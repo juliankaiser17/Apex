@@ -1934,6 +1934,52 @@ test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// L1 (DECISIONS D30): Settings asks the server first; a failure keeps the user signed in and says so; only a confirmed
+// deletion clears the phone. Session injected, Supabase Auth and the endpoint answered by local stubs.
+test('account deletion (L1): server failure keeps you signed in with a message; confirmed deletion clears the phone', async ({ page, errors }) => {
+  const exp = Math.floor(Date.now() / 1000) + 3600 * 24;
+  await page.addInitScript(([me, exp]) => {
+    const user = { id: me, aud: 'authenticated', role: 'authenticated', email: 'fixture@example.test', app_metadata: {}, user_metadata: {} };
+    localStorage.setItem('sb-nxrtnexhyieiszgglhbn-auth-token', JSON.stringify({ access_token: 'fixture-access', refresh_token: 'fixture-refresh', token_type: 'bearer', expires_in: 86400, expires_at: exp, user }));
+  }, [ME, exp]);
+  await page.route('**/auth/v1/**', route => {
+    const u = route.request().url();
+    if (u.includes('/auth/v1/user')) return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ id: ME, aud: 'authenticated', role: 'authenticated', email: 'fixture@example.test' }) });
+    return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' }, body: '' });
+  });
+  let mode = 'fail';
+  const deletes = [];
+  await page.route('**/api/account/delete', route => {
+    deletes.push(route.request().headers()['authorization']);
+    const ok = mode === 'ok';
+    return route.fulfill({ status: ok ? 200 : 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(ok ? { success: true } : { error: 'x', code: 'DATA_FAILED' }) });
+  });
+  await stubRest(page, () => undefined);
+  await bootApp(page);
+  await page.evaluate(me => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore;
+    s.setState({ user: { ...s.getState().user, id: me } });
+  }, ME);
+  await page.click('[data-testid="header-gear"]');
+  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+  await page.locator('button:has-text("Delete account")').click();
+  const body = await page.locator('#settings-delete-title').locator('xpath=..').innerText();
+  assert(/cards, posts, photos/.test(body), `honest delete text: ${body}`);
+  await page.locator('button:has-text("Delete my account"), button:has-text("Delete")').last().click();
+  await page.locator('[data-testid="settings-delete-error"]').waitFor({ timeout: 8000 });
+  assert((await page.locator('[data-testid="settings-delete-error"]').innerText()) === 'Could not delete your account. Try again or contact support.', 'failure text');
+  assert(deletes.length === 1 && deletes[0] === 'Bearer fixture-access', `endpoint calls: ${JSON.stringify(deletes)}`);
+  assert((await page.evaluate(() => window.useApexStore.getState().user.id)) === ME, 'signed out although the server failed');
+  assert((await page.locator('[data-testid="new-settings"]').count()) === 1, 'Settings closed after a failure');
+  mode = 'ok';
+  await sleep(1300); // the button's error state settles back to idle
+  await page.locator('button:has-text("Delete my account"), button:has-text("Delete")').last().click();
+  await page.waitForFunction(me => window.useApexStore.getState().user.id !== me, ME, { timeout: 10000 });
+  assert((await page.evaluate(() => window.useApexStore.getState().authStatus)) === 'GUEST', 'not reset to guest after a confirmed deletion');
+  assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // Protected-change window 1 (DECISIONS D23): the store's scan-time call and save, driven directly (no scanner, no AI,
 // REST stubbed). No position at scan time; Hidden saved without a position; Approx. with it and its choice; a scan the
 // server recorded gives its XP and quest step once (2b, item 11).

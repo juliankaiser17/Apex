@@ -559,6 +559,25 @@ Owner answers (2026-11-22): window 3 removes the XP bonus; install RevenueCat no
 - **Payout report (C7) not built** today; the data it needs is stored (eligible referral, creator snapshot on each paid
   event and refund, sandbox flag, local price and currency).
 
+### D30 L1 account deletion and L6 private profile columns (owner: "Start L1 + L6", 2026-11-22)
+- **L1 endpoint** (`src/api/account/delete.ts` + hand-written bundle `api/account/delete.js`; not protected): files
+  first (every file under `social-media/<user id>/`, folders walked, paged, batches of 100, re-listed to prove empty;
+  refuses any prefix that is not a uuid), then `delete_user_account()` with the user's session, then verify (no
+  profile; sign-in account gone, deleted with the service role if the function left it). 200 only when all of that
+  holds; 500 with a step code otherwise; 503 without the service key (never a false "removed"). Files first so a
+  failure leaves an account the user can delete again. CORS + OPTIONS added: the app's cross-origin call (with an
+  Authorization header) was preflighted and refused before, so it never ran.
+- **Settings** asks the endpoint itself (`accountDeletion.ts`) and only then calls the store's `deleteAccount` (phone
+  cleanup, sign-out); a failure keeps the user signed in with a message. The confirm text now says what is deleted.
+- **L6 needs the protected store** (it reads its own coins / last scan / sign-in with a plain select). Two
+  migrations: `get_my_profile()` (own row, security definer; safe now, required before the window 3 build) and the
+  column grants (every column except a private list; computed from the live table). The store change is two reads in
+  `initializeSession`, added to window 3 (same file as the XP fix). Step 2 waits until old builds are gone, or they
+  stop finding their own profile. `userService.ts` (not protected) no longer uses `select('*')` on other users'
+  profiles and no longer maps their coins / position / email.
+- **Not done:** the delete endpoint's live Storage behaviour (offline fake only); the 13 sign-in accounts without a
+  profile (owner, Auth dashboard).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

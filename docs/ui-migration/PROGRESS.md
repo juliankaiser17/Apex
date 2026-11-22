@@ -245,6 +245,16 @@ Found in testing: the paywall opened behind Settings (fixed by the portal).
 location / cost / security all passing, scan quota 35/35, Pro SQL 49/49, creator SQL 24/24, webhook 31/31, scanner
 12/15 = baseline, `test:guard` 106/107 (OQ-24) + 5/5, `check:protected` OK (693/693).
 
+**L1 + L6 (owner: "Start L1 + L6"; DECISIONS D30):** L1 done in code (endpoint deletes files, then data, verifies,
+200 only then; CORS; Settings shows a failure and keeps you signed in). L6: `get_my_profile.sql` (step 1) +
+`profile_columns.sql` (step 2) written, **not applied**; the store's two own-profile reads added to window 3;
+`userService.ts` no longer reads other users' private columns. Guide: `db/APPLY_profile_columns.md`.
+Tests: `test-account-delete.mjs` 23/23, `test-profile-columns-sql.mjs` 28/28, e2e "account deletion (L1)";
+`test:ui:e2e` 27/27 + 26/26. One PGlite crash in the gate (WASM assertion), same test 28/28 on two reruns.
+**Found:** a `npx cap sync android` run outside this session (11:52 / 12:09) changed protected Android assets; owner chose
+"revert, re-sync later" and ran `git checkout -- android/` + `git clean` (the guard blocks both for Claude: OQ-24);
+`check:protected` OK afterwards. **Re-run `npx cap sync android` at the release build.**
+
 ## WHERE TO RESUME (2026-11-22 end)
 1. **Owner:** deploy to Vercel (window 2 server part + webhook); apply `2026-11-22_apex_pro.sql` then
    `…_creator_attribution.sql` (`db/APPLY_apex_pro.md`), set `REVENUECAT_WEBHOOK_AUTH`, RevenueCat webhook + test event.
@@ -252,8 +262,8 @@ location / cost / security all passing, scan quota 35/35, Pro SQL 49/49, creator
    before `PRO_BILLING` goes on in any release.
 3. **Android referrer plugin** (owner OK; on the build machine), `npx cap sync android`, internal-testing build with
    the `goog_` key, licence-tester device test (C8.5).
-4. **Before release (v1):** L1 (account deletion really deletes, incl. files) and L6 (profile columns readable by
-   everyone). Then C7 payout report, Pro badge / accent themes / custom title (C3), onboarding Creator Code field.
+4. **Before release (v1):** deploy L1; apply L6 step 1 before the window 3 build, step 2 once old builds are gone;
+   the 13 sign-in accounts without a profile (owner, Auth dashboard). Then C7 payout report, Pro badge / accent themes / custom title (C3), onboarding Creator Code field.
 5. **v1.2:** Part D UI items 8c, 12, 13, OQ-18 profile link; A5.
 
 ## WHERE TO RESUME (next session, from `APEX_NEXT_SESSION_PROMPT.md`)

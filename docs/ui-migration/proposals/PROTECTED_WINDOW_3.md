@@ -1,4 +1,4 @@
-# Protected-change window 3: Pro must not buy XP — PROPOSAL, NOT APPLIED
+# Protected-change window 3: Pro must not buy XP + own profile through get_my_profile (L6) — PROPOSAL, NOT APPLIED
 
 Status: written 2026-11-22. Owner chose this route (AskUserQuestion, 2026-11-22: "Window 3: remove XP"). Nothing below
 is edited until the owner lifts the guard and says "guard lifted". DECISIONS D27 (found), D28 (Part C).
@@ -24,6 +24,32 @@ Search for the comment `// Enthusiast perk: +10% XP on every discovery.` (inside
 Nothing else in the store changes. `git diff --stat src/store/useApexStore.ts` must show 5 deletions, 0 insertions.
 Note: the server's `record_car_scan` never applied this bonus, so server XP is unchanged; only the phone's number for a
 Pro user drops back to the server's.
+
+## 2b. L6 in the same file and window — the store reads its own profile through `get_my_profile()`
+(SECURITY_AUDIT L6, DECISIONS D30; needs `db/migrations/2026-11-22_get_my_profile.sql` applied first.) In
+`initializeSession`, the two own-profile reads (search for `.select(fullColumns)` and `.select(coreColumns)`):
+```diff
+           const profilePromise = supabase
+-            .from('profiles')
+-            .select(fullColumns)
+-            .eq('id', userId)
++            .rpc('get_my_profile')
++            .select(fullColumns)
+             .maybeSingle();
+```
+```diff
+             res = await supabase
+-              .from('profiles')
+-              .select(coreColumns)
+-              .eq('id', userId)
++              .rpc('get_my_profile')
++              .select(coreColumns)
+               .maybeSingle();
+```
+`get_my_profile()` returns only the caller's row (`auth.uid()`, the same id as `userId` on this path), with the same
+columns, so nothing else in the store changes. The profile writes (update, the create-if-missing upsert of id /
+username / display name) keep working after step 2 (PGlite: `test-profile-columns-sql.mjs`). With both diffs,
+`git diff --stat src/store/useApexStore.ts` shows 9 deletions, 4 insertions.
 
 ## 3. Not protected, in the same window (after the store edit)
 - `src/features/pro/proStatus.ts`: after each refresh, `useApexStore.setState({ user: { ...user, isPremium: isPro,

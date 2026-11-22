@@ -56,7 +56,7 @@ export const settingsCopy = {
   signOut: 'Sign out',
   deleteAccount: 'Delete account',
   deleteTitle: 'Delete your account?',
-  deleteBody: 'This signs you out and deletes your account. It cannot be undone.',
+  deleteBody: 'This deletes your account, cards, posts, photos, comments and the messages you sent, then signs you out. It cannot be undone.',
   cancel: 'Cancel',
   confirmDelete: 'Delete account',
   saved: 'Saved',
