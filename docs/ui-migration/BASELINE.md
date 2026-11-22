@@ -1,6 +1,6 @@
 # Baseline for the UI migration
 
-BASE_COMMIT: `18319fc0dbebd7f2f28f78be39c27cecdf35814c`
+BASE_COMMIT: `c66f192f2ece15aacd5ce321c40dea946417f9a3`
 
 **Base moves (owner-approved).** `check:protected` compares every protected file with this commit, so after an approved
 protected change the base moves to that change's commit (together with new checksums), and anything changed after it
@@ -8,6 +8,9 @@ is flagged again.
 - 2026-11-21, protected-change window 1 (DECISIONS D23, `proposals/PROTECTED_WINDOW_1.md`): from the Phase 0 base
   `91ba2d02e635b4027c38df5b6c26f5cfb17e93ed` to commit A `18319fc` (`ScannerModal.tsx`, `useApexStore.ts`). The table
   below still describes the original Phase 0 base.
+- 2026-11-22, protected-change window 2 (DECISIONS D27, `proposals/PROTECTED_WINDOW_2.md`): from `18319fc` to
+  commit A `c66f192` (`api/analyze.js`, `api/scans/ingest.js`, `src/api/analyze.ts`, `src/services/aiVisionService.ts`,
+  `src/utils/scanLimit.ts`).
 
 | Item | Value |
 |---|---|
