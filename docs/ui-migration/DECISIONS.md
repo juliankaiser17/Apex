@@ -507,6 +507,42 @@ migration files in place (each commit shows its diff); new areas get new files.
   `isPremium` until that line is removed (window 3, owner's call). `isPremium` also unlocks the Enthusiast-only card
   skins (looks; allowed by C0).
 
+### D28 Part C core: Apex Pro paywall, server Pro through the webhook, 10 / 30 cap (owner: order of 2026-11-22)
+Owner answers (2026-11-22): window 3 removes the XP bonus; install RevenueCat now; products `apex_pro_monthly` /
+`apex_pro_annual`, entitlement `pro`, offering `default`.
+- **Package:** `@revenuecat/purchases-capacitor` pinned to **14.1.0** (17 days old; 14.1.2 was 4 days old). The guard
+  blocks `npx cap sync` (it rewrites protected native assets): **the owner runs `npx cap sync android`** before the
+  internal-testing build.
+- **Server design:** one security-definer function `apex_apply_revenuecat_event(jsonb)` (service role only) stores the
+  event once (unique RevenueCat event id) and is the only writer of `apex_entitlements`, atomically: newest
+  `event_timestamp` per account wins (an older event is stored as `stale`), refund = `CANCELLATION` with a negative
+  price (Pro ends at once), `TRANSFER` moves the newest Pro state and clears every old account, `SANDBOX` stored but
+  ignored unless the owner's test setting `revenuecat_sandbox_grants_pro` is on (never for payouts), non-uuid /
+  unknown app user ids stored as `unmapped_user`, `PRODUCT_CHANGE` stored only (the new product's own event decides).
+  The webhook (`api/revenuecat-webhook.js`, hand-written) only authenticates and forwards; 200 for stored / duplicate,
+  500 for database trouble (RevenueCat retries).
+- **Referral lock (C5) is in the same function:** at the first real paid event the referral is locked and counts only
+  if it was attributed before the user's first real purchase (`eligible`); a code entered between buying and a late
+  webhook does not count. Each paid event and each refund snapshots the creator. `creators` / `referrals` tables are in
+  this migration; `attach_referral()` comes with creator attribution.
+- **Signature header:** `X-RevenueCat-Webhook-Signature` checked only when `REVENUECAT_WEBHOOK_SIGNING_SECRET` is set
+  (HMAC over `t.body` or the body alone, 5 minutes); not verifiable offline against RevenueCat, so the Authorization
+  value is always required and the apply guide asks for a test event first.
+- **No account ids in the stored raw event** (`app_user_id`, aliases, transfer lists, subscriber attributes removed):
+  `user_id` (set null on account deletion) is the only link, matching the privacy draft's "with your account removed".
+- **App:** PRO_BILLING flag (`VITE_PRO_BILLING=true` or localStorage `apex.proBilling` = `1`), off by default. With it
+  on: Settings "Apex Pro" row (instead of the old Membership row) and a "Get Apex Pro" button on the scan-limit screen
+  open the paywall. RevenueCat only in the Android app with a key; elsewhere a mock offering labelled "Test prices" that
+  refuses to buy (no mock purchases). Pro shown from the user's own `apex_entitlements` row; after a purchase the sheet
+  waits for the server (the cap follows the server), "being confirmed" if the webhook is late.
+- **No paywall mockup** in the design pack: built from the Share sheet's measures (Sheet primitive, Barlow Condensed
+  22 px title, hairline rows, accent). Benefits list only what exists: 30 scans a day (free 10). Badges, accent themes,
+  custom title not built today (not listed).
+- **Found and fixed in testing:** the paywall host inside App's tree opened **behind** Settings (an ancestor's stacking
+  context); it is now portalled to `<body>`.
+- **Do not switch PRO_BILLING on in a release before window 3** (`proposals/PROTECTED_WINDOW_3.md`): until then the
+  phone's own gate still stops a Pro user at 10 while the server allows 30.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

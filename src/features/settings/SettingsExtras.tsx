@@ -13,6 +13,17 @@ import { Toggle, toast, tokens } from '../../ui';
 import { openProfileAppearance } from '../profile/appearanceStore';
 import { Row, SectionLabel, rowBtn } from './SettingsSections';
 import { LEGAL_LINKS, settingsCopy as t } from './settingsData';
+import { isProBillingEnabled } from '../pro/billing';
+import { openProPaywall } from '../pro/paywall';
+import { useProStatus } from '../pro/proStatus';
+
+/** "Apex Pro" row (Part C, D28), shown instead of the old Membership row while PRO_BILLING is on. */
+const proCopy = {
+  title: 'Apex Pro',
+  desc: (pro: boolean) => (pro ? '30 scans a day' : '30 scans a day instead of 10'),
+  active: 'Active',
+  free: 'Free',
+};
 
 const valueStyle = { display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 13, flex: 'none' } as const;
 
@@ -83,6 +94,8 @@ export function MembershipSection({ onClose }: { onClose: () => void }) {
   const premium = useApexStore(s => s.user.isPremium) === true;
   const toggleCoinShop = useApexStore(s => s.toggleCoinShop);
   const toggleEnthusiastModal = useApexStore(s => s.toggleEnthusiastModal);
+  const proBilling = isProBillingEnabled();
+  const isPro = useProStatus(s => s.isPro);
   return (
     <>
       <SectionLabel>{t.coinsMembership}</SectionLabel>
@@ -96,16 +109,26 @@ export function MembershipSection({ onClose }: { onClose: () => void }) {
           toggleCoinShop(true);
         }}
       />
-      <NavRow
-        testId="settings-membership"
-        title={t.membership}
-        desc={premium ? t.membershipActiveDesc : t.membershipFreeDesc}
-        value={premium ? t.membershipActive : t.membershipFree}
-        onClick={() => {
-          onClose();
-          toggleEnthusiastModal(true);
-        }}
-      />
+      {proBilling ? (
+        <NavRow
+          testId="settings-pro"
+          title={proCopy.title}
+          desc={proCopy.desc(isPro)}
+          value={isPro ? proCopy.active : proCopy.free}
+          onClick={() => openProPaywall('settings')}
+        />
+      ) : (
+        <NavRow
+          testId="settings-membership"
+          title={t.membership}
+          desc={premium ? t.membershipActiveDesc : t.membershipFreeDesc}
+          value={premium ? t.membershipActive : t.membershipFree}
+          onClick={() => {
+            onClose();
+            toggleEnthusiastModal(true);
+          }}
+        />
+      )}
     </>
   );
 }

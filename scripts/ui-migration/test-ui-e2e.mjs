@@ -1840,6 +1840,84 @@ test('location sharing (A2, B-8): read from the server, saved through the RPC, f
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 }, { context: { geolocation: AT, permissions: ['geolocation'] } });
 
+// Part C core (DECISIONS D28): Apex Pro paywall behind PRO_BILLING, with the mock offering (web build: RevenueCat is
+// never loaded, buying is refused). Pro status read from the server's own entitlement row (REST stubbed).
+test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be bought; annual best value; server Pro / expired / guest', async ({ page, errors }) => {
+  await page.addInitScript(() => localStorage.setItem('apex.proBilling', '1'));
+  await bootApp(page);
+  let entitlement = [];
+  const calls = await stubRest(page, c => {
+    if (c.table === 'apex_entitlements') return { body: entitlement };
+  });
+  await page.evaluate(me => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore;
+    s.setState({ user: { ...s.getState().user, id: me } });
+  }, ME);
+  await page.click('[data-testid="header-gear"]');
+  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+  assert((await page.locator('[data-testid="settings-membership"]').count()) === 0, 'old membership row shown with billing on');
+  const row = page.locator('[data-testid="settings-pro"]');
+  assert(/Apex Pro/.test(await row.innerText()) && /Free/.test(await row.innerText()), `pro row: ${await row.innerText()}`);
+  // 1. free user, mock offering
+  await row.click();
+  const pw = page.locator('[data-testid="pro-paywall"]');
+  await pw.locator('[data-testid="pw-mock"]').waitFor({ timeout: 8000 });
+  assert(calls.some(c => c.table === 'apex_entitlements' && c.query.includes(`user_id=eq.${ME}`) && c.query.includes('is_pro')), 'entitlement not read from the server');
+  const text = await pw.innerText();
+  assert(/30 scans a day/i.test(text) && /Free: 10 a day/.test(text), `benefits: ${text}`);
+  assert(!/xp boost|rarity boost|more xp/i.test(text) && /never buys XP/.test(text), 'Pro must not sell winning');
+  const opts = pw.locator('[role="radio"]');
+  assert((await opts.count()) === 2, 'two plans');
+  assert((await opts.nth(0).getAttribute('data-testid')) === 'pw-opt-annual' && (await opts.nth(0).getAttribute('aria-checked')) === 'true', 'annual first and selected');
+  assert((await pw.locator('[data-testid="pw-best"]').innerText()) === 'Best value · save 37%', `best value: ${await pw.locator('[data-testid="pw-best"]').innerText()}`);
+  assert((await pw.locator('[data-testid="pw-buy"]').innerText()).trim().toLowerCase() === 'start free trial', 'trial button');
+  fs.mkdirSync('docs/ui-migration/visual-diff/pro', { recursive: true });
+  await page.screenshot({ path: 'docs/ui-migration/visual-diff/pro/paywall-free.png' });
+  assert(/7-day free trial, then Test £29.99 \/ year/.test(await pw.locator('[data-testid="pw-renews"]').innerText()), 'trial line');
+  await pw.locator('[data-testid="pw-opt-monthly"]').click();
+  assert((await pw.locator('[data-testid="pw-buy"]').innerText()).trim().toLowerCase() === 'continue', 'monthly button');
+  assert((await pw.locator('[data-testid="pw-renews"]').innerText()) === 'Renews automatically. Cancel anytime in Google Play.', 'renew text');
+  // 2. no mock purchases: buying and restoring are refused, the sheet stays open, nothing is granted
+  await pw.locator('[data-testid="pw-buy"]').click();
+  await pw.locator('[data-testid="pw-error"]').waitFor({ timeout: 5000 });
+  assert((await pw.locator('[data-testid="pw-error"]').innerText()) === 'Purchases aren’t available in this build.', 'mock purchase not refused');
+  await pw.locator('[data-testid="pw-restore"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="pw-error"]')?.textContent?.includes('available in this build'), null, { timeout: 5000 });
+  assert((await page.evaluate(() => window.useApexStore.getState().user.isPremium)) === false, 'isPremium set (it adds XP in the store)');
+  assert((await pw.locator('[data-testid="pw-manage"]').getAttribute('href')) === 'https://play.google.com/store/account/subscriptions?package=org.juliankaiser.apex', 'manage link');
+  assert((await pw.locator('a:has-text("Terms")').getAttribute('href')).endsWith('/terms.html') && (await pw.locator('a:has-text("Privacy")').getAttribute('href')).endsWith('/privacy.html'), 'legal links');
+  await page.keyboard.press('Escape');
+  await pw.waitFor({ state: 'detached', timeout: 5000 });
+  // 3. server says Pro: the sheet shows it, the row says Active
+  entitlement = [{ is_pro: true, pro_expires_at: '2099-01-31T00:00:00Z' }];
+  await row.click();
+  await pw.locator('[data-testid="pw-active"]').waitFor({ timeout: 8000 });
+  await page.screenshot({ path: 'docs/ui-migration/visual-diff/pro/paywall-pro.png' });
+  assert(/You have Apex Pro/i.test(await pw.innerText()) && /Active until/.test(await pw.locator('[data-testid="pw-active"]').innerText()), 'active state');
+  assert((await pw.locator('[data-testid="pw-buy"]').count()) === 0, 'a Pro user is offered a purchase');
+  assert(/Active/.test(await row.innerText()), `row after Pro: ${await row.innerText()}`);
+  assert((await page.evaluate(() => window.useApexStore.getState().user.isPremium)) === false, 'server Pro set isPremium before window 3');
+  await page.keyboard.press('Escape');
+  await pw.waitFor({ state: 'detached', timeout: 5000 });
+  // 4. an expired row is not Pro
+  entitlement = [{ is_pro: true, pro_expires_at: '2020-01-01T00:00:00Z' }];
+  await row.click();
+  await pw.locator('[data-testid="pw-mock"]').waitFor({ timeout: 8000 });
+  assert((await pw.locator('[data-testid="pw-active"]').count()) === 0, 'expired Pro shown as active');
+  await page.keyboard.press('Escape');
+  await pw.waitFor({ state: 'detached', timeout: 5000 });
+  // 5. switching to a guest clears Pro
+  await page.evaluate(() => window.useApexStore.setState({ user: { ...window.useApexStore.getState().user, id: 'fixture-guest' } }));
+  await page.waitForFunction(() => /Free/.test(document.querySelector('[data-testid="settings-pro"]')?.textContent || ''), null, { timeout: 5000 });
+  // 6. a guest is asked to sign in, no plans loaded
+  await row.click();
+  await pw.locator('[data-testid="pw-guest"]').waitFor({ timeout: 5000 });
+  assert((await pw.locator('[role="radio"]').count()) === 0, 'a guest sees plans');
+  await page.keyboard.press('Escape');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // Protected-change window 1 (DECISIONS D23): the store's scan-time call and save, driven directly (no scanner, no AI,
 // REST stubbed). No position at scan time; Hidden saved without a position; Approx. with it and its choice; a scan the
 // server recorded gives its XP and quest step once (2b, item 11).

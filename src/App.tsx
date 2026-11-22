@@ -62,6 +62,8 @@ import { logAuthTransition } from './utils/authLogger';
 import { startLocationSharingSync } from './features/privacy/locationSharing';
 import { startOwnSpotsSync } from './features/privacy/ownSpots';
 import { startMockPremiumReset } from './features/pro/mockPremiumReset';
+import { startProSync } from './features/pro/proStatus';
+import ProPaywallHost from './features/pro/ProPaywallHost';
 
 // The "AUTH: …" debug badge exists only in dev builds: release builds do not contain its code at all (it also
 // returns null outside dev). Owner request 2026-11-20.
@@ -82,6 +84,8 @@ export const App: React.FC = () => {
     startOwnSpotsSync();
     // Review fix 4 (D26): clears a premium flag the old mock purchase saved without any payment.
     startMockPremiumReset();
+    // Part C (D28): Apex Pro from the server's own entitlement row; RevenueCat logIn / logOut with the account.
+    startProSync();
   }, []);
   useEffect(() => {
     document.title = 'APEX — Every Street Is a Track';
@@ -395,6 +399,7 @@ export const App: React.FC = () => {
 
       {/* Monetization modals — stacked last so they render above any other open modal (e.g. opened from Profile Settings or Card Details). */}
       <EnthusiastModal />
+      <ProPaywallHost />
       <CoinShopModal />
       <SkinShopModal />
     </div>

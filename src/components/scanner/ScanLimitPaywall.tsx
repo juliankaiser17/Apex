@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Camera, X } from 'lucide-react';
 import { FREE_DAILY_SCAN_LIMIT } from '../../utils/scanLimit';
+import { isProBillingEnabled } from '../../features/pro/billing';
+import { openProPaywall } from '../../features/pro/paywall';
+import { useProStatus } from '../../features/pro/proStatus';
 
 interface ScanLimitPaywallProps {
   onClose: () => void;
@@ -26,6 +29,9 @@ function formatCountdown(ms: number): string {
 
 export const ScanLimitPaywall: React.FC<ScanLimitPaywallProps> = ({ onClose }) => {
   const [remaining, setRemaining] = useState(msUntilMidnight());
+  // Part C (D28): offer Pro only while billing is on and the server does not already say Pro.
+  const isPro = useProStatus(s => s.isPro);
+  const showPro = isProBillingEnabled() && !isPro;
 
   useEffect(() => {
     const t = setInterval(() => setRemaining(msUntilMidnight()), 30000);
@@ -55,6 +61,18 @@ export const ScanLimitPaywall: React.FC<ScanLimitPaywallProps> = ({ onClose }) =
         Resets in {formatCountdown(remaining)}
       </p>
 
+      {showPro && (
+        <button
+          data-testid="scan-cap-pro"
+          onClick={() => {
+            onClose();
+            openProPaywall('scan_cap');
+          }}
+          className="w-full max-w-xs py-3.5 mb-3 rounded-xl bg-[#ffd23f] text-[#080808] font-display text-lg tracking-wider"
+        >
+          GET APEX PRO · 30 A DAY
+        </button>
+      )}
       <button
         onClick={onClose}
         className="w-full max-w-xs py-3.5 rounded-xl bg-[#1A1A1A] border border-[#2C2C2C] text-[#F0EBE3] font-display text-lg tracking-wider"

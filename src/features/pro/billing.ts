@@ -1,0 +1,172 @@
+/**
+ * Apex Pro billing (Part C core, C1; DECISIONS D28). RevenueCat through the official `@revenuecat/purchases-capacitor`
+ * only, behind the PRO_BILLING flag.
+ *
+ * - Flag off (default): nothing here runs, no Pro entry point is shown.
+ * - Flag on, Android app with a key: RevenueCat. App user id = the Supabase user id (`billingLogIn` after sign-in,
+ *   `billingLogOut` on sign-out). Guests cannot buy.
+ * - Flag on anywhere else (web, dev, tests): a mock offering so the sheet can be built and tested offline. Its prices
+ *   are marked as test prices and buying is refused: there are no mock purchases (C0).
+ *
+ * The app may show Pro from RevenueCat right after a purchase; anything that limits or grants (the 30-scan cap)
+ * reads the server's `apex_entitlements`, written only by the webhook (`proStatus.ts`).
+ */
+import { Capacitor } from '@capacitor/core';
+
+export type ProPackage = {
+  id: string;
+  kind: 'monthly' | 'annual';
+  priceString: string;
+  price: number;
+  currency: string;
+  /** e.g. "7-day free trial", when the store offers one for this package */
+  trial: string | null;
+};
+export type ProOffering = { monthly: ProPackage | null; annual: ProPackage | null; mock: boolean };
+export type PurchaseOutcome =
+  | { kind: 'success'; proNow: boolean }
+  | { kind: 'cancelled' }
+  | { kind: 'offline' }
+  | { kind: 'failed'; message: string };
+
+export const PLAY_PACKAGE = 'org.juliankaiser.apex';
+export const PRO_PRODUCTS = { monthly: 'apex_pro_monthly', annual: 'apex_pro_annual' } as const;
+const ENTITLEMENT = 'pro';
+
+export function isProBillingEnabled(): boolean {
+  if (import.meta.env.VITE_PRO_BILLING === 'true') return true;
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem('apex.proBilling') === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rcKey(): string {
+  return String(import.meta.env.VITE_REVENUECAT_ANDROID_KEY || '');
+}
+
+/** RevenueCat is used only in the Android app with a key; everything else gets the mock offering. */
+export function usesRevenueCat(): boolean {
+  return isProBillingEnabled() && Capacitor.getPlatform() === 'android' && rcKey().length > 0;
+}
+
+type RcModule = typeof import('@revenuecat/purchases-capacitor');
+let rcPromise: Promise<RcModule['Purchases']> | null = null;
+let rcUser: string | null = null;
+
+function rc(): Promise<RcModule['Purchases']> {
+  if (!rcPromise) {
+    rcPromise = import('@revenuecat/purchases-capacitor').then(async m => {
+      await m.Purchases.configure({ apiKey: rcKey(), appUserID: rcUser ?? undefined });
+      return m.Purchases;
+    });
+    rcPromise.catch(() => {
+      rcPromise = null;
+    });
+  }
+  return rcPromise;
+}
+
+/** Called when the signed-in Supabase user changes (proStatus.ts). Never with a guest id. */
+export async function billingLogIn(userId: string): Promise<void> {
+  if (!usesRevenueCat() || rcUser === userId) return;
+  rcUser = userId;
+  try {
+    const p = await rc();
+    await p.logIn({ appUserID: userId });
+  } catch {
+    /* retried on the next sign-in / paywall open */
+  }
+}
+
+export async function billingLogOut(): Promise<void> {
+  if (!usesRevenueCat() || rcUser === null) return;
+  rcUser = null;
+  try {
+    const p = await rc();
+    await p.logOut();
+  } catch {
+    /* already anonymous */
+  }
+}
+
+function trialText(product: { defaultOption?: { freePhase?: { billingPeriod?: { unit?: string; value?: number } | null } | null } | null }): string | null {
+  const bp = product?.defaultOption?.freePhase?.billingPeriod;
+  if (!bp || !bp.value) return null;
+  const unit = String(bp.unit || '').toLowerCase();
+  const word = unit === 'day' ? 'day' : unit === 'week' ? 'week' : unit === 'month' ? 'month' : unit === 'year' ? 'year' : '';
+  return word ? `${bp.value}-${word} free trial` : null;
+}
+
+const MOCK: ProOffering = {
+  mock: true,
+  monthly: { id: '$rc_monthly', kind: 'monthly', priceString: 'Test £3.99', price: 3.99, currency: 'GBP', trial: null },
+  annual: { id: '$rc_annual', kind: 'annual', priceString: 'Test £29.99', price: 29.99, currency: 'GBP', trial: '7-day free trial' },
+};
+
+export async function loadOffering(): Promise<ProOffering> {
+  if (!usesRevenueCat()) return MOCK;
+  const p = await rc();
+  const { current } = await p.getOfferings();
+  if (!current) throw new Error('no offering');
+  const map = (pkg: (typeof current)['monthly'], kind: ProPackage['kind']): ProPackage | null =>
+    pkg
+      ? {
+          id: pkg.identifier,
+          kind,
+          priceString: pkg.product.priceString,
+          price: pkg.product.price,
+          currency: pkg.product.currencyCode,
+          trial: trialText(pkg.product as never),
+        }
+      : null;
+  return { monthly: map(current.monthly, 'monthly'), annual: map(current.annual, 'annual'), mock: false };
+}
+
+function errorOutcome(err: unknown): PurchaseOutcome {
+  const e = err as { code?: string; userCancelled?: boolean | null; message?: string } | null;
+  if (e?.userCancelled || e?.code === '1') return { kind: 'cancelled' };
+  if (e?.code === '10' || e?.code === '35') return { kind: 'offline' };
+  return { kind: 'failed', message: 'The purchase didn’t go through. You were not charged.' };
+}
+
+export async function purchase(pkg: ProPackage): Promise<PurchaseOutcome> {
+  if (!usesRevenueCat()) return { kind: 'failed', message: 'Purchases aren’t available in this build.' };
+  try {
+    const p = await rc();
+    const { current } = await p.getOfferings();
+    const aPackage = current?.availablePackages.find(x => x.identifier === pkg.id);
+    if (!aPackage) return { kind: 'failed', message: 'This plan isn’t available right now.' };
+    const { customerInfo } = await p.purchasePackage({ aPackage });
+    return { kind: 'success', proNow: Boolean(customerInfo.entitlements.active[ENTITLEMENT]) };
+  } catch (err) {
+    return errorOutcome(err);
+  }
+}
+
+export async function restore(): Promise<PurchaseOutcome> {
+  if (!usesRevenueCat()) return { kind: 'failed', message: 'Purchases aren’t available in this build.' };
+  try {
+    const p = await rc();
+    const { customerInfo } = await p.restorePurchases();
+    return { kind: 'success', proNow: Boolean(customerInfo.entitlements.active[ENTITLEMENT]) };
+  } catch (err) {
+    const o = errorOutcome(err);
+    return o.kind === 'cancelled' ? { kind: 'failed', message: 'Restore didn’t finish. Try again.' } : o;
+  }
+}
+
+/** Google Play's own subscription page (cancel, change plan, payment method). */
+export function manageSubscriptionUrl(): string {
+  return `https://play.google.com/store/account/subscriptions?package=${PLAY_PACKAGE}`;
+}
+
+/** Annual saving against 12 monthly payments, rounded down; null when it can't be compared honestly. */
+export function annualSavingPercent(o: ProOffering): number | null {
+  const m = o.monthly;
+  const a = o.annual;
+  if (!m || !a || m.currency !== a.currency || !(m.price > 0) || !(a.price > 0)) return null;
+  const pct = Math.floor((1 - a.price / (m.price * 12)) * 100);
+  return pct >= 5 ? pct : null;
+}
