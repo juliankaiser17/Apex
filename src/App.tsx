@@ -63,6 +63,7 @@ import { startLocationSharingSync } from './features/privacy/locationSharing';
 import { startOwnSpotsSync } from './features/privacy/ownSpots';
 import { startMockPremiumReset } from './features/pro/mockPremiumReset';
 import { startProSync } from './features/pro/proStatus';
+import { startReferralSync } from './features/pro/referral';
 import ProPaywallHost from './features/pro/ProPaywallHost';
 
 // The "AUTH: …" debug badge exists only in dev builds: release builds do not contain its code at all (it also
@@ -86,6 +87,8 @@ export const App: React.FC = () => {
     startMockPremiumReset();
     // Part C (D28): Apex Pro from the server's own entitlement row; RevenueCat logIn / logOut with the account.
     startProSync();
+    // Part C (D29): Play install referrer read once; attached to the account at sign-in (server decides).
+    startReferralSync();
   }, []);
   useEffect(() => {
     document.title = 'APEX — Every Street Is a Track';

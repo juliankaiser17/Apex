@@ -1,4 +1,4 @@
-param([string[]]$Steps = @('tsc','lint','build','e2e1','e2e2','guard','postlink','claim','sql','costsql','secsql','quota','prosql','webhook','scanner','protected'))
+param([string[]]$Steps = @('tsc','lint','build','e2e1','e2e2','guard','postlink','claim','sql','costsql','secsql','quota','prosql','creatorsql','webhook','scanner','protected'))
 # Full gate for one finished item (APEX_NEXT_SESSION_PROMPT section 1). Each step's output goes to its own file in
 # docs/ui-migration/test-runs/gate/ (untracked), one summary line per step. Edit nothing in the repo while it runs
 # (the e2e dev server reloads on file changes).
@@ -31,6 +31,7 @@ foreach ($s in ($Steps | ForEach-Object { $_ -split ',' })) {
     'secsql'    { Step secsql { node scripts/ui-migration/test-security-fixes-sql.mjs } }
     'quota'     { Step quota { node scripts/ui-migration/test-scan-quota.mjs } }
     'prosql'    { Step prosql { node scripts/ui-migration/test-apex-pro-sql.mjs } }
+    'creatorsql' { Step creatorsql { node scripts/ui-migration/test-creator-attribution-sql.mjs } }
     'webhook'   { Step webhook { node scripts/ui-migration/test-revenuecat-webhook.mjs } }
     'scanner'   { Step scanner { npm run test:scanner -- --compare docs/ui-migration/baseline/scanner/summary.json } }
     'protected' { Step protected { npm run check:protected } }

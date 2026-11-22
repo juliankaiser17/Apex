@@ -543,6 +543,22 @@ Owner answers (2026-11-22): window 3 removes the XP bonus; install RevenueCat no
 - **Do not switch PRO_BILLING on in a release before window 3** (`proposals/PROTECTED_WINDOW_3.md`): until then the
   phone's own gate still stops a Pro user at 10 while the server allows 30.
 
+### D29 Creator attribution (C4 / C5; owner: "if time allows", 2026-11-22)
+- **Server decides everything** (`attach_referral(raw_referrer, code)`, security definer, signed-in only): it parses
+  the referrer itself (the app's parse is display-only), matches `utm_campaign` to an active creator's code or handle
+  (without "@"), first attribution wins, never overwrites, refused once the account has any purchase event (sandbox
+  included), self-referral blocked, unknown / organic → nothing stored so a code can still be entered, 20 calls a day
+  per account (code guessing). Returns only the creator's public handle. `creators` stays unreadable to users.
+- **App:** `src/features/pro/referral.ts` reads the Play referrer once through a local plugin, stores it on the phone,
+  sends it once per account at sign-in; the Creator Code field is on the paywall (C2). Not built: the onboarding field
+  (old onboarding screen; a later item) and the Android plugin itself.
+- **Android plugin = proposal** (`proposals/ANDROID_INSTALL_REFERRER.md`): Java (matches `ApexCameraPlugin.java`; no
+  Kotlin set up), one Gradle line, one new file, one `registerPlugin` line in `MainActivity`, which is not in this
+  repo. Waits for the owner's OK (brief: ask before touching `android/`). Until then the app reads nothing and marks
+  nothing as read, so the first build with the plugin still reads the referrer (Play keeps it for 90 days).
+- **Payout report (C7) not built** today; the data it needs is stored (eligible referral, creator snapshot on each paid
+  event and refund, sandbox flag, local price and currency).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

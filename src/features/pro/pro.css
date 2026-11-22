@@ -130,6 +130,38 @@
 .apex-ui .pw-row:disabled {
   opacity: 0.5;
 }
+.apex-ui .pw-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0 4px;
+  border-top: 1px solid var(--hairline);
+}
+.apex-ui .pw-code-input {
+  flex: 1 1 160px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-ui-button);
+  background: var(--surface);
+  color: var(--text);
+  font: 500 15px var(--font-body);
+}
+.apex-ui .pw-code-input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+.apex-ui .pw-code .pw-error,
+.apex-ui .pw-code-ok {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+}
+.apex-ui .pw-code-ok {
+  color: var(--success);
+}
 .apex-ui .pw-legal {
   margin: 12px 0 0;
   font-size: 11px;

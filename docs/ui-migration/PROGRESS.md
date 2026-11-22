@@ -232,6 +232,30 @@ Window 2 anchors checked against the code at `8397403`: all four files still mat
   the next app release. Until deployed, `/api/scans/ingest` stays open.
 - **Found for Part C:** `isPremium` = +10 % XP per scan in the protected store (D27); Pro must not set it until removed.
 
+**Part C core: done** (`69ca0a2`, DECISIONS D28). Migration `2026-11-22_apex_pro.sql` (+ rollback, `db/APPLY_apex_pro.md`;
+**not applied**), webhook `api/revenuecat-webhook.js`, `src/features/pro/` (billing adapter, server Pro status, paywall
+sheet portalled to body), Settings "Apex Pro" row + scan-limit button, all behind `PRO_BILLING` (off). RevenueCat
+`@revenuecat/purchases-capacitor` 14.1.0 installed (owner OK); `npx cap sync` blocked by the guard → owner runs it.
+Window 3 written, not applied (`proposals/PROTECTED_WINDOW_3.md`: remove the +10 % XP so Pro can set `isPremium`).
+Found in testing: the paywall opened behind Settings (fixed by the portal).
+**Creator attribution: server + app done, Android plugin proposed** (this commit, D29): `2026-11-22_creator_attribution.sql`
+(`attach_referral`; not applied), `src/features/pro/referral.ts`, Creator Code field on the paywall,
+`proposals/ANDROID_INSTALL_REFERRER.md` (needs the owner's OK; MainActivity is not in this repo).
+**Gate (final):** tsc 0, lint 0, build 0 (paywall lazy 6–7 kB), `test:ui:e2e` 26/26 + 26/26, post-link, claim, SQL
+location / cost / security all passing, scan quota 35/35, Pro SQL 49/49, creator SQL 24/24, webhook 31/31, scanner
+12/15 = baseline, `test:guard` 106/107 (OQ-24) + 5/5, `check:protected` OK (693/693).
+
+## WHERE TO RESUME (2026-11-22 end)
+1. **Owner:** deploy to Vercel (window 2 server part + webhook); apply `2026-11-22_apex_pro.sql` then
+   `…_creator_attribution.sql` (`db/APPLY_apex_pro.md`), set `REVENUECAT_WEBHOOK_AUTH`, RevenueCat webhook + test event.
+2. **Window 3** (owner lifts the guard for `useApexStore.ts`): remove the XP bonus, Pro sets `isPremium`. Required
+   before `PRO_BILLING` goes on in any release.
+3. **Android referrer plugin** (owner OK; on the build machine), `npx cap sync android`, internal-testing build with
+   the `goog_` key, licence-tester device test (C8.5).
+4. **Before release (v1):** L1 (account deletion really deletes, incl. files) and L6 (profile columns readable by
+   everyone). Then C7 payout report, Pro badge / accent themes / custom title (C3), onboarding Creator Code field.
+5. **v1.2:** Part D UI items 8c, 12, 13, OQ-18 profile link; A5.
+
 ## WHERE TO RESUME (next session, from `APEX_NEXT_SESSION_PROMPT.md`)
 Branch `ui/replace-v1`, last commit = this progress commit, tree clean apart from the untracked owner folders.
 Start as §1 says: read the docs, `git status --short`, `npm run check:protected`, then:

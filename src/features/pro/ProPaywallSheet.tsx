@@ -22,6 +22,7 @@ import {
 } from './billing';
 import { closeProPaywall, usePaywall } from './paywall';
 import { refreshProStatus, useProStatus, waitForServerPro } from './proStatus';
+import { applyCreatorCode } from './referral';
 import './pro.css';
 
 export const paywallCopy = {
@@ -53,11 +54,78 @@ export const paywallCopy = {
   confirmed: 'Your 30 scans a day are on.',
   notYet: 'Payment done. It can take a minute before your 30 scans a day show up.',
   restoredNone: 'No active Apex Pro plan was found for this Google account.',
+  codeToggle: 'Have a Creator Code?',
+  codeLabel: 'Creator code',
+  codeApply: 'Apply',
+  code: {
+    attached: (h?: string) => `Code applied${h ? `: ${h}` : ''}.`,
+    not_found: 'Code not found.',
+    no_creator: 'Code not found.',
+    exists: 'Your account is already linked to a creator.',
+    locked: 'Codes can only be added before your first purchase.',
+    self: 'You can’t use your own code.',
+    too_many: 'Too many tries today. Try again tomorrow.',
+    error: 'Couldn’t check the code. Try again.',
+  },
   activeTitle: 'You have Apex Pro',
   activeUntil: (d: string) => `Active until ${d}`,
   close: 'Close',
 };
 const t = paywallCopy;
+
+/** C5: optional; the server validates (first attribution wins, only before a purchase, no self-referral). */
+function CreatorCode() {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const submit = async () => {
+    if (!code.trim() || busy) return;
+    setBusy(true);
+    setMsg(null);
+    const r = await applyCreatorCode(code);
+    setBusy(false);
+    setMsg(r.status === 'attached' ? { ok: true, text: t.code.attached(r.handle) } : { ok: false, text: t.code[r.status] });
+  };
+  if (!open) {
+    return (
+      <button type="button" className="pw-row ui-press" data-testid="pw-code-toggle" onClick={() => setOpen(true)}>
+        {t.codeToggle}
+      </button>
+    );
+  }
+  return (
+    <form
+      className="pw-code"
+      onSubmit={e => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <input
+        className="pw-code-input"
+        data-testid="pw-code-input"
+        aria-label={t.codeLabel}
+        placeholder={t.codeLabel}
+        maxLength={32}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        value={code}
+        onChange={e => setCode(e.target.value)}
+        disabled={busy || msg?.ok}
+      />
+      <Button variant="outline" type="submit" data-testid="pw-code-apply" status={busy ? 'loading' : 'idle'} disabled={!code.trim() || msg?.ok}>
+        {t.codeApply}
+      </Button>
+      {msg && (
+        <p className={msg.ok ? 'pw-code-ok' : 'pw-error'} role={msg.ok ? 'status' : 'alert'} data-testid="pw-code-msg">
+          {msg.text}
+        </p>
+      )}
+    </form>
+  );
+}
 
 type View =
   | { s: 'loading' }
@@ -222,6 +290,7 @@ export default function ProPaywallSheet() {
                     {busy === 'restore' ? '…' : t.restore}
                   </button>
                   <a className="pw-row ui-press" href={manageSubscriptionUrl()} target="_blank" rel="noreferrer" data-testid="pw-manage">{t.manage}</a>
+                  <CreatorCode />
                 </>
               )}
             </>

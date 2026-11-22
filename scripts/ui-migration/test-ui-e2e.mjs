@@ -1848,6 +1848,10 @@ test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be
   let entitlement = [];
   const calls = await stubRest(page, c => {
     if (c.table === 'apex_entitlements') return { body: entitlement };
+    if (c.table === 'rpc/attach_referral') {
+      const code = JSON.parse(c.body).p_code;
+      return { status: 200, body: code === 'speedhk' ? { status: 'attached', handle: '@SpeedHK' } : { status: 'not_found' } };
+    }
   });
   await page.evaluate(me => {
     localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
@@ -1887,6 +1891,18 @@ test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be
   assert((await page.evaluate(() => window.useApexStore.getState().user.isPremium)) === false, 'isPremium set (it adds XP in the store)');
   assert((await pw.locator('[data-testid="pw-manage"]').getAttribute('href')) === 'https://play.google.com/store/account/subscriptions?package=org.juliankaiser.apex', 'manage link');
   assert((await pw.locator('a:has-text("Terms")').getAttribute('href')).endsWith('/terms.html') && (await pw.locator('a:has-text("Privacy")').getAttribute('href')).endsWith('/privacy.html'), 'legal links');
+  // Creator Code (C5): the server answers; the app sends the trimmed text, nothing else
+  await pw.locator('[data-testid="pw-code-toggle"]').click();
+  await pw.locator('[data-testid="pw-code-input"]').fill('  nosuch ');
+  await pw.locator('[data-testid="pw-code-apply"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="pw-code-msg"]')?.textContent === 'Code not found.', null, { timeout: 5000 });
+  await pw.locator('[data-testid="pw-code-input"]').fill('speedhk');
+  await pw.locator('[data-testid="pw-code-apply"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="pw-code-msg"]')?.textContent === 'Code applied: @SpeedHK.', null, { timeout: 5000 });
+  const codeCalls = calls.filter(c => c.table === 'rpc/attach_referral').map(c => JSON.parse(c.body));
+  assert(codeCalls.length === 2 && codeCalls[0].p_code === 'nosuch' && codeCalls[0].p_raw_referrer === null && codeCalls[1].p_code === 'speedhk', `attach calls: ${JSON.stringify(codeCalls)}`);
+  assert(await pw.locator('[data-testid="pw-code-input"]').isDisabled(), 'input still editable after a code was applied');
+  await page.screenshot({ path: 'docs/ui-migration/visual-diff/pro/paywall-code.png' });
   await page.keyboard.press('Escape');
   await pw.waitFor({ state: 'detached', timeout: 5000 });
   // 3. server says Pro: the sheet shows it, the row says Active
