@@ -35,7 +35,10 @@ The ZIP folder is `C:\Users\DELL\Downloads\apex-new-main\apex-new-main`. Both tr
 - **Different:** only the generated web bundle in `android/app/src/main/assets/public/` (a different build hash).
 
 ## Guard commit
-GUARD_COMMIT: `aede16e05ac6e671d806ce1b9c06eb0ba5d731e9`
+GUARD_COMMIT: `a9c72482d7434ed30d59410117653e012c893b62`
+
+Moved 2026-11-22 from `aede16e` to commit B `a9c7248` (re-protect after protected-change window 3: new checksum for
+`src/store/useApexStore.ts`), with the owner's approval (DECISIONS D31).
 
 Moved 2026-11-22 from `47c90b6` to commit B `aede16e` (re-protect after protected-change window 2: new checksums for
 the 5 window files), with the owner's approval (DECISIONS D27).
