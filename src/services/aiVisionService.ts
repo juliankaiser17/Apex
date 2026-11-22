@@ -416,7 +416,7 @@ export async function identifyVehicleWithAi(
       const reasonMsg = data.code === 'USER_DAILY_LIMIT_EXCEEDED'
         ? 'Daily scan limit reached. Resets tomorrow!'
         : data.code === 'SCANNER_BUSY'
-        ? 'Scanner busy, please try tomorrow!'
+        ? 'Scanner is busy, try again later.'
         : (data.error || 'Scan rate limit reached. Please wait a few moments before scanning again.');
       return {
         ...getEmptyPayload(),
@@ -463,7 +463,7 @@ export async function identifyVehicleWithAi(
           status: 'uncertain',
           is_car: true,
           needs_better_angle: false,
-          reason: 'Scanner busy, please try tomorrow!',
+          reason: 'Scanner is busy, try again later.',
           rejection_reason: 'scanner_busy',
           confidence: 0
         };

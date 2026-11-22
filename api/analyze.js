@@ -41139,25 +41139,61 @@ async function handler(req, res) {
   }
   const sanitizedMime = (mimeType || "image/jpeg").toLowerCase();
   const fullDataUrl = imageBase64.startsWith("data:") ? imageBase64 : `data:${sanitizedMime};base64,${imageBase64}`;
-  if (authenticatedUserId && supabase) {
-    try {
-      const { data: prof } = await supabase.from("profiles").select("daily_scans_count, daily_scans_reset_at").eq("id", authenticatedUserId).single();
-      if (prof) {
-        const resetAt = prof.daily_scans_reset_at ? new Date(prof.daily_scans_reset_at).getTime() : 0;
-        const isStale = Date.now() - resetAt > 864e5;
-        const effectiveScans = isStale ? 0 : prof.daily_scans_count || 0;
-        const userCap = pipelineConfig.freeTierBudgets.userDailyScanCap;
-        if (effectiveScans >= userCap) {
-          console.warn(`[api/analyze] User daily scan limit reached: ${effectiveScans}/${userCap} for user: ${authenticatedUserId}`);
-          return res.status(429).json({
-            error: `You have reached your daily scan limit of ${userCap} scans. Limit resets tomorrow.`,
-            code: "USER_DAILY_LIMIT_EXCEEDED",
-            retryAfter: 86400
-          });
+  {
+    const num = (v, d) => Number.isFinite(Number(v)) && v !== "" && v != null ? Number(v) : d;
+    const freeCap = num(process.env.USER_DAILY_SCAN_CAP, pipelineConfig.freeTierBudgets.userDailyScanCap);
+    const proCap = num(process.env.PRO_DAILY_SCAN_CAP, 30);
+    const globalCap = num(process.env.GLOBAL_DAILY_SCAN_BUDGET, pipelineConfig.freeTierBudgets.globalDailyScanBudget);
+    const guestIpCap = num(process.env.GUEST_DAILY_SCAN_CAP, 3);
+    const guestPoolCap = num(process.env.GUEST_DAILY_SCAN_BUDGET, 100);
+    const ipCap = num(process.env.IP_DAILY_SCAN_CAP, 100);
+    let quota = null;
+    if (supabase) {
+      try {
+        const { data, error } = await supabase.rpc("consume_scan_quota", {
+          p_user_id: authenticatedUserId,
+          p_client_ip: clientIp,
+          p_free_cap: freeCap,
+          p_pro_cap: proCap,
+          p_global_cap: globalCap,
+          p_guest_ip_cap: guestIpCap,
+          p_guest_pool_cap: guestPoolCap,
+          p_ip_cap: ipCap
+        });
+        if (!error && data && typeof data.allowed === "boolean") {
+          quota = data;
+        } else if (error) {
+          console.warn("[api/analyze] scan quota check failed:", error.message);
         }
+      } catch (err) {
+        console.warn("[api/analyze] scan quota check error:", err?.message);
       }
-    } catch (err) {
-      console.warn("[api/analyze] User daily scan cap check error:", err?.message);
+    }
+    const limitText = {
+      USER_DAILY_LIMIT_EXCEEDED: `You have reached your daily scan limit of ${quota?.cap} scans. Limit resets tomorrow.`,
+      GUEST_DAILY_LIMIT_EXCEEDED: "Sign in to keep scanning today.",
+      GUEST_BUDGET_EXHAUSTED: "Sign in to keep scanning today.",
+      IP_DAILY_LIMIT_EXCEEDED: "Too many scans from this network today. Try again tomorrow."
+    };
+    if (!quota || !quota.allowed && !limitText[quota.code || ""]) {
+      return res.status(503).json({
+        error: "Scanner is busy, try again later.",
+        code: "SCANNER_BUSY",
+        maintenance: false
+      });
+    }
+    if (!quota.allowed) {
+      return res.status(429).json({
+        error: limitText[quota.code],
+        code: quota.code,
+        cap: quota.cap ?? null,
+        isPro: quota.is_pro === true,
+        resetsAt: quota.resets_at,
+        retryAfter: 86400
+      });
+    }
+    if (typeof quota.remaining === "number") {
+      res.setHeader("X-Scans-Remaining", String(quota.remaining));
     }
   }
   if (!checkAndConsumeFreeTierGlobalBudget()) {

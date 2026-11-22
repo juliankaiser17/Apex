@@ -488,6 +488,25 @@ migration files in place (each commit shows its diff); new areas get new files.
   failure gives "no IP", never an error. Until then per-user limits carry the load. The scan quota's IP comes from
   Vercel (trusted headers in `/api/analyze`), so it is not affected.
 
+### D27 Protected-change window 2 applied (owner: "guard lifted", 2026-11-22; `proposals/PROTECTED_WINDOW_2.md`)
+- Applied 3.0 (ingest retired, 410), 3.1 + 3.2 (`consume_scan_quota` in `src/api/analyze.ts` and the hand-edited
+  bundle `api/analyze.js`), 3.3 (phone gate 10), 3.4 (busy text; owner lifted `aiVisionService.ts`, so approved).
+- **One addition found while testing (inside the lifted files only):** `pipelineConfig` (protected engine) reads
+  `Number(env.GLOBAL_DAILY_SCAN_BUDGET || 500)`, so the documented kill switch `GLOBAL_DAILY_SCAN_BUDGET=0` gave 500.
+  The quota block now reads `GLOBAL_DAILY_SCAN_BUDGET` and `USER_DAILY_SCAN_CAP` from the env itself (config value as
+  the fallback; a non-number falls back too). `0` now refuses every scan with "Scanner is busy". The engine's own
+  in-memory second net (4.2) still reads 500; it is never stricter than the quota, so this is harmless.
+- Guard lift: the owner's `PROTECTED_FILES.md` edit had the three `api/scans/*` lines inside the analyze line's
+  comment (ingest still protected); corrected by text; the hook then allowed exactly the 5 files. Guard put back by
+  `git checkout` before the gate.
+- Test: `scripts/ui-migration/test-scan-quota.mjs` (offline, 35 checks). Re-review: the client shows the server's
+  429 texts ("Sign in to keep scanning today." for guests) and maps 503 `SCANNER_BUSY` to the busy text; nothing in
+  `src/` or the Android copy calls `/api/scans/ingest`.
+- **Found for Part C:** `isPremium` in the protected store adds **+10 % XP on every scan** (`useApexStore.ts`, the
+  "Enthusiast perk"). Setting `isPremium` from the server's Pro would sell XP (against C0). Pro must not set
+  `isPremium` until that line is removed (window 3, owner's call). `isPremium` also unlocks the Enthusiast-only card
+  skins (looks; allowed by C0).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

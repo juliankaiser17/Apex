@@ -1,6 +1,6 @@
 import type { UserProfile } from '../types/apex';
 
-export const FREE_DAILY_SCAN_LIMIT = 3;
+export const FREE_DAILY_SCAN_LIMIT = 10;
 
 /** Local calendar-day string, e.g. "2026-11-04" — used to detect day rollover. */
 export function todayDateString(): string {
