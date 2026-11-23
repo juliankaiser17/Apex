@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BS9tc7ds.js";import{y as t}from"./index-CxedDBya.js";import{n}from"./appearanceStore-HF8o_2ir.js";var r=e();function i(){let e=n(e=>e.open),i=n(e=>e.setOpen);return e?(0,r.jsx)(t,{isOpen:!0,onClose:()=>i(!1)}):null}export{i as default};

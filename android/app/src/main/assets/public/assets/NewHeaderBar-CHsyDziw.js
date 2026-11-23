@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-BS9tc7ds.js";import{V as t,nt as n}from"./index-C16BnZHi.js";import{FeedHeader as r}from"./AppHeader-Di87VVeD.js";var i=e();function a(){let e=n(e=>e.activeTab);return e===`social`?(0,i.jsx)(r,{}):e===`profile`?null:(0,i.jsx)(t,{})}export{a as default};
