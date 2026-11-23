@@ -9,7 +9,7 @@ const config: CapacitorConfig = {
       enabled: true,
     },
     GoogleSignIn: {
-      clientId: '708398928493-8qkjhla9p00kkjrse5f0l4d8spo9pj6c.apps.googleusercontent.com',
+      clientId: '911926116096-2mmmjmr6a9r27u2rsdq2goqbhetmtdfk.apps.googleusercontent.com',
       scopes: [],
     }
   }

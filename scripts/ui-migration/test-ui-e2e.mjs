@@ -1858,6 +1858,16 @@ test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be
     const s = window.useApexStore;
     s.setState({ user: { ...s.getState().user, id: me } });
   }, ME);
+  // Home entry (D34): shown to a free user, opens the paywall
+  const homePro = page.locator('[data-testid="home-pro-entry"]');
+  await homePro.waitFor({ timeout: 8000 });
+  assert(/Apex Pro/i.test(await homePro.innerText()) && /30 scans a day/.test(await homePro.innerText()), `home entry: ${await homePro.innerText()}`);
+  await homePro.click();
+  await page.locator('[data-testid="pro-paywall"] [data-testid="pw-mock"]').waitFor({ timeout: 8000 });
+  await page.screenshot({ path: 'docs/ui-migration/visual-diff/pro/home-entry-paywall.png' });
+  await page.keyboard.press('Escape');
+  await page.locator('[data-testid="pro-paywall"]').waitFor({ state: 'detached', timeout: 5000 });
+  await page.screenshot({ path: 'docs/ui-migration/visual-diff/pro/home-entry.png' });
   await page.click('[data-testid="header-gear"]');
   await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
   assert((await page.locator('[data-testid="settings-membership"]').count()) === 0, 'old membership row shown with billing on');
@@ -1917,6 +1927,7 @@ test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be
   await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === true, null, { timeout: 5000 });
   await page.evaluate(() => window.useApexStore.setState({ user: { ...window.useApexStore.getState().user, isPremium: false } }));
   await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === true, null, { timeout: 3000 });
+  assert((await page.locator('[data-testid="home-pro-entry"]').count()) === 0, 'Home still offers Pro to a Pro user');
   await page.keyboard.press('Escape');
   await pw.waitFor({ state: 'detached', timeout: 5000 });
   // 4. an expired row is not Pro

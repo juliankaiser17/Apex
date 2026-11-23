@@ -13,6 +13,9 @@ import { isNewUiEnabled } from '../../ui/flags';
 import { HeroCardCarousel } from './HeroCardCarousel';
 import { AmbientGlow } from './AmbientGlow';
 import { COLORS } from '../../utils/designTokens';
+import { isProBillingEnabled } from '../../features/pro/billing';
+import { openProPaywall } from '../../features/pro/paywall';
+import { useProStatus } from '../../features/pro/proStatus';
 
 // Isolated, high-performance micro-countdown (prevents root page re-rendering).
 const LiveCountdownTimer = memo(({ targetTimestamp, className, format = 'short' }: { targetTimestamp: number; className?: string; format?: 'short' | 'clock' }) => {
@@ -83,6 +86,8 @@ export const HomeScreen: React.FC = () => {
   const claimMissionReward = useApexStore(s => s.claimMissionReward);
   const userLevel = useApexStore(s => s.user.level);
   const userXp = useApexStore(s => s.user.xp);
+  const isPro = useProStatus(s => s.isPro);
+  const showProEntry = isProBillingEnabled() && !isPro;
 
   const [section, setSection] = useState<'quests' | 'missions'>('quests');
   const [isTierModalOpen, setIsTierModalOpen] = useState(false);
@@ -160,6 +165,23 @@ export const HomeScreen: React.FC = () => {
           </div>
           <ChevronRight className="w-4 h-4 shrink-0" style={{ color: COLORS.textMuted }} />
         </section>
+
+        {/* ─── APEX PRO ENTRY (owner, 2026-11-24; D34): only while buying is on and the server does not say Pro ─── */}
+        {showProEntry && (
+          <button
+            type="button"
+            data-testid="home-pro-entry"
+            onClick={() => { hapticTap(); openProPaywall('home'); }}
+            className="w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl cursor-pointer text-left"
+            style={{ background: 'rgba(23,24,27,0.6)', border: '1px solid rgba(255,210,63,0.35)', color: COLORS.text }}
+          >
+            <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+              <span className="font-apex-heading text-[14px] uppercase" style={{ letterSpacing: '0.06em', color: '#ffd23f' }}>Apex Pro</span>
+              <span className="text-[12px] truncate" style={{ color: COLORS.textMuted }}>30 scans a day instead of 10</span>
+            </span>
+            <ChevronRight className="w-4 h-4 shrink-0" style={{ color: COLORS.textMuted }} />
+          </button>
+        )}
 
         {/* ─── HERO CARD CAROUSEL ─── */}
         <HeroCardCarousel infoRowRef={heroInfoRef} onHeroChange={(card) => setPinnedHeroName(card ? `${card.make} ${card.model}` : null)} />

@@ -5,7 +5,7 @@
 import { create } from 'zustand';
 import { isProBillingEnabled } from './billing';
 
-export type PaywallSource = 'settings' | 'scan_cap' | 'profile';
+export type PaywallSource = 'settings' | 'scan_cap' | 'profile' | 'home';
 export const usePaywall = create<{ open: boolean; source: PaywallSource | null }>(() => ({ open: false, source: null }));
 
 export function openProPaywall(source: PaywallSource): boolean {
