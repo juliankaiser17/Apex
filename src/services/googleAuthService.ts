@@ -24,7 +24,9 @@ export interface GoogleUserData {
 export const DEBUG_KEYSTORE_SHA1 = '93:5E:D3:F7:6E:8C:17:6E:34:BB:84:D6:97:44:D0:41:EC:69:55:71';
 export const RELEASE_KEYSTORE_SHA1 = '4D:2F:D5:24:2B:63:2E:D8:EC:5C:F8:E6:DA:33:B1:D6:9F:DE:9F:31';
 export const ANDROID_PACKAGE_NAME = 'org.juliankaiser.apex';
-const DEFAULT_GOOGLE_CLIENT_ID = '708398928493-8qkjhla9p00kkjrse5f0l4d8spo9pj6c.apps.googleusercontent.com';
+// Web OAuth client of the Apex Google Cloud project (owner, 2026-11-24): the Android clients (package + SHA-1 of the
+// upload key and of Play's app signing key) must live in the SAME project, or Google answers with a cancel.
+const DEFAULT_GOOGLE_CLIENT_ID = '911926116096-2mmmjmr6a9r27u2rsdq2goqbhetmtdfk.apps.googleusercontent.com';
 
 declare global {
   interface Window {
@@ -279,7 +281,7 @@ export async function triggerGoogleSignIn(
       let extractedCode = numericCode ? `PLAY_SERVICES_CODE_${numericCode}` : (errCode || 'PLAY_SERVICES_ERROR');
       let title = 'Token Retrieval Failed';
       let userFriendlyMessage = 'Google Sign-In failed.';
-      let resolution = `Verify that the APK signing certificate SHA-1 fingerprint (${RELEASE_KEYSTORE_SHA1}) is registered under an Android OAuth Client in Google Cloud Console (Project 708398928493).`;
+      let resolution = `Verify that the APK signing certificate SHA-1 fingerprint (${RELEASE_KEYSTORE_SHA1}) is registered under an Android OAuth Client in Google Cloud Console (Project 911926116096).`;
 
       if (numericCode === '16' || errMessage.includes('Cannot find a matching credential')) {
         extractedCode = 'PLAY_SERVICES_CODE_16';
