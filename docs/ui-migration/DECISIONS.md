@@ -609,6 +609,15 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
 - "Scanner under maintenance" on device = Vercel kill switch (`VISION_SCANNING_ENABLED` / `CLOUDFLARE_SCANNING_ENABLED`
   = false), not app code.
 
+### D34 Google sign-in project fix; Apex Pro entry on Home (owner, 2026-11-24)
+- Google sign-in on Play builds answered "cancelled": the Android OAuth clients were in another Cloud project than the
+  app's Web client. Owner moved them and created a new Web client (`911926116096-…`); the app's default
+  (`googleAuthService.ts`) and `capacitor.config.ts` (owner's edit, deny-listed for Claude) use it. Supabase's Google
+  provider must carry the new Web client ID and secret (owner).
+- Home gets an "Apex Pro · 30 scans a day instead of 10" row under the level panel (owner's request; not in the design
+  pack), styled like the level panel with the Pro accent, shown only while `PRO_BILLING` is on and the server does
+  not say Pro. Home typography (F01, item 8c) still waits for the next session.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
