@@ -1,6 +1,6 @@
 # Baseline for the UI migration
 
-BASE_COMMIT: `e29dbc45c70710a179e36989e356d806b5c86535`
+BASE_COMMIT: `1022d9127ea675387f03680a8d0b28931a6564a2`
 
 **Base moves (owner-approved).** `check:protected` compares every protected file with this commit, so after an approved
 protected change the base moves to that change's commit (together with new checksums), and anything changed after it
@@ -16,6 +16,7 @@ is flagged again.
 - 2026-11-22, owner's `npx cap sync android` for the internal-testing build (DECISIONS D32): from `acc35ff` to
   `07c2686` (the Android web bundle and Capacitor files; the manifest now lists 746 files).
 - 2026-11-24, owner's second Android sync with the new UI switched on (DECISIONS D33): from `07c2686` to `e29dbc4`.
+- 2026-11-24, owner's `capacitor.config.ts` edit (new Google Web client ID, DECISIONS D34): from `e29dbc4` to `1022d91`.
 
 | Item | Value |
 |---|---|

@@ -1,5 +1,5 @@
 # SHA-256 of every protected file (text files hashed with CRLF->LF normalisation).
-# Generated 2026-11-23T19:32:32.991Z at HEAD e29dbc45c70710a179e36989e356d806b5c86535 by scripts/gen-protected-checksums.mjs
+# Generated 2026-11-23T21:35:49.555Z at HEAD 1022d9127ea675387f03680a8d0b28931a6564a2 by scripts/gen-protected-checksums.mjs
 # Files: 746
 4bf827b97ebf056d71ad1705078b95c6a12845eb1adfffaa6bbf5c20b8952a9a  OWNER_DECISIONS.md
 e1ee97424becfd0b5f8e275ac65eb9594e4a87ba09b69e890fdf634cf82ed419  POSTPONED_ISSUES.md
@@ -105,7 +105,7 @@ b13f63d6483893366dc67a58fe9573c09ecbeba57dd5580c81cd8cbc4ae05d01  android/app/sr
 a41c1bbe4790965a361c483bbd59b9e1ebf5e3f635a4ba961bfc08470ff3742d  api/scans/ingest.js
 2f26b1a63e4121751210ac5a6efcd58342b0d5c004fb96583dc6d45837548817  api/scans/status.js
 e1b070bd40ce3fa44f59be2dba2e48e1ad9fa6077fe8f8dba526d4a9ca26cc6e  api/verifyIntegrity.js
-824bbfafdb43f6d307a40327c015a62fb635921fc007e7b2516e4bf020b8a707  capacitor.config.ts
+ea32061dc7b865fff8ab2915460f9ce1de36322814349ec9393b7a3567053bc1  capacitor.config.ts
 a4758749dee8b9306de05fc87dd52e0d8b10502ac9b9a5a9788a4a4040bbced9  docs/ai/COST_LOG.md
 7d170e95a342c628c4524dd68db3d9379366b19898da440d7f7f4b37e57fbc05  docs/ai/DECISIONS.md
 bd86930af271d58410a73920c35161453d98c7dd2f3a8ba5e6f49a8fb64cec40  docs/ai/EVIDENCE_AUDIT.md
