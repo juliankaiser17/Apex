@@ -596,6 +596,19 @@ bundle is newer than window 3 and contains it, carries the Play RevenueCat key (
 service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (Android files, `--no-verify`), `d63236b`
 (746 checksums, BASE_COMMIT), then GUARD_COMMIT. The install-referrer plugin is not in this build.
 
+### D33 New UI on in the release build; building from Downloads\Apex-main (owner, 2026-11-23/24)
+- The first 1.0.7 bundle had `VITE_NEW_UI` unset (old Settings / notifications / streak). The owner set
+  `VITE_NEW_UI=true` in `.env.local`, rebuilt and synced; re-protected (`e29dbc4`, `f511aa2`, GUARD_COMMIT).
+- This repo holds only part of the Android project, so release bundles are built in `Downloads\Apex-main\Apex-main`
+  (the shell 1.0.6 shipped from; camera plugin and app Gradle identical apart from the version) with
+  `prepare-release-1.0.7.ps1`, which copies this repo's synced web bundle, points the native plugins at this repo's
+  `node_modules`, and adds 1 to the version on each run.
+- **Found:** `apex-release-v11.aab` (1.0.10) contained Apex-main's OLD web code (no window 3, no RevenueCat): a
+  `npx cap sync` inside Apex-main overwrote the copied bundle. Rule: never run `cap sync` in Apex-main; run the
+  prepare script right before building; check the bundle before uploading.
+- "Scanner under maintenance" on device = Vercel kill switch (`VISION_SCANNING_ENABLED` / `CLOUDFLARE_SCANNING_ENABLED`
+  = false), not app code.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

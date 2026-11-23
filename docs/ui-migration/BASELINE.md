@@ -38,7 +38,10 @@ The ZIP folder is `C:\Users\DELL\Downloads\apex-new-main\apex-new-main`. Both tr
 - **Different:** only the generated web bundle in `android/app/src/main/assets/public/` (a different build hash).
 
 ## Guard commit
-GUARD_COMMIT: `d63236b9db870e22bcb752c4a3fafef6eca4f64a`
+GUARD_COMMIT: `f511aa24f281efbb5a3db3748027a72a37a00082`
+
+Moved 2026-11-24 from `d63236b` to `f511aa2` (re-protect after the owner's new-UI Android sync), with the owner's
+approval (DECISIONS D33).
 
 Moved 2026-11-22 from `a9c7248` to `d63236b` (re-protect after the owner's Android sync for the internal-testing build),
 with the owner's approval (DECISIONS D32).
