@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, Heart, MessageSquare, Flag } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
 import { DEFAULT_AVATAR, avatarSrc } from '../../utils/avatar';
+import { ensureTermsAccepted } from '../../features/legal/termsGate';
 import type { FeedPost, PostComment } from '../../types/apex';
 import { RARITY_CONFIG } from '../../utils/rarity';
 import { sounds } from '../../utils/audio';
@@ -233,6 +234,8 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
     e.preventDefault();
     const cleanText = commentText.trim();
     if (!cleanText || isSubmitting || !post) return;
+    // legal sprint A8: accept the required Terms version first (the server refuses comments without it)
+    if (!(await ensureTermsAccepted())) return;
 
     sounds.playXpPop();
     setIsSubmitting(true);

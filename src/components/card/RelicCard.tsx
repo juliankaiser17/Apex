@@ -206,7 +206,8 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
           </div>
 
           <div className="pt-2 flex items-center justify-between">
-            <span className="font-apex-heading text-[8px]" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>Market Value</span>
+            {/* legal sprint A8: a value range is an estimate, not a valuation (the card detail says "Est. Market Value Range") */}
+            <span className="font-apex-heading text-[8px]" style={{ color: COLORS.textMuted, letterSpacing: '0.15em' }}>Est. Market Value</span>
             <span className="font-apex-mono text-[11px]">{valuation.formattedRange || 'Unavailable'}</span>
           </div>
 

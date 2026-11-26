@@ -14,6 +14,7 @@ import { useFocusTrap } from '../../ui/useFocusTrap';
 import type { DirectMessage } from '../../types/apex';
 import type { ConversationRecipient } from '../profile/PublicProfileScreen';
 import { chatCopy as t, clock, dayLabel, MAX_LENGTH, useConversation } from './chatData';
+import { ensureTermsAccepted } from '../legal/termsGate';
 import './chat.css';
 
 // The old report / block window keeps its functions until it is rebuilt. Loaded on first use.
@@ -87,9 +88,12 @@ export default function ChatScreen({ recipient, meId, onClose, onOpenProfile }: 
     if (el) el.scrollTop = el.scrollHeight;
   }, [items.length, chat.status, keyboard]);
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (draft.trim() && chat.send(draft)) setDraft('');
+    if (!draft.trim()) return;
+    // legal sprint A8: accept the required Terms version first (the server refuses messages without it)
+    if (!(await ensureTermsAccepted())) return;
+    if (chat.send(draft)) setDraft('');
   };
 
   const ready = chat.status === 'ready';

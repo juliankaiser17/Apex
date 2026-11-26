@@ -435,3 +435,32 @@ Written as drafts, all marked DRAFT — FOR LAWYER REVIEW. **Nothing in `public/
 - `docs/legal/AGE_DECISION.md`: option A (18+) or B (13+ with Teen mode), costs and rule work, and the shared mechanism. Not chosen.
 - `docs/legal/CHILD_SAFETY_PROCEDURE.md`: the moderator's steps (do not copy material; ban; keep hidden; report). Candidate reporting routes for IN, UK, HK and US are all UNVERIFIED. Gaps: no alert; account deletion removes evidence.
 - `docs/legal/OWNER_ACTIONS.md` and `docs/legal/RISK_REGISTER.md` (14 risks with status).
+
+### A8b Terms acceptance; "Est." on the card value: CODE DONE, OWNER STEPS PENDING
+**Terms acceptance:**
+- Migration `2026-11-27_terms_acceptance.sql` (+ rollback) adds:
+  - `terms_acceptances` (who, version, when; owner-only read; no direct writes);
+  - `accept_terms(version)`, which accepts only the version that is required now;
+  - `get_terms_status()`;
+  - RESTRICTIVE insert policies on posts, comments and messages.
+- **Enforcement is off until the owner sets `apex_settings.terms_required_version`**, so the app already installed keeps working.
+- App: `src/features/legal/termsGate.tsx`. Before posting (both composers), commenting or sending a message, it asks once if a version is required and not accepted. "Not now" does nothing; "I agree" records the acceptance. It never blocks when nothing is required or the server cannot be asked; the server enforces anyway.
+
+**"Est. Market Value"** on the card (RelicCard). It said "Market Value"; the card detail already said "Est. Market Value Range".
+
+**Evidence:**
+- `node scripts/ui-migration/test-terms-sql.mjs` gives **47 passed, 0 failed**. The suite runs on first apply, re-apply, after rollback, and again after re-apply. It covers:
+  - off by default (everything works, nothing to accept);
+  - on: post, comment and message refused until accepted; wrong version and guests refused;
+  - accepting twice is harmless; own rows only; no direct writes;
+  - a new version must be accepted again; rollback leaves no block.
+- e2e "terms gate (A8)": with version 2.1 required, Post opens the gate naming 2.1. "Not now" posts nothing; "I agree" sends `accept_terms('2.1')` and the post goes through.
+- Full e2e **64/65**. The one failure, "error state: danger + shake", is a button-animation timing test I did not touch; it passes alone.
+- Lint PASSED; `check:protected` OK; `tsc -b` clean.
+
+**Owner steps, in order:**
+1. Apply `2026-11-27_terms_acceptance.sql`.
+2. Publish Terms v2.1, the Community Guidelines and Child Safety pages (after the lawyer).
+3. Release 1.0.19 or later (it has the gate).
+4. Then switch enforcement on:
+   `update public.apex_settings set value = '2.1' where key = 'terms_required_version';`

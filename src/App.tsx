@@ -69,6 +69,7 @@ import { startFeedSync } from './features/feed/feedSync';
 import { startModerationSync } from './features/moderation/moderationData';
 import ProPaywallHost from './features/pro/ProPaywallHost';
 import RestrictionNotice from './features/moderation/RestrictionNotice';
+import TermsGateHost from './features/legal/termsGate';
 import { huntsEnabled } from './features/hunts/huntsFlag';
 
 // The "AUTH: …" debug badge exists only in dev builds: release builds do not contain its code at all (it also
@@ -419,6 +420,7 @@ export const App: React.FC = () => {
       <EnthusiastModal />
       <ProPaywallHost />
       <RestrictionNotice />
+      <TermsGateHost />
       <CoinShopModal />
       <SkinShopModal />
     </div>

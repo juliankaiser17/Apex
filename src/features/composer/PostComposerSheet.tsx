@@ -18,6 +18,7 @@ import { pushLayer } from '../../ui/overlayStack';
 import { useFocusTrap } from '../../ui/useFocusTrap';
 import { UnsupportedPhotoError, type BlurRect } from '../media/prepareImage';
 import BlurEditor from './BlurEditor';
+import { ensureTermsAccepted } from '../legal/termsGate';
 import { tierOf } from '../profile/profileData';
 import {
   ACCEPT,
@@ -307,6 +308,8 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
 
   const post = async () => {
     if (problem || posting) return;
+    // legal sprint A8: the Terms / Community Guidelines version the server requires must be accepted first
+    if (!(await ensureTermsAccepted())) return;
     setPosting(true);
     setPostError(null);
     try {

@@ -2245,6 +2245,40 @@ test('moderation queue (A3): admin only; hide / suspend go to the server; suspen
   assert(errors.filter(e => !/Failed to load resource|FIXTURE|p\.jpg|a\.jpg/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// Legal sprint A8: when the server requires a Terms version, posting asks first; "Not now" posts nothing; "I agree"
+// records the acceptance of exactly that version and the post goes through.
+test('terms gate (A8): required version asked before posting; decline posts nothing; agree records it', async ({ page, errors }) => {
+  await bootApp(page);
+  await asComposer(page, true);
+  await stubStorage(page);
+  let accepted = false;
+  const calls = await stubRest(page, c => {
+    if (c.table === 'rpc/get_terms_status') return { status: 200, body: { required: '2.1', accepted } };
+    if (c.table === 'rpc/accept_terms') { accepted = true; return { status: 200, body: { ok: true, version: '2.1' } }; }
+    if (c.table === 'posts' && c.method === 'POST') return { body: [{ id: '00000000-0000-4000-8000-0000000000f7', created_at: '2026-11-26T12:00:00Z' }] };
+  });
+  await openComposer(page);
+  const cp = page.locator('[data-testid="composer"]');
+  await cp.locator('[data-testid="cp-file"]').setInputFiles([JPG]);
+  await cp.locator('[data-testid="cp-tile"][data-status="done"]').waitFor({ timeout: 15000 });
+  await cp.locator('[data-testid="cp-safety"]').click();
+  await cp.locator('[data-testid="cp-post"]').click();
+  await page.waitForSelector('[data-testid="terms-gate"]', { timeout: 5000 });
+  assert(/version 2\.1/.test(await page.locator('[data-testid="terms-gate"]').innerText()), 'gate does not name the version');
+  await page.click('[data-testid="terms-decline"]');
+  await page.waitForSelector('[data-testid="terms-gate"]', { state: 'detached', timeout: 3000 });
+  await sleep(400);
+  assert(!calls.some(c => c.table === 'posts' && c.method === 'POST'), 'posted although the terms were declined');
+  await cp.locator('[data-testid="cp-post"]').click();
+  await page.waitForSelector('[data-testid="terms-gate"]', { timeout: 5000 });
+  await page.click('[data-testid="terms-agree"]');
+  for (let i = 0; i < 40 && !calls.some(c => c.table === 'posts' && c.method === 'POST'); i++) await sleep(100);
+  const acc = calls.find(c => c.table === 'rpc/accept_terms');
+  assert(acc && JSON.parse(acc.body).p_version === '2.1', `acceptance not recorded: ${acc?.body}`);
+  assert(calls.some(c => c.table === 'posts' && c.method === 'POST'), 'the post did not go through after agreeing');
+  assert(errors.filter(e => !/Failed to load resource|FIXTURE/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // Legal sprint A5: a blurred area is baked into the uploaded photo (measured on the stored bytes), the unblurred
 // upload is deleted, and the editor's boxes can be removed.
 test('blur (A5): the uploaded photo is really blurred where the box was; the unblurred upload is deleted', async ({ page, errors }) => {

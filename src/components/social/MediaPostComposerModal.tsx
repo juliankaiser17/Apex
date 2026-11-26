@@ -18,6 +18,7 @@ import { sounds } from '../../utils/audio';
 import type { FeedPost } from '../../types/apex';
 import { prepareImage, UnsupportedPhotoError, UPLOAD_CACHE_CONTROL, VIDEO_MAX_SECONDS, videoDuration } from '../../features/media/prepareImage';
 import { prepareVideoForUpload } from '../../features/media/stripMp4Metadata';
+import { ensureTermsAccepted } from '../../features/legal/termsGate';
 
 interface MediaPostComposerModalProps {
   isOpen: boolean;
@@ -213,6 +214,8 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
       setErrorMessage('Please sign in to post media.');
       return;
     }
+    // legal sprint A8: the required Terms version must be accepted first
+    if (!(await ensureTermsAccepted())) return;
 
     isSubmittingRef.current = true;
     setIsUploading(true);
