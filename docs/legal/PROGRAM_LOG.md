@@ -317,3 +317,14 @@ Note on onboarding copy: I removed my first replacement line, "never your exact 
 - The tap-to-blur editor (`BlurEditor.tsx`) is not built yet.
 - **Scan card photos** (`garage.image_url`, readable by everyone) are written by the protected store and are not blurred or checked. A guard window is needed (proposal to follow).
 - Automatic plate and face detection is planned for later.
+
+### Correction (2026-11-26): the "garage exposes exact coordinates" P0 was WRONG
+My A2 note said `garage.latitude/longitude` were public exact coordinates. Checked live, read-only:
+- The location-sharing migration (2026-11-20, D19/D20) is applied. Trigger `zz_apex_location_guard` on `garage` moves the recorded position into `spot_locations`, which only its owner can read (1 policy).
+- `garage` keeps only the public point. It stays null until the delay is over and is always null for Hidden.
+- The pg_cron job `apex_publish_due_locations` is scheduled.
+- All 8 cards with coordinates have a true point, and **all 8 public points differ from it by 0.82–2.19 km** (0 equal). No legacy rows were left without a true point.
+
+So reading `garage` directly does **not** reveal the exact spot. Risk withdrawn. A6 is now only the map-provider and OSM policy work. The onboarding sentence I removed in A4 stays neutral.
+
+**Still open, from the same design:** until the protected scanner change "A2 step 2" lands, the phone also blurs the position before sending it. So the owner's own "true" point is the phone-blurred one. That is a feature gap, not a privacy risk.
