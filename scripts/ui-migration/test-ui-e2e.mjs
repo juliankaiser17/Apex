@@ -1148,7 +1148,9 @@ test('chat (F10, item 6, B-11): Message opens the NEW Chat; initial for no photo
   assert((await chat.locator('.ch-h').innerText()) === '@fixture_friend' && (await chat.locator('.ch-sub').innerText()) === 'Level 9', 'header');
   // the latest 100, shown oldest first, with day labels; their unread messages are marked read
   assert(calls.some(c => c.table === 'messages' && c.method === 'GET' && c.query.includes('order=created_at.desc') && c.query.includes('limit=100')), 'history query');
-  assert(calls.some(c => c.table === 'messages' && c.method === 'PATCH' && c.query.includes(`sender_id=neq.${ME}`) && c.query.includes('read_at=is.null') && c.body.includes('read_at')), 'their messages not marked read');
+  // D40: through mark_conversation_read (only the receiver's unread incoming messages; row security refuses a plain update)
+  for (let i = 0; i < 20 && !calls.some(c => c.table === 'rpc/mark_conversation_read'); i++) await sleep(100);
+  assert(calls.some(c => c.table === 'rpc/mark_conversation_read' && JSON.parse(c.body).p_conversation_id === 'conv-1'), 'their messages not marked read');
   const days = (await chat.locator('.ch-day').allInnerTexts()).map(s => s.toUpperCase());
   assert(days.join('|') === 'YESTERDAY|TODAY', `day labels: ${days}`);
   const texts = await chat.locator('.ch-bubble').allInnerTexts();

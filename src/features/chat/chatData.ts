@@ -85,8 +85,11 @@ export function useConversation(recipientId: string, meId: string | undefined) {
   const markRead = useCallback(
     (convId: string) => {
       if (!meId) return;
-      // their unread messages; a refused write (row security) changes nothing on screen
-      void supabase
+      // their unread messages, through mark_conversation_read (D40: row security lets only the sender update a
+      // message, so a plain update never set "Seen"); before that function exists, the old update is tried
+      void supabase.rpc('mark_conversation_read', { p_conversation_id: convId }).then(({ error: rpcErr }) => {
+        if (!rpcErr) return;
+        void supabase
         .from('messages')
         .update({ read_at: new Date().toISOString() })
         .eq('conversation_id', convId)
@@ -96,6 +99,7 @@ export function useConversation(recipientId: string, meId: string | undefined) {
           () => undefined,
           () => undefined,
         );
+      });
     },
     [meId],
   );
