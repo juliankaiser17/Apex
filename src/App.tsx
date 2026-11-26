@@ -65,6 +65,7 @@ import { startProSync } from './features/pro/proStatus';
 import { startReferralSync } from './features/pro/referral';
 import { startBackNavigation } from './features/nav/backNavigation';
 import { startLikesSync } from './features/feed/likes';
+import { startFeedSync } from './features/feed/feedSync';
 import ProPaywallHost from './features/pro/ProPaywallHost';
 
 // The "AUTH: …" debug badge exists only in dev builds: release builds do not contain its code at all (it also
@@ -93,6 +94,8 @@ export const App: React.FC = () => {
     startBackNavigation();
     // D41: your likes, read back from the server after every feed load
     startLikesSync();
+    // D43: an empty Feed loads when the tab opens or the account changes (not only at the end of sign-in)
+    startFeedSync();
   }, []);
   useEffect(() => {
     document.title = 'APEX — Every Street Is a Track';

@@ -448,6 +448,7 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
     prevProps.post.isLiked === nextProps.post.isLiked &&
     prevProps.post.likesCount === nextProps.post.likesCount &&
     prevProps.post.commentsCount === nextProps.post.commentsCount &&
+    prevProps.post.caption === nextProps.post.caption && // D43: captions arrive after the post
     prevProps.isFriend === nextProps.isFriend &&
     prevProps.user?.id === nextProps.user?.id
   );

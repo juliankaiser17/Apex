@@ -638,3 +638,12 @@ Both attempts were built to write nothing even if unguarded. `engine.ts` SHA-256
 blocked; test rolled back). Still open: `record_car_scan` has the same `uuid_generate_v4()` bug (with B-5, after release).
 
 **2026-11-26 total XP (OQ-28 / D42):** `2026-11-26_total_xp.sql` applied by the owner and verified live: trigger on, 0 inconsistent profiles, leaderboard L3 1300 > L2 875 > L1 245. App side (48708b9) ships with 1.0.19. Open: scan XP on the phone still old-style until B-5; the Feed-not-showing report needs a screenshot.
+
+**2026-11-26 empty Feed (D43):** the owner's screenshot showed Feed › Activity "NOTHING HERE YET" with 2 posts live.
+Cause: the protected store loads posts only at the end of `initializeSession`. New `src/features/feed/feedSync.ts`:
+an empty Feed loads when the tab opens or the account changes (online only); a loaded Feed refreshes on opening the
+tab after 20 s. Captions: the store never copies a server post's caption, so `likes.ts` sync also fills missing
+captions (guests too); the feed card's memo now compares the caption. Also fixed: deleting a server post no longer
+calls the store's `deletePost` (it sent a DELETE to the missing `feed_posts` table). Tests updated: the Settings
+membership tests accept the Apex Pro row (`.env.local` has `VITE_PRO_BILLING=true`); feed-seeding tests seed before
+opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.

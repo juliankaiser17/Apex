@@ -7,6 +7,7 @@
  */
 import { isValidUuid, supabase } from '../../lib/supabase';
 import { useApexStore } from '../../store/useApexStore';
+import { sounds } from '../../utils/audio';
 import { BUCKET } from './composerData';
 
 const PUBLIC_PREFIX = `/storage/v1/object/public/${BUCKET}/`;
@@ -42,6 +43,14 @@ export async function deleteOwnPost(postId: string): Promise<boolean> {
     if (del.error) return false;
   }
   if (paths.length) await supabase.storage.from(BUCKET).remove(paths).catch(() => undefined);
-  await useApexStore.getState().deletePost(postId);
+  removeFromPhone(postId); // not the store's deletePost: that also sends a DELETE to the missing feed_posts table
   return true;
+}
+
+/** What the store's deletePost does on the phone (sound, list, saved copy), without its feed_posts request. */
+function removeFromPhone(postId: string): void {
+  sounds.playTargetAcquired();
+  const feedPosts = useApexStore.getState().feedPosts.filter(p => p.id !== postId);
+  try { localStorage.setItem('apex_user_posts', JSON.stringify(feedPosts)); } catch { /* storage full or blocked */ }
+  useApexStore.setState({ feedPosts });
 }

@@ -39,20 +39,35 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 async function sync(): Promise<void> {
   const s = useApexStore.getState();
   const uid = s.user?.id;
-  const ids = s.feedPosts.map(p => p.id).filter(isValidUuid);
-  if (!isValidUuid(uid) || ids.length === 0) return;
-  const { data, error } = await supabase.from('post_likes').select('post_id').eq('user_id', uid).in('post_id', ids.slice(0, 200));
-  if (error || !Array.isArray(data)) return;
-  const liked = new Set((data as { post_id: string }[]).map(r => r.post_id));
+  const ids = s.feedPosts.map(p => p.id).filter(isValidUuid).slice(0, 200);
+  if (ids.length === 0) return;
+  // D43: the store never copies a server post's caption; fill the missing ones (guests too)
+  const noCaption = s.feedPosts.filter(p => isValidUuid(p.id) && !p.caption).map(p => p.id).slice(0, 200);
+  const [likesRes, capRes] = await Promise.all([
+    isValidUuid(uid) ? supabase.from('post_likes').select('post_id').eq('user_id', uid).in('post_id', ids) : Promise.resolve({ data: null, error: null }),
+    noCaption.length ? supabase.from('posts').select('id, caption').in('id', noCaption) : Promise.resolve({ data: null, error: null }),
+  ]);
+  const liked = !likesRes.error && Array.isArray(likesRes.data) ? new Set((likesRes.data as { post_id: string }[]).map(r => r.post_id)) : null;
+  const captions = new Map(
+    (!capRes.error && Array.isArray(capRes.data) ? (capRes.data as { id: string; caption: string | null }[]) : [])
+      .filter(r => r.caption)
+      .map(r => [r.id, r.caption as string]),
+  );
+  if (!liked && captions.size === 0) return;
   const cur = useApexStore.getState();
-  if (cur.user?.id !== uid) return;
+  if (liked && cur.user?.id !== uid) return;
   let changed = false;
   const feedPosts = cur.feedPosts.map(p => {
-    if (!isValidUuid(p.id) || pending.has(p.id)) return p;
-    const want = liked.has(p.id);
-    if (p.isLiked === want) return p;
-    changed = true;
-    return { ...p, isLiked: want };
+    if (!isValidUuid(p.id)) return p;
+    let next = p;
+    const cap = captions.get(p.id);
+    if (cap && !p.caption) next = { ...next, caption: cap };
+    if (liked && !pending.has(p.id)) {
+      const want = liked.has(p.id);
+      if (next.isLiked !== want) next = { ...next, isLiked: want };
+    }
+    if (next !== p) changed = true;
+    return next;
   });
   if (changed) {
     ownUpdate = true;

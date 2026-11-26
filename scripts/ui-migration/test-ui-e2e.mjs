@@ -256,7 +256,8 @@ test('header (F04): Home gear opens the NEW Settings; the old screen is not reac
     assert((await page.locator(sel).count()) === 1, `new Settings missing ${sel}`);
   assert((await page.locator('text=Settings & Preferences').count()) === 0, 'old ProfileSettingsModal rendered');
   // Extra rows for the old screen's functions (D2)
-  for (const sel of ['[data-testid="settings-coins"]', '[data-testid="settings-membership"]', '[data-testid="settings-stats"]', '[data-testid="settings-email"]', 'a:has-text("Privacy Policy")', 'a:has-text("Terms of Use")', 'button:has-text("Clear cache")', '[role="switch"][aria-label="Local sighting rarity"]'])
+  // the membership row is the Apex Pro row when billing is on (VITE_PRO_BILLING, D36)
+  for (const sel of ['[data-testid="settings-coins"]', '[data-testid="settings-membership"], [data-testid="settings-pro"]', '[data-testid="settings-stats"]', '[data-testid="settings-email"]', 'a:has-text("Privacy Policy")', 'a:has-text("Terms of Use")', 'button:has-text("Clear cache")', '[role="switch"][aria-label="Local sighting rarity"]'])
     assert((await page.locator(sel).count()) === 1, `extra row missing ${sel}`);
   const before = await page.evaluate(() => window.useApexStore.getState().localRarityEnabled);
   await page.click('[role="switch"][aria-label="Local sighting rarity"]');
@@ -281,8 +282,14 @@ test('no mock purchases (review fix 4): no prices, no trial, no free coins; a sa
   // Settings: the membership row says Pro is not available (no "upgrade").
   await page.click('[data-testid="header-gear"]');
   await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
-  const memberRow = await page.locator('[data-testid="settings-membership"]').innerText();
-  assert(/isn't available yet/.test(memberRow) && !/upgrade/i.test(memberRow), `membership row: ${memberRow}`);
+  if (await page.locator('[data-testid="settings-membership"]').count()) {
+    const memberRow = await page.locator('[data-testid="settings-membership"]').innerText();
+    assert(/isn't available yet/.test(memberRow) && !/upgrade/i.test(memberRow), `membership row: ${memberRow}`);
+  } else {
+    // billing on (VITE_PRO_BILLING): the real Apex Pro row, no price on it (prices come from the store, in the paywall)
+    const proRow = await page.locator('[data-testid="settings-pro"]').innerText();
+    assert(/Apex Pro/.test(proRow) && !/[₹$€£]\s?\d/.test(proRow), `pro row: ${proRow}`);
+  }
   // Coins: balance and how to earn; no price, no buy button, no coins added.
   const coinsBefore = await page.evaluate(() => window.useApexStore.getState().user.coins || 0);
   await page.click('[data-testid="settings-coins"]');
@@ -974,7 +981,8 @@ test('rank (D10): a new user is "Unranked" on the Profile and the board; no plac
   await board.locator('[role="tab"]:has-text("City")').click();
   await page.waitForSelector('[data-testid="rank-board"][data-scope="city"][data-status="blocked"]', { timeout: 3000 });
   assert((await board.locator('[data-testid="rk-caption"]').innerText()).startsWith('Your city is not set'), 'city caption without a city');
-  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+  // offline: the Feed's own load (D43, the board sits on the Feed tab) fails the same honest way
+  assert(errors.filter(e => !/Error fetching feed posts/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
 // Item 6 (DECISIONS D15): Friends and Chat read the server (`friend_requests`, `follows`, `profiles`, `messages`;
@@ -1462,13 +1470,20 @@ test('composer (F07): close with changes asks; Save draft keeps the text, Discar
 const POST_ID = '00000000-0000-4000-8000-0000000000dd';
 const LINK = `https://apex-spotter.vercel.app/api/p/${POST_ID}`;
 const seedSharePost = async (page, o = {}) => {
-  await page.evaluate(([id, them, extra]) => {
-    const s = window.useApexStore.getState();
-    const post = { id, user: { id: them, username: 'apex_rival', avatarUrl: '/__fixture__/a.jpg', level: 12 }, mediaType: 'image', mediaUrl: '/__fixture__/p.jpg', caption: 'FIXTURE', likesCount: 0, commentsCount: 0, isLiked: false, createdAt: '2026-11-01T00:00:00Z', ...extra };
-    window.useApexStore.setState({ feedPosts: [post] });
-    s.setActiveTab('social');
-  }, [o.id ?? POST_ID, THEM, o.extra ?? {}]);
-  await page.waitForSelector('[data-testid="feed-share"]', { timeout: 10000 });
+  // D43: the app loads an empty feed from the (stubbed, empty) server shortly after start; a load still in flight
+  // can replace the seeded post, so seed again until the post stays on screen.
+  for (let i = 0; ; i++) {
+    await page.evaluate(([id, them, extra]) => {
+      const s = window.useApexStore.getState();
+      const post = { id, user: { id: them, username: 'apex_rival', avatarUrl: '/__fixture__/a.jpg', level: 12 }, mediaType: 'image', mediaUrl: '/__fixture__/p.jpg', caption: 'FIXTURE', likesCount: 0, commentsCount: 0, isLiked: false, createdAt: '2026-11-01T00:00:00Z', ...extra };
+      window.useApexStore.setState({ feedPosts: [post] });
+      s.setActiveTab('social');
+    }, [o.id ?? POST_ID, THEM, o.extra ?? {}]);
+    try { await page.waitForSelector('[data-testid="feed-share"]', { timeout: 4000 }); } catch (e) { if (i >= 2) throw e; continue; }
+    await page.waitForTimeout(1500);
+    if (await page.locator('[data-testid="feed-share"]').count()) return;
+    if (i >= 2) throw new Error('the seeded post did not stay in the feed');
+  }
 };
 const openShare = async page => {
   await page.locator('[data-testid="feed-share"]').first().click();
@@ -1955,6 +1970,34 @@ test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// D43: the Feed is fetched when the tab opens, not only at the end of sign-in.
+test('feed (D43): opening the Feed tab loads the posts from the server', async ({ page, errors }) => {
+  await bootApp(page);
+  const POST = '00000000-0000-4000-8000-0000000000e9';
+  const calls = await stubRest(page, c => {
+    if (c.table === 'posts' && c.method === 'GET') return { body: [{ id: POST, caption: 'SERVER POST', likes_count: 0, comments_count: 0, created_at: new Date().toISOString(), media_type: 'image', media_url: '/__fixture__/p.jpg', thumbnail_url: null, profiles: { id: '00000000-0000-4000-8000-0000000000bb', username: 'apex_rival', avatar_url: '/__fixture__/a.jpg', level: 2 }, garage: null }] };
+  });
+  await page.evaluate(me => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore.getState();
+    window.useApexStore.setState({ user: { ...s.user, id: me }, feedPosts: [], activeTab: 'home' });
+  }, ME);
+  await sleep(2000); // the start-up load has happened; empty it again to prove the tab load
+  await page.evaluate(() => window.useApexStore.setState({ feedPosts: [] }));
+  const before = calls.filter(c => c.table === 'posts' && c.method === 'GET').length;
+  await sleep(21000); // past the 20 s gap
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('social'));
+  await page.waitForFunction(id => window.useApexStore.getState().feedPosts.some(p => p.id === id), POST, { timeout: 8000 });
+  assert(calls.filter(c => c.table === 'posts' && c.method === 'GET').length > before, 'opening the Feed did not fetch posts');
+  await page.locator('text=apex_rival').first().waitFor({ timeout: 5000 });
+  assert((await page.locator('text=Nothing here yet').count()) === 0, 'still the empty state');
+  // the caption the store drops is filled in from the server
+  await page.waitForFunction(id => window.useApexStore.getState().feedPosts.find(p => p.id === id)?.caption === 'SERVER POST', POST, { timeout: 8000 })
+    .catch(async () => { throw new Error(`caption not filled; caption queries: ${JSON.stringify(calls.filter(c => c.table === 'posts' && c.query.includes('caption') && !c.query.includes('likes_count')).map(c => c.query))}`); });
+  await page.locator('text=SERVER POST').first().waitFor({ timeout: 5000 });
+  assert(errors.filter(e => !/Failed to load resource|p\.jpg|a\.jpg/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // D41: a like is saved on the server and comes back after a restart; a refused save undoes the heart.
 test('likes (D41): saved, read back after a feed reload, unlike deletes, a refused save reverts', async ({ page, errors }) => {
   await bootApp(page);
@@ -1970,13 +2013,15 @@ test('likes (D41): saved, read back after a feed reload, unlike deletes, a refus
     const post = { id, user: { id: '00000000-0000-4000-8000-0000000000bb', username: 'apex_rival', avatarUrl: '/__fixture__/a.jpg', level: 3 }, mediaType: 'image', mediaUrl: '/__fixture__/p.jpg', caption: 'LIKE ME', likesCount: 0, commentsCount: 0, isLiked: false, createdAt: new Date().toISOString(), comments: [] };
     window.useApexStore.setState({ feedPosts: [post] }); // what the store does on every feed load: isLiked false
   }, [ME, POST]);
+  // the feed is seeded BEFORE the tab opens: an empty Feed tab loads from the server (D43) and would replace it
+  await setFeed();
   await page.evaluate(me => {
     localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
     const s = window.useApexStore.getState();
     window.useApexStore.setState({ user: { ...s.user, id: me } });
     s.setActiveTab('social');
   }, ME);
-  await setFeed();
+  await page.locator('button:has(svg.lucide-heart)').first().waitFor({ timeout: 10000 });
   const liked = () => page.evaluate(() => window.useApexStore.getState().feedPosts[0]?.isLiked);
   await page.evaluate(() => {
     // tap the heart through the same path the button uses
