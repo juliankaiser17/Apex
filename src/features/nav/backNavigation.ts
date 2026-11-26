@@ -105,4 +105,32 @@ export function startBackNavigation(): void {
     }
     pushRootEntry({ apexRoot: 'tab', tab });
   });
+  void listenToNativeBack();
+}
+
+/**
+ * On the phone the back key goes through Capacitor's App plugin. Without a listener it only steps back in the WebView
+ * history and does nothing when there is none, so it could never leave the app; with this listener: history left →
+ * step back (the layers and onRootBack above decide what that means); none left (the exit sentinel) → leave the app
+ * if the "press again" prompt is showing, otherwise show it.
+ */
+async function listenToNativeBack(): Promise<void> {
+  try {
+    const { Capacitor } = await import('@capacitor/core');
+    if (!Capacitor.isNativePlatform()) return;
+    const { App } = await import('@capacitor/app');
+    await App.addListener('backButton', ({ canGoBack }) => {
+      if (canGoBack) {
+        window.history.back();
+        return;
+      }
+      if (exitArmedTimer !== null) {
+        void App.exitApp();
+        return;
+      }
+      onRootBack({ apexRoot: 'exit' });
+    });
+  } catch {
+    /* plugin missing in an older build: Android keeps its default (back closes the app) */
+  }
 }
