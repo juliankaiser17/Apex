@@ -518,3 +518,6 @@ URL); scanner suite 12/15. It also removes most of the database-growth risk from
 `BASE_COMMIT`, which window 1 moved to `18319fc` (owner-approved, D23), so the case now gets "deny". The hook is right;
 the test is stale. Proposed: the case reads `BASE_COMMIT` from `BASELINE.md` instead of the fixed hash. Not changed
 without your OK (guard tooling).
+
+### OQ-28 (owner) XP has two meanings (found 2026-11-26 from the Leaderboard)
+Server `claim_mission_reward` treats `profiles.xp` as TOTAL XP and sets `level = calculate_level_from_xp(xp)` (500 / 1200 / 2200 / ... thresholds). The app (protected store, `getProgressToNextLevel`, Rank `totalXp`) treats `xp` as XP INSIDE the level with `getXPRequired` thresholds (295 for level 1). Live rows are mixed (level 1 with xp 1300; level 3 with xp 198; 9 cards worth 3,210 XP not counted, OQ-21), so Rank (level, then xp) shows a lower total above a higher one. Fix needs one decision: (A) total XP everywhere (server functions as they are; app display and Rank switch to total; one-time recompute of level), or (B) XP-in-level everywhere (server functions changed). Then a one-time data correction (migration, owner applies). Feed: posts intact on the server (2); the "feed disappeared" report needs a screenshot.
