@@ -39,8 +39,10 @@ export async function deleteOwnPost(postId: string): Promise<boolean> {
 
   if (post.data) {
     await supabase.from('post_media').delete().eq('post_id', postId);
-    const del = await supabase.from('posts').delete().eq('id', postId).eq('user_id', uid);
-    if (del.error) return false;
+    // .select(): row security can refuse a delete silently (0 rows, no error), e.g. a post kept as evidence under an
+    // open child-safety report (2026-11-27_moderation_admin.sql). Its files must then stay too.
+    const del = await supabase.from('posts').delete().eq('id', postId).eq('user_id', uid).select('id');
+    if (del.error || !Array.isArray(del.data) || del.data.length === 0) return false;
   }
   if (paths.length) await supabase.storage.from(BUCKET).remove(paths).catch(() => undefined);
   removeFromPhone(postId); // not the store's deletePost: that also sends a DELETE to the missing feed_posts table

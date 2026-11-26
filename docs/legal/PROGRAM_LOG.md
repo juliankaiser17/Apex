@@ -208,3 +208,58 @@ with read-only queries and a rolled-back write test.
 - Nobody reads reports yet (A3: admin queue).
 - No e-mail or push alert for child-safety reports.
 - The live `garage` table is publicly readable **with exact `latitude` / `longitude`**. The app's "approximate, delayed" map point is computed on the phone, so anyone calling the API directly gets the exact spot. This is a **P0 location risk**, added to A6. Fixing it needs a column revoke plus an approximate view. The protected store reads these columns, so a guard window is likely needed.
+
+### A3 Admin moderation queue and enforcement (item 4): CODE DONE, OWNER STEP PENDING (apply migration, add admin)
+**Server:** `2026-11-27_moderation_admin.sql`, rollback `..._admin_rollback.sql` (run before the A2 rollback).
+
+Admin functions:
+- `admin_list_reports(status)` returns, per report: reason, details, reporter and target names, number of distinct reporters on the target, preview text/image, hidden flag and current restriction. Child-safety reports come first.
+- `admin_act(report, hide|restore|dismiss|warn|suspend|ban, note, days)`:
+  - settles every open report on the same target;
+  - dismiss undoes only an *automatic* hide; restore undoes a moderator hide;
+  - a warning never lowers a running suspension;
+  - an admin cannot restrict themselves.
+- `admin_lift_restriction`.
+
+Audit log, restrictions and evidence:
+- `moderation_actions` is an append-only audit log, unreadable and unchangeable through the API (even for admins); every action is logged.
+- `user_restrictions` (warn / suspend with end date / ban): RESTRICTIVE insert policies stop suspended or banned people from posting, commenting, messaging, friend-requesting or following.
+- `get_my_restrictions` and `ack_my_warning` serve the app.
+- **Evidence:** a post or comment (and the post's media rows) under an open child-safety report cannot be deleted by its author.
+
+**App:**
+- `src/features/admin/` (`adminData.ts`, `ModerationQueue.tsx`): a Settings row "Moderation queue" shown only when `apex_is_admin()` is true. Open / Actioned / Dismissed tabs. Hide, Dismiss, Warn, Suspend 7 days (confirmed), Ban (confirmed), Restore, Lift.
+- `RestrictionNotice.tsx`:
+  - a warning dialog with the reason, shown once and acknowledged on the server;
+  - a banner while suspended or banned;
+  - an appeal address.
+- `deleteOwnPost` now asks for the deleted rows. Row security refuses a delete silently (0 rows), so it now reports "Could not delete" and removes **no files** when the server kept the post. Before this, evidence files would have been deleted.
+
+**Evidence:**
+- `test-moderation-sql.mjs`: **218 passed, 0 failed**. That is A2 (×3) plus A3 on first apply, re-apply, after the admin rollback and re-apply. It covers:
+  - non-admins refused, and the queue content and order;
+  - the author's delete refused under child-safety review, with media rows kept;
+  - hide, suspend (end date ~7 days), and each blocked write;
+  - restriction visible only to its owner;
+  - warn keeps a suspension; lift, warn plus acknowledge, ban without end;
+  - dismiss vs restore; no self-restriction;
+  - 8 audit rows by the admin; audit log unreadable and unchangeable; invalid action refused.
+- e2e "moderation queue (A3)":
+  - the queue is hidden for non-admins;
+  - an admin sees the child-safety item, and Suspend sends `{report, 'suspend', days 7}`;
+  - the suspension banner shows;
+  - the warning shows its reason and is acknowledged on the server.
+- e2e "delete post (D39)": the refused delete keeps the post and files and shows an honest message; the allowed delete still removes rows and own files only.
+- **Full `test:ui:e2e` 60/60**; lint boundary PASSED; `check:protected` OK (749/749); `tsc -b` clean.
+
+**Owner steps (in this order):**
+1. Apply `2026-11-27_moderation.sql`.
+2. Apply `2026-11-27_moderation_admin.sql`.
+3. Make yourself admin:
+   `insert into public.apex_admins (user_id) select id from public.profiles where username = '<your username>';`
+4. Tell me, and I verify live (read-only plus a rolled-back write test).
+
+**Outstanding:**
+- No e-mail or push alert when a child-safety report arrives. It only shows first in the queue. **Owner action:** check the queue daily until an alert exists (proposal: a Supabase database webhook to an e-mail function).
+- Account deletion (`api/account/delete.js`) still deletes everything, including content under child-safety review. Whether to keep evidence on account deletion is a legal question for the lawyer (DRAFT, UNVERIFIED). Logged for A8.
+- The written CSAM procedure is in A8.

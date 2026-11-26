@@ -11,6 +11,8 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const read = rel => fs.readFileSync(path.join(repo, 'docs/ui-migration/db', rel), 'utf8');
 const MIGRATION = read('migrations/2026-11-27_moderation.sql');
 const ROLLBACK = read('migrations/2026-11-27_moderation_rollback.sql');
+const ADMIN = read('migrations/2026-11-27_moderation_admin.sql');
+const ADMIN_ROLLBACK = read('migrations/2026-11-27_moderation_admin_rollback.sql');
 
 let passed = 0;
 let failed = 0;
@@ -64,10 +66,16 @@ create policy f_sel on public.follows for select using (true);
 create policy f_ins on public.follows for insert with check (auth.uid() = follower_id);
 
 create table public.posts (id uuid primary key default gen_random_uuid(), user_id uuid references profiles(id) on delete cascade, caption text,
+  media_url text, thumbnail_url text,
   visibility text default 'public', comment_policy text default 'everyone', created_at timestamptz default now());
 alter table public.posts enable row level security;
 create policy "Posts are viewable by everyone" on public.posts for select using (true);
 create policy "Users can create posts" on public.posts for insert with check (auth.uid() = user_id);
+create policy "Users can delete own posts" on public.posts for delete using (auth.uid() = user_id);
+create table public.post_media (id uuid primary key default gen_random_uuid(), post_id uuid references posts(id) on delete cascade, media_url text);
+alter table public.post_media enable row level security;
+create policy pm_sel on public.post_media for select using (true);
+create policy pm_del on public.post_media for delete using (exists (select 1 from posts p where p.id = post_id and p.user_id = auth.uid()));
 create policy posts_visibility_friends on public.posts as restrictive for select using ((visibility = 'public') or (user_id = auth.uid()) or (exists (select 1 from friend_requests f
   where f.status = 'accepted' and ((f.sender_id = auth.uid() and f.receiver_id = posts.user_id) or (f.receiver_id = auth.uid() and f.sender_id = posts.user_id)))));
 
@@ -76,6 +84,7 @@ create table public.post_comments (id uuid primary key default gen_random_uuid()
 alter table public.post_comments enable row level security;
 create policy "Comments viewable by everyone" on public.post_comments for select using (true);
 create policy "Users can insert own comments" on public.post_comments for insert with check ((auth.uid() = user_id) and (likes_count = 0));
+create policy "Users can delete own comments" on public.post_comments for delete using (auth.uid() = user_id);
 
 create table public.garage (id uuid primary key default gen_random_uuid(), user_id uuid references profiles(id) on delete cascade, make text, model text);
 alter table public.garage enable row level security;
@@ -220,6 +229,89 @@ check('rollback: submit_report is gone', /does not exist/.test(await err(A, `sel
 check('rollback: data kept (reports, blocks columns)', (await db.query(`select count(*)::int n from information_schema.columns where table_name='reports' and column_name='reason_code'`)).rows[0].n === 1);
 await db.exec(MIGRATION);
 await suite('applied again after rollback');
+
+// ---------------------------------------------------------------------------------------------------------------
+// A3: admin queue and enforcement (2026-11-27_moderation_admin.sql)
+const POST_C = '00000000-0000-4000-8000-0000000000c1';
+const act = (uid, id, action, note = null, days = null) => as(uid, 'select public.admin_act($1,$2,$3,$4) r', [id, action, note, days]).then(r => r.rows[0].r);
+async function adminSuite(label) {
+  console.log('\n== ' + label);
+  await db.exec(`delete from reports; delete from user_blocks; delete from apex_admins; delete from user_restrictions; delete from moderation_actions;
+    delete from posts where id = '${POST_C}'; insert into posts (id, user_id, caption, media_url) values ('${POST_C}','${C}','C post','https://x/c.jpg');
+    insert into post_media (post_id, media_url) values ('${POST_C}','https://x/c2.jpg');
+    update posts set hidden_at = null, hidden_reason = null; update post_comments set hidden_at = null, hidden_reason = null;
+    insert into apex_admins (user_id) values ('${E}');`);
+  const rp = await report(A, 'post', POST_B, 'harassment', 'see caption');
+  await report(D, 'post', POST_B, 'spam');
+  const rcs = await report(A, 'post', POST_C, 'child_safety');
+  check('child-safety post hidden at once', rcs.hidden === true);
+  check('a non-admin cannot read the queue', /not_admin/.test(await err(A, `select * from public.admin_list_reports('open', 50)`) || ''));
+  check('a non-admin cannot act', /not_admin/.test(await err(A, `select public.admin_act('${rp.id}','hide',null,null)`) || ''));
+  const q = (await as(E, `select * from public.admin_list_reports('open', 50)`)).rows;
+  check('admin queue lists open reports, child safety first', q.length === 3 && q[0].reason_code === 'child_safety' && q[0].target_id === POST_C, JSON.stringify(q.map(r => r.reason_code)));
+  const qb = q.find(r => r.report_id === rp.id);
+  check('queue row: names, preview, count on target', qb && qb.reporter_name === 'alice' && qb.target_username === 'bob' && qb.preview === 'B post' && qb.reports_on_target === 2 && qb.details === 'see caption', JSON.stringify(qb));
+  // evidence: the author cannot delete a post under child-safety review (0 rows, media rows kept)
+  await as(C, `delete from post_media where post_id = '${POST_C}'`);
+  await as(C, `delete from posts where id = '${POST_C}'`);
+  check("evidence kept: post and media rows under child-safety review survive the author's delete",
+    Number((await db.query(`select (select count(*) from posts where id='${POST_C}') + (select count(*) from post_media where post_id='${POST_C}') n`)).rows[0].n) === 2);
+  const h = await act(E, rp.id, 'hide', 'harassing caption');
+  check('admin hide: ok, post hidden for others, reports on the target actioned', h.ok === true && (await count(C, `select count(*)::int n from posts where id='${POST_B}'`)) === 0
+    && (await db.query(`select count(*)::int n from reports where target_id='${POST_B}' and status='actioned'`)).rows[0].n === 2);
+  check('the hiding is a moderator hide', (await db.query(`select hidden_reason r from posts where id='${POST_B}'`)).rows[0].r === 'moderator:harassment');
+  const rb = await report(C, 'user', B, 'harassment');
+  const sus = await act(E, rb.id, 'suspend', 'repeated harassment', 7);
+  check('suspend returns an end date about 7 days ahead', sus.ok === true && Math.abs(new Date(sus.until) - Date.now() - 7 * 864e5) < 60e3, JSON.stringify(sus));
+  check('suspended: cannot post', !!(await err(B, `insert into posts (user_id, caption) values ('${B}','x')`)));
+  check('suspended: cannot comment', !!(await err(B, `insert into post_comments (post_id, user_id, content) values ('${POST_A}','${B}','x')`)));
+  check('suspended: cannot message', !!(await err(B, `insert into messages (conversation_id, sender_id, content) values ('${CONV_BC}','${B}','x')`)));
+  check('suspended: cannot friend-request or follow', !!(await err(B, `insert into friend_requests (sender_id, receiver_id, status) values ('${B}','${D}','pending')`)) && !!(await err(B, `insert into follows (follower_id, following_id) values ('${B}','${D}')`)));
+  check('others still post', !(await err(D, `insert into posts (user_id, caption) values ('${D}','fine')`)));
+  const mine = (await as(B, 'select * from public.get_my_restrictions()')).rows;
+  check('get_my_restrictions tells B (kind, end date, reason)', mine.length === 1 && mine[0].kind === 'suspend' && !!mine[0].until && mine[0].reason === 'repeated harassment', JSON.stringify(mine));
+  check("nobody else sees B's restriction", (await as(A, 'select * from public.get_my_restrictions()')).rows.length === 0
+    && (!!(await err(A, 'select * from user_restrictions')) || (await count(A, 'select count(*)::int n from user_restrictions')) === 0));
+  const rb2 = await report(D, 'user', B, 'spam');
+  await act(E, rb2.id, 'warn', 'spam warning');
+  check('a warning keeps a running suspension', (await db.query(`select kind from user_restrictions where user_id='${B}'`)).rows[0].kind === 'suspend');
+  await as(E, 'select public.admin_lift_restriction($1, $2)', [B, 'appeal accepted']);
+  check('lift: B can post again', !(await err(B, `insert into posts (user_id, caption) values ('${B}','back')`)));
+  const rd = await report(A, 'user', D, 'spam');
+  await act(E, rd.id, 'warn', 'please stop');
+  check('warn: D still posts and sees an unread warning', !(await err(D, `insert into posts (user_id, caption) values ('${D}','ok')`)) && (await as(D, 'select * from public.get_my_restrictions()')).rows[0]?.acknowledged === false);
+  await as(D, 'select public.ack_my_warning()');
+  check('warning acknowledged', (await as(D, 'select * from public.get_my_restrictions()')).rows[0]?.acknowledged === true);
+  const rd2 = await report(C, 'user', D, 'harassment');
+  const ban = await act(E, rd2.id, 'ban', 'ban');
+  check('ban: no end date, D cannot post', ban.until === null && !!(await err(D, `insert into posts (user_id, caption) values ('${D}','x')`)));
+  const rcs2 = (await db.query(`select id from reports where target_id = '${POST_C}'`)).rows[0].id;
+  await act(E, rcs2, 'dismiss', 'not a child-safety issue');
+  check('dismiss: an automatic hide is undone, report dismissed', (await count(A, `select count(*)::int n from posts where id='${POST_C}'`)) === 1
+    && (await db.query(`select status from reports where id='${rcs2}'`)).rows[0].status === 'dismissed');
+  check('after review the author can delete it', (await as(C, `delete from posts where id = '${POST_C}' returning id`)).rows.length === 1);
+  await act(E, rp.id, 'restore', 'appeal');
+  check('restore: a moderator hide is undone', (await count(C, `select count(*)::int n from posts where id='${POST_B}'`)) === 1);
+  // the admin reported by someone: cannot restrict themselves
+  await db.exec(`insert into reports (reporter_id, target_type, target_id, reason, reason_code, target_user_id) values ('${A}','user','${E}','spam','spam','${E}')`);
+  const selfRep = (await db.query(`select id from reports where target_id='${E}'`)).rows[0].id;
+  check('an admin cannot restrict themselves', /cannot_restrict_yourself/.test(await err(E, `select public.admin_act('${selfRep}','ban',null,null)`) || ''));
+  const log = (await db.query('select action, admin_id from moderation_actions order by created_at')).rows;
+  check('every action is in the audit log, by the admin', log.length === 8 && log.every(l => l.admin_id === E), JSON.stringify(log.map(l => l.action)));
+  check('users (even admins) cannot read or change the audit log through the API', !!(await err(E, 'select * from moderation_actions')) && !!(await err(E, 'delete from moderation_actions')));
+  check('invalid action refused', /invalid_action/.test(await err(E, `select public.admin_act('${rp.id}','nuke',null,null)`) || ''));
+  await db.exec('delete from user_restrictions');
+}
+await db.exec(ADMIN);
+await adminSuite('admin: first apply');
+await db.exec(ADMIN);
+await adminSuite('admin: re-applied (idempotent)');
+await db.exec(ADMIN_ROLLBACK);
+console.log('\n== admin rollback');
+check('admin rollback: queue function gone', /does not exist/.test(await err(E, `select * from public.admin_list_reports('open', 5)`) || ''));
+check('admin rollback: audit log data kept', (await db.query(`select count(*)::int n from information_schema.tables where table_name='moderation_actions'`)).rows[0].n === 1);
+await db.exec(ADMIN);
+await adminSuite('admin: applied again after rollback');
 
 console.log(`\n${passed} passed, ${failed} failed`);
 await db.close();

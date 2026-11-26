@@ -68,6 +68,7 @@ import { startLikesSync } from './features/feed/likes';
 import { startFeedSync } from './features/feed/feedSync';
 import { startModerationSync } from './features/moderation/moderationData';
 import ProPaywallHost from './features/pro/ProPaywallHost';
+import RestrictionNotice from './features/moderation/RestrictionNotice';
 
 // The "AUTH: …" debug badge exists only in dev builds: release builds do not contain its code at all (it also
 // returns null outside dev). Owner request 2026-11-20.
@@ -413,6 +414,7 @@ export const App: React.FC = () => {
       {/* Monetization modals — stacked last so they render above any other open modal (e.g. opened from Profile Settings or Card Details). */}
       <EnthusiastModal />
       <ProPaywallHost />
+      <RestrictionNotice />
       <CoinShopModal />
       <SkinShopModal />
     </div>

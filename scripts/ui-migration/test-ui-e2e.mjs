@@ -2122,6 +2122,71 @@ test('moderation (A2): report shows success only after the server saved it; bloc
   assert(errors.filter(e => !/Failed to load resource|p\.jpg|a\.jpg|FIXTURE|500/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// Legal sprint A3: the moderation queue is only for admins; actions go to admin_act; restricted people are told.
+test('moderation queue (A3): admin only; hide / suspend go to the server; suspension banner; warning acknowledged', async ({ page, errors }) => {
+  await bootApp(page);
+  let admin = false;
+  let restriction = [];
+  const REP = '00000000-0000-4000-8000-0000000000e9';
+  let queue = [{ report_id: REP, created_at: new Date().toISOString(), status: 'open', target_type: 'post', target_id: '00000000-0000-4000-8000-0000000000d9', reason_code: 'child_safety', details: 'FIXTURE details', reporter_name: 'alice', target_user_id: THEM, target_username: 'apex_rival', reports_on_target: 2, preview: 'FIXTURE caption', media_url: null, hidden: true, restriction: null }];
+  const calls = await stubRest(page, c => {
+    if (c.table === 'rpc/apex_is_admin') return { status: 200, body: admin };
+    if (c.table === 'rpc/admin_list_reports') return { status: 200, body: queue };
+    if (c.table === 'rpc/admin_act') { queue = []; return { status: 200, body: { ok: true } }; }
+    if (c.table === 'rpc/get_my_restrictions') return { status: 200, body: restriction };
+    if (c.table === 'rpc/ack_my_warning') return { status: 204, body: null };
+  });
+  page.on('dialog', d => d.accept());
+  const signIn = id => page.evaluate(([me]) => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore.getState();
+    window.useApexStore.setState({ user: { ...s.user, id: me } });
+  }, [id]);
+  const openSettings = async () => {
+    await page.evaluate(() => window.useApexStore.getState().setActiveTab('home'));
+    await page.click('[data-testid="header-gear"]');
+    await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+  };
+  const closeSettings = async () => {
+    for (let i = 0; i < 5 && (await page.locator('[data-testid="new-settings"]').count()); i++) { await page.keyboard.press('Escape'); await sleep(300); }
+  };
+  // not an admin: no queue row
+  await signIn(ME);
+  await openSettings();
+  await sleep(800);
+  assert((await page.locator('[data-testid="settings-moderation"]').count()) === 0, 'queue shown to a non-admin');
+  await closeSettings();
+  // admin (a different account id, so the check runs again)
+  admin = true;
+  await signIn('00000000-0000-4000-8000-0000000000ad');
+  await openSettings();
+  await page.locator('[data-testid="settings-moderation"]').click({ timeout: 8000 });
+  await page.waitForSelector('[data-testid="mod-queue"][data-status="ready"]', { timeout: 8000 });
+  const item = page.locator('[data-testid="mq-item"]').first();
+  assert(/Child safety concern/.test(await item.innerText()) && /FIXTURE caption/.test(await item.innerText()) && /2 reporters/.test(await item.innerText()), `queue item: ${await item.innerText()}`);
+  await item.locator('[data-testid="mq-suspend"]').click();
+  for (let i = 0; i < 30 && !calls.some(c => c.table === 'rpc/admin_act'); i++) await sleep(100);
+  const sent = JSON.parse(calls.find(c => c.table === 'rpc/admin_act').body);
+  assert(sent.p_report_id === REP && sent.p_action === 'suspend' && sent.p_days === 7, `admin_act body: ${JSON.stringify(sent)}`);
+  await page.waitForSelector('[data-testid="mq-item"]', { state: 'detached', timeout: 5000 });
+  await closeSettings();
+  // a suspended person sees the banner
+  restriction = [{ kind: 'suspend', until: new Date(Date.now() + 5 * 864e5).toISOString(), reason: 'FIXTURE', acknowledged: false }];
+  await signIn('00000000-0000-4000-8000-0000000000ac');
+  await page.waitForSelector('[data-testid="restriction-banner"]', { timeout: 5000 });
+  assert(/suspended until/.test(await page.locator('[data-testid="restriction-banner"]').innerText()), 'banner text');
+  // a warned person sees the warning once and acknowledges it
+  restriction = [{ kind: 'warn', until: null, reason: 'FIXTURE reason', acknowledged: false }];
+  await signIn('00000000-0000-4000-8000-0000000000ab');
+  await page.waitForSelector('[data-testid="restriction-warning"]', { timeout: 5000 });
+  assert(/FIXTURE reason/.test(await page.locator('[data-testid="restriction-warning"]').innerText()), 'warning reason');
+  await page.locator('[data-testid="restriction-warning"] button:has-text("I understand")').click();
+  await page.waitForSelector('[data-testid="restriction-warning"]', { state: 'detached', timeout: 5000 });
+  for (let i = 0; i < 20 && !calls.some(c => c.table === 'rpc/ack_my_warning'); i++) await sleep(100);
+  assert(calls.some(c => c.table === 'rpc/ack_my_warning'), 'warning not acknowledged on the server');
+  assert(errors.filter(e => !/Failed to load resource|FIXTURE|p\.jpg|a\.jpg/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // D39: deleting your own post deletes the server row, its media rows and its files (only inside your own folder).
 test('delete post (D39): server row, media rows and own files removed; another folder never touched', async ({ page, errors }) => {
   await bootApp(page);
@@ -2130,8 +2195,11 @@ test('delete post (D39): server row, media rows and own files removed; another f
   const calls = await stubRest(page, c => {
     if (c.table === 'posts' && c.method === 'GET') return { body: [{ id: POST, user_id: ME, media_url: `${base}${ME}/1700_0.jpg`, thumbnail_url: `${base}${ME}/1700_0_thumb.jpg` }] };
     if (c.table === 'post_media' && c.method === 'GET') return { body: [{ media_url: `${base}${ME}/1700_1.jpg`, thumbnail_url: `${base}00000000-0000-4000-8000-0000000000bb/other.jpg` }] };
+    // posts DELETE answers the deleted rows (deleteOwnPost asks for them); `refuse` = row security kept it (0 rows)
+    if (c.table === 'posts' && c.method === 'DELETE') return { status: 200, body: refuse ? [] : [{ id: POST }] };
     if (c.method === 'DELETE') return { status: 204, body: null };
   });
+  let refuse = true;
   const removed = [];
   await page.route('**/storage/v1/object/social-media', async route => {
     const req = route.request();
@@ -2139,7 +2207,8 @@ test('delete post (D39): server row, media rows and own files removed; another f
     removed.push(...(JSON.parse(req.postData() || '{}').prefixes || []));
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
   });
-  page.on('dialog', d => d.accept());
+  const dialogs = [];
+  page.on('dialog', d => { dialogs.push(d.message()); d.accept(); });
   await page.evaluate(([me, id]) => {
     localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
     const s = window.useApexStore.getState();
@@ -2147,6 +2216,14 @@ test('delete post (D39): server row, media rows and own files removed; another f
     window.useApexStore.setState({ user: { ...s.user, id: me }, feedPosts: [post] });
     s.setActiveTab('social');
   }, [ME, POST]);
+  // legal A3: the server keeps the post (e.g. evidence under a child-safety review): 0 rows deleted → no files
+  // removed, the post stays, an honest message
+  await page.locator('button[title="Delete post"]').first().click();
+  for (let i = 0; i < 50 && dialogs.length < 2; i++) await sleep(100);
+  assert(dialogs.some(m => /Could not delete/.test(m)), `no failure message: ${JSON.stringify(dialogs)}`);
+  assert(removed.length === 0, `files removed although the post was kept: ${JSON.stringify(removed)}`);
+  assert((await page.evaluate(() => window.useApexStore.getState().feedPosts.length)) === 1, 'post removed from the phone although the server kept it');
+  refuse = false;
   await page.locator('button[title="Delete post"]').first().click();
   await page.waitForFunction(() => window.useApexStore.getState().feedPosts.length === 0, null, { timeout: 8000 });
   assert(calls.some(c => c.table === 'posts' && c.method === 'DELETE' && c.query.includes(`id=eq.${POST}`) && c.query.includes(`user_id=eq.${ME}`)), 'post row not deleted on the server');

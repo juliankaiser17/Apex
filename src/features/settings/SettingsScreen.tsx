@@ -11,7 +11,7 @@ import { ChevronLeft } from 'lucide-react';
 import { IconButton, ToastHost, UiRoot } from '../../ui';
 import { pushLayer } from '../../ui/overlayStack';
 import { AccountSection, PreferencesSection, PrivacySection, ProfileSection } from './SettingsSections';
-import { AboutSection, AppearanceSection, LocalRaritySection, MembershipSection, StatsSection } from './SettingsExtras';
+import { AboutSection, AdminSection, AppearanceSection, LocalRaritySection, MembershipSection, StatsSection } from './SettingsExtras';
 import { settingsCopy as t } from './settingsData';
 
 export interface SettingsScreenProps {
@@ -62,6 +62,7 @@ function SettingsLayer({ onClose }: { onClose: () => void }) {
             <MembershipSection onClose={() => close.current()} />
             <StatsSection />
             <AboutSection />
+            <AdminSection />
             <AccountSection onClose={() => close.current()} />
             <div className="ui-caps" style={{ textAlign: 'center', fontSize: 9, marginTop: 28 }}>
               {t.footer}

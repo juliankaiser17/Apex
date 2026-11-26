@@ -4,7 +4,7 @@
  * (caps section label, 60 px hairline rows, Barlow Condensed values) and sit below the mocked sections, so the top of
  * the screen still matches the reference. Bound to existing store actions and read-only hooks only (OQ-1).
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ChevronRight, ExternalLink } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
 import { useLocalRarity } from '../../hooks/useLocalRarity';
@@ -16,6 +16,8 @@ import { LEGAL_LINKS, settingsCopy as t } from './settingsData';
 import { isProBillingEnabled } from '../pro/billing';
 import { openProPaywall } from '../pro/paywall';
 import { useProStatus } from '../pro/proStatus';
+import { useIsAdmin } from '../admin/adminData';
+import { ModerationQueue } from '../admin/ModerationQueue';
 
 /** "Apex Pro" row (Part C, D28), shown instead of the old Membership row while PRO_BILLING is on. */
 const proCopy = {
@@ -196,6 +198,21 @@ export function AboutSection() {
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>{t.clearCacheDesc}</div>
         </div>
       </button>
+    </>
+  );
+}
+
+/** Legal sprint A3: the moderation queue, shown only to admins (the server checks again on every call). */
+export function AdminSection() {
+  const userId = useApexStore(s => s.user?.id);
+  const isAdmin = useIsAdmin(userId);
+  const [open, setOpen] = useState(false);
+  if (!isAdmin) return null;
+  return (
+    <>
+      <SectionLabel>Admin</SectionLabel>
+      <NavRow testId="settings-moderation" title="Moderation queue" desc="Reports, hiding, warnings, suspensions" onClick={() => setOpen(true)} />
+      <ModerationQueue open={open} onClose={() => setOpen(false)} />
     </>
   );
 }
