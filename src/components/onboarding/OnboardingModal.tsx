@@ -1061,7 +1061,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                 Location Tracking
               </h2>
               <p className="text-xs text-[#9A9088] max-w-xs leading-relaxed">
-                Pin your vehicle spots to live city heatmaps, unlock district discovery badges, and trigger nearby hunt radar.
+                Pin your vehicle spots to city heatmaps and unlock district discovery badges.
               </p>
             </div>
 

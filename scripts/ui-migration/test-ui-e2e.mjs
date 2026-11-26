@@ -352,6 +352,7 @@ const seedHunts = page =>
 
 test('notifications (F03): bell opens the new drawer; tabs filter; countdown ticks; mark all read', async ({ page, errors }) => {
   await bootApp(page);
+  await enableDevHunts(page); // A4: Hunts are off by default; these tests cover the Hunt screens
   await seedHunts(page);
   await page.click('[data-testid="app-header"] button[aria-label^="Notifications"]');
   const drawer = page.locator('[role="dialog"][aria-labelledby="ntf-title"]');
@@ -395,6 +396,7 @@ test('notifications (F03): bell opens the new drawer; tabs filter; countdown tic
 
 test('notifications (F03): Join closes the drawer and opens the existing hunt flow', async ({ page }) => {
   await bootApp(page);
+  await enableDevHunts(page); // A4: Hunts are off by default; these tests cover the Hunt screens
   await seedHunts(page);
   await page.evaluate(() => window.useApexStore.getState().setNotificationModalOpen(true));
   const drawer = page.locator('[role="dialog"][aria-labelledby="ntf-title"]');
@@ -409,8 +411,30 @@ test('notifications (F03): Join closes the drawer and opens the existing hunt fl
   assert(state.read === true, 'hunt notification not marked read on Join');
 });
 
+// Legal sprint A4: simulated Hunts are hidden by default: no Hunt cards / tab in the drawer, no Hunt screen, no map rows.
+test('hunts hidden (A4): simulated Hunts never show without VITE_HUNTS', async ({ page }) => {
+  await bootApp(page);
+  await seedHunts(page);
+  await page.evaluate(() => window.useApexStore.getState().setNotificationModalOpen(true));
+  const drawer = page.locator('[role="dialog"][aria-labelledby="ntf-title"]');
+  await drawer.waitFor({ timeout: 5000 });
+  assert((await drawer.locator('[role="tab"]:has-text("Hunts")').count()) === 0, 'Hunts tab shown');
+  assert((await drawer.locator('button[aria-label^="Join the hunt"]').count()) === 0, 'Hunt card shown');
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'detached', timeout: 3000 });
+  // even an open Hunt in the store renders no Hunt screen
+  await page.evaluate(() => { const s = window.useApexStore.getState(); s.openHuntModal(s.activeHunts[0]); });
+  await sleep(600);
+  assert((await page.locator('text=/First to verify|JOIN HUNT|Hunt open/i').count()) === 0, 'Hunt screen or banner shown');
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('map'));
+  await sleep(1500);
+  assert((await page.locator('[data-testid="nb-hunt"]').count()) === 0, 'Hunt row on the map');
+  assert((await page.locator('text=/JOIN HUNT|First to verify/i').count()) === 0, 'Hunt text on the map');
+});
+
 test('notifications (F03): empty tab shows honest copy, no fake items', async ({ page }) => {
   await bootApp(page);
+  await enableDevHunts(page); // A4: Hunts are off by default; these tests cover the Hunt screens
   await page.evaluate(() => window.useApexStore.setState({ activeHunts: [], notifications: [] }));
   await page.evaluate(() => window.useApexStore.getState().setNotificationModalOpen(true));
   const drawer = page.locator('[role="dialog"][aria-labelledby="ntf-title"]');
@@ -720,6 +744,8 @@ test('profile photo (review fix 8): uploaded to our storage, no presets or links
 // win over the context's abort-everything route), so nothing leaves localhost; realtime sockets are closed unconnected.
 const ME = '00000000-0000-4000-8000-0000000000aa';
 const THEM = '00000000-0000-4000-8000-0000000000bb';
+// Legal sprint A4: Hunts are hidden unless VITE_HUNTS=true; on the dev server a localStorage switch turns them on.
+const enableDevHunts = page => page.evaluate(() => localStorage.setItem('apex.devHunts', '1'));
 const stubRest = async (page, handle) => {
   const calls = [];
   await page.route('**/rest/v1/**', async route => {
@@ -1644,6 +1670,7 @@ const snapOf = page => page.locator('[data-testid="nearby-sheet"]').getAttribute
 
 test('map sheet (F08, item 8b): peek → half → full → peek by dragging; flick; list scrolls only at full; pull down at the top collapses; Escape and back collapse one step', async ({ page, errors }) => {
   await bootApp(page);
+  await enableDevHunts(page); // A4: Hunts are off by default; these tests cover the Hunt screens
   await seedNearby(page, 24);
   assert((await page.locator('text=Found nearby').count()) === 0, 'the old "Found nearby" panel is rendered');
   const area = await areaBox(page);
@@ -1711,6 +1738,7 @@ test('map sheet (F08, item 8b): peek → half → full → peek by dragging; fli
 
 test('map sheet (F08): rows, coarse times, filters, a car opens its spot on the map, a hunt opens the hunt; empty; 320×640 and 430×932', async ({ page, errors }) => {
   await bootApp(page);
+  await enableDevHunts(page); // A4: Hunts are off by default; these tests cover the Hunt screens
   await seedNearby(page, 8);
   await page.locator('[data-testid="nb-toggle"]').click();
   await page.locator('[data-testid="nb-toggle"]').click();

@@ -69,6 +69,7 @@ import { startFeedSync } from './features/feed/feedSync';
 import { startModerationSync } from './features/moderation/moderationData';
 import ProPaywallHost from './features/pro/ProPaywallHost';
 import RestrictionNotice from './features/moderation/RestrictionNotice';
+import { huntsEnabled } from './features/hunts/huntsFlag';
 
 // The "AUTH: …" debug badge exists only in dev builds: release builds do not contain its code at all (it also
 // returns null outside dev). Owner request 2026-11-20.
@@ -368,7 +369,8 @@ export const App: React.FC = () => {
       <ModuleErrorBoundary moduleName="Vision Scanner">
         <ScannerModal />
       </ModuleErrorBoundary>
-      <ActiveHuntNotification />
+      {/* legal sprint A4: Hunts are simulated, hidden until a real Hunt server exists */}
+      {huntsEnabled() && <ActiveHuntNotification />}
 
       {/* Profile & Privacy Settings Modal */}
       {isNewUiEnabled() ? (
@@ -395,14 +397,16 @@ export const App: React.FC = () => {
       {isNewUiEnabled() ? <NewNotificationsDrawerHost /> : <NotificationCenterModal />}
 
       {/* Dedicated Full-Screen Hunt Experience */}
-      <HuntScreen
-        hunt={activeHuntModal}
-        onClose={closeHuntModal}
-        onOpenScanner={() => {
-          closeHuntModal();
-          setScannerOpen(true);
-        }}
-      />
+      {huntsEnabled() && (
+        <HuntScreen
+          hunt={activeHuntModal}
+          onClose={closeHuntModal}
+          onOpenScanner={() => {
+            closeHuntModal();
+            setScannerOpen(true);
+          }}
+        />
+      )}
       
       <LevelUpModal />
       {AuthDiagnosticPanel && (

@@ -6,6 +6,7 @@ import { RARITY_CONFIG } from '../../utils/rarity';
 import { useApexStore } from '../../store/useApexStore';
 import { sounds } from '../../utils/audio';
 import { sharingCopy, useLocationSharing } from '../../features/privacy/locationSharing';
+import { huntsEnabled } from '../../features/hunts/huntsFlag';
 
 interface PostComposerProps {
   card: CarCard;
@@ -34,7 +35,9 @@ export const PostComposer: React.FC<PostComposerProps> = ({
   const saved = useLocationSharing(s => s.mode);
   const [privacyMode, setPrivacyMode] = useState<LocationPrivacyOption>(saved === 'hidden' ? 'private_hidden' : 'approx_delayed_5');
   const [allowComments, setAllowComments] = useState(true);
-  const [startHunt, setStartHunt] = useState(true);
+  // legal sprint A4: Hunts are off (simulated); the toggle is hidden and no Hunt is started (allowHunts false,
+  // the same value as the toggle switched off)
+  const [startHunt, setStartHunt] = useState(huntsEnabled());
   const [uploadState, setUploadState] = useState<'idle' | 'uploading' | 'success'>('idle');
 
   const activeSpottersInCity = (friends || []).filter(f => f.city && card.city && f.city.toLowerCase() === card.city.toLowerCase()).length;
@@ -202,7 +205,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
           </div>
 
           {/* HUNT MODE TOGGLE */}
-          <div className="bg-[#141414] border border-white/[0.08] p-4 rounded-2xl space-y-2.5">
+          {huntsEnabled() && <div className="bg-[#141414] border border-white/[0.08] p-4 rounded-2xl space-y-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-xl bg-[#E8B84B]/10 border border-[#E8B84B]/20 text-[#E8B84B]">
@@ -240,7 +243,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                 </p>
               </div>
             )}
-          </div>
+          </div>}
 
           {/* COMMENTS TOGGLE */}
           <div className="bg-[#141414] border border-white/[0.08] p-4 rounded-2xl flex items-center justify-between">

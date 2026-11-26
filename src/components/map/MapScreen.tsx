@@ -17,6 +17,7 @@ import { sharingCopy, useLocationSharing } from '../../features/privacy/location
 import { useOwnSpots } from '../../features/privacy/ownSpots';
 import { loadFriendCard, loadFriendSpots, useFriendSpots, type FriendSpot } from '../../features/map/friendSpots';
 import { ModerationModal } from '../moderation/ModerationModal';
+import { visibleHunts } from '../../features/hunts/huntsFlag';
 
 // NEW_UI: the draggable "Nearby cars" sheet (item 8b, F08, DECISIONS D18) replaces the "Found nearby" panel and the
 // hunt banner; lazy so the old UI does not load it.
@@ -242,13 +243,15 @@ export const MapScreen: React.FC = () => {
   const { 
     garage, 
     feedPosts, 
-    activeHunts, 
+    activeHunts: storeHunts, 
     user,
     updateUserProfile,
     setSelectedCardForDetail, 
     setActiveTab, 
     openHuntModal 
   } = useApexStore();
+  // legal sprint A4: no Hunt pins, banners or rows while Hunts are off (they are simulated)
+  const activeHunts = visibleHunts(storeHunts);
   // A2 (D19 A, D22): the switch is the sharing setting saved on the server; your own cards use your own positions
   const sharing = useLocationSharing();
   const ownPositions = useOwnSpots(s => s.positions);

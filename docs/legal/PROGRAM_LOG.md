@@ -263,3 +263,27 @@ Audit log, restrictions and evidence:
 - No e-mail or push alert when a child-safety report arrives. It only shows first in the queue. **Owner action:** check the queue daily until an alert exists (proposal: a Supabase database webhook to an e-mail function).
 - Account deletion (`api/account/delete.js`) still deletes everything, including content under child-safety review. Whether to keep evidence on account deletion is a legal question for the lawyer (DRAFT, UNVERIFIED). Logged for A8.
 - The written CSAM procedure is in A8.
+
+### A4 Simulated Hunts hidden (item 10, owner choice "hide until real"): DONE
+Before:
+- A Hunt was simulated entirely on the phone, with a made-up leaderboard, a fake "8 participants", and "+300 XP" that was never paid.
+- It was started by default from the post composer (`allowHunts` on).
+- It rewarded reaching a car first, which encourages chasing.
+
+Now:
+- `src/features/hunts/huntsFlag.ts`: Hunts are off unless `VITE_HUNTS=true`. On the dev server only, a localStorage switch turns them on for the Hunt screens' own tests; a release build never reads it.
+- Composer: the Hunt toggle is hidden, and `allowHunts` is false. That is the same value as the toggle switched off, so the store's save-card call is unchanged, which keeps the boundary rule for `PostComposer.tsx`. With `allowHunts` false the store never calls `triggerMockHunt`, so no Hunt is created.
+- Also hidden: the Hunt screen, the active-Hunt banner, Hunt pins, rows and banners on the map, and Hunt cards plus the Hunts tab in notifications.
+- Onboarding no longer promises a "nearby hunt radar".
+
+Evidence:
+- e2e "hunts hidden (A4)" with a Hunt seeded in the store: no Hunts tab, no Hunt card, no Hunt screen or "JOIN HUNT" / "First to verify", and no Hunt row on the map.
+- The 5 existing Hunt-screen tests pass with the dev switch.
+- Full `test:ui:e2e` **61/61**.
+- `npm run build` exit 0, and `dist/` has 0 occurrences of `apex.devHunts`. No `VITE_HUNTS` is set in any `.env*`.
+- `check:protected` OK.
+
+Before Hunts return they need: a real server, safety screens, a speed lock, "public road" confirmation, exclusion zones, and walkable rules.
+
+Note on onboarding copy: I removed my first replacement line, "never your exact position". It is not true while
+`garage` exposes exact coordinates (A2 outstanding / A6).

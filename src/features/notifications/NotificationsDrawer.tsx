@@ -13,6 +13,7 @@ import { CommunityRow } from './CommunityRow';
 import { HuntCard } from './HuntCard';
 import { distanceKm, formatCountdown, formatKm, liveHunts, notifCopy as t, orphanHuntNotifications, tierName, type NotifTab } from './notificationsData';
 import './notifications.css';
+import { huntsEnabled, visibleHunts } from '../hunts/huntsFlag';
 
 export interface NotificationsDrawerProps {
   open: boolean;
@@ -42,7 +43,9 @@ function useNow(active: boolean) {
 
 function DrawerContent({ onClose }: { onClose: () => void }) {
   const notifications = useApexStore(s => s.notifications);
-  const hunts = useApexStore(s => s.activeHunts);
+  // legal sprint A4: no Hunts (simulated) while the flag is off: no Hunt cards, no Hunts tab
+  const storeHunts = useApexStore(s => s.activeHunts);
+  const hunts = visibleHunts(storeHunts);
   const userLat = useApexStore(s => s.user.latitude);
   const userLng = useApexStore(s => s.user.longitude);
   const markRead = useApexStore(s => s.markNotificationAsRead);
@@ -54,8 +57,9 @@ function DrawerContent({ onClose }: { onClose: () => void }) {
 
   const now = useNow(hunts.length > 0);
   const live = useMemo(() => liveHunts(hunts, now), [hunts, now]);
-  const orphanHunts = useMemo(() => orphanHuntNotifications(notifications, live), [notifications, live]);
+  const orphanHunts = useMemo(() => (huntsEnabled() ? orphanHuntNotifications(notifications, live) : []), [notifications, live]);
   const community = useMemo(() => notifications.filter(n => n.type !== 'hunt'), [notifications]);
+  const tabs = huntsEnabled() ? t.tabs : t.tabs.filter(x => x.value !== 'hunts');
   const unread = notifications.filter(n => !n.read).length;
 
   const showHunts = tab !== 'community' && (live.length > 0 || orphanHunts.length > 0);
@@ -105,7 +109,7 @@ function DrawerContent({ onClose }: { onClose: () => void }) {
           {t.markAllRead}
         </button>
       </div>
-      <Tabs aria-label={t.tabsLabel} options={t.tabs} value={tab} onChange={setTab} idPrefix="ntf" className="ntf-tabs" />
+      <Tabs aria-label={t.tabsLabel} options={tabs} value={tab} onChange={setTab} idPrefix="ntf" className="ntf-tabs" />
       <div className="ntf-list" role="tabpanel" id={`ntf-panel-${tab}`} aria-labelledby={`ntf-tab-${tab}`}>
         {showHunts && (
           <section aria-label={t.liveHunts}>
