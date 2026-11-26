@@ -464,3 +464,25 @@ Written as drafts, all marked DRAFT — FOR LAWYER REVIEW. **Nothing in `public/
 3. Release 1.0.19 or later (it has the gate).
 4. Then switch enforcement on:
    `update public.apex_settings set value = '2.1' where key = 'terms_required_version';`
+
+### B1 clef-flash verification: PLAN WRITTEN (no code, no production change)
+`docs/ui-migration/proposals/SCAN_VERIFY_CLEF_FLASH.md` covers:
+- verified model facts: a decision model that only picks among candidates, so it cannot replace Gemini;
+- costs (~5 neurons per check, an estimate) and the free-tier guarantee (Workers Free hard-stops, plus a kill switch, a daily cap that fails closed, and per-call usage);
+- when to verify, the files needed (all outside the protected set), phases B1–B3, and the accuracy risks;
+- the missing 173-car set (OQ-L8);
+- the separate "uncatalogued cars" proposal from the owner's Countach report.
+
+## Sprint status (2026-11-26, end of session)
+| Item | Status |
+|---|---|
+| 1. Gemini off | Key removed by owner; offline proof; `VLM_FIRST_ENABLED=false` pending |
+| 2, 3, 5. Reports and blocks | Built, migrations live; ships with 1.0.19 |
+| 4. Admin queue | Built, live; owner must add self to `apex_admins` |
+| 6. Redaction and metadata | Done for posts (blur, video metadata, check); scan card photos pending (protected) |
+| 7. Image licences | Inventory plus default-avatar fix; owner decisions pending |
+| 8. Map provider and OSM | Done; keyed provider and app User-Agent pending |
+| 9. Age and child safety | Drafts and decision document; owner decision pending |
+| 10. Hunts and legal documents | Hunts hidden; documents drafted; lawyer review and publish pending |
+
+Owner checklist: `OWNER_ACTIONS.md`. Risks: `RISK_REGISTER.md`.
