@@ -636,3 +636,5 @@ Both attempts were built to write nothing even if unguarded. `engine.ts` SHA-256
 **2026-11-26 live check (D40):** Friends, follows, Feed, Rank pass on the live database. Chat fix
 `2026-11-26_chat_conversation_fix.sql` **applied by the owner and verified** (chat opens, receiver marks read, anon
 blocked; test rolled back). Still open: `record_car_scan` has the same `uuid_generate_v4()` bug (with B-5, after release).
+
+**2026-11-26 total XP (OQ-28 / D42):** `2026-11-26_total_xp.sql` applied by the owner and verified live: trigger on, 0 inconsistent profiles, leaderboard L3 1300 > L2 875 > L1 245. App side (48708b9) ships with 1.0.19. Open: scan XP on the phone still old-style until B-5; the Feed-not-showing report needs a screenshot.
