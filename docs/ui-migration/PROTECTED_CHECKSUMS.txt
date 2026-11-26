@@ -1,6 +1,6 @@
 # SHA-256 of every protected file (text files hashed with CRLF->LF normalisation).
-# Generated 2026-11-24T06:08:37.034Z at HEAD 3d98cb6a838e1873951dcf7711f9e096c7f6ffc6 by scripts/gen-protected-checksums.mjs
-# Files: 746
+# Generated 2026-11-26T01:01:33.810Z at HEAD f0ad5ac6ba5d81e13b26b7cfc1310f24de2fc1b6 by scripts/gen-protected-checksums.mjs
+# Files: 747
 4bf827b97ebf056d71ad1705078b95c6a12845eb1adfffaa6bbf5c20b8952a9a  OWNER_DECISIONS.md
 e1ee97424becfd0b5f8e275ac65eb9594e4a87ba09b69e890fdf634cf82ed419  POSTPONED_ISSUES.md
 ee49c42551f0c65259e8a5d8e631e31885482951dfea1eb9992c52c182bccf5c  android/app/build.gradle
@@ -79,6 +79,7 @@ e3a28eade21a900c7155a247757f4b2834c07bb7ef07ad7efa55cebaac1e8f5e  android/app/sr
 4fb55a7a6d564d428061fe12c82c896264bcc8b7f0b52840bf88e0db5b91256f  android/app/src/main/assets/public/fonts/cormorant-500-italic.woff2
 0b6719b25266b8f7f0b48e84eb8094db8d243c5b089a5fa48d350bc93f57127b  android/app/src/main/assets/public/fonts/cormorant-600-italic.woff2
 01d285447409c8a588692162439a038b8cbd7871309ee20267b0d2d91c6e8e22  android/app/src/main/assets/public/fonts/plex-mono-500.woff2
+a3f9398fe07216935ff0fb93870e4f22a2989499e665ba2efec7ba3053c168ff  android/app/src/main/assets/public/google296317389459e1cb.html
 e56963d51310c0747c2c843b416ca80f182f19db61135943bbfc43c1aae05030  android/app/src/main/assets/public/hero_auth.png
 b45fa506195cfcdef406ba9f0c77b36ddc1a7c224040926ec70abc2fdea7b93a  android/app/src/main/assets/public/icons.svg
 94025cdc32606b9537e61e592cccd4f48813078e2d2372be672985681a7e8d10  android/app/src/main/assets/public/index.html

@@ -618,6 +618,19 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
   pack), styled like the level panel with the Pro accent, shown only while `PRO_BILLING` is on and the server does
   not say Pro. Home typography (F01, item 8c) still waits for the next session.
 
+### D35 Release builds can no longer ship old code (owner: "fix this problem", 2026-11-26)
+- Cause found: on 24 Nov 14:57 `npm run build` + a Capacitor sync ran inside `Downloads\Apex-main` (its `dist` matches
+  the overwritten files byte for byte), which put that folder's OLD app and plugin wiring back; two bundles shipped
+  the old UI that way.
+- Fix (in Apex-main's Android shell, backups in `_apex_backup_2026-11-26`): `settings.gradle` reads the native plugin
+  list from `C:\Dev\apex-new\android\capacitor.settings.gradle` (paths into apex-new's `node_modules`);
+  `apex-release-guard.gradle` (applied from the root `build.gradle`) runs before every `:app` build: it fails with a
+  "run npm run build / npx cap sync android in C:\Dev\apex-new" message when apex-new's build is missing, unsynced, or
+  older than any file in `src/`, then copies apex-new's synced web app over Apex-main's, and adds apex-new's plugin
+  dependencies to `:app`. Verified with Gradle (jbr-21): plugins incl. RevenueCat from apex-new, copy done, bundle =
+  the checked 1.0.14 bundle. The prepare script is now only needed for the version number.
+- Google site-verification file (owner) committed in `public/` and the Android copy; re-protected (747 files).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
