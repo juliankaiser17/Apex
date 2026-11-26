@@ -258,6 +258,14 @@ Tests: `test-account-delete.mjs` 23/23, `test-profile-columns-sql.mjs` 28/28, e2
 **Protected-change window 3: applied** (D31): XP bonus removed, own profile through `get_my_profile()`, Pro sets
 `isPremium`. **`get_my_profile.sql` must be live before this build ships.** Commits A / B / C below in git log.
 
+### 2026-11-26 (owner + tester feedback)
+Release guard in Downloads\Apex-main (D35); legal pages v2.0 + real deletion request (84728fd); friends' scans on the
+Map (2f18e99, D36); paywall 15 s limit with the reason shown (c7c244d); Android back = previous tab / closes scanner /
+"press again to exit" on Home (a25abf7, D37); card/Home performance (f3931e9, D38: no device measurement here);
+deleting a post now deletes the server row, media rows and own files (D39; the store's delete targeted a
+non-existent `feed_posts` table). **Not done:** device check of the lag, the RevenueCat reason (needs the next build),
+Feed / Friends / Leaderboard / Chat check against the live data, Home typography (F01).
+
 ## WHERE TO RESUME (2026-11-22 end)
 1. **Owner:** deploy to Vercel (window 2 server part + webhook); apply `2026-11-22_apex_pro.sql` then
    `…_creator_attribution.sql` (`db/APPLY_apex_pro.md`), set `REVENUECAT_WEBHOOK_AUTH`, RevenueCat webhook + test event.

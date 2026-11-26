@@ -1,3 +1,4 @@
+import { deleteOwnPost } from '../../features/composer/deletePost';
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -41,7 +42,13 @@ export const FeedScrollList: React.FC<FeedScrollListProps> = ({
   onOpenProfile,
   onFindFriends
 }) => {
-  const { user, friends, toggleLikePost, deletePost, sendFriendRequest } = useApexStore();
+  const { user, friends, toggleLikePost, sendFriendRequest } = useApexStore();
+  // D39: deletes the server copy and its files too (the store's own delete targets a table that does not exist)
+  const deletePost = (postId: string) => {
+    void deleteOwnPost(postId).then(ok => {
+      if (!ok) window.alert('Could not delete this post. Check your connection and try again.');
+    });
+  };
   const [moderationPost, setModerationPost] = useState<FeedPost | null>(null);
 
   const effectivePosts = ((posts && posts.length > 0) ? posts : []).filter(

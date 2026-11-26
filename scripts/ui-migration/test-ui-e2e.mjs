@@ -1952,6 +1952,42 @@ test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// D39: deleting your own post deletes the server row, its media rows and its files (only inside your own folder).
+test('delete post (D39): server row, media rows and own files removed; another folder never touched', async ({ page, errors }) => {
+  await bootApp(page);
+  const POST = '00000000-0000-4000-8000-0000000000d1';
+  const base = 'https://nxrtnexhyieiszgglhbn.supabase.co/storage/v1/object/public/social-media/';
+  const calls = await stubRest(page, c => {
+    if (c.table === 'posts' && c.method === 'GET') return { body: [{ id: POST, user_id: ME, media_url: `${base}${ME}/1700_0.jpg`, thumbnail_url: `${base}${ME}/1700_0_thumb.jpg` }] };
+    if (c.table === 'post_media' && c.method === 'GET') return { body: [{ media_url: `${base}${ME}/1700_1.jpg`, thumbnail_url: `${base}00000000-0000-4000-8000-0000000000bb/other.jpg` }] };
+    if (c.method === 'DELETE') return { status: 204, body: null };
+  });
+  const removed = [];
+  await page.route('**/storage/v1/object/social-media', async route => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: '' });
+    removed.push(...(JSON.parse(req.postData() || '{}').prefixes || []));
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
+  });
+  page.on('dialog', d => d.accept());
+  await page.evaluate(([me, id]) => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore.getState();
+    const post = { id, user: { id: me, username: 'fixture_spotter', avatarUrl: '/__fixture__/a.jpg', level: 3 }, mediaType: 'image', mediaUrl: '/__fixture__/p.jpg', caption: 'MINE', likesCount: 0, commentsCount: 0, isLiked: false, createdAt: new Date().toISOString(), comments: [] };
+    window.useApexStore.setState({ user: { ...s.user, id: me }, feedPosts: [post] });
+    s.setActiveTab('social');
+  }, [ME, POST]);
+  await page.locator('button[title="Delete post"]').first().click();
+  await page.waitForFunction(() => window.useApexStore.getState().feedPosts.length === 0, null, { timeout: 8000 });
+  assert(calls.some(c => c.table === 'posts' && c.method === 'DELETE' && c.query.includes(`id=eq.${POST}`) && c.query.includes(`user_id=eq.${ME}`)), 'post row not deleted on the server');
+  assert(calls.some(c => c.table === 'post_media' && c.method === 'DELETE' && c.query.includes(`post_id=eq.${POST}`)), 'media rows not deleted');
+  for (let i = 0; i < 20 && removed.length === 0; i++) await sleep(100);
+  assert([`${ME}/1700_0.jpg`, `${ME}/1700_0_thumb.jpg`, `${ME}/1700_1.jpg`].every(p => removed.includes(p)), `own files not removed: ${JSON.stringify(removed)}`);
+  assert(!removed.some(p => p.includes('0000000000bb')), 'a file outside your own folder was removed');
+  assert(!calls.some(c => c.table === 'feed_posts'), 'still writes to the non-existent feed_posts table only');
+  assert(errors.filter(e => !/feed_posts|Failed to load resource|p\.jpg|a\.jpg/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // D37: Android back (history back): back through tabs, closes the scanner, asks once on Home, a sheet closes first.
 test('back button (D37): previous tab, Home from a deep tab, "press again" on Home, sheet first, scanner closes', async ({ page, errors }) => {
   await bootApp(page);
