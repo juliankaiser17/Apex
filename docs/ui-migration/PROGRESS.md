@@ -632,3 +632,7 @@ Both attempts were built to write nothing even if unguarded. `engine.ts` SHA-256
 | Every screen: press feedback, focus ring, skeletons, sheet + scrim, reduced motion | Primitives only (P1); applied per screen from item 1 on | `src/ui/motion.css`, `primitives.css`, `Button.tsx`, `Sheet.tsx`, `Skeleton.tsx` | `test:ui:e2e` (sheet, reduced motion, button states); no screen uses them yet |
 | Bottom bar: scan button breathing + 2 rings, paused while Scanner open / off-screen / reduced motion | Primitive only (P1); the bar itself comes with Home (item 13) | `src/ui/ScanButton.tsx`, `usePauseOffscreen.ts` | `test:ui:e2e` (pause while "Scanner open", off-screen, reduced motion) |
 | Home, Scanner, Card reveal, Garage, Feed, Notifications, Settings, Map, screens without mockups, screen and tab changes | no | — | Not started (items 1–19) |
+
+**2026-11-26 live check (D40):** Friends, follows, Feed, Rank pass on the live database. Chat fix
+`2026-11-26_chat_conversation_fix.sql` **applied by the owner and verified** (chat opens, receiver marks read, anon
+blocked; test rolled back). Still open: `record_car_scan` has the same `uuid_generate_v4()` bug (with B-5, after release).
