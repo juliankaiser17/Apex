@@ -58,6 +58,8 @@ let rcUser: string | null = null;
 function rc(): Promise<RcModule['Purchases']> {
   if (!rcPromise) {
     rcPromise = import('@revenuecat/purchases-capacitor').then(async m => {
+      // DEBUG logs go to Logcat (tag "[Purchases]") so store problems can be read from a connected phone
+      await m.Purchases.setLogLevel({ level: 'DEBUG' as never }).catch(() => {});
       await m.Purchases.configure({ apiKey: rcKey(), appUserID: rcUser ?? undefined });
       return m.Purchases;
     });
@@ -105,11 +107,26 @@ const MOCK: ProOffering = {
   annual: { id: '$rc_annual', kind: 'annual', priceString: 'Test £29.99', price: 29.99, currency: 'GBP', trial: '7-day free trial' },
 };
 
+/** Rejects after `ms` so a stuck store connection never leaves the paywall spinning (owner report, 2026-11-26). */
+function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`${what} timed out after ${Math.round(ms / 1000)} s`)), ms);
+    p.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); });
+  });
+}
+
+/** Short, safe text for why plans could not load (shown small on the paywall, for support). */
+export function describeBillingError(err: unknown): string {
+  const e = err as { code?: string; message?: string; readableErrorCode?: string; underlyingErrorMessage?: string } | null;
+  const parts = [e?.readableErrorCode || e?.code, e?.message, e?.underlyingErrorMessage].filter(Boolean).map(String);
+  return parts.join(' · ').replace(/goog_[A-Za-z0-9]+/g, 'goog_…').slice(0, 220) || 'unknown error';
+}
+
 export async function loadOffering(): Promise<ProOffering> {
   if (!usesRevenueCat()) return MOCK;
-  const p = await rc();
-  const { current } = await p.getOfferings();
-  if (!current) throw new Error('no offering');
+  const p = await withTimeout(rc(), 15000, 'Connecting to the store');
+  const { current } = await withTimeout(p.getOfferings(), 15000, 'Loading plans');
+  if (!current) throw new Error('No current offering in RevenueCat');
   const map = (pkg: (typeof current)['monthly'], kind: ProPackage['kind']): ProPackage | null =>
     pkg
       ? {

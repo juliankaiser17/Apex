@@ -13,6 +13,7 @@ import { Button, Sheet, UiRoot } from '../../ui';
 import { LEGAL_LINKS } from '../settings/settingsData';
 import {
   annualSavingPercent,
+  describeBillingError,
   loadOffering,
   manageSubscriptionUrl,
   purchase,
@@ -129,7 +130,7 @@ function CreatorCode() {
 
 type View =
   | { s: 'loading' }
-  | { s: 'error' }
+  | { s: 'error'; detail: string }
   | { s: 'ready'; offering: ProOffering }
   | { s: 'success'; confirmed: boolean | null };
 
@@ -149,8 +150,8 @@ export default function ProPaywallSheet() {
       const offering = await loadOffering();
       setView({ s: 'ready', offering });
       setSelected(offering.annual ? 'annual' : 'monthly');
-    } catch {
-      setView({ s: 'error' });
+    } catch (err) {
+      setView({ s: 'error', detail: describeBillingError(err) });
     }
   };
 
@@ -260,6 +261,7 @@ export default function ProPaywallSheet() {
               {view.s === 'error' && (
                 <>
                   <p className="pw-note" data-testid="pw-load-error">{t.loadError}</p>
+                  {view.s === 'error' && <p className="pw-fine" data-testid="pw-load-detail">{view.detail}</p>}
                   <Button variant="outline" onClick={() => void load()}>{t.retry}</Button>
                 </>
               )}
