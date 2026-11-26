@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-BS9tc7ds.js";import{n as t}from"./useApexStore-Ewu0060K.js";import{mt as n}from"./index-C8uffjiF.js";import{FeedHeader as r}from"./AppHeader-B2Q2ouYK.js";var i=e();function a(){let e=t(e=>e.activeTab);return e===`social`?(0,i.jsx)(r,{}):e===`profile`?null:(0,i.jsx)(n,{})}export{a as default};
