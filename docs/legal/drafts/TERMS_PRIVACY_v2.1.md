@@ -1,0 +1,77 @@
+# Terms of Use and Privacy Policy, version 2.1: proposed changes
+
+> **DRAFT — FOR LAWYER REVIEW.** Each item below is an exact change to the live `public/terms.html` and `public/privacy.html` (v2.0, 26 Nov 2026).
+> Nothing is changed in `public/` until the owner approves. Then I apply these edits, set "Version 2.1" and the date, and the next Vercel deploy publishes them.
+> Reason for each change in brackets.
+
+## Privacy Policy (`public/privacy.html`)
+
+**P1. §4 table, AI provider row** [Gemini key removed from production 2026-11-26 (A1)]
+- Was: `AI provider (Google Gemini or Cloudflare Workers AI) | Identifying the car in a scan photo | The scan photo`
+- New: `Cloudflare Workers AI | Identifying the car in a scan photo | The scan photo only (no name, account ID or location)`
+- Also in the paragraph under the table, add: "Before a photo or video is posted, we remove the location and device information stored inside the file."
+
+**P2. §5, new paragraph** [moderation A2/A3]
+
+> "When you report something, we keep the report and the reported content for review. Our moderators can see reported posts, comments, profiles, map spots and reported private messages. Content reported as a child-safety concern is hidden at once and kept for the authorities."
+
+**P3. §5, remove the paragraph** "We are closing a technical gap through which other signed-in users could read …" [L6 step 1 is live; step 2 is pending]. **Check first:** keep it if L6 step 2 is still not applied when publishing.
+
+**P4. §6, list item on deletion** [evidence rule A3]. Add:
+
+> "If your content is under review because of a child-safety report, we keep that content (hidden from everyone) for as long as the review and the law require, even after you delete your account."
+
+**LAWYER:** confirm a lawful basis and retention period for this, per market. UNVERIFIED.
+
+**P5. §7 Children**: replace with the text chosen in `AGE_DECISION.md` (option A or B). It must match the Terms and the Child Safety page.
+
+**P6. §4, Google Fonts row**: keep it while `index.html` loads fonts from Google (ASSET_LICENCES §4). Remove it if those fonts are self-hosted.
+
+## Terms of Use (`public/terms.html`)
+
+**T1. §2 Who can use Apex**: replace with the AGE_DECISION text. Today it says "at least 13; under 18 needs a parent's permission", but nothing in the app checks it.
+
+**T2. §4 Spot safely and legally**: add:
+
+> "Never use Apex while driving, and never follow or chase a car."
+
+Plus a link: "See our Community Guidelines."
+
+**T3. §5 What you post**:
+- Replace "We encourage you to blur faces and registration plates before posting." with:
+
+> "Do not post readable registration plates, faces of other people or anything showing where someone lives. Use 'Blur plates or faces' in the app. Each post asks you to confirm this."
+
+- Add a licence clause:
+
+> "You keep ownership of your photos. You give us a worldwide, non-exclusive, royalty-free licence to host, show, blur, resize and use them to run Apex. We do not use them in advertising without your separate permission."
+
+**LAWYER:** the licence wording.
+
+**T4. §8 Moderation**: replace with:
+
+> "You can report posts, comments, messages, profiles and map spots, and block people, in the app. Our moderators review reports. We may hide or remove content, warn you, suspend you (you cannot post, comment, message or add friends for a time) or close your account. Child-safety reports hide content at once. You can ask us to review a decision at group.rainz@gmail.com."
+
+**T5. New §: Brands**:
+
+> "Apex is not affiliated with, endorsed or sponsored by any vehicle manufacturer. Makes, models and logos belong to their owners. If you own a brand or copyright and believe content on Apex infringes it, write to group.rainz@gmail.com with the details."
+
+**T6. New §: Virtual items**:
+
+> "XP, levels, coins, badges and rarities have no cash value. They cannot be sold, transferred or exchanged for money."
+
+**LAWYER:** check against Indian online-gaming rules. UNVERIFIED.
+
+**T7. New §: Accuracy**:
+
+> "Car identification is done by AI and can be wrong. Specs, rarity and value ranges are estimates, not valuations or financial advice."
+
+**T8. §7 Apex Pro**: add:
+
+> "Cancel any time in Google Play › Subscriptions. Cancelling stops the next renewal; you keep Pro until the end of the period you paid for."
+
+Check that this matches the paywall text.
+
+**T9. Footer**: add links to Community Guidelines and Child Safety Standards.
+
+**T10. Governing law**: still left out on purpose (D36). The lawyer decides once the HK company exists.

@@ -424,3 +424,14 @@ The first, unblurred file is in the storage delete request.
 4. Confirm the logo is yours, or assigned to you.
 5. Add the OFL licence files for the fonts (already D-P1-3).
 6. The Google Fonts CDN link sends users' IP addresses to Google: self-host those fonts, or list Google in the privacy policy (A8).
+
+### A8 Age, child safety, legal documents (items 9, 10): DRAFTS DONE, OWNER AND LAWYER PENDING
+Written as drafts, all marked DRAFT — FOR LAWYER REVIEW. **Nothing in `public/` was changed:** your rule is to ask before legal wording, and anything in `public/` goes live on the next deploy.
+- `docs/legal/drafts/child-safety.html`: names "Apex" and the Play id, zero tolerance for CSAE, how to report in the app and by e-mail, the child-safety contact. The age line waits for the decision.
+- `docs/legal/drafts/community-guidelines.html`: spot safely (no driving, chasing or trespass); privacy (plates, faces, homes, tracking); decency; fair play (own photos, no GPS faking, the not-affiliated line); enforcement and appeals.
+- `docs/legal/drafts/TERMS_PRIVACY_v2.1.md`: exact edits.
+  - Privacy: AI provider row is now Cloudflare only; metadata removal; moderators see reported content; evidence kept; children.
+  - Terms: age; no driving or chasing; the plates/faces rule plus a content licence; moderation; brands; virtual items have no cash value; accuracy; how to cancel Pro; footer links.
+- `docs/legal/AGE_DECISION.md`: option A (18+) or B (13+ with Teen mode), costs and rule work, and the shared mechanism. Not chosen.
+- `docs/legal/CHILD_SAFETY_PROCEDURE.md`: the moderator's steps (do not copy material; ban; keep hidden; report). Candidate reporting routes for IN, UK, HK and US are all UNVERIFIED. Gaps: no alert; account deletion removes evidence.
+- `docs/legal/OWNER_ACTIONS.md` and `docs/legal/RISK_REGISTER.md` (14 risks with status).
