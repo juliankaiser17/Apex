@@ -63,6 +63,7 @@ import { startLocationSharingSync } from './features/privacy/locationSharing';
 import { startOwnSpotsSync } from './features/privacy/ownSpots';
 import { startProSync } from './features/pro/proStatus';
 import { startReferralSync } from './features/pro/referral';
+import { startBackNavigation } from './features/nav/backNavigation';
 import ProPaywallHost from './features/pro/ProPaywallHost';
 
 // The "AUTH: …" debug badge exists only in dev builds: release builds do not contain its code at all (it also
@@ -87,6 +88,8 @@ export const App: React.FC = () => {
     startProSync();
     // Part C (D29): Play install referrer read once; attached to the account at sign-in (server decides).
     startReferralSync();
+    // D37: Android back steps back through tabs and asks for a second press on Home before leaving the app.
+    startBackNavigation();
   }, []);
   useEffect(() => {
     document.title = 'APEX — Every Street Is a Track';

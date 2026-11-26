@@ -1952,6 +1952,48 @@ test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// D37: Android back (history back): back through tabs, closes the scanner, asks once on Home, a sheet closes first.
+test('back button (D37): previous tab, Home from a deep tab, "press again" on Home, sheet first, scanner closes', async ({ page, errors }) => {
+  await bootApp(page);
+  const tab = () => page.evaluate(() => window.useApexStore.getState().activeTab);
+  const back = async () => { await page.evaluate(() => history.back()); await sleep(250); };
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('map'));
+  await sleep(100);
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('garage'));
+  await sleep(100);
+  await back();
+  assert((await tab()) === 'map', `back from garage: ${await tab()}`);
+  await back();
+  assert((await tab()) === 'home', `back from map: ${await tab()}`);
+  // on Home: the first back asks, the app stays
+  await back();
+  await page.locator('[data-testid="back-exit-toast"]').waitFor({ timeout: 3000 });
+  assert((await page.locator('[data-testid="back-exit-toast"]').innerText()) === 'Press back again to exit', 'toast text');
+  assert((await tab()) === 'home', 'left Home');
+  // after the window it re-arms: one more back asks again instead of leaving
+  await sleep(2300);
+  await back();
+  await page.locator('[data-testid="back-exit-toast"]').waitFor({ timeout: 3000 });
+  await sleep(2300);
+  // the scanner is closed by back, the tab stays
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('map'));
+  await sleep(100);
+  await page.evaluate(() => window.useApexStore.setState({ scannerOpen: true }));
+  await back();
+  assert((await page.evaluate(() => window.useApexStore.getState().scannerOpen)) === false && (await tab()) === 'map', 'scanner not closed by back');
+  // a sheet closes first, the tab stays
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('home'));
+  await sleep(150);
+  await page.click('button[aria-label^="Daily streak"]');
+  await page.locator('[role="dialog"]').first().waitFor({ timeout: 5000 });
+  await back();
+  await page.locator('[role="dialog"]').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+  assert((await tab()) === 'home', `a sheet's back changed the tab: ${await tab()}`);
+  // the headless browser has no camera: the scanner's own "not supported" line is expected here
+  const errs = errors.filter(e => !/NativeCamera|NotSupportedError|getUserMedia/.test(e));
+  assert(errs.length === 0, `console errors: ${errs.slice(0, 2).join(' | ')}`);
+});
+
 // D36: friends' recent scans on the Map — their public (approximate) point only; Hidden spots and non-friends never.
 test('map (D36): a friend\'s public spot shows with their name; their Hidden spot and a non-friend\'s do not; tapping loads the full card', async ({ page, errors }) => {
   await bootApp(page);

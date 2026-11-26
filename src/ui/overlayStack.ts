@@ -39,9 +39,33 @@ function schedule() {
   setTimeout(sync, 0);
 }
 
-function onPopState() {
+// Below the layers: app-level back (tabs, double back to exit; src/features/nav/backNavigation.ts). It only ever sees a
+// back press when no layer is open, so sheets keep their behaviour.
+let rootBack: ((state: unknown) => void) | null = null;
+
+export function setRootBackHandler(fn: (state: unknown) => void): void {
+  rootBack = fn;
+  listen();
+}
+
+/** Adds an app-level history entry (a tab change) when no layer is open; false while layers own the top. */
+export function pushRootEntry(state: Record<string, unknown>): boolean {
+  if (stack.length > 0 || pushedDepth > 0) return false;
+  try {
+    window.history.pushState(state, '');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function onPopState(e: PopStateEvent) {
   if (ignorePops > 0) {
     ignorePops--;
+    return;
+  }
+  if (stack.length === 0 && pushedDepth === 0) {
+    rootBack?.(e.state);
     return;
   }
   // the user pressed back: our top entry is gone; close the top layer
