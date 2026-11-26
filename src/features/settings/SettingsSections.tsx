@@ -14,6 +14,7 @@ import { sharingCopy, useLocationSharing } from '../privacy/locationSharing';
 import { DRIVER_TITLES, USERNAME_RE, settingsCopy as t } from './settingsData';
 import { requestAccountDeletion } from './accountDeletion';
 import { moderationCopy, unblockUserSaved, useBlockedProfiles } from '../moderation/moderationData';
+import { isStockAvatar } from '../../utils/avatar';
 
 const caps = { fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--text-muted)', margin: '30px 0 4px' } as const;
 export const rowBtn = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: 0, background: 'none', border: 0, borderTop: '1px solid var(--hairline)', color: 'var(--text)', textAlign: 'left', cursor: 'pointer' } as const;
@@ -74,7 +75,7 @@ export function ProfileSection() {
           }}
           style={{ width: 68, height: 68, padding: 0, cursor: 'pointer', borderRadius: '50%', border: '1.5px solid var(--accent)', background: 'var(--surface-raised)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, color: 'var(--accent)', boxShadow: 'var(--profile-glow)', flex: 'none', overflow: 'hidden' }}
         >
-          {user.avatarUrl && !avatarFailed ? (
+          {user.avatarUrl && !isStockAvatar(user.avatarUrl) && !avatarFailed ? (
             <img src={user.avatarUrl} alt="" onError={() => setAvatarFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           ) : (
             initial

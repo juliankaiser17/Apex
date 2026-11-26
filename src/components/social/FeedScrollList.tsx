@@ -1,5 +1,6 @@
 import { toggleLikeSaved } from '../../features/feed/likes';
 import { deleteOwnPost } from '../../features/composer/deletePost';
+import { avatarSrc } from '../../utils/avatar';
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -249,7 +250,7 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
         <div className="flex items-center gap-2.5 min-w-0">
           <button onClick={() => onOpenProfile?.(post.user.id, post.user.username)} className="shrink-0 active:scale-95 transition-transform">
             <img
-              src={post.user.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400'}
+              src={avatarSrc(post.user.avatarUrl)}
               alt={post.user.username}
               className="w-9 h-9 rounded-full object-cover border border-white/15"
             />

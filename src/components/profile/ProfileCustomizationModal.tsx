@@ -13,6 +13,7 @@ import {
   Trash2
 } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
+import { isStockAvatar } from '../../utils/avatar';
 import { sounds } from '../../utils/audio';
 import { hapticTap, hapticSuccess } from '../../utils/haptics';
 import { avatarCopy, AvatarUploadError, uploadAvatar } from '../../features/profile/avatarUpload';
@@ -67,7 +68,8 @@ export const ProfileCustomizationModal: React.FC<ProfileCustomizationModalProps>
   const [username, setUsername] = useState(user.username || '');
   const [bio, setBio] = useState(user.bio || '');
   const [driverTitle, setDriverTitle] = useState(user.driverTitle || 'Apex Spotter');
-  const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl || '');
+  // legal sprint A7: the old stock portrait counts as "no photo" here (empty), so it is never shown or saved as yours
+  const [avatarUrl, setAvatarUrl] = useState(isStockAvatar(user.avatarUrl) ? '' : user.avatarUrl || '');
   const [favoriteCar, setFavoriteCar] = useState(user.favoriteCar || '');
   const [favoriteBrand, setFavoriteBrand] = useState(user.favoriteBrand || '');
   const [cardThemeColor, setCardThemeColor] = useState(user.cardThemeColor || '#E8B84B');

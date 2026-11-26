@@ -22,6 +22,7 @@ import {
   Play
 } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
+import { avatarSrc } from '../../utils/avatar';
 import type { FeedPost, CarCard, LeaderboardEntry } from '../../types/apex';
 import { Card3DDetail } from '../garage/Card3DDetail';
 import { CommentsModal } from './CommentsModal';
@@ -384,7 +385,7 @@ export const SocialScreen: React.FC = () => {
                         #{entry.scopedRank}
                       </span>
 
-                      <img src={entry.avatarUrl} alt={entry.displayName} className="w-10 h-10 rounded-full object-cover border border-[#2C2C2C]" />
+                      <img src={avatarSrc(entry.avatarUrl)} alt={entry.displayName} className="w-10 h-10 rounded-full object-cover border border-[#2C2C2C]" />
 
                       <div>
                         <h4 className="text-sm font-semibold text-[#F0EBE3] flex items-center gap-1.5">
@@ -478,7 +479,7 @@ export const SocialScreen: React.FC = () => {
                       className="flex items-center gap-2.5 min-w-0 cursor-pointer group"
                     >
                       <img
-                        src={req.fromAvatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400'}
+                        src={avatarSrc(req.fromAvatarUrl)}
                         alt={req.fromUsername}
                         className="w-10 h-10 rounded-full object-cover border border-[#E8B84B]/60 group-hover:border-white transition-colors shrink-0"
                       />
@@ -576,7 +577,7 @@ export const SocialScreen: React.FC = () => {
                         className="flex items-center gap-3 cursor-pointer group"
                       >
                         <img
-                          src={friend.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400'}
+                          src={avatarSrc(friend.avatarUrl)}
                           alt={friend.username}
                           className="w-10 h-10 rounded-full object-cover border border-[#E8B84B]/60 group-hover:border-white transition-colors"
                         />
@@ -657,7 +658,7 @@ export const SocialScreen: React.FC = () => {
 
               <div className="relative inline-block mx-auto">
                 <img 
-                  src={user.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400'} 
+                  src={avatarSrc(user.avatarUrl)} 
                   alt={user.username} 
                   className="w-20 h-20 rounded-full border-2 object-cover mx-auto shadow-xl" 
                   style={{ borderColor: user.cardThemeColor || 'var(--accent-color)', boxShadow: '0 0 16px var(--accent-glow)' }}

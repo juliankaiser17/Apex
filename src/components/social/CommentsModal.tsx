@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, Heart, MessageSquare, Flag } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
+import { DEFAULT_AVATAR, avatarSrc } from '../../utils/avatar';
 import type { FeedPost, PostComment } from '../../types/apex';
 import { RARITY_CONFIG } from '../../utils/rarity';
 import { sounds } from '../../utils/audio';
@@ -92,7 +93,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
             user: {
               id: c.profiles?.id || 'unknown',
               username: c.profiles?.username || 'spotter',
-              avatarUrl: c.profiles?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop',
+              avatarUrl: avatarSrc(c.profiles?.avatar_url),
               level: c.profiles?.level || 1
             },
             text: c.content,
@@ -140,7 +141,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
               user: {
                 id: newRow.user_id,
                 username: 'spotter',
-                avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop',
+                avatarUrl: DEFAULT_AVATAR,
                 level: 1
               },
               text: newRow.content,
@@ -454,7 +455,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
                       className="flex items-center gap-2 text-left group"
                     >
                       <img 
-                        src={c.user.avatarUrl} 
+                        src={avatarSrc(c.user.avatarUrl)}
                         alt={c.user.username} 
                         className="w-7 h-7 rounded-full object-cover border border-white/20 group-hover:border-[#E8B84B] transition-colors" 
                       />
@@ -511,7 +512,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
             }}
           >
             <img
-              src={user.avatarUrl}
+              src={avatarSrc(user.avatarUrl)}
               alt={user.username}
               className="w-8 h-8 rounded-full object-cover border border-white/20 shrink-0"
             />

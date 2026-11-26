@@ -1,6 +1,7 @@
 import type { UserProfile, FriendUser, FriendRequest } from '../types/apex';
 import { supabase, isValidUuid } from '../lib/supabase';
 import { capacitorStorage, persistItem } from '../lib/capacitorStorage';
+import { avatarSrc, avatarToSave } from '../utils/avatar';
 
 const REGISTERED_USERS_KEY = 'apex_registered_users';
 const FRIEND_REQUESTS_KEY = 'apex_friend_requests';
@@ -70,7 +71,7 @@ export const registerOrUpdateUser = async (profile: UserProfile): Promise<void> 
         id: updatedProfile.id,
         username: updatedProfile.username,
         display_name: updatedProfile.displayName || updatedProfile.username,
-        avatar_url: updatedProfile.avatarUrl,
+        avatar_url: avatarToSave(updatedProfile.avatarUrl), // legal sprint A7: never save the stock portrait
       }], { onConflict: 'id' });
     } catch (err) {
       // Graceful offline fallback
@@ -137,7 +138,7 @@ export const findUserByUsername = async (username: string): Promise<UserProfile 
         username: data.username,
         displayName: data.display_name || data.username,
         email: '', // never another user's email
-        avatarUrl: data.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400',
+        avatarUrl: avatarSrc(data.avatar_url), // legal sprint A7: our default, never the stock portrait
         persona: 'unspecified',
         level: data.level || 1,
         xp: data.xp || 0,
@@ -317,7 +318,7 @@ export const sendFriendRequest = async (
     fromUserId: fromUser.id,
     fromUsername: fromUser.username,
     fromDisplayName: fromUser.displayName || fromUser.username,
-    fromAvatarUrl: fromUser.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400',
+    fromAvatarUrl: avatarSrc(fromUser.avatarUrl),
     fromLevel: fromUser.level || 1,
     toUserId: targetUser.id,
     toUsername: targetUser.username,

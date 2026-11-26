@@ -15,6 +15,7 @@ import {
   ShieldAlert
 } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
+import { DEFAULT_AVATAR, avatarSrc } from '../../utils/avatar';
 import { supabase } from '../../lib/supabase';
 import { sounds } from '../../utils/audio';
 import { RARITY_CONFIG } from '../../utils/rarity';
@@ -112,7 +113,7 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
             id: userId || `usr-${cleanName.toLowerCase()}`,
             username: (username || cleanName).replace(/^@/, '').toLowerCase(),
             displayName: formatted || 'Apex Spotter',
-            avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop',
+            avatarUrl: DEFAULT_AVATAR,
             level: 8,
             xp: 2800,
             totalSpots: 14,
@@ -132,7 +133,7 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
           id: profileData.id,
           username: profileData.username,
           displayName: profileData.display_name || profileData.username,
-          avatarUrl: profileData.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop',
+          avatarUrl: avatarSrc(profileData.avatar_url),
           level: profileData.level || 1,
           xp: profileData.xp || 0,
           totalSpots: profileData.total_spots || 0,
@@ -503,7 +504,7 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
                 <div className="flex items-start gap-4">
                   <div className="relative">
                     <img
-                      src={profile.avatarUrl}
+                      src={avatarSrc(profile.avatarUrl)}
                       alt={profile.username}
                       className="w-18 h-18 rounded-2xl object-cover border-2 border-white/20 shadow-xl"
                     />

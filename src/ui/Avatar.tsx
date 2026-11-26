@@ -4,6 +4,7 @@
  */
 import { useState } from 'react';
 import { cx } from './internal';
+import { isStockAvatar } from '../utils/avatar';
 
 export interface AvatarProps {
   name: string;
@@ -17,7 +18,8 @@ export interface AvatarProps {
 export function Avatar({ name, src, size = 36, className, decorative }: AvatarProps) {
   const [failed, setFailed] = useState(false);
   const initial = name.replace(/^@/, '').trim().charAt(0) || '?';
-  const showImage = !!src && !failed;
+  // legal sprint A7: the old stock portrait counts as "no photo" (initial shown instead)
+  const showImage = !!src && !failed && !isStockAvatar(src);
   return (
     <span
       className={cx('ui-avatar', className)}

@@ -9,6 +9,7 @@ import {
   Clock 
 } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
+import { avatarSrc } from '../../utils/avatar';
 import { supabase } from '../../lib/supabase';
 import { sounds } from '../../utils/audio';
 import { MessageBubbleSkeleton } from '../common/Skeleton';
@@ -420,7 +421,7 @@ export const DirectMessageModal: React.FC<DirectMessageModalProps> = ({
             >
               <div className="relative">
                 <img
-                  src={recipient.avatarUrl}
+                  src={avatarSrc(recipient.avatarUrl)}
                   alt={recipient.username}
                   className="w-10 h-10 rounded-full object-cover border border-white/20 group-hover:border-[#E8B84B] transition-colors"
                 />
