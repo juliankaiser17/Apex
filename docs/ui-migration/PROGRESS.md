@@ -647,3 +647,19 @@ captions (guests too); the feed card's memo now compares the caption. Also fixed
 calls the store's `deletePost` (it sent a DELETE to the missing `feed_posts` table). Tests updated: the Settings
 membership tests accept the Apex Pro row (`.env.local` has `VITE_PRO_BILLING=true`); feed-seeding tests seed before
 opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
+
+**2026-11-26 legal sprint (owner brief; full record in `docs/legal/PROGRAM_LOG.md`):**
+- A1 offline proof of no Gemini without a key (a8d808b).
+- A2 server reports and blocks (4cfa8ee).
+- A3 admin queue and enforcement (38ca3d8).
+- A4 simulated Hunts hidden (1eaa0a9).
+- A5 part: video metadata strip and required no-plates check (d01754d).
+- Owner steps pending:
+  - remove `GEMINI_API_KEY` in Vercel;
+  - apply `2026-11-27_moderation.sql`, then `..._moderation_admin.sql`;
+  - add yourself to `apex_admins`.
+- Next:
+  - A5 blur editor;
+  - A6 map provider and the P0 public exact coordinates in `garage`;
+  - A7 licences; A8 documents; B1 clef-flash.
+- e2e 62 tests; `check:protected` OK.
