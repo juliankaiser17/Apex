@@ -1742,6 +1742,30 @@ test('map sheet (F08, item 8b): peek → half → full → peek by dragging; fli
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 }, { context: { geolocation: AT, permissions: ['geolocation'] } });
 
+// Legal sprint A6: the OpenStreetMap credit is shown clearly and never covered (it used to sit under the Nearby sheet).
+test('map credit (A6): the OpenStreetMap credit is visible and uncovered at 320×640, 375×812 and 430×932', async ({ page }) => {
+  await bootApp(page);
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('map'));
+  for (const [w, h] of [[320, 640], [375, 812], [430, 932]]) {
+    await page.setViewportSize({ width: w, height: h });
+    const credit = page.locator('[data-testid="map-credit"]');
+    await credit.waitFor({ timeout: 10000 });
+    await sleep(500);
+    const r = await credit.evaluate(a => {
+      const b = a.getBoundingClientRect();
+      const pts = [];
+      for (let x = b.left + 3; x < b.right; x += 10) pts.push([x, b.top + b.height / 2]);
+      const covered = pts.filter(([x, y]) => { const e = document.elementFromPoint(x, y); return !(e && a.contains(e)); }).length;
+      return { text: a.innerText, covered, inView: b.top >= 0 && b.bottom <= innerHeight && b.right <= innerWidth, size: parseFloat(getComputedStyle(a).fontSize), alpha: getComputedStyle(a).color };
+    });
+    assert(/OpenStreetMap contributors/.test(r.text), `credit text at ${w}: ${r.text}`);
+    assert(r.covered === 0 && r.inView, `credit covered or off-screen at ${w}×${h}: ${JSON.stringify(r)}`);
+    assert(r.size >= 11, `credit too small at ${w}: ${r.size}px`);
+    if (w === 375) await page.screenshot({ path: 'docs/ui-migration/visual-diff/legal/map-credit-375.png' });
+  }
+  assert((await page.locator('.leaflet-control-attribution').count()) === 0, 'the old covered Leaflet credit box is still drawn');
+});
+
 test('map sheet (F08): rows, coarse times, filters, a car opens its spot on the map, a hunt opens the hunt; empty; 320×640 and 430×932', async ({ page, errors }) => {
   await bootApp(page);
   await enableDevHunts(page); // A4: Hunts are off by default; these tests cover the Hunt screens

@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MapContainer, TileLayer, Marker, Circle, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
+import { mapTiles } from '../../features/map/mapProvider';
+
+const TILES = mapTiles();
 import { 
   X, Camera, Sparkles, LogOut, AlertTriangle, ArrowLeft, 
   Trophy, Clock, Flame, ChevronUp, ChevronDown 
@@ -369,10 +372,12 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
           className="w-full h-full"
           style={{ width: '100%', height: '100%', backgroundColor: '#080808' }}
         >
+          {/* legal sprint A6: the provider comes from one place (features/map/mapProvider.ts; env to switch) */}
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            maxZoom={19}
+            attribution={TILES.attribution}
+            url={TILES.url}
+            subdomains={TILES.subdomains}
+            maxZoom={TILES.maxZoom}
             noWrap={true}
           />
           <MapInvalidator />

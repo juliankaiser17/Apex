@@ -18,6 +18,9 @@ import { useOwnSpots } from '../../features/privacy/ownSpots';
 import { loadFriendCard, loadFriendSpots, useFriendSpots, type FriendSpot } from '../../features/map/friendSpots';
 import { ModerationModal } from '../moderation/ModerationModal';
 import { visibleHunts } from '../../features/hunts/huntsFlag';
+import { mapTiles } from '../../features/map/mapProvider';
+
+const TILES = mapTiles();
 
 // NEW_UI: the draggable "Nearby cars" sheet (item 8b, F08, DECISIONS D18) replaces the "Found nearby" panel and the
 // hunt banner; lazy so the old UI does not load it.
@@ -473,8 +476,11 @@ export const MapScreen: React.FC = () => {
           preferCanvas={true}
           className="w-full h-full"
           zoomControl={false}
+          attributionControl={false}
           style={{ width: '100%', height: '100%', backgroundColor: '#080808' }}
         >
+          {/* legal sprint A6: Leaflet's own credit box sat under the Nearby sheet; the credit is drawn in the top
+              overlay instead (data-testid="map-credit") */}
           <MapInvalidator />
           <MapNavigationController recenterTarget={recenterTarget} />
 
@@ -487,10 +493,12 @@ export const MapScreen: React.FC = () => {
               render a watermark over the map for unauthenticated requests
               (confirmed live), so it was reverted rather than shipped. Wiring
               up a real retina provider needs an API key from the project owner. */}
+          {/* legal sprint A6: the provider comes from one place (features/map/mapProvider.ts; env to switch) */}
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            maxZoom={19}
+            attribution={TILES.attribution}
+            url={TILES.url}
+            subdomains={TILES.subdomains}
+            maxZoom={TILES.maxZoom}
             noWrap={true}
           />
 
@@ -696,6 +704,14 @@ export const MapScreen: React.FC = () => {
             {sharing.error ?? (sharing.saving ? sharingCopy.saving : sharing.mode === 'hidden' ? sharingCopy.hiddenDetail : sharingCopy.approxDetail)}
           </span>
         </div>
+        {/* legal sprint A6: the map credit (OpenStreetMap policy: shown clearly, never hidden beneath UI). It lives
+            in this overlay, under the chips and left-aligned, so the Nearby sheet and the right-hand map buttons
+            never cover it. Text is our own constant or the provider's env value (features/map/mapProvider.ts). */}
+        <div
+          data-testid="map-credit"
+          className="apex-map-credit self-start"
+          dangerouslySetInnerHTML={{ __html: TILES.attribution }}
+        />
       </div>
 
       {/* GTA V Satellite HUD Overlay during camera transit */}

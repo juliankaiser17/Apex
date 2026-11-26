@@ -26,6 +26,51 @@ export interface LocationPermissionResult {
 // In-memory cache for reverse geocoding to prevent excessive network requests
 const geocodeCache = new Map<string, { city: string; country: string; timestamp: number }>();
 
+/**
+ * Nominatim usage policy (operations.osmfoundation.org/policies/nominatim, read 2026-11-26; legal sprint A6):
+ * at most 1 request per second, results cached on our side, no search-as-you-type, identify the app. Every
+ * Nominatim call goes through this gate: one at a time, at least 1.1 s apart. Forward results are also kept for 30
+ * days on the phone. (A browser cannot set its own User-Agent; the app's WebView identity is an owner step.)
+ */
+const NOMINATIM_GAP_MS = 1100;
+let nominatimChain: Promise<unknown> = Promise.resolve();
+let nominatimLast = 0;
+export function nominatimFetch(url: string, timeoutMs: number): Promise<Response> {
+  const run = async () => {
+    const wait = nominatimLast + NOMINATIM_GAP_MS - Date.now();
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    nominatimLast = Date.now();
+    return fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
+  };
+  const next = nominatimChain.then(run, run);
+  nominatimChain = next.catch(() => undefined);
+  return next;
+}
+
+const FORWARD_KEY = 'apex.geocodeForward.v1';
+const FORWARD_TTL_MS = 30 * 24 * 3600 * 1000;
+type ForwardHit = { lat: number; lng: number; city: string; country: string; at: number };
+function readForward(name: string): ForwardHit | null {
+  try {
+    const all = JSON.parse(localStorage.getItem(FORWARD_KEY) || '{}') as Record<string, ForwardHit>;
+    const hit = all[name.toLowerCase()];
+    return hit && Date.now() - hit.at < FORWARD_TTL_MS ? hit : null;
+  } catch {
+    return null;
+  }
+}
+function writeForward(name: string, hit: Omit<ForwardHit, 'at'>) {
+  try {
+    const all = JSON.parse(localStorage.getItem(FORWARD_KEY) || '{}') as Record<string, ForwardHit>;
+    all[name.toLowerCase()] = { ...hit, at: Date.now() };
+    const keys = Object.keys(all);
+    for (const k of keys.slice(0, Math.max(0, keys.length - 50))) delete all[k]; // keep the last 50
+    localStorage.setItem(FORWARD_KEY, JSON.stringify(all));
+  } catch {
+    /* storage full or blocked: no cache */
+  }
+}
+
 export function offsetCoordinatesApprox(lat: number, lng: number): { latApprox: number; lngApprox: number } {
   return {
     latApprox: Number(lat.toFixed(5)),
@@ -78,16 +123,7 @@ export async function reverseGeocodeCity(lat: number, lng: number): Promise<{ ci
 
   // 2. OpenStreetMap Nominatim Reverse Geocoding
   try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=12`,
-      {
-        headers: {
-          'Accept': 'application/json',
-          'User-Agent': 'APEX-Vehicle-Scanner/2.5'
-        },
-        signal: AbortSignal.timeout(4000)
-      }
-    );
+    const res = await nominatimFetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=12`, 4000);
     if (res.ok) {
       const data = await res.json();
       const addr = data.address || {};
@@ -128,17 +164,11 @@ export async function geocodeCity(cityName: string): Promise<{ lat: number; lng:
     return { lat: 0, lng: 0, city: '', country: '' };
   }
 
+  const cachedHit = readForward(clean);
+  if (cachedHit) return { lat: cachedHit.lat, lng: cachedHit.lng, city: cachedHit.city, country: cachedHit.country };
+
   try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(clean)}&format=json&limit=1`,
-      {
-        headers: {
-          'Accept': 'application/json',
-          'User-Agent': 'APEX-Vehicle-Scanner/2.5'
-        },
-        signal: AbortSignal.timeout(5000)
-      }
-    );
+    const res = await nominatimFetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(clean)}&format=json&limit=1`, 5000);
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
@@ -146,6 +176,7 @@ export async function geocodeCity(cityName: string): Promise<{ lat: number; lng:
         const lat = parseFloat(item.lat);
         const lng = parseFloat(item.lon);
         const country = item.display_name?.split(',').pop()?.trim() || 'Global';
+        if (Number.isFinite(lat) && Number.isFinite(lng)) writeForward(clean, { lat, lng, city: clean, country });
         return { lat, lng, city: clean, country };
       }
     }

@@ -328,3 +328,40 @@ My A2 note said `garage.latitude/longitude` were public exact coordinates. Check
 So reading `garage` directly does **not** reveal the exact spot. Risk withdrawn. A6 is now only the map-provider and OSM policy work. The onboarding sentence I removed in A4 stays neutral.
 
 **Still open, from the same design:** until the protected scanner change "A2 step 2" lands, the phone also blurs the position before sending it. So the owner's own "true" point is the phone-blurred one. That is a feature gap, not a privacy risk.
+
+### A6 Replaceable map provider; OpenStreetMap policies (item 8): CODE DONE, OWNER STEPS PENDING
+**Rules checked** (official pages read 2026-11-26; no "last updated" date on either):
+- https://operations.osmfoundation.org/policies/tiles/
+  - Apps are allowed, but they must send a distinct User-Agent naming the app.
+  - Attribution must be shown clearly, "typically bottom-right", and **not hidden beneath UI**.
+  - Server cache headers must be honoured. No offline use, prefetch or bulk download.
+  - Access "may be blocked without prior notice", and commercial services should expect access may be withdrawn.
+- https://operations.osmfoundation.org/policies/nominatim/
+  - At most 1 request per second; results cached on our side.
+  - Autocomplete or search-as-you-type is **forbidden**.
+  - The app must identify itself, and must be able to switch service on request.
+
+**Found and fixed:**
+1. **Credit hidden beneath UI.** Measured in the browser, the Leaflet credit sat under the Nearby sheet: covered at both ends, every time. It is now a line inside the top overlay, under the chips and left-aligned. At 11 px and 85% opacity it is visible and uncovered at 320×640, 375×812 and 430×932, also after moving the sheet. The Leaflet box is removed. The Hunt screen uses the same provider and keeps Leaflet's credit (Hunts are hidden anyway).
+2. **One place for the provider:** `src/features/map/mapProvider.ts`. Switch with env only: `VITE_MAP_TILE_URL`, `VITE_MAP_ATTRIBUTION`, `VITE_MAP_SUBDOMAINS`, `VITE_MAP_MAX_ZOOM`. A provider without attribution text still credits OpenStreetMap (ODbL).
+3. **Nominatim gate** in `src/utils/geolocation.ts`:
+   - every call goes one at a time, at least 1.1 s apart;
+   - forward lookups are cached for 30 days (last 50);
+   - reverse lookups keep their 1-hour cache;
+   - the fake `User-Agent` header is removed (browsers cannot set it).
+   - The only forward lookup runs once when onboarding is submitted, so it is not autocomplete.
+
+**Evidence:**
+- `scripts/legal/test-map-provider.ts` **ALL PASSED (7)**:
+  - default provider, env switch, OSM credit kept;
+  - 3 parallel calls spaced at least 1.1 s apart, reverse calls too;
+  - a repeat lookup is served from the cache.
+- e2e "map credit (A6)" at three phone sizes: text present, uncovered, in view, ≥ 11 px, old box gone. Screenshot: `docs/ui-migration/visual-diff/legal/map-credit-375.png`.
+- **Full `test:ui:e2e` 63/63**. Lint boundary PASSED; `check:protected` OK; `tsc -b` clean.
+
+**Owner steps:**
+- **OQ-L4: choose a tile provider with commercial terms and an API key**, then set the env values above. OSM's own servers stay the default until then, and OSM may withdraw access.
+  - The existing code note: CARTO's keyless tiles showed a watermark, so it was reverted.
+  - Check each provider's current free tier and terms before choosing. UNVERIFIED: I have not compared providers.
+- **App identity for OSM / Nominatim:** add `android.appendUserAgent` (and `ios.appendUserAgent`) to `capacitor.config.ts`, for example `"ApexSpotter/1.0.19 (+https://apex-spotter.vercel.app)"`. `capacitor.config.ts` is protected, so this needs a guard window or the owner, then a sync. I have not checked that the WebView sends it on tile image requests.
+- **Privacy policy (A8):** reverse geocoding sends the phone's position to **BigDataCloud** (first) and Nominatim (fallback). Both must be listed as recipients.

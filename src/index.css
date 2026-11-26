@@ -89,13 +89,14 @@
   backface-visibility: hidden;
 }
 
-/* ═══ SUBTLE DARK GLASSMORPHIC MAP ATTRIBUTION ═══ */
+/* ═══ DARK MAP ATTRIBUTION ═══ */
+/* legal sprint A6: the OpenStreetMap policy asks for attribution shown clearly; it was 9 px at 45% opacity */
 .leaflet-control-attribution {
-  background: rgba(10, 10, 10, 0.75) !important;
+  background: rgba(10, 10, 10, 0.85) !important;
   backdrop-filter: blur(8px) !important;
   -webkit-backdrop-filter: blur(8px) !important;
-  color: rgba(240, 235, 227, 0.45) !important;
-  font-size: 9px !important;
+  color: rgba(240, 235, 227, 0.85) !important;
+  font-size: 11px !important;
   line-height: 1.4 !important;
   padding: 2px 7px !important;
   border-top-left-radius: 6px !important;
@@ -106,8 +107,22 @@
 }
 
 .leaflet-control-attribution a {
-  color: rgba(240, 235, 227, 0.65) !important;
-  text-decoration: none !important;
+  color: rgba(240, 235, 227, 0.95) !important;
+  text-decoration: underline !important;
+}
+
+/* legal sprint A6: the Map screen's credit line, inside the top overlay (MapScreen, data-testid="map-credit") */
+.apex-map-credit {
+  background: rgba(10, 10, 10, 0.85);
+  color: rgba(240, 235, 227, 0.85);
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.apex-map-credit a {
+  color: rgba(240, 235, 227, 0.95);
+  text-decoration: underline;
 }
 
 .leaflet-control-attribution a:hover {
