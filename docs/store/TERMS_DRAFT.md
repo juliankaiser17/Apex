@@ -1,5 +1,8 @@
 # Apex Terms of Use — DRAFT
 
+> **Superseded 2026-11-26:** the published text is `public/terms.html` (version 2.0). Pro benefits there list only
+> what exists (30 scans a day). Governing law / courts were left out on purpose: a lawyer's call.
+
 > **DRAFT for review by a lawyer. Not legal advice. Do not publish as is.** Written 2026-11-21. Places marked
 > [OWNER] / [lawyer] need decisions. Kept short and plain on purpose.
 

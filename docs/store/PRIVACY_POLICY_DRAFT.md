@@ -1,5 +1,10 @@
 # Privacy Policy for Apex — DRAFT
 
+> **Superseded 2026-11-26:** the published text is `public/privacy.html` (version 2.0, owner's request), written from
+> this draft with the owner's facts (Rainz Group, Lucknow; group.rainz@gmail.com) and updated for what changed since
+> (account deletion removes files, server-side photo metadata cleaning, Apex Pro, Creator Codes). Still recommended:
+> a lawyer's review (UK / Hong Kong / India consumer and data-protection wording).
+
 > **DRAFT for review by a lawyer. Not legal advice. Do not publish as is.** Rewritten 2026-11-21 so that every
 > sentence matches what the app does on that date (checked against the code and the live database settings,
 > `docs/ui-migration/SECURITY_AUDIT.md`). Lines marked **[OWNER]** need a fact only you have; lines marked
