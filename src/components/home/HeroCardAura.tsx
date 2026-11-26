@@ -40,9 +40,11 @@ export const HeroCardAura: React.FC<HeroCardAuraProps> = React.memo(({ rgb, seed
           width: '170%',
           height: '130%',
           transform: 'translate(-50%, -50%)',
-          background: `radial-gradient(ellipse at center, rgba(${rgb},0.38) 0%, rgba(${rgb},0.14) 45%, transparent 72%)`,
-          filter: 'blur(40px)',
+          // Performance (owner report: Home lags with the card showing, D38): the radial gradient is already soft; the
+          // former blur(40px) on this large, pulsing layer was re-rasterised every frame on mid-range phones.
+          background: `radial-gradient(ellipse at center, rgba(${rgb},0.34) 0%, rgba(${rgb},0.16) 35%, rgba(${rgb},0.05) 58%, transparent 74%)`,
           animation: 'apex-pulse-glow 3s ease-in-out infinite',
+          willChange: 'transform, opacity',
           zIndex: 0,
         }}
       />

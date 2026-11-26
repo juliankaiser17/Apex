@@ -38,6 +38,8 @@ interface TornFrameProps {
   onClick?: () => void;
   children: React.ReactNode;
   className?: string;
+  /** Two glow layers instead of three (small cards in grids, D38). */
+  lite?: boolean;
 }
 
 /**
@@ -48,7 +50,7 @@ interface TornFrameProps {
  * clipped alpha shape rather than the rectangular box a box-shadow would
  * use).
  */
-export const TornFrame: React.FC<TornFrameProps> = ({ glowColor, insetPx = 4, edgeBackground, intensity = 1, pressed, onClick, children, className = '' }) => {
+export const TornFrame: React.FC<TornFrameProps> = ({ glowColor, insetPx = 4, edgeBackground, intensity = 1, pressed, onClick, children, className = '', lite = false }) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   // null (not yet measured) avoids a one-frame flash at the wrong scale —
   // useLayoutEffect measures synchronously before paint, so the card never
@@ -101,7 +103,10 @@ export const TornFrame: React.FC<TornFrameProps> = ({ glowColor, insetPx = 4, ed
           style={{
             position: 'absolute',
             inset: 0,
-            filter: `drop-shadow(0 0 ${6 * glowIntensity}px rgba(${glowRgb},${0.75 * glowIntensity})) drop-shadow(0 0 ${18 * glowIntensity}px rgba(${glowRgb},${0.45 * glowIntensity})) drop-shadow(0 0 ${42 * glowIntensity}px rgba(${glowRgb},${0.25 * glowIntensity}))`,
+            // `lite` (Garage grid, D38): the widest 42 px layer is barely visible at that size and the most expensive
+            filter: lite
+              ? `drop-shadow(0 0 ${6 * glowIntensity}px rgba(${glowRgb},${0.75 * glowIntensity})) drop-shadow(0 0 ${18 * glowIntensity}px rgba(${glowRgb},${0.5 * glowIntensity}))`
+              : `drop-shadow(0 0 ${6 * glowIntensity}px rgba(${glowRgb},${0.75 * glowIntensity})) drop-shadow(0 0 ${18 * glowIntensity}px rgba(${glowRgb},${0.45 * glowIntensity})) drop-shadow(0 0 ${42 * glowIntensity}px rgba(${glowRgb},${0.25 * glowIntensity}))`,
           }}
         >
           {/* Outer: thin gold stroke, full silhouette */}

@@ -224,7 +224,7 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
   return (
     <div className="relative">
       {isShiny && <CardSparkles seed={seed} color={rarity.color} count={isMini ? 6 : 10} />}
-      <TornFrame glowColor={skin?.glowColor || rarity.glow} edgeBackground={skin?.edgeGradient} insetPx={isMini ? 2 : 3} intensity={intensity} pressed={pressed} onClick={onClick} className={className}>
+      <TornFrame glowColor={skin?.glowColor || rarity.glow} edgeBackground={skin?.edgeGradient} insetPx={isMini ? 2 : 3} intensity={intensity} pressed={pressed} onClick={onClick} className={className} lite={isMini}>
         <div {...pressHandlers} className="flex flex-col h-full font-apex-ui" style={{ color: COLORS.text }}>
           {/* Photo area */}
           <div className="relative w-full shrink-0" style={{ height: isMini ? '52%' : '32%' }}>

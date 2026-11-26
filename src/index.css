@@ -176,7 +176,7 @@
   85% { opacity: var(--drift-opacity, 0.8); }
   100% { transform: translateY(-46px); opacity: 0; }
 }
-.apex-drift-particle { animation: apex-drift linear infinite; }
+.apex-drift-particle { animation: apex-drift linear infinite; will-change: transform, opacity; }
 @media (prefers-reduced-motion: reduce) {
   .apex-drift-particle { animation: none; opacity: 0; }
 }

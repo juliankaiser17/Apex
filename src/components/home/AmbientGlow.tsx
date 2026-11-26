@@ -30,7 +30,6 @@ export const AmbientGlow: React.FC = React.memo(() => {
           height: 520,
           marginLeft: -260,
           background: 'radial-gradient(circle, rgba(245,190,60,0.18) 0%, rgba(245,190,60,0.08) 38%, transparent 70%)',
-          filter: 'blur(4px)',
         }}
       />
       {particles.map((p) => (

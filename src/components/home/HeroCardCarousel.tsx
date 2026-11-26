@@ -176,7 +176,8 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
                 <motion.div
                   key={key}
                   className="absolute cursor-pointer"
-                  style={{ width: centerWidth, transformOrigin: 'center', filter: isHero ? undefined : 'brightness(0.6)' }}
+                  // willChange: the phone moves the card's finished image instead of redrawing its glow every frame (D38)
+                  style={{ width: centerWidth, transformOrigin: 'center', filter: isHero ? undefined : 'brightness(0.6)', willChange: 'transform, opacity' }}
                   initial={false}
                   animate={{
                     x: offset * gap,
