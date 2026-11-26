@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-DEGAAveN.js";import{c as t}from"./index-DiWmYds4.js";import{n}from"./appearanceStore-D2rnP42l.js";var r=e();function i(){let e=n(e=>e.open),i=n(e=>e.setOpen);return e?(0,r.jsx)(t,{isOpen:!0,onClose:()=>i(!1)}):null}export{i as default};
