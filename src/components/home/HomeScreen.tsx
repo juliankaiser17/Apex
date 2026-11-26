@@ -1,10 +1,10 @@
+import { getTotalXpProgress } from '../../features/progress/totalXp';
 import React, { useState, useEffect, memo, useMemo, useRef } from 'react';
 import { ChevronRight, CheckCircle2 } from 'lucide-react';
 import { useApexStore, GLOBAL_QUEST_EXPIRES_AT } from '../../store/useApexStore';
 import type { Mission, DailyQuest } from '../../types/apex';
 import { sounds } from '../../utils/audio';
 import { hapticTap } from '../../utils/haptics';
-import { getProgressToNextLevel } from '../../utils/mastery';
 import { MasteryTierModal } from './MasteryTierModal';
 import { TimedQuestConfirmModal } from './TimedQuestConfirmModal';
 import { HomeHeader } from './HomeHeader';
@@ -98,7 +98,7 @@ export const HomeScreen: React.FC = () => {
   const heroInfoRef = useRef<HTMLDivElement>(null);
 
   const { level, tierConfig, currentXp, requiredXp, percentage } = useMemo(
-    () => getProgressToNextLevel(userLevel, userXp),
+    () => getTotalXpProgress(userXp), // D42: total XP (userLevel kept for the old store only)
     [userLevel, userXp]
   );
 

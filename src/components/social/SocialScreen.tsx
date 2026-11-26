@@ -1,3 +1,4 @@
+import { getTotalXpProgress } from '../../features/progress/totalXp';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Flame,
@@ -33,7 +34,6 @@ import { ProfileCustomizationModal } from '../profile/ProfileCustomizationModal'
 import { BadgesModal } from '../profile/BadgesModal';
 import { sounds } from '../../utils/audio';
 import { hapticImpact, hapticTap } from '../../utils/haptics';
-import { getProgressToNextLevel } from '../../utils/mastery';
 import { computeAuthoritativeStats } from '../../utils/userStats';
 import { COLORS } from '../../utils/designTokens';
 import { onFeedUploadRequest } from '../../features/header/feedUpload';
@@ -637,7 +637,7 @@ export const SocialScreen: React.FC = () => {
 
       {/* SUB-TAB 4: USER PROFILE */}
       {subTab === 'profile' && (() => {
-        const mastery = getProgressToNextLevel(user.level, user.xp);
+        const mastery = getTotalXpProgress(user.xp); // D42: total XP
         const authStats = computeAuthoritativeStats(garage, badges, user);
         const unlockedBadges = badges.filter(b => b.isUnlocked);
         const previewBadges = unlockedBadges.length > 0 ? unlockedBadges.slice(0, 6) : badges.slice(0, 6);

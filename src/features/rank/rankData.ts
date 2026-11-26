@@ -11,7 +11,7 @@
  * Nothing is invented: no weekly score and no rank change (no history exists), no titles for other users.
  */
 import { isValidUuid, supabase } from '../../lib/supabase';
-import { getXPRequired } from '../../utils/mastery';
+import { levelFromTotalXp } from '../progress/totalXp';
 
 export type RankScope = 'global' | 'country' | 'city' | 'friends';
 
@@ -46,11 +46,9 @@ export const rankCopy = {
   openProfile: (h: string, rank: number) => `#${rank} @${h}. Open profile`,
 } as const;
 
-/** Total XP: every full level below plus the XP inside the current level (the app's level table). */
-export function totalXp(level: number, xpInLevel: number): number {
-  let sum = 0;
-  for (let l = 1; l < Math.max(1, Math.min(100, Math.floor(level || 1))); l++) sum += getXPRequired(l);
-  return sum + Math.max(0, Math.floor(xpInLevel || 0));
+/** D42: XP is the total everywhere (OQ-28); kept for callers. */
+export function totalXp(_level: number, xp: number): number {
+  return Math.max(0, Math.floor(xp || 0));
 }
 
 /** D10: no XP and no spots means not ranked. */
@@ -62,7 +60,7 @@ type Row = Record<string, unknown>;
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 export function toRankRow(r: Row): RankRow {
-  const level = Math.max(1, num(r.level));
+  const level = levelFromTotalXp(num(r.xp)); // D42: the level follows total XP
   return {
     id: String(r.id ?? ''),
     handle: String(r.username ?? '').replace(/^@/, ''),
@@ -106,21 +104,20 @@ function scoped(q: any, input: ScopeInput) {
 /** The top of a scope, best first. Throws on a failed read. */
 export async function fetchBoard(input: ScopeInput): Promise<RankRow[]> {
   const q = supabase.from('profiles').select('id, username, avatar_url, level, xp, total_spots').or(RANKED);
-  const { data, error } = await scoped(q, input).order('level', { ascending: false }).order('xp', { ascending: false }).order('total_spots', { ascending: false }).limit(RANK_LIMIT);
+  const { data, error } = await scoped(q, input).order('xp', { ascending: false }).order('total_spots', { ascending: false }).limit(RANK_LIMIT);
   if (error) throw error;
   return ((data as Row[]) ?? []).map(toRankRow);
 }
 
 /**
- * Your position in a scope: 1 + spotters ahead of you (higher level, or same level and more XP).
+ * Your position in a scope: 1 + spotters with more total XP (D42).
  * Null when it cannot be known (guest, unranked, read failed).
  */
 export async function fetchMyRank(input: ScopeInput & { level: number; xp: number; unranked: boolean }): Promise<number | null> {
   if (!input.meId || !isValidUuid(input.meId) || input.unranked) return null;
   try {
-    const L = Math.max(1, Math.floor(input.level || 1));
     const X = Math.max(0, Math.floor(input.xp || 0));
-    const q = supabase.from('profiles').select('id', { count: 'exact', head: true }).or(`level.gt.${L},and(level.eq.${L},xp.gt.${X})`);
+    const q = supabase.from('profiles').select('id', { count: 'exact', head: true }).gt('xp', X);
     const { count, error } = await scoped(q, input);
     return error || typeof count !== 'number' ? null : count + 1;
   } catch {

@@ -531,7 +531,8 @@ test('profile (F10): Settings avatar opens the NEW Profile; real data; rarest ca
   const pf = page.locator('[data-testid="new-profile"]');
   assert((await pf.locator('[data-testid="pf-handle"]').innerText()) === '@fixture_spotter', 'handle');
   assert((await upper(pf.locator('[data-testid="pf-title"]'))) === 'MIDNIGHT SCOUT', 'driver title');
-  assert((await pf.locator('[data-testid="pf-level"]').innerText()) === 'L5', 'level');
+  // D42: the level follows total XP (fixture: 10 XP = level 1)
+  assert((await pf.locator('[data-testid="pf-level"]').innerText()) === 'L1', 'level');
   // D10: what the user wrote (display name, bio, dream car) is shown under the handle and title, above the level bar
   assert((await pf.locator('[data-testid="pf-name"]').innerText()) === 'Fixture Spotter', 'display name');
   assert((await pf.locator('[data-testid="pf-bio"]').innerText()) === 'FIXTURE bio line', 'bio');
@@ -904,12 +905,12 @@ test('rank (F10, item 5): Profile Rank → the NEW board; real order and scores;
   assert((await page.locator('text=No spotters in this ranking yet.').count()) === 0 && (await page.locator('button:has-text("Global")').count()) === 1, 'old Ranks list rendered');
   // the read: ranked spotters only, best first by level then XP
   const read = calls.find(c => c.table === 'profiles' && c.method === 'GET' && c.query.includes('order='));
-  assert(read && /or=\(level\.gt\.1,xp\.gt\.0,total_spots\.gt\.0\)/.test(read.query) && /order=level\.desc,xp\.desc/.test(read.query), `board query: ${read?.query}`);
+  assert(read && /or=\(level\.gt\.1,xp\.gt\.0,total_spots\.gt\.0\)/.test(read.query) && /order=xp\.desc,total_spots\.desc/.test(read.query), `board query: ${read?.query}`);
   const rows = board.locator('[data-testid="rk-row"]');
   assert((await rows.count()) === 4, 'rows');
   const expected = await page.evaluate(async () => { const m = await import('/src/features/rank/rankData.ts'); return [m.totalXp(60, 100), m.totalXp(5, 10)]; });
   const first = await rows.first().innerText();
-  assert(first.includes('@apex_rival') && first.includes('L60 · 200 spots') && first.includes(expected[0].toLocaleString('en-US')), `row 1: ${first}`);
+  assert(first.includes('@apex_rival') && first.includes('· 200 spots') && first.includes(expected[0].toLocaleString('en-US')), `row 1: ${first}`);
   const podium = await rows.evaluateAll(els => els.slice(0, 4).map(e => getComputedStyle(e.querySelector('.rk-n')).color));
   assert(podium[0] !== podium[1] && podium[1] !== podium[2] && podium[3] !== podium[0], `podium colours ${podium}`);
   assert((await rows.nth(3).getAttribute('aria-current')) === 'true' && (await rows.nth(3).innerText()).includes('(you)'), 'your row is not marked');

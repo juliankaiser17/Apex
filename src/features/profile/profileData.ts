@@ -5,9 +5,9 @@
  * - Followers only when the count could be read for a signed-in account (the store keeps none);
  * - rarest cards = the three highest tiers in the garage; badges = the unlocked ones; posts = the user's own.
  */
+import { getTotalXpProgress } from '../progress/totalXp';
 import { isValidUuid, supabase } from '../../lib/supabase';
 import type { Badge, CarCard, FeedPost, UserProfile } from '../../types/apex';
-import { getProgressToNextLevel } from '../../utils/mastery';
 import { getAuthoritativeStreak } from '../../utils/streak';
 import { computeAuthoritativeStats, normalizeRarityTier } from '../../utils/userStats';
 import type { RarityTier } from '../../ui/tokens';
@@ -127,7 +127,7 @@ export function buildProfileView(input: {
   now?: Date;
 }): ProfileView {
   const { user, garage, badges, feedPosts } = input;
-  const mastery = getProgressToNextLevel(user.level, user.xp);
+  const mastery = getTotalXpProgress(user.xp); // D42: total XP
   const stats = computeAuthoritativeStats(garage, badges, user);
   const streakInfo = getAuthoritativeStreak(user.streakDays || 0, user.streakLastAt ?? null, input.now ?? new Date());
   // Same rule as the streak sheet (D7): running if claimed today or yesterday, otherwise 0.

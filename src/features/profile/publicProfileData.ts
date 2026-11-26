@@ -9,10 +9,10 @@
  * Sample users without a uuid (the app's offline leaderboard) are not looked up by id; by username they are
  * "not found" unless a real profile has that name.
  */
+import { getTotalXpProgress } from '../progress/totalXp';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isValidUuid, supabase } from '../../lib/supabase';
 import type { CarCard, FeedPost } from '../../types/apex';
-import { getProgressToNextLevel } from '../../utils/mastery';
 import { fetchFollowerCount, profileCopy, rarestCards } from './profileData';
 
 export type FriendStatus = 'none' | 'pending_sent' | 'pending_received' | 'friends';
@@ -68,7 +68,7 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0
 export function toPublicProfile(row: Row): PublicProfile {
   const handle = str(row.username).replace(/^@/, '');
   const name = str(row.display_name);
-  const mastery = getProgressToNextLevel(num(row.level) || 1, num(row.xp));
+  const mastery = getTotalXpProgress(num(row.xp)); // D42: total XP
   const created = str(row.created_at) ? new Date(str(row.created_at)) : null;
   return {
     id: str(row.id),
