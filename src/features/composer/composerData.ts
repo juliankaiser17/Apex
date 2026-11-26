@@ -14,6 +14,7 @@ import { isValidUuid, supabase } from '../../lib/supabase';
 import type { CarCard, FeedPost, UserProfile } from '../../types/apex';
 import { prepareImage, UNSUPPORTED_PHOTO, UnsupportedPhotoError, UPLOAD_CACHE_CONTROL, VIDEO_MAX_SECONDS, videoDuration } from '../media/prepareImage';
 import { prepareVideoForUpload } from '../media/stripMp4Metadata';
+import type { BlurRect } from '../media/prepareImage';
 
 export const CAPTION_MAX = 500;
 export const ALT_MAX = 300;
@@ -43,6 +44,8 @@ export interface MediaItem {
   thumbUrl: string | null;
   alt: string;
   aspect: Aspect;
+  /** legal sprint A5: areas the poster blurred (plates, faces); baked into the uploaded photo */
+  blur?: BlurRect[];
 }
 
 export interface ComposerOptions {
@@ -108,6 +111,10 @@ export const composerCopy = {
   safetyCheck: 'No readable number plates, faces of other people or home addresses',
   safetyCheckSub: 'Blur them or pick another photo. Posts that show them can be removed.',
   safetyNeeded: 'Confirm there are no readable number plates, faces or home addresses.',
+  blurButton: 'Blur plates or faces',
+  blurEdit: (n: number) => (n === 1 ? 'Blurred: 1 area · Edit' : `Blurred: ${n} areas · Edit`),
+  blurring: 'Applying blur…',
+  blurFailed: "Couldn't apply the blur. Try again.",
   waitUploads: 'Wait for the uploads to finish.',
   fixUploads: 'An upload failed. Retry it or remove it.',
   tooLong: (n: number) => `The caption is ${n} characters too long.`,
@@ -287,7 +294,7 @@ export async function uploadItem(userId: string, item: MediaItem, index: number)
   if (item.kind === 'image') {
     let prepared: Awaited<ReturnType<typeof prepareImage>>;
     try {
-      prepared = await prepareImage(item.file);
+      prepared = await prepareImage(item.file, { blur: item.blur });
     } catch {
       throw new UnsupportedPhotoError();
     }

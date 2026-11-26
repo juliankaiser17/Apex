@@ -365,3 +365,32 @@ So reading `garage` directly does **not** reveal the exact spot. Risk withdrawn.
   - Check each provider's current free tier and terms before choosing. UNVERIFIED: I have not compared providers.
 - **App identity for OSM / Nominatim:** add `android.appendUserAgent` (and `ios.appendUserAgent`) to `capacitor.config.ts`, for example `"ApexSpotter/1.0.19 (+https://apex-spotter.vercel.app)"`. `capacitor.config.ts` is protected, so this needs a guard window or the owner, then a sync. I have not checked that the WebView sends it on tile image requests.
 - **Privacy policy (A8):** reverse geocoding sends the phone's position to **BigDataCloud** (first) and Nominatim (fallback). Both must be listed as recipients.
+
+### A5 Blur editor (item 6, owner choice "manual blur + confirmation"): DONE
+- The composer has a **"Blur plates or faces"** button for the selected photo. It opens `src/features/composer/BlurEditor.tsx`:
+  - drag a box over each plate, face or house number;
+  - remove a box with ×; Undo, Clear, Cancel;
+  - a box smaller than 2 % of the photo is treated as a tap and ignored.
+- **Apply** prepares the photo again with the boxes baked into the pixels **before** anything is encoded (`prepareImage(file, { blur })` → `redactCanvas`):
+  - true block averages (blocks ≥ 16 px, or a fifth of the box), then a blur pass;
+  - both the full image and the thumbnail are made from the redacted pixels only.
+- The photo is uploaded again; the earlier **unblurred upload is deleted** after the blurred one is stored.
+- If the re-upload fails, the item is marked failed, so the post cannot go out unblurred.
+- The button then reads "Blurred: N areas · Edit".
+- Video cannot be blurred by hand. Its metadata is stripped (A5 part 1), and the required no-plates/faces check covers it.
+
+**Evidence:** e2e "blur (A5)". It uploads a sharp 4 px checkerboard, draws 3 boxes (one is tap-sized and ignored), removes one, then applies. It decodes **the image the storage server received**. Contrast (standard deviation of luminance):
+
+| Area | Contrast |
+|---|---|
+| Inside the box | **0.43** |
+| Outside the box | **127.5** |
+| Where the removed box was | **127.5** |
+
+The first, unblurred file is in the storage delete request.
+- First run found a weak blur: 87.8 vs 127.5, because a canvas downscale samples a few pixels and keeps fine patterns. Fixed with true block averages.
+- **Full `test:ui:e2e` 64/64**. Lint boundary PASSED; `check:protected` OK; `tsc -b` clean.
+
+**Still OPEN (protected):**
+- Scan card photos (`garage.image_url`, readable by everyone) are written by the protected store or scanner with no blur and no check. A guard window is needed (proposal to write).
+- Automatic plate and face detection is planned for later.

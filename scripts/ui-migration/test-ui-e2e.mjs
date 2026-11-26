@@ -2245,6 +2245,95 @@ test('moderation queue (A3): admin only; hide / suspend go to the server; suspen
   assert(errors.filter(e => !/Failed to load resource|FIXTURE|p\.jpg|a\.jpg/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// Legal sprint A5: a blurred area is baked into the uploaded photo (measured on the stored bytes), the unblurred
+// upload is deleted, and the editor's boxes can be removed.
+test('blur (A5): the uploaded photo is really blurred where the box was; the unblurred upload is deleted', async ({ page, errors }) => {
+  await bootApp(page);
+  await asComposer(page, true);
+  const uploads = [];
+  const removed = [];
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  await page.route('**/storage/v1/object/**', async route => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors, body: '' });
+    const p = decodeURIComponent(new URL(req.url()).pathname.split('/object/')[1]);
+    if (req.method() === 'DELETE') {
+      removed.push(...(JSON.parse(req.postData() || '{}').prefixes || []));
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: '[]' });
+    }
+    uploads.push({ path: p, body: req.postDataBuffer() });
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ Key: p, Id: 'fixture' }) });
+  });
+  await stubRest(page, () => undefined);
+  // a sharp 4 px checkerboard: blurred areas lose almost all contrast, the rest keeps it
+  const b64 = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 400; c.height = 300;
+    const x = c.getContext('2d');
+    for (let i = 0; i < 100; i++) for (let j = 0; j < 75; j++) { x.fillStyle = (i + j) % 2 ? '#000' : '#fff'; x.fillRect(i * 4, j * 4, 4, 4); }
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await openComposer(page);
+  const cp = page.locator('[data-testid="composer"]');
+  await cp.locator('[data-testid="cp-file"]').setInputFiles([{ name: 'checker.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') }]);
+  await cp.locator('[data-testid="cp-tile"][data-status="done"]').waitFor({ timeout: 15000 });
+  const firstPaths = uploads.map(u => u.path);
+  assert(firstPaths.length >= 1, 'first upload not seen');
+  assert((await cp.locator('[data-testid="cp-blur"]').textContent()) === 'Blur plates or faces', 'blur button text');
+  await cp.locator('[data-testid="cp-blur"]').click();
+  const canvas = page.locator('[data-testid="cp-blur-canvas"]');
+  await canvas.waitFor({ timeout: 5000 });
+  const drag = async (x0, y0, x1, y1) => {
+    const b = await canvas.boundingBox();
+    await page.mouse.move(b.x + b.width * x0, b.y + b.height * y0);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width * x1, b.y + b.height * y1, { steps: 6 });
+    await page.mouse.up();
+  };
+  await drag(0.1, 0.1, 0.5, 0.6);
+  await drag(0.7, 0.7, 0.72, 0.71); // a tap-sized box is ignored
+  await drag(0.6, 0.1, 0.9, 0.3);
+  { const n = await page.locator('[data-testid="cp-blur-rect"]').count(); const dbg = await canvas.evaluate(el => { const b = el.getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width * 0.3, b.top + b.height * 0.3); return { w: Math.round(b.width), h: Math.round(b.height), top: e && (e.getAttribute('data-testid') || e.className || e.tagName) }; }); assert(n === 2, 'boxes drawn: ' + n + ' ' + JSON.stringify(dbg)); }
+  await page.locator('button[aria-label="Remove box 2"]').click();
+  assert((await page.locator('[data-testid="cp-blur-rect"]').count()) === 1 && (await page.locator('[data-testid="cp-blur-count"]').innerText()) === '1 area', 'box not removed');
+  const before = uploads.length;
+  await page.click('[data-testid="cp-blur-apply"]');
+  await page.waitForSelector('[data-testid="cp-blur-editor"]', { state: 'detached', timeout: 3000 });
+  for (let i = 0; i < 60 && (uploads.length === before || (await cp.locator('[data-testid="cp-tile"][data-status="done"]').count()) === 0); i++) await sleep(150);
+  await cp.locator('[data-testid="cp-tile"][data-status="done"]').waitFor({ timeout: 15000 });
+  assert((await cp.locator('[data-testid="cp-blur"]').textContent()) === 'Blurred: 1 area · Edit', `blur button after apply: ${await cp.locator('[data-testid="cp-blur"]').textContent()}`);
+  const full = uploads.slice(before).find(u => !u.path.includes('_thumb'));
+  assert(full, `no blurred upload: ${JSON.stringify(uploads.map(u => u.path))}`);
+  // the image inside the multipart body (WebP: RIFF size; JPEG: SOI .. EOI)
+  const body = full.body;
+  let img;
+  const riff = body.indexOf(Buffer.from('RIFF'));
+  if (riff >= 0 && body.slice(riff + 8, riff + 12).toString() === 'WEBP') img = body.slice(riff, riff + 8 + body.readUInt32LE(riff + 4));
+  else { const s = body.indexOf(Buffer.from([0xff, 0xd8, 0xff])); img = body.slice(s, body.lastIndexOf(Buffer.from([0xff, 0xd9])) + 2); }
+  const stats = await page.evaluate(async ([data, type]) => {
+    const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], { type }));
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    const x = c.getContext('2d');
+    x.drawImage(bmp, 0, 0);
+    const std = (fx0, fy0, fx1, fy1) => {
+      const d = x.getImageData(Math.round(fx0 * c.width), Math.round(fy0 * c.height), Math.round((fx1 - fx0) * c.width), Math.round((fy1 - fy0) * c.height)).data;
+      let n = 0, s = 0, s2 = 0;
+      for (let i = 0; i < d.length; i += 4) { const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++; s += l; s2 += l * l; }
+      return Math.sqrt(s2 / n - (s / n) ** 2);
+    };
+    return { w: c.width, h: c.height, inside: std(0.15, 0.15, 0.45, 0.55), outside: std(0.6, 0.65, 0.95, 0.95), removedBox: std(0.65, 0.12, 0.85, 0.28) };
+  }, [img.toString('base64'), riff >= 0 ? 'image/webp' : 'image/jpeg']);
+  console.log(`  blur (A5) contrast (std of luminance): ${JSON.stringify(stats)}`);
+  assert(stats.outside > 60, `fixture lost its contrast outside the box: ${JSON.stringify(stats)}`);
+  assert(stats.inside < stats.outside * 0.25, `the box is not blurred in the uploaded photo: ${JSON.stringify(stats)}`);
+  assert(stats.removedBox > stats.outside * 0.6, `a removed box was blurred anyway: ${JSON.stringify(stats)}`);
+  for (let i = 0; i < 20 && removed.length === 0; i++) await sleep(100);
+  const firstFull = firstPaths.find(p => !p.includes('_thumb')).replace(/^social-media\//, '');
+  assert(removed.includes(firstFull), `the unblurred upload was not deleted: removed ${JSON.stringify(removed)} first ${firstFull}`);
+  assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // Legal sprint A5: the composer's real upload path sends a video WITHOUT its GPS / device metadata; a damaged MP4 is
 // refused and nothing is uploaded. (The byte-level rules are in scripts/legal/test-strip-mp4.ts.)
 test('video metadata (A5): uploaded videos carry no GPS or device model; a damaged MP4 is not uploaded', async ({ page, errors }) => {

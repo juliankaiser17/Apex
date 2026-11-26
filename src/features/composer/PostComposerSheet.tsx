@@ -16,7 +16,8 @@ import { Button, Modal, Segmented, Sheet, ToastHost, Toggle, UiRoot, toast, toke
 import { isComposerExtrasEnabled } from '../../ui/flags';
 import { pushLayer } from '../../ui/overlayStack';
 import { useFocusTrap } from '../../ui/useFocusTrap';
-import { UnsupportedPhotoError } from '../media/prepareImage';
+import { UnsupportedPhotoError, type BlurRect } from '../media/prepareImage';
+import BlurEditor from './BlurEditor';
 import { tierOf } from '../profile/profileData';
 import {
   ACCEPT,
@@ -227,6 +228,29 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
 
   const sel = media.find(m => m.key === selected) ?? media[0] ?? null;
   const selIndex = sel ? media.indexOf(sel) + 1 : 0;
+
+  // legal sprint A5: blur plates / faces. The photo is prepared again with the areas baked in and uploaded; the
+  // earlier (unblurred) upload is deleted only after the blurred one is stored. A failed re-upload marks the item
+  // failed, so the post cannot go out unblurred.
+  const [blurKey, setBlurKey] = useState<string | null>(null);
+  const blurTarget = sel && sel.kind === 'image' ? sel : media.find(m => m.kind === 'image') ?? null;
+  const blurItem = blurKey ? media.find(m => m.key === blurKey) ?? null : null;
+  const applyBlur = async (key: string, rects: BlurRect[]) => {
+    setBlurKey(null);
+    const item = mediaRef.current.find(m => m.key === key);
+    if (!item) return;
+    const index = mediaRef.current.indexOf(item);
+    const before = { ...item };
+    patch(key, { blur: rects, status: 'uploading' });
+    try {
+      const res = await uploadItem(user.id, { ...item, blur: rects }, index);
+      patch(key, { ...res, blur: rects, status: 'done' });
+      if (before.path && before.path !== res.path) void removeUploads([before]);
+    } catch {
+      patch(key, { blur: rects, status: 'failed' });
+      toast(t.blurFailed, 'error');
+    }
+  };
   const uploadingIndex = media.findIndex(m => m.status === 'uploading');
   const failed = media.filter(m => m.status === 'failed').length;
   const helper =
@@ -411,6 +435,17 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
                   )}
                   <input ref={fileRef} type="file" accept={ACCEPT} multiple={extras} hidden data-testid="cp-file" onChange={onPick} />
                 </div>
+                {blurTarget && (
+                  <button
+                    type="button"
+                    className="cp-chip ui-press cp-blur-btn"
+                    data-testid="cp-blur"
+                    disabled={blurTarget.status === 'uploading'}
+                    onClick={() => setBlurKey(blurTarget.key)}
+                  >
+                    {blurTarget.status === 'uploading' && blurTarget.blur?.length ? t.blurring : blurTarget.blur?.length ? t.blurEdit(blurTarget.blur.length) : t.blurButton}
+                  </button>
+                )}
                 {helper && <div className="cp-help" data-testid="cp-helper">{helper}</div>}
                 {mediaError && <div className="cp-err" role="alert" data-testid="cp-media-error">{mediaError}</div>}
                 {extras && sel && (
@@ -634,6 +669,9 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
           <Button variant="outline" block data-testid="cp-confirm-keep" onClick={() => setConfirmOpen(false)}>{t.keepEditing}</Button>
         </div>
       </Modal>
+      {open && blurItem && (
+        <BlurEditor src={blurItem.previewUrl} initial={blurItem.blur ?? []} onCancel={() => setBlurKey(null)} onApply={rects => void applyBlur(blurItem.key, rects)} />
+      )}
     </UiRoot>,
     document.body,
   );

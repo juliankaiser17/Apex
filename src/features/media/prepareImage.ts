@@ -98,10 +98,92 @@ export class UnsupportedPhotoError extends Error {
   }
 }
 
-/** The upload-ready photo and its grid thumbnail. Throws if the browser cannot decode the file. */
-export async function prepareImage(file: Blob): Promise<{ full: PreparedImage; thumb: PreparedImage }> {
-  const src = await decode(file);
+/** A blurred area as fractions (0–1) of the photo's width and height, as the user drew it on the preview. */
+export interface BlurRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, Number.isFinite(n) ? n : 0));
+
+/**
+ * Legal sprint A5: bakes the blurred areas into the pixels BEFORE anything is encoded, so neither the full image nor
+ * the thumbnail ever contains them. Each area becomes coarse blocks (at least 16 px, or a fifth of the area's
+ * shorter side), then blurred again: plates and faces cannot be read back.
+ */
+export function redactCanvas(ctx: CanvasRenderingContext2D, width: number, height: number, rects: BlurRect[]): void {
+  for (const r of rects) {
+    const x = Math.floor(clamp01(r.x) * width);
+    const y = Math.floor(clamp01(r.y) * height);
+    const w = Math.ceil(Math.min(clamp01(r.w), 1 - clamp01(r.x)) * width);
+    const h = Math.ceil(Math.min(clamp01(r.h), 1 - clamp01(r.y)) * height);
+    if (w < 2 || h < 2) continue;
+    const block = Math.max(16, Math.round(Math.min(w, h) / 5));
+    // 1. true block averages from the pixels (a canvas downscale samples a few pixels and keeps fine patterns)
+    const img = ctx.getImageData(x, y, w, h);
+    const d = img.data;
+    for (let by = 0; by < h; by += block) {
+      for (let bx = 0; bx < w; bx += block) {
+        const bw = Math.min(block, w - bx);
+        const bh = Math.min(block, h - by);
+        let r = 0, g = 0, b = 0, a = 0;
+        for (let yy = by; yy < by + bh; yy++) {
+          for (let xx = bx; xx < bx + bw; xx++) {
+            const i = (yy * w + xx) * 4;
+            r += d[i]; g += d[i + 1]; b += d[i + 2]; a += d[i + 3];
+          }
+        }
+        const n = bw * bh;
+        r /= n; g /= n; b /= n; a /= n;
+        for (let yy = by; yy < by + bh; yy++) {
+          for (let xx = bx; xx < bx + bw; xx++) {
+            const i = (yy * w + xx) * 4;
+            d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = a;
+          }
+        }
+      }
+    }
+    ctx.putImageData(img, x, y);
+    // 2. soften the block edges, drawn from a copy (a canvas is not drawn onto itself)
+    const copy = document.createElement('canvas');
+    copy.width = w;
+    copy.height = h;
+    const cctx = copy.getContext('2d');
+    if (!cctx) continue;
+    cctx.putImageData(img, 0, 0);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.filter = `blur(${Math.max(4, Math.round(block / 3))}px)`;
+    ctx.drawImage(copy, x, y);
+    ctx.restore();
+  }
+}
+
+/** The upload-ready photo and its grid thumbnail. Throws if the browser cannot decode the file. With `blur`, the
+ *  areas are redacted first (redactCanvas) and both sizes are made from the redacted pixels only. */
+export async function prepareImage(file: Blob, opts: { blur?: BlurRect[] } = {}): Promise<{ full: PreparedImage; thumb: PreparedImage }> {
+  const decoded = await decode(file);
+  let src: { source: CanvasImageSource; width: number; height: number; close: () => void } = decoded;
   try {
+    if (opts.blur && opts.blur.length > 0) {
+      const scale = Math.min(1, IMAGE_MAX_SIDE / Math.max(decoded.width, decoded.height));
+      const w = Math.max(1, Math.round(decoded.width * scale));
+      const h = Math.max(1, Math.round(decoded.height * scale));
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      if (!ctx) throw new Error('no canvas');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(decoded.source, 0, 0, w, h);
+      redactCanvas(ctx, w, h, opts.blur);
+      decoded.close();
+      src = { source: c, width: w, height: h, close: () => undefined };
+    }
     const full = await encode(src, IMAGE_MAX_SIDE, IMAGE_TARGET_BYTES);
     const thumb = await encode(src, THUMB_MAX_SIDE, THUMB_TARGET_BYTES);
     return { full, thumb };
