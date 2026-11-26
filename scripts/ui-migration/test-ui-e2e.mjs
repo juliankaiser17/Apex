@@ -1952,6 +1952,51 @@ test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// D36: friends' recent scans on the Map — their public (approximate) point only; Hidden spots and non-friends never.
+test('map (D36): a friend\'s public spot shows with their name; their Hidden spot and a non-friend\'s do not; tapping loads the full card', async ({ page, errors }) => {
+  await bootApp(page);
+  const FRIEND = '00000000-0000-4000-8000-0000000000f1';
+  const STRANGER = '00000000-0000-4000-8000-0000000000f2';
+  const CARD = '00000000-0000-4000-8000-00000000ca01';
+  const calls = await stubRest(page, c => {
+    if (c.table === 'friend_requests') return { body: [
+      { id: 'fr1', sender_id: ME, receiver_id: FRIEND, status: 'accepted' },
+      { id: 'fr2', sender_id: STRANGER, receiver_id: ME, status: 'pending' },
+    ] };
+    if (c.table === 'profiles' && c.query.includes('id=in.')) return { body: [
+      { id: FRIEND, username: 'fast_friend', avatar_url: null, level: 4, city: 'London' },
+      { id: STRANGER, username: 'stranger', avatar_url: null, level: 2, city: 'London' },
+    ] };
+    if (c.table === 'garage' && c.query.includes('user_id=in.')) return { body: [
+      { id: CARD, user_id: FRIEND, card_number: '#F-1', make: 'Fixture', model: 'Friend GT', rarity: 'epic', city: 'London', country: 'United Kingdom', scanned_at: new Date().toISOString(), latitude: AT.latitude + 0.01, longitude: AT.longitude + 0.01, xp_earned: 100 },
+    ] };
+    if (c.table === 'garage' && c.query.includes(`id=eq.${CARD}`)) return { body: [
+      { id: CARD, user_id: FRIEND, make: 'Fixture', model: 'Friend GT', rarity: 'epic', image_url: '/__fixture__/friend.jpg', city: 'London', country: 'United Kingdom', scanned_at: new Date().toISOString(), latitude: AT.latitude + 0.01, longitude: AT.longitude + 0.01 },
+    ] };
+  });
+  await page.evaluate(([me, at]) => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore.getState();
+    window.useApexStore.setState({ user: { ...s.user, id: me, latitude: at.latitude, longitude: at.longitude, city: 'London' }, garage: [], feedPosts: [], activeHunts: [] });
+    s.setActiveTab('map');
+  }, [ME, AT]);
+  // the friends' query: only accepted friends' user ids, only cards with a public point, recent first
+  await page.waitForFunction(() => document.querySelectorAll('.custom-pin').length >= 1, null, { timeout: 10000 });
+  const gq = calls.find(c => c.table === 'garage' && c.query.includes('user_id=in.'));
+  assert(gq && gq.query.includes(FRIEND) && !gq.query.includes(STRANGER), `garage query: ${gq?.query}`);
+  assert(gq.query.includes('latitude=not.is.null') && gq.query.includes('scanned_at=gte.') && !gq.query.includes('image_url'), `public point only, recent, no photo column: ${gq.query}`);
+  assert((await page.locator('.custom-pin').count()) === 1, `pins: ${await page.locator('.custom-pin').count()}`);
+  await page.locator('.custom-pin').first().click();
+  const popup = page.locator('.leaflet-popup-content');
+  await popup.waitFor({ timeout: 5000 });
+  const text = await popup.innerText();
+  assert(/@fast_friend/.test(text) && /approx\. area/.test(text) && /Friend GT/.test(text), `popup: ${text}`);
+  await popup.locator('div').first().click();
+  await page.waitForFunction(() => window.useApexStore.getState().selectedCardForDetail?.imageUrl === '/__fixture__/friend.jpg', null, { timeout: 5000 });
+  assert(calls.some(c => c.table === 'garage' && c.query.includes(`id=eq.${CARD}`)), 'the full card was not loaded on tap');
+  assert(errors.filter(e => !/friend\.jpg|Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { geolocation: AT, permissions: ['geolocation'] } });
+
 // L1 (DECISIONS D30): Settings asks the server first; a failure keeps the user signed in and says so; only a confirmed
 // deletion clears the phone. Session injected, Supabase Auth and the endpoint answered by local stubs.
 test('account deletion (L1): server failure keeps you signed in with a message; confirmed deletion clears the phone', async ({ page, errors }) => {

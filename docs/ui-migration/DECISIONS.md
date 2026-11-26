@@ -631,6 +631,17 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
   the checked 1.0.14 bundle. The prepare script is now only needed for the version number.
 - Google site-verification file (owner) committed in `public/` and the Android copy; re-protected (747 files).
 
+### D36 Friends' scans on the Map; legal pages v2.0 (owner, 2026-11-26)
+- Map: your own scans already appear (positions reload 2 s after the garage grows). New: accepted friends' cards from
+  the last 30 days (max 300) with a public point are loaded from `garage` (no photo column; the full row loads when a
+  card is tapped) and drawn like other spots, with "@friend · approx. area". Friends see the same approximate,
+  delayed point as everyone; Hidden spots never appear. Reloaded every 2 minutes while the map is open.
+  Also fixed: the map's selected-pin panel and old "Found nearby" list rendered `<img src="">` for cards without a
+  photo. e2e "map (D36)".
+- `public/privacy.html`, `terms.html` v2.0 and `account-deletion.html` rewritten from the Part B drafts with the
+  owner's facts; the deletion page's web form was fake and is now a real e-mail request. A lawyer's review is still
+  recommended (governing law left out on purpose).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

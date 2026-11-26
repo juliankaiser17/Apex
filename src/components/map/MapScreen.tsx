@@ -15,6 +15,7 @@ import { COLORS, getRarityToken } from '../../utils/designTokens';
 import { isNewUiEnabled } from '../../ui/flags';
 import { sharingCopy, useLocationSharing } from '../../features/privacy/locationSharing';
 import { useOwnSpots } from '../../features/privacy/ownSpots';
+import { loadFriendCard, loadFriendSpots, useFriendSpots, type FriendSpot } from '../../features/map/friendSpots';
 
 // NEW_UI: the draggable "Nearby cars" sheet (item 8b, F08, DECISIONS D18) replaces the "Found nearby" panel and the
 // hunt banner; lazy so the old UI does not load it.
@@ -188,6 +189,8 @@ export interface MapSpotPin extends CarCard {
   distance: string;
   /** your own card (drawn at your recorded position, without the public "area" ring) */
   isOwn?: boolean;
+  /** a friend's scan (D36): their handle, shown in the popup */
+  friendName?: string;
 }
 
 const ActiveHuntCard: React.FC<{
@@ -246,6 +249,14 @@ export const MapScreen: React.FC = () => {
   // A2 (D19 A, D22): the switch is the sharing setting saved on the server; your own cards use your own positions
   const sharing = useLocationSharing();
   const ownPositions = useOwnSpots(s => s.positions);
+  // D36: friends' recent scans (their public, approximate point only); reloaded every 2 minutes while the map is open
+  const friendSpots = useFriendSpots(s => s.spots);
+  const meId = user?.id;
+  useEffect(() => {
+    void loadFriendSpots(meId);
+    const t = window.setInterval(() => void loadFriendSpots(meId), 120000);
+    return () => window.clearInterval(t);
+  }, [meId]);
   const [selectedPin, setSelectedPin] = useState<MapSpotPin | null>(null);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [selectedCity, setSelectedCity] = useState<CityLocation | null>(null);
@@ -338,6 +349,12 @@ export const MapScreen: React.FC = () => {
       if (hasPoint(c.latApprox, c.lngApprox)) cardMap.set(c.id, c);
     });
 
+    // Friends' recent scans (D36): their public point, like any other spot, labelled with the friend's name.
+    friendSpots.forEach(c => {
+      if (ownIds.has(c.id) || !hasPoint(c.latApprox, c.lngApprox)) return;
+      cardMap.set(c.id, c);
+    });
+
     const allCards = Array.from(cardMap.values());
     const userLat = liveCoords.latitude;
     const userLng = liveCoords.longitude;
@@ -364,10 +381,11 @@ export const MapScreen: React.FC = () => {
         lng,
         city: card.city || 'Radar Sector',
         distance: distanceStr,
-        isOwn: ownIds.has(card.id)
+        isOwn: ownIds.has(card.id),
+        friendName: (card as Partial<FriendSpot>).ownerName
       };
     });
-  }, [garage, feedPosts, ownPositions, liveCoords.latitude, liveCoords.longitude]);
+  }, [garage, feedPosts, friendSpots, ownPositions, liveCoords.latitude, liveCoords.longitude]);
 
   const activeMatchingHunt = useMemo(() => {
     if (!selectedPin) return null;
@@ -378,6 +396,15 @@ export const MapScreen: React.FC = () => {
   }, [selectedPin, activeHunts]);
 
   const handleOpenSpotCard = (spot: CarCard) => {
+    // a friend's pin carries no photo (D36): open the card once its full row (with the photo) has arrived
+    const pin = spot as MapSpotPin;
+    if (pin.friendName && !spot.imageUrl) {
+      const realId = String(spot.id).replace(/^map-spot-/, '');
+      void loadFriendCard(realId).then(full => {
+        if (full?.imageUrl) setSelectedCardForDetail({ ...full, id: spot.id });
+      });
+      return;
+    }
     setSelectedCardForDetail(spot);
   };
 
@@ -551,7 +578,9 @@ export const MapScreen: React.FC = () => {
                         <span className="text-[10px] font-data text-[#5A5550]">TAP TO VIEW CARD →</span>
                       </div>
                       <strong className="text-sm block leading-tight text-[#080808] font-display">{spot.make} {spot.model}</strong>
-                      <span className="text-xs text-[#E8B84B] font-semibold">Spotted in {spot.city} · {spot.isOwn ? 'your spot' : 'approx. area'}</span>
+                      <span className="text-xs text-[#E8B84B] font-semibold">
+                        {spot.friendName ? `@${spot.friendName.replace(/^@/, '')} · ` : ''}Spotted in {spot.city} · {spot.isOwn ? 'your spot' : 'approx. area'}
+                      </span>
                     </div>
                   </Popup>
                 </Marker>
@@ -716,7 +745,9 @@ export const MapScreen: React.FC = () => {
             className="flex gap-4 cursor-pointer group"
           >
             <div className="relative overflow-hidden rounded-lg border border-[#2C2C2C] shrink-0 bg-[#080808]">
-              <img src={selectedPin.imageUrl} alt={selectedPin.model} className="w-24 h-24 object-cover group-hover:scale-110 transition-transform duration-300" />
+              {selectedPin.imageUrl
+                ? <img src={selectedPin.imageUrl} alt={selectedPin.model} className="w-24 h-24 object-cover group-hover:scale-110 transition-transform duration-300" />
+                : <div aria-hidden="true" className="w-24 h-24" />}
             </div>
 
             <div className="flex-1 flex flex-col justify-between">
@@ -826,12 +857,16 @@ export const MapScreen: React.FC = () => {
                   className="flex items-center gap-3 py-2 text-left cursor-pointer"
                   style={{ borderBottom: i < Math.min(2, mapSpots.length - 1) ? `1px solid ${COLORS.border}` : 'none' }}
                 >
-                  <img
-                    src={getOptimizedImageUrl(spot.imageUrl, 'thumbnail')}
-                    alt=""
-                    className="w-9 h-12 rounded-md object-cover shrink-0"
-                    style={{ outline: `1.5px solid ${token.color}` }}
-                  />
+                  {spot.imageUrl ? (
+                    <img
+                      src={getOptimizedImageUrl(spot.imageUrl, 'thumbnail')}
+                      alt=""
+                      className="w-9 h-12 rounded-md object-cover shrink-0"
+                      style={{ outline: `1.5px solid ${token.color}` }}
+                    />
+                  ) : (
+                    <span aria-hidden="true" className="w-9 h-12 rounded-md shrink-0" style={{ outline: `1.5px solid ${token.color}` }} />
+                  )}
                   <span className="flex-1 flex flex-col gap-0.5 min-w-0">
                     <span className="text-[15px] font-semibold truncate" style={{ color: COLORS.text }}>{spot.make} {spot.model}</span>
                     <span className="text-[13px]" style={{ color: COLORS.textMuted }}>{spot.distance}</span>
