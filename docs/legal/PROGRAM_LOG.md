@@ -109,3 +109,45 @@ published page.
 - **OQ-L3:** age policy A (18+) or B (13+ Teen mode). Needed before the age gate is built.
 - **OQ-L4:** map tile provider and budget.
 - **OQ-L5:** source and licence of the three `spot_*.jpg` photos, and which images are in the live store screenshots.
+
+## Sprint (owner brief, 2026-11-26): change record
+Plan approved 2026-11-26 (Part A: A1–A8 legal sprint, Part B: clef-flash design). Owner choices: hide simulated
+Hunts until real; manual blur + required confirmation for redaction. Status words: **DONE** = works end to end
+with evidence; **CODE DONE, OWNER STEP PENDING**; **OPEN**.
+
+### A1 Gemini off in production: CODE DONE, OWNER STEP PENDING
+Where Gemini can be reached (read-only trace of the protected scanner):
+- v1 router fallback: only when `GEMINI_API_KEY` is set (`providerRouter.ts`).
+- v2 Stage C chain `[cloudflare, gemini, retrieval_only]`: Gemini is skipped when the key is missing
+  (`executeLiveGemini` → `isAvailable()` false). Note: `GEMINI_SCANNING_ENABLED=false` would switch off **all** of
+  Stage C, Cloudflare included: do not use it as the switch.
+- vlm-first engine: calls Gemini whenever a key exists and ignores the flag.
+- Dev server only: a `vite.config.ts` middleware (protected) calls Gemini on `npm run dev`; never in production builds.
+So the switch is: **remove `GEMINI_API_KEY`** from Vercel.
+
+Evidence (offline; `scripts/legal/test-no-gemini.ts`, run with `node node_modules/tsx/dist/cli.mjs scripts/legal/test-no-gemini.ts`):
+```
+1. v1 router: PASS fallback is not Gemini / Cloudflare was called / no Gemini request (Cloudflare ok)
+   PASS Cloudflare answer returned as the result / no Gemini request (Cloudflare down) / honest failure, no mock success
+2. v2 Stage C: PASS no Gemini request (Cloudflare down) / does not invent an identification
+3. vlm-first: PASS no Gemini request (no key) / ends uncertain or error, not identified
+hosts contacted in 1-3: api.cloudflare.com
+4. control (fake key set): PASS fallback becomes Gemini / the Gemini request is recorded
+ALL PASSED
+```
+`check:protected` OK (749/749); `test:scanner` 12/15 = the recorded baseline (same 3 pre-existing failures:
+m4_csl_collapse_prevention, registry_and_prompt_invariants, fine_grained_regression).
+
+**Owner step (Vercel → Project → Settings → Environment Variables):**
+1. Delete `GEMINI_API_KEY` from Production, Preview and Development.
+2. Check `VISION_PROVIDER` is `cloudflare` or absent.
+3. Check `AI_PIPELINE` is not `vlm-first`, and `VLM_FIRST_ENABLED` is not `true`. Tell me both values (OQ-L6).
+4. Redeploy.
+5. Verify live: do one scan, then open Vercel → Logs for `/api/analyze`. The router line must show
+   `fallbackProvider: 'ApexFallbackEngine'`, never `'GeminiProvider'`. The database does not record the provider
+   (checked: no provider column in `public`).
+
+**After the owner confirms**, remove Gemini from `public/privacy.html` (A8).
+
+Outstanding risk: with no AI fallback, a Cloudflare outage or the daily 10k-neuron cap means "Scanner is busy"
+(honest failure, no wrong card). clef-flash cannot be a replacement fallback (Part B: it only chooses among candidates).
