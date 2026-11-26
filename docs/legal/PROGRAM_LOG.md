@@ -1,0 +1,111 @@
+# Apex legal and policy risk program: log
+
+> **DRAFT — FOR LAWYER REVIEW.** This is an engineering audit, not legal advice. Nothing here says Apex "is compliant".
+> A rule marked UNVERIFIED has not yet been checked against an official source.
+
+## §0 Change control
+- Started 2026-11-26 from commit `2a03ee7` on `ui/replace-v1`. The brief asks for a `legal/risk-reduction` branch from
+  `master`; the project rule (CLAUDE.md) is to work on `ui/replace-v1`, and the release is built from it. **Owner
+  decision pending** (OQ below). Until then: audit and docs only, no code.
+- Protected Scanner AI files (docs/ui-migration/PROTECTED_FILES.md) are not changed by this program without the
+  guard-lift process. `/api/analyze` and `src/ai-engine/**` are protected, so the provider-routing task (§2.1) needs a
+  guard window.
+- No pushes, PRs, merges, releases, or Play Console / Supabase production changes (project rules 3–4). Migrations are
+  written here and applied by the owner.
+
+## External rules checked
+| Rule | Source | Checked | Result |
+|---|---|---|---|
+| Gemini API: only Paid Services for users in the EEA, Switzerland or the UK | https://ai.google.dev/gemini-api/terms (redirects to aistudio.google.com/docs/terms), "Effective March 23, 2026" | 2026-11-26 | Confirmed |
+| Gemini API: not in a service "directed towards or likely to be accessed by" under-18s; users of the API must be 18+ | same | 2026-11-26 | Confirmed |
+| Gemini API: no personal information to Unpaid Services; unpaid content used to improve products, human review possible | same | 2026-11-26 | Confirmed |
+| Every other rule cited in the brief (Play UGC and Child Safety policies, Apple 1.2, HK PDPO s.64, UK OSA dates and fines, DMCC dates, DPDP dates, OSM tile and Nominatim usage policies, CARTO limits, Unsplash licence) | — | — | UNVERIFIED |
+
+## Audit (read-only, 2026-11-26): gap list
+Status: **HAVE**, **PARTIAL** or **MISSING**. Evidence is a file path, the live database (read-only query) or the
+published page.
+
+### P0: highest exposure, cheap to fix (proposed order)
+1. **Gemini free tier is live in the scanner. MISSING safeguard.**
+   - `pipelineConfig.ts`: `geminiScanningEnabled = env.GEMINI_SCANNING_ENABLED !== 'false'`.
+   - The fallback chain is `cloudflare → gemini → retrieval_only`, and the Stage C adjudicator also uses Gemini.
+   - Markets are the UK and HK, and the app is likely used by under-18s, so every Gemini call can breach the terms above.
+   - **Fix without code:** the owner sets `GEMINI_SCANNING_ENABLED=false` in Vercel (Production) and redeploys.
+   - **Fix with code (guard window):** region and age routing in `/api/analyze`.
+   - Note: `privacy.html` names Gemini as a provider.
+2. **Reports go nowhere. MISSING, and the app's message is untrue.**
+   - Every Report button (feed post, comment, public profile, DM) uses `ModerationModal`.
+   - It saves the report only in the phone's `localStorage` (`apex_moderation_reports`), then shows "Our moderation team has received your report."
+   - Live tables `reports` and `user_blocks` exist with 0 rows; nothing in `src/` or `api/` writes to them.
+   - Block is phone-only (store `blockUser`): a blocked user can still DM, friend-request, and appears on other devices.
+   - Play's UGC policy requires working report and block (UNVERIFIED citation).
+   - Fix: write to `reports` / `user_blocks` with RLS, hide blocked users' content and DMs, and a minimal admin queue. Not protected; needs one migration.
+3. **No age gate. MISSING.**
+   - No DOB, age band or teen mode anywhere (code or `profiles` columns).
+   - `terms.html` states an age rule, and the app has no mechanism behind it.
+   - Draft `AGE_DECISION.md` (owner chooses A: 18+ or B: 13+ with Teen mode).
+4. **Third-party photos. PARTIAL.**
+   - `public/spot_ferrari458.jpg`, `spot_porsche996.jpg`, `spot_porsche997.jpg` are used by `src/components/dev/StoreScreenshotFixtures.tsx`, so they may appear in the **Play store screenshots**.
+   - Source and licence unknown, and they may show badges or plates.
+   - 32 `images.unsplash.com` URLs in `src/` (incl. the protected store's default avatar).
+   - Needs `ASSET_LICENCES.md`; replace anything without a clear licence.
+5. **Map tiles and geocoding. PARTIAL.**
+   - `MapScreen.tsx` and `HuntScreen.tsx` load tiles straight from `tile.openstreetmap.org` (attribution present).
+   - `utils/geolocation.ts` calls `nominatim.openstreetmap.org`.
+   - The OSM usage policies are believed to forbid heavy app use (UNVERIFIED).
+   - Needs a tile provider choice (owner: cost) before growth.
+
+### P0: larger builds
+6. **Plate and face blur. MISSING.**
+   - Bucket `social-media` is **public=true** (live).
+   - Published photos are the originals: no blur, readable by anyone with the URL.
+   - Plate text is not OCR'd anywhere (good).
+7. **Location. PARTIAL.**
+   - The post composer offers only `approx_delayed_5` or `private_hidden` (default approx, good).
+   - Friends' map spots use the same approximate, delayed point (D36).
+   - Not yet checked:
+     - the scan-time default (`profiles.default_privacy_level`);
+     - whether "delayed" is enforced on the server;
+     - Hunt target precision.
+8. **Physical safety. MISSING.** No speed lock, no safety interstitial, no "public road" confirmation for Hunts, no exclusion zones.
+9. **Terms acceptance before posting, commenting or DMs. MISSING.** No versioned record.
+10. **Public `community-guidelines` and `child-safety` pages. MISSING.** `public/` has privacy, terms and account-deletion only. Play's Child Safety Standards need a published page and contact (UNVERIFIED citation).
+11. **Media metadata. PARTIAL.**
+    - Photos are re-encoded through a canvas before upload, which strips EXIF.
+    - Scans are downscaled.
+    - **Videos are uploaded as recorded**: phone MP4s can carry GPS (UNVERIFIED for our capture path).
+
+### P1
+12. **Accuracy labels. PARTIAL.**
+    - `Card3DDetail` says "Est. Market Value Range".
+    - `RelicCard` says "Market Value" with no estimate label.
+    - No "AI can be wrong" line on the result screen (to check).
+    - No per-spec source flag.
+13. **Brands. MISSING.**
+    - No "not affiliated with any manufacturer" line in the app, terms or privacy policy.
+    - No manufacturer logo files found in `public/` or `src/assets` by name; the card art audit is still to do.
+14. **OSS and font licences. MISSING.** No in-app screen and no `OSS_LICENCES.md`. Font OFL files are already an owner to-do (D-P1-3).
+15. **Monetization. HAVE (mostly).**
+    - The paywall shows store prices, "Renews automatically. Cancel anytime in Google Play.", and Restore purchases.
+    - Coins are not sold; no paid random items.
+    - Still to do:
+      - the ToS line "coins/XP have no cash value";
+      - a direct link to the Play subscriptions page;
+      - UK renewal reminders (DMCC, UNVERIFIED dates).
+16. **Rights. HAVE / PARTIAL.**
+    - Delete account: HAVE (L1, `api/account/delete.js`: files, rows, verify).
+    - Web deletion page: HAVE (`account-deletion.html`, mail request).
+    - Download my data: MISSING.
+17. **Privacy pack.** Not started: DATA_MAP, sub-processors, DPIA, breach playbook, retention jobs, Data Safety answers.
+18. **OSA pack, creator agreement, terms and guidelines rewrite, OWNER_ACTIONS, RISK_REGISTER.** Not started.
+19. **Security hygiene. PARTIAL.**
+    - Every public table has RLS (live check: none without).
+    - DMs participant-only (D40).
+    - No rate limits on report, DM or friend-request.
+
+## Open questions for the owner
+- **OQ-L1 Branch:** `ui/replace-v1` (project rule, release branch) or a new `legal/risk-reduction` from `main`?
+- **OQ-L2:** set `GEMINI_SCANNING_ENABLED=false` in Vercel now? This costs scan quality when Cloudflare is busy.
+- **OQ-L3:** age policy A (18+) or B (13+ Teen mode). Needed before the age gate is built.
+- **OQ-L4:** map tile provider and budget.
+- **OQ-L5:** source and licence of the three `spot_*.jpg` photos, and which images are in the live store screenshots.
