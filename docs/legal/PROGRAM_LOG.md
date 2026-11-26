@@ -287,3 +287,33 @@ Before Hunts return they need: a real server, safety screens, a speed lock, "pub
 
 Note on onboarding copy: I removed my first replacement line, "never your exact position". It is not true while
 `garage` exposes exact coordinates (A2 outstanding / A6).
+
+### A5 Redaction and metadata (item 6, owner choice "manual blur + confirmation"): PART DONE
+**Done, end to end:**
+1. **Video metadata stripped before upload.** `src/features/media/stripMp4Metadata.ts`:
+   - Every `udta` / `meta` box in `moov` and in each `trak`, plus top-level `udta` / `meta` / `uuid` (XMP), becomes a `free` box **with its bytes zeroed**. That covers phone GPS `©xyz`, Apple `ISO6709` location keys, the device model and XMP GPS.
+   - Sizes and offsets are unchanged, so the video plays.
+   - `prepareVideoForUpload`: a video that cannot be cleaned (a damaged MP4, or an unknown container other than WebM) is **refused** (`UnsupportedVideoError`). Nothing is uploaded and the composer shows why.
+   - Used by the new composer (`composerData.uploadItem`) and the legacy `MediaPostComposerModal` (reachable only with the new UI off).
+   - Photos were already re-encoded on a canvas, which drops EXIF.
+2. **A required check on every post** with media: "No readable number plates, faces of other people or home addresses". Post stays disabled, with the reason shown, until it is ticked. Ticking resets for each new composer.
+
+**Evidence:**
+- `node node_modules/tsx/dist/cli.mjs scripts/legal/test-strip-mp4.ts` **ALL PASSED (16)**:
+  - GPS, Apple key, model (moov and trak) and XMP gone from the bytes;
+  - size unchanged; samples at the same offset; `mvhd` byte-identical;
+  - exactly the 4 metadata boxes wiped; input not modified; running twice is harmless;
+  - WebM, truncated MP4 and a bad box size are all left untouched (and then refused at upload, except WebM).
+- e2e "video metadata (A5)" calls the app's real `uploadItem` in the browser:
+  - the body the storage server receives has no GPS and no model, and holds the same 228-byte MP4 with its samples;
+  - a damaged MP4 gives `UnsupportedVideoError` and nothing is uploaded.
+- e2e composer tests: Post is disabled with the reason shown until the check is ticked; then all 4 composer tests pass.
+- Full `test:ui:e2e`: 61/62 in the full run. The one failure was a Windows file lock while saving a screenshot (`paywall-pro.png` open elsewhere); that test passes alone.
+- Lint boundary PASSED; `check:protected` OK; `tsc -b` clean.
+
+**Design note:** the check row is not in the design pack. It is a legal requirement and uses the composer's own row and Toggle style.
+
+**OPEN in A5:**
+- The tap-to-blur editor (`BlurEditor.tsx`) is not built yet.
+- **Scan card photos** (`garage.image_url`, readable by everyone) are written by the protected store and are not blurred or checked. A guard window is needed (proposal to follow).
+- Automatic plate and face detection is planned for later.

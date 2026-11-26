@@ -1320,6 +1320,10 @@ test('composer (F07, item 7, COMPOSER_EXTRAS switched off): Upload opens the NEW
   await page.locator('[data-testid="cp-pick-card"]').first().click();
   await page.waitForSelector('[data-testid="cp-picker"]', { state: 'detached', timeout: 3000 });
   assert((await upper(cp.locator('.cp-car-h'))) === 'FERRARI F40' && (await upper(cp.locator('.cp-tier'))) === 'LEGENDARY', 'tagged car row');
+  // legal sprint A5: Post stays disabled until the "no plates, faces or homes" check is on
+  assert(await cp.locator('[data-testid="cp-post"]').isDisabled(), 'Post enabled without the safety check');
+  assert(/number plates/.test(await cp.locator('[data-testid="cp-problem"]').innerText()), 'safety check reason not shown');
+  await cp.locator('[data-testid="cp-safety"]').click();
   // a failed write: shown inline, the composer stays open with everything in it
   await cp.locator('[data-testid="cp-post"]').click();
   await page.waitForSelector('[data-testid="cp-problem"]:has-text("Could not post")', { timeout: 5000 });
@@ -1380,6 +1384,7 @@ test('composer (F07, COMPOSER_EXTRAS on by default): 2 photos, crop, alt text, l
   await cp.locator('[data-testid="cp-sharing"]').click();
   await cp.locator('[aria-label="Who can comment"] [role="radio"]:has-text("Nobody")').click();
   await cp.locator('[aria-label="Visibility"] [role="radio"]:has-text("Friends")').click();
+  await cp.locator('[data-testid="cp-safety"]').click(); // A5
   // a failed post_media write deletes the post row and keeps the composer
   await cp.locator('[data-testid="cp-post"]').click();
   await page.waitForSelector('[data-testid="cp-problem"]:has-text("Could not post")', { timeout: 5000 });
@@ -1439,6 +1444,7 @@ test('composer (F07, COMPOSER_EXTRAS): 10-item limit, remove, drag to reorder (w
   assert((await cp.locator('[data-testid="cp-location-text"]').innerText()).startsWith('Shown as: London, approx. · visible after 5 minutes'), 'location text');
   assert(!(await cp.locator('[data-testid="cp-location-text"]').innerText()).includes('15'), 'a 15-minute delay is claimed');
   await cp.locator('[data-testid="cp-location"]').click();
+  await cp.locator('[data-testid="cp-safety"]').click(); // A5
   await cp.locator('[data-testid="cp-post"]').click();
   await page.waitForSelector('[data-testid="composer"]', { state: 'detached', timeout: 5000 });
   const post = JSON.parse(calls.find(c => c.table === 'posts' && c.method === 'POST').body);
@@ -2213,6 +2219,46 @@ test('moderation queue (A3): admin only; hide / suspend go to the server; suspen
   for (let i = 0; i < 20 && !calls.some(c => c.table === 'rpc/ack_my_warning'); i++) await sleep(100);
   assert(calls.some(c => c.table === 'rpc/ack_my_warning'), 'warning not acknowledged on the server');
   assert(errors.filter(e => !/Failed to load resource|FIXTURE|p\.jpg|a\.jpg/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+// Legal sprint A5: the composer's real upload path sends a video WITHOUT its GPS / device metadata; a damaged MP4 is
+// refused and nothing is uploaded. (The byte-level rules are in scripts/legal/test-strip-mp4.ts.)
+test('video metadata (A5): uploaded videos carry no GPS or device model; a damaged MP4 is not uploaded', async ({ page, errors }) => {
+  await bootApp(page);
+  const uploads = [];
+  await page.route('**/storage/v1/object/social-media/**', async route => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: '' });
+    uploads.push({ url: req.url(), body: req.postDataBuffer() });
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ Key: 'social-media/x', path: 'x' }) });
+  });
+  const GPS = '+51.5072-000.1276+011.000/';
+  const MODEL = 'Pixel 8 Pro FIXTURE';
+  const result = await page.evaluate(async ([me, gps, model]) => {
+    const enc = s => Uint8Array.from(s, c => c.charCodeAt(0));
+    const cat = (...p) => { const o = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of p) { o.set(x, i); i += x.length; } return o; };
+    const box = (t, ...p) => { const b = cat(...p); const h = new Uint8Array(8); new DataView(h.buffer).setUint32(0, 8 + b.length); h.set(enc(t), 4); return cat(h, b); };
+    const mp4 = cat(box('ftyp', enc('isom'), new Uint8Array(4), enc('isommp42')),
+      box('moov', box('mvhd', new Uint8Array(100)), box('udta', box('©xyz', new Uint8Array(4), enc(gps)), box('©mod', enc(model)))),
+      box('mdat', enc('SAMPLES')));
+    const { uploadItem } = await import('/src/features/composer/composerData.ts');
+    const item = (bytes, name) => ({ key: name, kind: 'video', file: new File([bytes], name, { type: 'video/mp4' }), previewUrl: '', status: 'queued', alt: '' });
+    const ok = await uploadItem(me, item(mp4, 'clip.mp4'), 0).then(() => 'uploaded', e => `error: ${e.message}`);
+    const bad = await uploadItem(me, item(mp4.slice(0, mp4.length - 3), 'broken.mp4'), 1).then(() => 'uploaded', e => `error: ${e.name}: ${e.message}`);
+    return { ok, bad, size: mp4.length };
+  }, [ME, GPS, MODEL]);
+  assert(result.ok === 'uploaded', `clean video not uploaded: ${result.ok}`);
+  const video = uploads.find(u => u.url.includes('clip.mp4'));
+  assert(video && video.body, 'no video upload captured');
+  const text = video.body.toString('latin1');
+  assert(!text.includes(GPS) && !text.includes(MODEL), 'uploaded video still contains GPS or the device model');
+  // the storage client sends the file inside a multipart form: find the MP4 in it (from its ftyp box) and compare
+  const at = text.indexOf('ftypisom') - 4;
+  const file = at >= 0 ? text.slice(at, at + result.size) : '';
+  assert(file.length === result.size && file.endsWith('SAMPLES'), `video content or size changed (found ${file.length} bytes of ${result.size})`);
+  assert(/UnsupportedVideoError/.test(result.bad), `damaged MP4: ${result.bad}`);
+  assert(!uploads.some(u => u.url.includes('broken.mp4')), 'a damaged MP4 was uploaded');
+  assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
 // D39: deleting your own post deletes the server row, its media rows and its files (only inside your own folder).

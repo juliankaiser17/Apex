@@ -105,7 +105,9 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
 
   const car: CarCard | null = useMemo(() => garage.find(c => c.id === carId) ?? null, [garage, carId]);
   const location = locationState(locationMode, user.city);
-  const problem = postProblem({ signedIn, media, caption });
+  // legal sprint A5: the poster confirms, for this post, that it shows no readable plates, faces or homes
+  const [safetyOk, setSafetyOk] = useState(false);
+  const problem = postProblem({ signedIn, media, caption }) ?? (media.length > 0 && !safetyOk ? t.safetyNeeded : null);
   const dirty = media.length > 0 || caption.trim() !== '' || carId !== null || notInGarage || JSON.stringify(options) !== JSON.stringify(DEFAULT_OPTIONS);
 
   // Restore a saved draft on open (text and choices; files cannot be kept).
@@ -164,7 +166,7 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
           URL.revokeObjectURL(item.previewUrl);
           setMedia(list => list.filter(m => m.key !== item.key));
           setSelected(s => (s === item.key ? null : s));
-          setMediaError(t.unsupportedPhoto);
+          setMediaError(e.message || t.unsupportedPhoto);
           return;
         }
         patch(item.key, { status: 'failed' });
@@ -546,6 +548,15 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
                 </section>
               )}
 
+              {media.length > 0 && (
+                <div className="cp-row" data-testid="cp-safety-row">
+                  <div className="cp-row-t">
+                    <div id="cp-safety-l">{t.safetyCheck}</div>
+                    <div className="cp-sub">{t.safetyCheckSub}</div>
+                  </div>
+                  <Toggle aria-labelledby="cp-safety-l" data-testid="cp-safety" checked={safetyOk} onChange={setSafetyOk} />
+                </div>
+              )}
               <div className="cp-foot">
                 <Button variant="outline" size="lg" className="cp-draft" data-testid="cp-save-draft" disabled={posting} onClick={keepDraft}>
                   {t.saveDraft}

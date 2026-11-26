@@ -17,6 +17,7 @@ import { supabase } from '../../lib/supabase';
 import { sounds } from '../../utils/audio';
 import type { FeedPost } from '../../types/apex';
 import { prepareImage, UnsupportedPhotoError, UPLOAD_CACHE_CONTROL, VIDEO_MAX_SECONDS, videoDuration } from '../../features/media/prepareImage';
+import { prepareVideoForUpload } from '../../features/media/stripMp4Metadata';
 
 interface MediaPostComposerModalProps {
   isOpen: boolean;
@@ -241,6 +242,8 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
           // metadata): stop with the reason.
           const prepared = mediaType === 'image' ? await prepareImage(selectedFile).catch(() => null) : null;
           if (mediaType === 'image' && !prepared) throw new UnsupportedPhotoError();
+          // legal sprint A5: videos without location / device metadata, or not at all
+          if (mediaType !== 'image') body = await prepareVideoForUpload(selectedFile);
           if (prepared) {
             const { full, thumb } = prepared;
             const base = cleanFileName.replace(/\.[^.]+$/, '') || 'photo';

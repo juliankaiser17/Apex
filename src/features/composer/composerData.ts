@@ -13,6 +13,7 @@
 import { isValidUuid, supabase } from '../../lib/supabase';
 import type { CarCard, FeedPost, UserProfile } from '../../types/apex';
 import { prepareImage, UNSUPPORTED_PHOTO, UnsupportedPhotoError, UPLOAD_CACHE_CONTROL, VIDEO_MAX_SECONDS, videoDuration } from '../media/prepareImage';
+import { prepareVideoForUpload } from '../media/stripMp4Metadata';
 
 export const CAPTION_MAX = 500;
 export const ALT_MAX = 300;
@@ -103,6 +104,10 @@ export const composerCopy = {
   keepEditing: 'Keep editing',
   posted: 'Posted',
   needMedia: 'Add a photo or video to post.',
+  // legal sprint A5: a required check before every post (no number plates, faces or homes of other people)
+  safetyCheck: 'No readable number plates, faces of other people or home addresses',
+  safetyCheckSub: 'Blur them or pick another photo. Posts that show them can be removed.',
+  safetyNeeded: 'Confirm there are no readable number plates, faces or home addresses.',
   waitUploads: 'Wait for the uploads to finish.',
   fixUploads: 'An upload failed. Retry it or remove it.',
   tooLong: (n: number) => `The caption is ${n} characters too long.`,
@@ -305,7 +310,9 @@ export async function uploadItem(userId: string, item: MediaItem, index: number)
     return { path: stored, url: publicUrl(stored), thumbPath, thumbUrl };
   }
   const path = `${stamp}_${safeName(item.file.name)}`;
-  const up = await supabase.storage.from(BUCKET).upload(path, item.file, { cacheControl: UPLOAD_CACHE_CONTROL, upsert: false, contentType: item.file.type || undefined });
+  // legal sprint A5: a video goes up without its location / device metadata, or not at all (UnsupportedVideoError)
+  const body = item.kind === 'video' ? await prepareVideoForUpload(item.file) : item.file;
+  const up = await supabase.storage.from(BUCKET).upload(path, body, { cacheControl: UPLOAD_CACHE_CONTROL, upsert: false, contentType: item.file.type || undefined });
   if (up.error) throw up.error;
   const url = publicUrl(up.data?.path || path);
   if (item.kind === 'video' && item.thumbDataUrl) {
