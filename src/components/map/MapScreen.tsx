@@ -16,6 +16,7 @@ import { isNewUiEnabled } from '../../ui/flags';
 import { sharingCopy, useLocationSharing } from '../../features/privacy/locationSharing';
 import { useOwnSpots } from '../../features/privacy/ownSpots';
 import { loadFriendCard, loadFriendSpots, useFriendSpots, type FriendSpot } from '../../features/map/friendSpots';
+import { ModerationModal } from '../moderation/ModerationModal';
 
 // NEW_UI: the draggable "Nearby cars" sheet (item 8b, F08, DECISIONS D18) replaces the "Found nearby" panel and the
 // hunt banner; lazy so the old UI does not load it.
@@ -191,6 +192,8 @@ export interface MapSpotPin extends CarCard {
   isOwn?: boolean;
   /** a friend's scan (D36): their handle, shown in the popup */
   friendName?: string;
+  /** whose card it is, when known (friend spots): lets you report the spot (legal sprint A2) */
+  ownerId?: string;
 }
 
 const ActiveHuntCard: React.FC<{
@@ -258,6 +261,7 @@ export const MapScreen: React.FC = () => {
     return () => window.clearInterval(t);
   }, [meId]);
   const [selectedPin, setSelectedPin] = useState<MapSpotPin | null>(null);
+  const [reportPin, setReportPin] = useState<MapSpotPin | null>(null);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [selectedCity, setSelectedCity] = useState<CityLocation | null>(null);
   const [gtaAnimationPhase, setGtaAnimationPhase] = useState<'ascent' | 'pan' | 'descent' | null>(null);
@@ -382,7 +386,8 @@ export const MapScreen: React.FC = () => {
         city: card.city || 'Radar Sector',
         distance: distanceStr,
         isOwn: ownIds.has(card.id),
-        friendName: (card as Partial<FriendSpot>).ownerName
+        friendName: (card as Partial<FriendSpot>).ownerName,
+        ownerId: (card as Partial<FriendSpot>).ownerId
       };
     });
   }, [garage, feedPosts, friendSpots, ownPositions, liveCoords.latitude, liveCoords.longitude]);
@@ -733,6 +738,18 @@ export const MapScreen: React.FC = () => {
         )}
       </button>
 
+      {reportPin && reportPin.ownerId && (
+        <ModerationModal
+          isOpen
+          targetType="spot"
+          targetId={reportPin.id.replace(/^map-spot-/, '')}
+          targetUserId={reportPin.ownerId}
+          targetUsername={(reportPin.friendName || 'spotter').replace(/^@/, '')}
+          onClose={() => setReportPin(null)}
+          onActionComplete={() => { setReportPin(null); setSelectedPin(null); }}
+        />
+      )}
+
       {/* Pin Tap Detail Bottom Sheet */}
       {selectedPin && (
         <div className="absolute bottom-20 left-4 right-4 z-40 max-w-md mx-auto bg-[#111111]/95 backdrop-blur-md border border-[#E8B84B]/50 hover:border-[#E8B84B] rounded-xl p-4 shadow-2xl transition-all pointer-events-auto">
@@ -791,6 +808,16 @@ export const MapScreen: React.FC = () => {
                   </button>
                 )}
 
+                {!selectedPin.isOwn && selectedPin.ownerId && (
+                  <button
+                    data-testid="map-report-spot"
+                    aria-label="Report this spot"
+                    onClick={() => setReportPin(selectedPin)}
+                    className="px-3 py-2 rounded-lg bg-[#1A1A1A] text-[#F0EBE3] font-display text-sm hover:bg-[#2C2C2C] border border-[#2C2C2C]"
+                  >
+                    <ShieldAlert className="w-4 h-4" />
+                  </button>
+                )}
                 <button
                   onClick={() => setSelectedPin(null)}
                   className="px-3 py-2 rounded-lg bg-[#1A1A1A] text-[#F0EBE3] font-display text-sm hover:bg-[#2C2C2C] border border-[#2C2C2C]"

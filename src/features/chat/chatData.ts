@@ -33,12 +33,13 @@ export const chatCopy = {
   empty: (h: string) => `No messages yet. Say hello to @${h}.`,
   signIn: 'Sign in to message spotters.',
   noAccount: 'This spotter has no account, so they cannot get messages.',
+  blocked: "You can't message this spotter. One of you has blocked the other.",
   error: 'Could not open this chat. Check your connection.',
   retry: 'Retry',
   list: (h: string) => `Messages with @${h}`,
 } as const;
 
-export type ChatStatus = 'loading' | 'ready' | 'error' | 'signIn' | 'noAccount';
+export type ChatStatus = 'loading' | 'ready' | 'error' | 'signIn' | 'noAccount' | 'blocked';
 
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v));
@@ -115,6 +116,11 @@ export function useConversation(recipientId: string, meId: string | undefined) {
     (async () => {
       const { data: conv, error: convErr } = await supabase.rpc('get_or_create_direct_conversation', { p_recipient_id: recipientId });
       const convId = str((conv as Row | null)?.conversation_id);
+      // legal sprint A2: the server refuses a chat across a block (2026-11-27_moderation.sql)
+      if (convErr && /blocked/i.test(`${convErr.message ?? ''} ${(convErr as { details?: string }).details ?? ''}`)) {
+        if (alive) setStatus('blocked');
+        return;
+      }
       if (convErr || !convId) throw convErr ?? new Error('no conversation');
       const { data, error } = await supabase
         .from('messages')

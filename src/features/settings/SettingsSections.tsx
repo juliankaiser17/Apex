@@ -13,6 +13,7 @@ import { featureFlags } from '../../ui/flags';
 import { sharingCopy, useLocationSharing } from '../privacy/locationSharing';
 import { DRIVER_TITLES, USERNAME_RE, settingsCopy as t } from './settingsData';
 import { requestAccountDeletion } from './accountDeletion';
+import { moderationCopy, unblockUserSaved, useBlockedProfiles } from '../moderation/moderationData';
 
 const caps = { fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--text-muted)', margin: '30px 0 4px' } as const;
 export const rowBtn = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: 0, background: 'none', border: 0, borderTop: '1px solid var(--hairline)', color: 'var(--text)', textAlign: 'left', cursor: 'pointer' } as const;
@@ -185,10 +186,20 @@ export function PrivacySection() {
   );
 }
 
+/** Legal sprint A2: the list comes from the server (names, not ids); Unblock is saved there before it changes here. */
 function BlockedUsersRow() {
   const blocked = useApexStore(s => s.user.blockedUsers) ?? [];
-  const unblock = useApexStore(s => s.unblockUser);
+  const profiles = useBlockedProfiles(s => s.list);
   const [open, setOpen] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const name = (id: string) => profiles.find(p => p.id === id)?.username;
+  const unblock = async (id: string) => {
+    if (busyId) return;
+    setBusyId(id);
+    const r = await unblockUserSaved(id);
+    setBusyId(null);
+    if (!r.ok) toast(moderationCopy.failure[r.reason]);
+  };
   return (
     <>
       <button type="button" className="ui-press" onClick={() => setOpen(true)} style={{ ...rowBtn, minHeight: 60, borderBottom: '1px solid var(--hairline)', fontSize: 14 }}>
@@ -203,8 +214,8 @@ function BlockedUsersRow() {
         {blocked.length === 0 && <p style={{ margin: '8px 0', fontSize: 13, color: 'var(--text-muted)' }}>{t.blockedEmpty}</p>}
         {blocked.map(id => (
           <div key={id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, borderTop: '1px solid var(--hairline)' }}>
-            <span style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis' }}>{id}</span>
-            <Button variant="outline" onClick={() => unblock(id)}>
+            <span style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis' }}>{name(id) ? `@${name(id)}` : t.blockedUnknown}</span>
+            <Button variant="outline" disabled={busyId === id} onClick={() => void unblock(id)} data-testid="settings-unblock">
               {t.unblock}
             </Button>
           </div>

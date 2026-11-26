@@ -1,11 +1,19 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ShieldAlert, UserX, Flag, CheckCircle, AlertTriangle } from 'lucide-react';
-import { useApexStore } from '../../store/useApexStore';
+import {
+  REPORT_REASONS,
+  applyBlockLocally,
+  blockUserSaved,
+  moderationCopy,
+  submitReport,
+  type ReasonCode,
+  type ReportTargetType,
+} from '../../features/moderation/moderationData';
 
 interface ModerationModalProps {
   isOpen: boolean;
-  targetType: 'post' | 'comment' | 'user';
+  targetType: ReportTargetType;
   targetId: string;
   targetUserId: string;
   targetUsername?: string;
@@ -15,6 +23,10 @@ interface ModerationModalProps {
 
 type ModerationMode = 'menu' | 'report' | 'block_confirm' | 'success';
 
+/**
+ * Report / block sheet. Legal sprint A2: reports and blocks go to the server (features/moderation/moderationData.ts)
+ * and "done" is shown only after the server confirmed; a failure keeps the form open with an honest message.
+ */
 export const ModerationModal: React.FC<ModerationModalProps> = ({
   isOpen,
   targetType,
@@ -24,56 +36,57 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
   onClose,
   onActionComplete
 }) => {
-  const { blockUser } = useApexStore();
   const [mode, setMode] = useState<ModerationMode>('menu');
-  const [reportReason, setReportReason] = useState('Inappropriate Imagery');
+  const [reportReason, setReportReason] = useState<ReasonCode>('harassment');
   const [reportDetails, setReportDetails] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [errorText, setErrorText] = useState('');
 
   if (!isOpen) return null;
 
-  const handleReportSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const reportEntry = {
-        id: `rep_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-        timestamp: new Date().toISOString(),
-        targetType,
-        targetId,
-        targetUserId,
-        reason: reportReason,
-        details: reportDetails.trim()
-      };
-      const existing = JSON.parse(localStorage.getItem('apex_moderation_reports') || '[]');
-      existing.push(reportEntry);
-      localStorage.setItem('apex_moderation_reports', JSON.stringify(existing));
-    } catch (e) {
-      console.warn('Failed to save report to local audit log:', e);
-    }
-
-    setStatusMessage('Thank you for keeping Apex safe. Our moderation team has received your report.');
+  const finish = (message: string, after?: () => void) => {
+    setStatusMessage(message);
     setMode('success');
     setTimeout(() => {
+      // applied after the message: hiding the post first could unmount this sheet (the post hosts it)
+      after?.();
       onActionComplete?.();
       handleClose();
-    }, 1500);
+    }, 1800);
   };
 
-  const handleConfirmBlock = () => {
-    if (blockUser && targetUserId) {
-      blockUser(targetUserId);
+  const handleReportSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setErrorText('');
+    const r = await submitReport(targetType, targetId, reportReason, reportDetails);
+    setBusy(false);
+    if (!r.ok) {
+      setErrorText(moderationCopy.failure[r.reason]);
+      return;
     }
-    setStatusMessage(`@${targetUsername} has been blocked. Their posts and comments will no longer appear.`);
-    setMode('success');
-    setTimeout(() => {
-      onActionComplete?.();
-      handleClose();
-    }, 1500);
+    finish(r.already ? moderationCopy.alreadyReported : moderationCopy.reported);
+  };
+
+  const handleConfirmBlock = async () => {
+    if (busy || !targetUserId) return;
+    setBusy(true);
+    setErrorText('');
+    const r = await blockUserSaved(targetUserId, targetUsername, { local: false });
+    setBusy(false);
+    if (!r.ok) {
+      setErrorText(moderationCopy.failure[r.reason]);
+      return;
+    }
+    finish(moderationCopy.blocked(targetUsername), () => applyBlockLocally(targetUserId, targetUsername));
   };
 
   const handleClose = () => {
     setMode('menu');
     setReportDetails('');
+    setErrorText('');
     onClose();
   };
 
@@ -120,7 +133,7 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
                   </div>
                   <div>
                     <span className="text-sm font-bold text-white block">Report {targetType}</span>
-                    <span className="text-[11px] text-white/50">Flag inappropriate image, spam, or false vehicle</span>
+                    <span className="text-[11px] text-white/50">Plates or faces, harassment, unsafe or fake content</span>
                   </div>
                 </button>
 
@@ -133,7 +146,7 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
                   </div>
                   <div>
                     <span className="text-sm font-bold text-red-400 block">Block @{targetUsername}</span>
-                    <span className="text-[11px] text-red-200/60">Hide all posts, comments, and interactions</span>
+                    <span className="text-[11px] text-red-200/60">No posts, comments, cards or messages between you</span>
                   </div>
                 </button>
               </div>
@@ -147,14 +160,13 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
                   </label>
                   <select
                     value={reportReason}
-                    onChange={(e) => setReportReason(e.target.value)}
+                    onChange={(e) => setReportReason(e.target.value as ReasonCode)}
+                    data-testid="mod-reason"
                     className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-xs text-white focus:outline-none focus:border-red-500"
                   >
-                    <option value="Inappropriate Imagery" className="bg-[#1c1c1c]">Inappropriate / NSFW Imagery</option>
-                    <option value="Spam or Deceptive" className="bg-[#1c1c1c]">Spam or Deceptive Post</option>
-                    <option value="Harassment" className="bg-[#1c1c1c]">Harassment or Hate Speech</option>
-                    <option value="Fake Vehicle Photo" className="bg-[#1c1c1c]">Fake / Stolen Vehicle Photo</option>
-                    <option value="Other" className="bg-[#1c1c1c]">Other Policy Violation</option>
+                    {REPORT_REASONS.map(r => (
+                      <option key={r.code} value={r.code} className="bg-[#1c1c1c]">{r.label}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -166,24 +178,31 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
                     rows={2}
                     value={reportDetails}
                     onChange={(e) => setReportDetails(e.target.value)}
+                    maxLength={1000}
+                    data-testid="mod-details"
                     placeholder="Provide additional details..."
                     className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-xs text-white placeholder-white/30 resize-none focus:outline-none focus:border-red-500"
                   />
                 </div>
 
+                {errorText && (
+                  <p role="alert" data-testid="mod-error" className="text-[11px] text-red-300 leading-relaxed">{errorText}</p>
+                )}
                 <div className="flex gap-2 pt-2">
                   <button
                     type="button"
-                    onClick={() => setMode('menu')}
+                    onClick={() => { setErrorText(''); setMode('menu'); }}
                     className="flex-1 py-2 rounded-xl bg-white/[0.06] text-white/70 hover:text-white text-xs font-semibold"
                   >
                     Back
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2 rounded-xl bg-[#E8B84B] text-black text-xs font-bold shadow-md hover:bg-[#cf9f36]"
+                    disabled={busy}
+                    data-testid="mod-submit"
+                    className="flex-1 py-2 rounded-xl bg-[#E8B84B] text-black text-xs font-bold shadow-md hover:bg-[#cf9f36] disabled:opacity-60"
                   >
-                    Submit Report
+                    {busy ? 'Sending…' : errorText ? 'Try again' : 'Submit Report'}
                   </button>
                 </div>
               </form>
@@ -194,21 +213,26 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
                 <AlertTriangle className="w-10 h-10 text-amber-400 mx-auto" />
                 <h4 className="text-sm font-bold text-white">Block @{targetUsername}?</h4>
                 <p className="text-xs text-white/60 leading-relaxed max-w-xs mx-auto">
-                  You will no longer see posts, comments, or direct messages from @{targetUsername}. They will not be notified.
+                  {moderationCopy.blockConfirm(targetUsername)}
                 </p>
+                {errorText && (
+                  <p role="alert" data-testid="mod-error" className="text-[11px] text-red-300 leading-relaxed">{errorText}</p>
+                )}
 
                 <div className="flex gap-2 pt-3">
                   <button
-                    onClick={() => setMode('menu')}
+                    onClick={() => { setErrorText(''); setMode('menu'); }}
                     className="flex-1 py-2.5 rounded-xl bg-white/[0.06] text-white/70 hover:text-white text-xs font-semibold"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleConfirmBlock}
-                    className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-md"
+                    disabled={busy}
+                    data-testid="mod-block-confirm"
+                    className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-md disabled:opacity-60"
                   >
-                    Confirm Block
+                    {busy ? 'Blocking…' : errorText ? 'Try again' : 'Confirm Block'}
                   </button>
                 </div>
               </div>
@@ -217,7 +241,7 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
             {mode === 'success' && (
               <div className="py-6 text-center space-y-2">
                 <CheckCircle className="w-10 h-10 text-emerald-400 mx-auto animate-bounce" />
-                <p className="text-xs text-white/80 font-medium px-2 leading-relaxed">
+                <p data-testid="mod-success" className="text-xs text-white/80 font-medium px-2 leading-relaxed">
                   {statusMessage}
                 </p>
               </div>

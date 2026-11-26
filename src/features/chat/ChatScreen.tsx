@@ -93,7 +93,7 @@ export default function ChatScreen({ recipient, meId, onClose, onOpenProfile }: 
   };
 
   const ready = chat.status === 'ready';
-  const notice = chat.status === 'signIn' ? t.signIn : chat.status === 'noAccount' ? t.noAccount : null;
+  const notice = chat.status === 'signIn' ? t.signIn : chat.status === 'noAccount' ? t.noAccount : chat.status === 'blocked' ? t.blocked : null;
 
   return createPortal(
     <>

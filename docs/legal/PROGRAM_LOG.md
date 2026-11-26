@@ -151,3 +151,60 @@ m4_csl_collapse_prevention, registry_and_prompt_invariants, fine_grained_regress
 
 Outstanding risk: with no AI fallback, a Cloudflare outage or the daily 10k-neuron cap means "Scanner is busy"
 (honest failure, no wrong card). clef-flash cannot be a replacement fallback (Part B: it only chooses among candidates).
+
+### A2 Persistent reports and blocks (items 2, 3, 5): CODE DONE, OWNER STEP PENDING (apply migration)
+**Server:** `docs/ui-migration/db/migrations/2026-11-27_moderation.sql`, rollback `..._rollback.sql`. Built on the live
+`reports` / `user_blocks` (definitions read 2026-11-26).
+
+`submit_report()` is now the only way to report:
+- It checks that the target exists and that the reporter can see it (messages: members only).
+- Own content is refused.
+- One report per person and target.
+- Content is auto-hidden at 3 distinct reporters (setting `report_autohide_threshold`); `child_safety` hides at once.
+- Direct inserts into `reports` are closed.
+
+Blocking:
+- `block_user()` also ends the friendship and follows both ways. `unblock_user()` and `get_my_blocks()` (with names) were added too.
+- RESTRICTIVE policies: across a block, neither side sees the other's posts, comments, cards (garage) or messages.
+- Neither side can message, comment, friend-request or follow the other. `get_or_create_direct_conversation` refuses.
+
+Hidden content: `hidden_at` / `hidden_reason` on posts, comments and garage. Hidden rows are visible only to the owner
+and admins (`apex_admins`, filled by the owner).
+
+**App:**
+- `src/features/moderation/moderationData.ts`: report, block, unblock and the block-list sync. Blocks that were saved only on the phone are sent up once.
+- `ModerationModal.tsx`:
+  - the full reason list;
+  - "Report received" appears **only after the server saved it**;
+  - a failure shows an honest error with "Try again";
+  - guests get "Sign in to report or block";
+  - the localStorage report log is removed.
+- Settings blocked list: names instead of ids; Unblock is saved on the server; the "applies on this device" note is gone.
+- Chat: a "blocked" state when the server refuses.
+- Map: a Report button on friends' spots.
+
+**Evidence:**
+- `node scripts/ui-migration/test-moderation-sql.mjs` gives **132 passed, 0 failed**. The suite runs on first apply, re-apply, after rollback, and again after re-apply. It covers:
+  - row contents, duplicates, own content, unknown reason or target, guests, closed direct inserts, unreadable reports;
+  - messages only by members, and auto-hide at 3;
+  - hidden rows visible to owner and admin only, child-safety auto-hide;
+  - block both directions (posts, comments, cards, messages; chat, friend request, follow and comment refused);
+  - third parties unaffected and unable to learn about the block;
+  - unblock restores everything.
+- e2e "moderation (A2)" passes (twice in a row):
+  - a server failure shows an error and no success;
+  - success appears only after the server answers, and the request body is checked;
+  - no localStorage log;
+  - block is sent to the server and applied;
+  - the Settings list shows `@apex_rival`, and unblock is sent and applied;
+  - a guest is refused and nothing is sent.
+- Full `test:ui:e2e`: the other 58 tests pass. `lint` boundary PASSED; `check:protected` OK; `tsc -b` clean.
+
+**Owner step:** apply `2026-11-27_moderation.sql` in the Supabase SQL editor **before** releasing 1.0.19. Without it the
+new app shows "Couldn't send it" for reports and blocks: honest, but not working. After it is applied I verify live
+with read-only queries and a rolled-back write test.
+
+**Outstanding:**
+- Nobody reads reports yet (A3: admin queue).
+- No e-mail or push alert for child-safety reports.
+- The live `garage` table is publicly readable **with exact `latitude` / `longitude`**. The app's "approximate, delayed" map point is computed on the phone, so anyone calling the API directly gets the exact spot. This is a **P0 location risk**, added to A6. Fixing it needs a column revoke plus an approximate view. The protected store reads these columns, so a guard window is likely needed.

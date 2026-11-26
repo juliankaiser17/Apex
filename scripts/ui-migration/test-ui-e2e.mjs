@@ -2046,6 +2046,82 @@ test('likes (D41): saved, read back after a feed reload, unlike deletes, a refus
   assert(errors.filter(e => !/Failed to load resource|p\.jpg|a\.jpg|FIXTURE|500/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// Legal sprint A2: a report is "received" only after the server saved it; block is saved on the server; guests refused.
+test('moderation (A2): report shows success only after the server saved it; block persists; guest refused', async ({ page, errors }) => {
+  await bootApp(page);
+  const POST = '00000000-0000-4000-8000-0000000000c7';
+  let reportMode = 'fail';
+  let blocks = [];
+  const calls = await stubRest(page, c => {
+    if (c.table === 'rpc/submit_report') return reportMode === 'fail' ? { status: 500, body: { message: 'FIXTURE outage' } } : { body: { ok: true, id: '00000000-0000-4000-8000-0000000000f1', hidden: false } };
+    if (c.table === 'rpc/block_user') { blocks = [{ user_id: THEM, username: 'apex_rival', avatar_url: null, blocked_at: new Date().toISOString() }]; return { body: { ok: true } }; }
+    if (c.table === 'rpc/unblock_user') { blocks = []; return { body: { ok: true } }; }
+    if (c.table === 'rpc/get_my_blocks') return { body: blocks };
+  });
+  const seed = () => page.evaluate(([me, them, id]) => {
+    const post = { id, user: { id: them, username: 'apex_rival', avatarUrl: '/__fixture__/a.jpg', level: 3 }, mediaType: 'image', mediaUrl: '/__fixture__/p.jpg', caption: 'REPORT ME', likesCount: 0, commentsCount: 0, isLiked: false, createdAt: new Date().toISOString(), comments: [] };
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore.getState();
+    window.useApexStore.setState({ user: { ...s.user, id: me, blockedUsers: [] }, feedPosts: [post] });
+    s.setActiveTab('social');
+  }, [ME, THEM, POST]);
+  await seed();
+  const flag = page.locator('button[title="Report or block"]').first();
+  await flag.click();
+  await page.locator('button:has-text("Report post")').click();
+  await page.selectOption('[data-testid="mod-reason"]', 'privacy_plate_or_face');
+  await page.fill('[data-testid="mod-details"]', 'plate readable');
+  // 1. the server fails: an honest error, no "received"
+  await page.click('[data-testid="mod-submit"]');
+  await page.waitForSelector('[data-testid="mod-error"]', { timeout: 5000 });
+  assert((await page.locator('[data-testid="mod-success"]').count()) === 0, 'success shown although the server failed');
+  assert((await page.locator('[data-testid="mod-submit"]').innerText()) === 'Try again', 'no retry after a failure');
+  // 2. the server saves it: now "received"
+  reportMode = 'ok';
+  await page.click('[data-testid="mod-submit"]');
+  await page.waitForSelector('[data-testid="mod-success"]', { timeout: 5000 });
+  assert(/Report received/.test(await page.locator('[data-testid="mod-success"]').innerText()), 'success text');
+  const sent = JSON.parse(calls.filter(c => c.table === 'rpc/submit_report').pop().body);
+  assert(sent.p_target_type === 'post' && sent.p_target_id === POST && sent.p_reason_code === 'privacy_plate_or_face' && sent.p_details === 'plate readable', `report body: ${JSON.stringify(sent)}`);
+  assert((await page.evaluate(() => localStorage.getItem('apex_moderation_reports'))) === null, 'still writes the phone-only report log');
+  await page.waitForSelector('[data-testid="mod-success"]', { state: 'detached', timeout: 5000 });
+  // 3. block: saved on the server, then hidden here; the Settings list shows the name; unblock goes to the server
+  await flag.click();
+  await page.locator('button:has-text("Block @apex_rival")').click();
+  await page.click('[data-testid="mod-block-confirm"]');
+  await page.waitForSelector('[data-testid="mod-success"]', { timeout: 5000 });
+  assert(calls.some(c => c.table === 'rpc/block_user' && JSON.parse(c.body).p_user === THEM), 'block not sent to the server');
+  await page.waitForSelector('[data-testid="mod-success"]', { state: 'detached', timeout: 5000 });
+  assert(await page.evaluate(them => window.useApexStore.getState().user.blockedUsers.includes(them) && window.useApexStore.getState().feedPosts.length === 0, THEM), 'block not applied on the phone');
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('home'));
+  await page.click('[data-testid="header-gear"]');
+  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+  await page.click('button:has-text("Blocked users")');
+  await page.waitForSelector('text=@apex_rival', { timeout: 5000 });
+  await page.click('[data-testid="settings-unblock"]');
+  for (let i = 0; i < 30 && !calls.some(c => c.table === 'rpc/unblock_user'); i++) await sleep(100);
+  assert(calls.some(c => c.table === 'rpc/unblock_user' && JSON.parse(c.body).p_user === THEM), 'unblock not sent to the server');
+  await page.waitForFunction(them => !window.useApexStore.getState().user.blockedUsers.includes(them), THEM, { timeout: 5000 })
+    .catch(() => { throw new Error('unblock not applied on the phone'); });
+  for (let i = 0; i < 5 && (await page.locator('[data-testid="new-settings"], .ui-scrim').count()); i++) { await page.keyboard.press('Escape'); await sleep(300); }
+  await page.waitForSelector('[data-testid="new-settings"]', { state: 'detached', timeout: 5000 });
+  // 4. a guest cannot report: an honest line, nothing sent
+  const before = calls.filter(c => c.table === 'rpc/submit_report').length;
+  await page.evaluate(([them, id]) => {
+    const s = window.useApexStore.getState();
+    const post = { id, user: { id: them, username: 'apex_rival', avatarUrl: '/__fixture__/a.jpg', level: 3 }, mediaType: 'image', mediaUrl: '/__fixture__/p.jpg', caption: 'REPORT ME', likesCount: 0, commentsCount: 0, isLiked: false, createdAt: new Date().toISOString(), comments: [] };
+    window.useApexStore.setState({ user: { ...s.user, id: 'fixture-user' }, feedPosts: [post] });
+    s.setActiveTab('social');
+  }, [THEM, POST]);
+  await page.locator('button[title="Report or block"]').first().click();
+  await page.locator('button:has-text("Report post")').click();
+  await page.click('[data-testid="mod-submit"]');
+  await page.waitForSelector('[data-testid="mod-error"]', { timeout: 5000 });
+  assert(/Sign in to report/.test(await page.locator('[data-testid="mod-error"]').innerText()), 'guest message');
+  assert(calls.filter(c => c.table === 'rpc/submit_report').length === before, 'a guest report was sent');
+  assert(errors.filter(e => !/Failed to load resource|p\.jpg|a\.jpg|FIXTURE|500/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // D39: deleting your own post deletes the server row, its media rows and its files (only inside your own folder).
 test('delete post (D39): server row, media rows and own files removed; another folder never touched', async ({ page, errors }) => {
   await bootApp(page);
