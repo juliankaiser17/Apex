@@ -52,16 +52,20 @@ export function usesRevenueCat(): boolean {
 }
 
 type RcModule = typeof import('@revenuecat/purchases-capacitor');
-let rcPromise: Promise<RcModule['Purchases']> | null = null;
+// NEVER resolve a promise with the plugin itself: Capacitor plugins are proxies that answer every property, `then`
+// included, so a promise resolved with one waits forever on a native "then" (the "Connecting to the store timed out"
+// bug on device, 2026-11-26). It is always wrapped in a plain object.
+type RcHandle = { P: RcModule['Purchases'] };
+let rcPromise: Promise<RcHandle> | null = null;
 let rcUser: string | null = null;
 
-function rc(): Promise<RcModule['Purchases']> {
+function rc(): Promise<RcHandle> {
   if (!rcPromise) {
     rcPromise = import('@revenuecat/purchases-capacitor').then(async m => {
       // DEBUG logs go to Logcat (tag "[Purchases]") so store problems can be read from a connected phone
       await m.Purchases.setLogLevel({ level: 'DEBUG' as never }).catch(() => {});
       await m.Purchases.configure({ apiKey: rcKey(), appUserID: rcUser ?? undefined });
-      return m.Purchases;
+      return { P: m.Purchases };
     });
     rcPromise.catch(() => {
       rcPromise = null;
@@ -75,7 +79,7 @@ export async function billingLogIn(userId: string): Promise<void> {
   if (!usesRevenueCat() || rcUser === userId) return;
   rcUser = userId;
   try {
-    const p = await rc();
+    const { P: p } = await rc();
     await p.logIn({ appUserID: userId });
   } catch {
     /* retried on the next sign-in / paywall open */
@@ -86,7 +90,7 @@ export async function billingLogOut(): Promise<void> {
   if (!usesRevenueCat() || rcUser === null) return;
   rcUser = null;
   try {
-    const p = await rc();
+    const { P: p } = await rc();
     await p.logOut();
   } catch {
     /* already anonymous */
@@ -124,7 +128,7 @@ export function describeBillingError(err: unknown): string {
 
 export async function loadOffering(): Promise<ProOffering> {
   if (!usesRevenueCat()) return MOCK;
-  const p = await withTimeout(rc(), 15000, 'Connecting to the store');
+  const { P: p } = await withTimeout(rc(), 15000, 'Connecting to the store');
   const { current } = await withTimeout(p.getOfferings(), 15000, 'Loading plans');
   if (!current) throw new Error('No current offering in RevenueCat');
   const map = (pkg: (typeof current)['monthly'], kind: ProPackage['kind']): ProPackage | null =>
@@ -151,7 +155,7 @@ function errorOutcome(err: unknown): PurchaseOutcome {
 export async function purchase(pkg: ProPackage): Promise<PurchaseOutcome> {
   if (!usesRevenueCat()) return { kind: 'failed', message: 'Purchases aren’t available in this build.' };
   try {
-    const p = await rc();
+    const { P: p } = await rc();
     const { current } = await p.getOfferings();
     const aPackage = current?.availablePackages.find(x => x.identifier === pkg.id);
     if (!aPackage) return { kind: 'failed', message: 'This plan isn’t available right now.' };
@@ -165,7 +169,7 @@ export async function purchase(pkg: ProPackage): Promise<PurchaseOutcome> {
 export async function restore(): Promise<PurchaseOutcome> {
   if (!usesRevenueCat()) return { kind: 'failed', message: 'Purchases aren’t available in this build.' };
   try {
-    const p = await rc();
+    const { P: p } = await rc();
     const { customerInfo } = await p.restorePurchases();
     return { kind: 'success', proNow: Boolean(customerInfo.entitlements.active[ENTITLEMENT]) };
   } catch (err) {
