@@ -64,6 +64,7 @@ import { startOwnSpotsSync } from './features/privacy/ownSpots';
 import { startProSync } from './features/pro/proStatus';
 import { startReferralSync } from './features/pro/referral';
 import { startBackNavigation } from './features/nav/backNavigation';
+import { startLikesSync } from './features/feed/likes';
 import ProPaywallHost from './features/pro/ProPaywallHost';
 
 // The "AUTH: …" debug badge exists only in dev builds: release builds do not contain its code at all (it also
@@ -90,6 +91,8 @@ export const App: React.FC = () => {
     startReferralSync();
     // D37: Android back steps back through tabs and asks for a second press on Home before leaving the app.
     startBackNavigation();
+    // D41: your likes, read back from the server after every feed load
+    startLikesSync();
   }, []);
   useEffect(() => {
     document.title = 'APEX — Every Street Is a Track';

@@ -1,3 +1,4 @@
+import { toggleLikeSaved } from '../../features/feed/likes';
 import { deleteOwnPost } from '../../features/composer/deletePost';
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -42,7 +43,9 @@ export const FeedScrollList: React.FC<FeedScrollListProps> = ({
   onOpenProfile,
   onFindFriends
 }) => {
-  const { user, friends, toggleLikePost, sendFriendRequest } = useApexStore();
+  const { user, friends, sendFriendRequest } = useApexStore();
+  // D41: likes are saved on the server (the store's own toggle only changed the phone)
+  const toggleLikePost = (postId: string) => void toggleLikeSaved(postId);
   // D39: deletes the server copy and its files too (the store's own delete targets a table that does not exist)
   const deletePost = (postId: string) => {
     void deleteOwnPost(postId).then(ok => {

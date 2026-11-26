@@ -1954,6 +1954,52 @@ test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// D41: a like is saved on the server and comes back after a restart; a refused save undoes the heart.
+test('likes (D41): saved, read back after a feed reload, unlike deletes, a refused save reverts', async ({ page, errors }) => {
+  await bootApp(page);
+  const POST = '00000000-0000-4000-8000-0000000000e1';
+  let stored = false;
+  let failWrites = false;
+  const calls = await stubRest(page, c => {
+    if (c.table === 'post_likes' && c.method === 'POST') { if (failWrites) return { status: 500, body: { message: 'FIXTURE' } }; stored = true; return { status: 201, body: null }; }
+    if (c.table === 'post_likes' && c.method === 'DELETE') { stored = false; return { status: 204, body: null }; }
+    if (c.table === 'post_likes' && c.method === 'GET') return { body: stored ? [{ post_id: POST }] : [] };
+  });
+  const setFeed = () => page.evaluate(([me, id]) => {
+    const post = { id, user: { id: '00000000-0000-4000-8000-0000000000bb', username: 'apex_rival', avatarUrl: '/__fixture__/a.jpg', level: 3 }, mediaType: 'image', mediaUrl: '/__fixture__/p.jpg', caption: 'LIKE ME', likesCount: 0, commentsCount: 0, isLiked: false, createdAt: new Date().toISOString(), comments: [] };
+    window.useApexStore.setState({ feedPosts: [post] }); // what the store does on every feed load: isLiked false
+  }, [ME, POST]);
+  await page.evaluate(me => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore.getState();
+    window.useApexStore.setState({ user: { ...s.user, id: me } });
+    s.setActiveTab('social');
+  }, ME);
+  await setFeed();
+  const liked = () => page.evaluate(() => window.useApexStore.getState().feedPosts[0]?.isLiked);
+  await page.evaluate(() => {
+    // tap the heart through the same path the button uses
+    const btn = [...document.querySelectorAll('button')].find(b => b.querySelector('svg.lucide-heart'));
+    btn?.click();
+  });
+  for (let i = 0; i < 30 && !stored; i++) await sleep(100);
+  const ins = calls.find(c => c.table === 'post_likes' && c.method === 'POST');
+  assert(ins && JSON.parse(ins.body).post_id === POST && JSON.parse(ins.body).user_id === ME, `like not saved: ${ins?.body}`);
+  // "restart": the feed reloads with isLiked false; the like is read back from the server
+  await setFeed();
+  await page.waitForFunction(() => window.useApexStore.getState().feedPosts[0]?.isLiked === true, null, { timeout: 5000 });
+  // unlike deletes it
+  await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.querySelector('svg.lucide-heart'))?.click());
+  for (let i = 0; i < 30 && stored; i++) await sleep(100);
+  assert(!stored && calls.some(c => c.table === 'post_likes' && c.method === 'DELETE' && c.query.includes(`post_id=eq.${POST}`) && c.query.includes(`user_id=eq.${ME}`)), 'unlike not deleted');
+  // a refused save reverts the heart
+  failWrites = true;
+  await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.querySelector('svg.lucide-heart'))?.click());
+  await sleep(800);
+  assert((await liked()) === false, 'a refused like stayed on screen');
+  assert(errors.filter(e => !/Failed to load resource|p\.jpg|a\.jpg|FIXTURE|500/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // D39: deleting your own post deletes the server row, its media rows and its files (only inside your own folder).
 test('delete post (D39): server row, media rows and own files removed; another folder never touched', async ({ page, errors }) => {
   await bootApp(page);
