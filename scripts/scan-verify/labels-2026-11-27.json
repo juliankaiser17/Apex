@@ -1,0 +1,26 @@
+{
+  "_about": "Answer key for the owner's 21 test photos (2026-11-27). Labels by Claude from looking at each photo; the owner confirms. 'model' = accepted keywords (any match counts). 'ref_hp' = reference horsepower from general knowledge (UNVERIFIED, about +-3 %), only to estimate how far the AI's guessed specs are off; replace with sourced figures in the catalogue work.",
+  "photos": {
+    "WhatsApp Image 2026-11-27 at 8.07.54 AM.jpeg": { "make": ["ferrari"], "model": ["roma"], "label": "Ferrari Roma", "ref_hp": 612 },
+    "WhatsApp Image 2026-11-27 at 8.07.55 AM.jpeg": { "make": ["ferrari"], "model": ["f40"], "label": "Ferrari F40", "ref_hp": 471 },
+    "WhatsApp Image 2026-11-27 at 8.07.55 AM (1).jpeg": { "make": ["porsche"], "model": ["911", "gt3"], "label": "Porsche 911 GT3 RS (992)", "ref_hp": 518 },
+    "WhatsApp Image 2026-11-27 at 8.07.56 AM.jpeg": { "make": ["apollo"], "model": ["intensa", "emozione", " ie"], "label": "Apollo Intensa Emozione", "ref_hp": 769 },
+    "WhatsApp Image 2026-11-27 at 8.07.56 AM (1).jpeg": { "make": ["ferrari"], "model": ["laferrari"], "label": "Ferrari LaFerrari", "ref_hp": 950 },
+    "WhatsApp Image 2026-11-27 at 8.07.56 AM (2).jpeg": { "make": ["ford"], "model": ["gt"], "label": "Ford GT (2017+)", "ref_hp": 660 },
+    "WhatsApp Image 2026-11-27 at 8.07.57 AM.jpeg": { "make": ["pagani"], "model": ["zonda"], "label": "Pagani Zonda (Cinque-style)", "ref_hp": 678 },
+    "WhatsApp Image 2026-11-27 at 8.07.57 AM (1).jpeg": { "make": ["lamborghini"], "model": ["revuelto"], "label": "Lamborghini Revuelto", "ref_hp": 1001 },
+    "WhatsApp Image 2026-11-27 at 8.07.58 AM.jpeg": { "make": ["bugatti"], "model": ["chiron"], "label": "Bugatti Chiron", "ref_hp": 1479 },
+    "WhatsApp Image 2026-11-27 at 8.07.58 AM (1).jpeg": { "make": ["koenigsegg"], "model": ["agera", "one:1", "one 1", "one1"], "label": "Koenigsegg Agera RS / One:1", "ref_hp": 1160 },
+    "WhatsApp Image 2026-11-27 at 8.07.59 AM.jpeg": { "make": ["nissan"], "model": ["gt-r", "gtr", "r35"], "label": "Nissan GT-R (R35)", "ref_hp": 565 },
+    "WhatsApp Image 2026-11-27 at 8.07.59 AM (1).jpeg": { "make": ["mclaren"], "model": ["p1"], "label": "McLaren P1", "ref_hp": 903 },
+    "WhatsApp Image 2026-11-27 at 8.08.00 AM.jpeg": { "make": ["mercedes", "maybach"], "model": ["s-class", "s class", "s580", "s 580", "s680", "s 680", "maybach s"], "label": "Mercedes-Maybach S-Class (Z223)", "ref_hp": 496 },
+    "WhatsApp Image 2026-11-27 at 8.08.00 AM (1).jpeg": { "make": ["mercedes", "amg"], "model": ["gt"], "label": "Mercedes-AMG GT Black Series", "ref_hp": 720 },
+    "WhatsApp Image 2026-11-27 at 8.08.00 AM (2).jpeg": { "make": ["dodge", "srt"], "model": ["viper"], "label": "Dodge Viper ACR", "ref_hp": 645 },
+    "WhatsApp Image 2026-11-27 at 8.08.01 AM.jpeg": { "make": ["mercedes", "mclaren"], "model": ["slr"], "label": "Mercedes-Benz SLR McLaren Roadster", "ref_hp": 617 },
+    "WhatsApp Image 2026-11-27 at 8.08.01 AM (1).jpeg": { "make": ["mercedes", "amg"], "model": ["one", "project one"], "label": "Mercedes-AMG ONE", "ref_hp": 1063 },
+    "WhatsApp Image 2026-11-27 at 8.08.02 AM.jpeg": { "make": ["aston"], "model": ["valkyrie"], "label": "Aston Martin Valkyrie", "ref_hp": 1160 },
+    "WhatsApp Image 2026-11-27 at 8.08.02 AM (1).jpeg": { "make": ["porsche"], "model": ["918"], "label": "Porsche 918 Spyder", "ref_hp": 887 },
+    "WhatsApp Image 2026-11-27 at 8.08.02 AM (2).jpeg": { "make": ["rolls"], "model": ["phantom"], "label": "Rolls-Royce Phantom (Series II)", "ref_hp": 563 },
+    "WhatsApp Image 2026-11-27 at 8.08.03 AM.jpeg": { "make": ["ferrari"], "model": ["sf90"], "label": "Ferrari SF90 Spider", "ref_hp": 986 }
+  }
+}
