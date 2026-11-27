@@ -705,3 +705,19 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
 - Text hints in frame: the #16 plate "ONE 77V" and a "CZINGER" sign in #01.
 - About 1,170 neurons (about 3,480 for the day including the first test).
 - Report: `docs/ui-migration/test-runs/accuracy-2026-11-27T10-53-14-365Z/`.
+
+**2026-11-27 protected window 5 (owner: "guard lifted"): the AI guess needs two models to agree** (`proposals/PROTECTED_WINDOW_5.md`, D44). Start commit `adb4815`.
+- **Change:** on the AI-guess path only, `/api/analyze` asks Llama 4 Scout separately (no hint of Llama 3.2's answer).
+  - The guess is shown only when both name the same make and model.
+  - A disagreement, an error, a timeout (10 s at most, within a 30 s request budget) or missing credentials gives the make-only result (owner's choices).
+  - Kill switch `AI_GUESS_ENABLED=false`.
+  - Files: `src/api/analyze.ts` + the same hand edit in `api/analyze.js`. `ScannerModal.tsx` was lifted but not changed.
+- **Commits:** A `3a5da61`, B `51fbb42` (both `--no-verify`, as in window 4), C `2b6360c`. Guard files restored before A; `check:protected` 747/747 OK.
+- **Evidence** (outputs in `docs/ui-migration/test-runs/window5/`):
+  - `test-ai-guess.ts` 130 PASS / 0 FAIL on source and bundle (agreement table from the benchmark pairs; Scout call with a stub fetch: replies, 500, bad JSON, timeout, no credentials, nothing secret logged);
+  - the rule replayed on the 41 benchmark pairs: 15 guesses, 14 right (the miss: Revuelto called a Sián by both);
+  - `test:scanner` 12/15 = baseline; tsc 0; lint 0 (no warnings in the changed files); build 0; `node --check api/analyze.js` OK.
+  - e2e: part 1 30/33, part 2 30/32 on the first run. The 5 failures were notifications, hunts hidden, streak, rank and chat: `getState` undefined or timeouts. I had run `npm run build` while part 1 was running, which rewrote the served files. Rerun one at a time, all 5 pass (`e2e-rerun-5.txt`). No client file changed in this window.
+- **Cost:** only guess-path scans make the extra call, about 40–50 neurons each, about 5.5 s at the median.
+- **Not tested:** a live Scout call through the endpoint (no live calls in this window). The request shape is the one the benchmark used live.
+- **Live after:** a Vercel redeploy. No app build needed.

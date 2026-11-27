@@ -642,6 +642,14 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
   owner's facts; the deletion page's web form was fake and is now a real e-mail request. A lawyer's review is still
   recommended (governing law left out on purpose).
 
+### D44 Protected-change window 5: the AI guess needs two models to agree (owner: "guard lifted", 2026-11-27; `proposals/PROTECTED_WINDOW_5.md`)
+(D37–D43 are recorded in PROGRESS.md only.)
+- **Agreement rule:** the window-4 "AI guess" is shown only when Llama 4 Scout, asked separately, names the same make and model. Otherwise the result is make-only, as before window 4 (owner's choice over "show it marked unsure" and "log only").
+- **Scout fails:** an error, a timeout (at most 10 s, within a 30 s request budget) or missing credentials counts as no agreement (owner's choice).
+- **Cost:** only scans on the guess path make the extra call, about 40–50 neurons each.
+- **Kill switch:** `AI_GUESS_ENABLED=false` turns the guess path off.
+- **Not changed:** `ScannerModal.tsx` (lifted, not needed) and `aiVisionService.ts` (protected).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
