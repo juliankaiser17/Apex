@@ -40880,13 +40880,25 @@ function getTrustedClientIp(req) {
   }
   return req.socket?.remoteAddress || req?.connection?.remoteAddress || "127.0.0.1";
 }
+function aiGuessModelFor(r, v2, canon) {
+  if (v2 || !canon || canon.vehicle_present === false) return null;
+  if (!["uncertain", "probable", "identified"].includes(canon.status)) return null;
+  if (!(canon.status === "uncertain" || canon.specificity_level === "make")) return null;
+  const make = String(canon.identification?.make || r?.make || "").trim();
+  const raw = typeof canon.raw_provider_identity === "string" ? canon.raw_provider_identity.trim() : "";
+  if (!make || !raw.toLowerCase().startsWith(make.toLowerCase() + " ")) return null;
+  const model = raw.slice(make.length + 1).trim();
+  if (!model || model.length > 60 || /unknown|uncertain|\bnull\b|n\/a/i.test(model)) return null;
+  return model;
+}
 function formatScanResponse(r) {
   const v2 = r.v2Result;
   const canon = r.canonicalResult;
-  const resolvedStatus = v2 ? v2.status : canon?.status || (r.status === "abstained" ? "rejected" : r.status === "uncertain" ? "uncertain" : "identified");
+  const aiGuessModel = aiGuessModelFor(r, v2, canon);
+  const resolvedStatus = aiGuessModel ? "not_in_catalogue" : v2 ? v2.status : canon?.status || (r.status === "abstained" ? "rejected" : r.status === "uncertain" ? "uncertain" : "identified");
   const isNotInCatalogue = resolvedStatus === "not_in_catalogue";
   const isModelExplicitlyUncertain = resolvedStatus === "uncertain" || resolvedStatus === "rejected" || resolvedStatus === "invalid_image" || resolvedStatus === "provider_error" || resolvedStatus === "retrieval_unavailable" || resolvedStatus === "invalid_provider_response" || canon?.specificity_level === "make";
-  const modelCandidate = v2?.model || canon?.identification?.model_family || canon?.canonical_identity?.modelFamily || r.model;
+  const modelCandidate = aiGuessModel || v2?.model || canon?.identification?.model_family || canon?.canonical_identity?.modelFamily || r.model;
   const isModelUncertain = isNotInCatalogue ? false : isModelExplicitlyUncertain || (!modelCandidate || String(modelCandidate).trim().toLowerCase() === "unknown model" || String(modelCandidate).trim().toLowerCase() === "null");
   const finalMake = v2?.make || canon?.identification?.make || canon?.canonical_identity?.make || r.make || "Unknown Make";
   const finalModel = isModelUncertain ? null : v2?.model || modelCandidate || null;
@@ -40960,7 +40972,7 @@ function formatScanResponse(r) {
     })),
     contradictions: canon?.contradictions || [],
     specificity_level: isModelUncertain ? "make" : canon?.specificity_level || (r.trim ? "variant" : "model_family"),
-    reason: isNotInCatalogue ? `Spotted ${finalDisplayName}! This vehicle is not currently in Apex's launch collectible catalogue.` : canon?.reason || (r.confidence?.abstentionReason || "Vehicle successfully identified."),
+    reason: aiGuessModel ? `AI guess: ${finalDisplayName}. Not verified by the Apex catalogue, so it has no specs or rarity yet.` : isNotInCatalogue ? `Spotted ${finalDisplayName}! This vehicle is not currently in Apex's launch collectible catalogue.` : canon?.reason || (r.confidence?.abstentionReason || "Vehicle successfully identified."),
     needs_retake: canon ? canon.needs_retake : r.confidence?.shouldAbstain ?? (resolvedStatus === "uncertain" || resolvedStatus === "needs_more_views"),
     // ── Card & Client Specifications ──
     scan_id: r.scanId,
@@ -41329,6 +41341,8 @@ async function handler(req, res) {
 }
 export {
   RATE_LIMITS,
+  aiGuessModelFor,
   config,
+  formatScanResponse,
   handler as default
 };

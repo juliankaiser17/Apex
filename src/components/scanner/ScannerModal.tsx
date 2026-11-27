@@ -472,9 +472,15 @@ export const ScannerModal: React.FC = () => {
         : `${bodyStyle} Silhouette`;
       onAnalysisStageResolved(1, featuresSummary);
 
-      onAnalysisStageResolved(2, finalModel ? `${finalMake} ${finalModel} Confirmed` : `${finalMake} Confirmed`);
+      // Window 4: a car outside the catalogue is the AI's guess, never "Confirmed"
+      const isAiGuess = aiResult?.status === 'not_in_catalogue';
+      onAnalysisStageResolved(2, isAiGuess
+        ? `${finalMake}${finalModel ? ` ${finalModel}` : ''} · AI guess`
+        : finalModel ? `${finalMake} ${finalModel} Confirmed` : `${finalMake} Confirmed`);
 
-      const candidateSummary = aiResult?.status === 'uncertain'
+      const candidateSummary = isAiGuess
+        ? 'Not in the catalogue yet · no specs'
+        : aiResult?.status === 'uncertain'
         ? 'Variant Uncertain — Preserving Base Model'
         : trim
         ? `${trim} Verified`

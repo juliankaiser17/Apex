@@ -249,11 +249,32 @@ function getTrustedClientIp(req: VercelRequest): string {
   return req.socket?.remoteAddress || (req as any)?.connection?.remoteAddress || '127.0.0.1';
 }
 
-function formatScanResponse(r: any) {
+/**
+ * Protected window 4 (owner 2026-11-27, proposals/PROTECTED_WINDOW_4.md): the model the AI itself named
+ * (canonicalResult.raw_provider_identity) when the catalogue check could only confirm the MAKE, for that same make.
+ * It is returned as the existing 'not_in_catalogue' outcome: shown as an AI guess, no specs, Common rarity, not
+ * collectible. Null for v2, rejected / invalid images, provider errors, a different make, or no real model name.
+ */
+export function aiGuessModelFor(r: any, v2: any, canon: any): string | null {
+  if (v2 || !canon || canon.vehicle_present === false) return null;
+  if (!['uncertain', 'probable', 'identified'].includes(canon.status)) return null;
+  if (!(canon.status === 'uncertain' || canon.specificity_level === 'make')) return null;
+  const make = String(canon.identification?.make || r?.make || '').trim();
+  const raw = typeof canon.raw_provider_identity === 'string' ? canon.raw_provider_identity.trim() : '';
+  if (!make || !raw.toLowerCase().startsWith(make.toLowerCase() + ' ')) return null;
+  const model = raw.slice(make.length + 1).trim();
+  if (!model || model.length > 60 || /unknown|uncertain|\bnull\b|n\/a/i.test(model)) return null;
+  return model;
+}
+
+export function formatScanResponse(r: any) {
   const v2 = r.v2Result;
   const canon = r.canonicalResult;
+  const aiGuessModel = aiGuessModelFor(r, v2, canon);
 
-  const resolvedStatus: string = v2
+  const resolvedStatus: string = aiGuessModel
+    ? 'not_in_catalogue'
+    : v2
     ? v2.status
     : canon?.status || (r.status === 'abstained' ? 'rejected' : r.status === 'uncertain' ? 'uncertain' : 'identified');
 
@@ -267,7 +288,7 @@ function formatScanResponse(r: any) {
     resolvedStatus === 'invalid_provider_response' ||
     canon?.specificity_level === 'make';
 
-  const modelCandidate = v2?.model || canon?.identification?.model_family || canon?.canonical_identity?.modelFamily || r.model;
+  const modelCandidate = aiGuessModel || v2?.model || canon?.identification?.model_family || canon?.canonical_identity?.modelFamily || r.model;
   const isModelUncertain = isNotInCatalogue
     ? false
     : (isModelExplicitlyUncertain || (!modelCandidate || String(modelCandidate).trim().toLowerCase() === 'unknown model' || String(modelCandidate).trim().toLowerCase() === 'null'));
@@ -367,7 +388,9 @@ function formatScanResponse(r: any) {
     })),
     contradictions: canon?.contradictions || [],
     specificity_level: isModelUncertain ? 'make' : (canon?.specificity_level || (r.trim ? 'variant' : 'model_family')),
-    reason: isNotInCatalogue
+    reason: aiGuessModel
+      ? `AI guess: ${finalDisplayName}. Not verified by the Apex catalogue, so it has no specs or rarity yet.`
+      : isNotInCatalogue
       ? `Spotted ${finalDisplayName}! This vehicle is not currently in Apex's launch collectible catalogue.`
       : (canon?.reason || (r.confidence?.abstentionReason || 'Vehicle successfully identified.')),
     needs_retake: canon ? canon.needs_retake : (r.confidence?.shouldAbstain ?? (resolvedStatus === 'uncertain' || resolvedStatus === 'needs_more_views')),

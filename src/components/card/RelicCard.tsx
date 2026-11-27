@@ -127,7 +127,11 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
 
   if (face === 'back') {
     const whereLabel = card.localRarity?.coarseAreaName || card.city || 'Local area, approx.';
-    const aiMatchLabel = (card.aiConfidence ?? 1) >= 0.85 || card.identificationStatus === 'identified'
+    // Window 4: a car outside the catalogue is the AI's guess, never "Certain"
+    // (the status type in the protected types file predates this outcome; the scanner stores it at runtime)
+    const aiMatchLabel = (card.identificationStatus as string | undefined) === 'not_in_catalogue'
+      ? 'AI guess'
+      : (card.aiConfidence ?? 1) >= 0.85 || card.identificationStatus === 'identified'
       ? 'Certain'
       : card.identificationStatus === 'probable' ? 'Probable' : 'Uncertain';
     const localRarityPct = Math.min(100, (RARITY_CONFIG[card.rarity]?.tierIndex || 1) * 16);
