@@ -54,6 +54,8 @@ async function dataUrl(file) {
 }
 
 function parseAnswer(text) {
+  // Workers AI may already return the JSON reply as an object (seen with Llama 3.2)
+  if (text && typeof text === 'object') return text;
   const m = String(text || '').match(/\{[\s\S]*\}/);
   if (!m) return null;
   try { return JSON.parse(m[0]); } catch { return null; }

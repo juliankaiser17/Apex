@@ -674,3 +674,16 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
   - `tsc` clean; lint PASSED; `node --check api/analyze.js` OK.
   - The full `test:ui:e2e` was still running at the end of the window; result below when done.
 - **Live after:** a Vercel redeploy (server) and the next app build (screen texts).
+
+**2026-11-27 open-vocabulary accuracy test (owner: "yes, run live"; 21 owner photos; `scripts/scan-verify/benchmark-open.mjs`).**
+- **Model right** (strict: correct model family):
+  - Llama 3.2 11B (today's scanner model): **16/21**.
+  - Llama 4 Scout: **13/21**.
+- **Make right:** 19/21 for each.
+- **Llama 3.2** missed Roma (said 812), Apollo IE (said Valhalla), Revuelto (said Sián), Valkyrie (no answer) and SF90 (said F8). It got every hard hypercar: LaFerrari, P1, Chiron, 918, Agera RS.
+- **Scout** missed LaFerrari, P1, 918, Chiron (said La Voiture Noire), Agera (said Pagani), Apollo, Revuelto, and the AMG GT Black Series (said a 4-door GT 63).
+- **Guessed horsepower** is unreliable: 0–8 % off on famous cars, but up to 116 % off (Agera RS). Do not show AI-guessed specs.
+- **Cost:** about 32 neurons per call for Llama 3.2 (the image is about 6,500 input tokens) and 38–53 for Scout. That is one short prompt per call; the production scanner pipeline was measured at about 165 per scan (V1_HEALTH).
+- Total used: about 2,300 neurons.
+- First run: a script bug read Llama 3.2's already-parsed JSON as "[object Object]". Fixed and rerun for Llama 3.2 only.
+- Reports: `docs/ui-migration/test-runs/accuracy-2026-11-27T03-52-48-248Z/` (Scout) and `…T03-56-43-962Z/` (Llama 3.2).
