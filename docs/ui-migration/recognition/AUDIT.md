@@ -64,3 +64,36 @@ resolves to a missing id). Phase 1 records real responses (e2e harness) so windo
 - These are hard supercars only, provider-only (simple prompt, not the production pipeline), with no held-out set. They say
   nothing yet about everyday, regional, commercial, night or damaged photos, or about what the production pipeline adds or
   loses. That is what the phase 1 runs measure.
+
+## Window 6 replay verification (2026-11-27, offline, zero neurons)
+**Inputs:**
+- `scripts/scan-verify/replay.ts`: the recorded P0 answers played through the unmodified handler. Outputs: `REPLAY_BASELINE*.csv`, `REPLAY_BASELINE_summary.json`.
+- `scripts/scan-verify/replay-probes.ts`: **SYNTHETIC** observation text, one rule changed per probe. Output: `REPLAY_PROBES.json`.
+
+**Verdicts:**
+- **H1 same-make ties: CONFIRMED.** On the dev split the classifier gave make-only for 26 of 26 car photos, including all 9 raw-correct catalogue cars (Bugatti Chiron, Divo, McLaren P1, Lexus LFA, Koenigsegg Agera RS, Maserati MC20, Ferrari F40, Ford GT, Rolls-Royce Phantom).
+  - Reasons: "exact tie" 14, "no model-specific evidence" 12.
+  - Caveat: the replay has no observation text, so this is the worst case. The real-world rate is NOT MEASURED (needs the live run card).
+- **H1b wording dependency: CONFIRMED (probe P1).** The same F40 described in plain words ended make-only; described with the fingerprint's exact phrases ("pop-up headlights", "triple central exhaust", "naca ducts", "tall rectangular rear wing") it gave "probable Ferrari F40".
+- **H2 keyword locks: CONFIRMED harmful in probes.**
+  - P2: adding "quad round tail lamps" to the F40 probe dropped it to make-only ("Severe architectural contradiction").
+  - P3: adding "taxi roof sign" did the same.
+  - P4: "rear-hinged coach doors" on a Rolls-Royce Phantom changed the reason to "Severe architectural contradiction". The Phantom was make-only either way (it has no fingerprint), so the coach rule's own harm is not isolated.
+  - The keyword lists are `hierarchicalClassifier.ts:238-297` (21 makes), `:304-305` (livery / taxi) and `:350` (coach / bus).
+  - How often each rule fires on real scans: NOT MEASURED. The replay has no observation text, so 0 firings there.
+- **H3 verifier overwrite: NOT CONFIRMED as an overwrite (P5).** With a suspicious answer, Verify A ran in all three variants (verifier echoes F40, says F50, or answers off-topic). The final answer was identical every time: make-only, "Severe architectural contradiction", caused by the "spindle grille" phrase used to trigger suspicion.
+  - The verifier's reply had no effect on the outcome, and no case of a reply replacing a right answer was seen.
+  - Untested: Verify A on a raw answer whose evidence does not also contradict.
+- **H4 order sensitivity: order random CONFIRMED; outcome flip NOT SHOWN (P6, 1 probe).**
+  - `Math.random() < 0.5` at `cloudflareVisionProvider.ts:955/959/964`. Over 20 seeds the F40 / LaFerrari order varied: 22 calls F40 first, 18 LaFerrari first.
+  - Even a position-biased verifier stub that picked LaFerrari 9 times left the final at "probable F40" in 40 of 40 runs.
+- **H5 confidence: CONFIRMED.** Across 26 dev scans with Llama confidence from 0.0 to 1.0, the response's `overall_score` took only 2 values (0.472, 0.607). Llama's own confidence is also not useful: 8 wrong raw answers had confidence 0.8–0.9, overlapping the right ones (0.8–1.0), so it can't be calibrated from this data.
+- **H6 catalogue gate: CONFIRMED as a downstream effect.**
+  - Window 5 rescues an agreed guess as `not_in_catalogue` even for **catalogue** cars: MC20, F40, Ford GT and Phantom come back with no specs and Common rarity.
+  - The rescued guess also carries the generation text "Unknown" ("Maserati MC20 Unknown"), and `ScannerModal.tsx:453` passes it to the card.
+  - Make casing is lost ("Mclaren F1").
+
+**What would fix what, from this data:**
+- "Keep the raw answer when uncontradicted" (mission §4a fix 1) would raise wrong-but-confident on dev from 1 to 8. The 7 raw-wrong answers that name a model are Roma → 812 Superfast, Revuelto → Sián, SF90 → F8, Egoista → Sesto Elemento, CCXR → "Cobra Cobrastyle", XJ13 → XKSS and Utopia → Zonda. That fails the release gate, so the agreement check has to stay.
+- With agreement kept, the 9 dev make-only cases are limited by the second opinion: Scout named a different car in 8 of 9. AMG One is a naming mismatch, "AMG One" vs "Project One".
+- Tonight's safe changes improve depth and correctness of what is shown, not coverage.

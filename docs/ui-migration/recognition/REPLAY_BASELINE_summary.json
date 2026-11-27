@@ -1,0 +1,157 @@
+{
+ "tag": "baseline",
+ "verify": "echo",
+ "pairwise": "raw",
+ "heldoutSeed": 20261127,
+ "heldoutPhotos": 14,
+ "devPhotos": 27,
+ "all": {
+  "n": 40,
+  "rawModelAccuracy": {
+   "p": 0.725,
+   "lo": 0.5716504419378943,
+   "hi": 0.8389198375233267,
+   "k": 29,
+   "n": 40
+  },
+  "postClassifierModelAccuracy": {
+   "p": 0.025,
+   "lo": 0.0044268315026814095,
+   "hi": 0.1288136896347409,
+   "k": 1,
+   "n": 40
+  },
+  "finalModelAccuracy": {
+   "p": 0.375,
+   "lo": 0.24222979167233266,
+   "hi": 0.5296756086269889,
+   "k": 15,
+   "n": 40
+  },
+  "A1_rawRight_postMakeOnly": 29,
+  "A1_rawRight_finalMakeOnly": 15,
+  "A2_rawRight_finalWrong": 0,
+  "B_rawWrong": 11,
+  "C_llamaScoutDisagree": 25,
+  "D_rawRight_notInCatalogue": 14,
+  "rawRight_inCatalogue": 15,
+  "wrongConfident_raw": 9,
+  "wrongConfident_post": 0,
+  "wrongConfident_final": 1,
+  "finalStatuses": {
+   "uncertain": 25,
+   "not_in_catalogue": 15
+  },
+  "postStatuses": {
+   "uncertain": 40
+  },
+  "callPatterns": {
+   "main": 40
+  },
+  "distinctFinalOverallConf": [
+   0.472,
+   0.607,
+   0.507
+  ]
+ },
+ "dev": {
+  "n": 26,
+  "rawModelAccuracy": {
+   "p": 0.6923076923076923,
+   "lo": 0.5001174167780164,
+   "hi": 0.8349868440453624,
+   "k": 18,
+   "n": 26
+  },
+  "postClassifierModelAccuracy": {
+   "p": 0.038461538461538464,
+   "lo": 0.006821984993543487,
+   "hi": 0.18892778903034757,
+   "k": 1,
+   "n": 26
+  },
+  "finalModelAccuracy": {
+   "p": 0.38461538461538464,
+   "lo": 0.22428594435712798,
+   "hi": 0.5746514991488447,
+   "k": 10,
+   "n": 26
+  },
+  "A1_rawRight_postMakeOnly": 18,
+  "A1_rawRight_finalMakeOnly": 9,
+  "A2_rawRight_finalWrong": 0,
+  "B_rawWrong": 8,
+  "C_llamaScoutDisagree": 16,
+  "D_rawRight_notInCatalogue": 9,
+  "rawRight_inCatalogue": 9,
+  "wrongConfident_raw": 7,
+  "wrongConfident_post": 0,
+  "wrongConfident_final": 1,
+  "finalStatuses": {
+   "uncertain": 16,
+   "not_in_catalogue": 10
+  },
+  "postStatuses": {
+   "uncertain": 26
+  },
+  "callPatterns": {
+   "main": 26
+  },
+  "distinctFinalOverallConf": [
+   0.472,
+   0.607
+  ]
+ },
+ "heldout": {
+  "n": 14,
+  "rawModelAccuracy": {
+   "p": 0.7857142857142857,
+   "lo": 0.524107694133997,
+   "hi": 0.9242861328730683,
+   "k": 11,
+   "n": 14
+  },
+  "postClassifierModelAccuracy": {
+   "p": 0,
+   "lo": 1.3877787807814457e-17,
+   "hi": 0.2153108027376358,
+   "k": 0,
+   "n": 14
+  },
+  "finalModelAccuracy": {
+   "p": 0.35714285714285715,
+   "lo": 0.1634473175355414,
+   "hi": 0.612355768960926,
+   "k": 5,
+   "n": 14
+  },
+  "A1_rawRight_postMakeOnly": 11,
+  "A1_rawRight_finalMakeOnly": 6,
+  "A2_rawRight_finalWrong": 0,
+  "B_rawWrong": 3,
+  "C_llamaScoutDisagree": 9,
+  "D_rawRight_notInCatalogue": 5,
+  "rawRight_inCatalogue": 6,
+  "wrongConfident_raw": 2,
+  "wrongConfident_post": 0,
+  "wrongConfident_final": 0,
+  "finalStatuses": {
+   "not_in_catalogue": 5,
+   "uncertain": 9
+  },
+  "postStatuses": {
+   "uncertain": 14
+  },
+  "callPatterns": {
+   "main": 14
+  },
+  "distinctFinalOverallConf": [
+   0.472,
+   0.507,
+   0.607
+  ]
+ },
+ "blocked": [],
+ "pairwiseCalls": [],
+ "limits": "Recorded P0 answers wrapped into the production schema with empty observations (SYNTHETIC wrapper); Verify A / pairwise stubbed; image bytes synthetic."
+}

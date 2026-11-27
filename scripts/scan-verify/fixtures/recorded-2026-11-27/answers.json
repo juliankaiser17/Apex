@@ -1,0 +1,654 @@
+{
+ "_about": "Recorded Llama 3.2 11B (llama32) and Llama 4 Scout (scout) answers to the benchmark P0 prompt, 2026-11-27 (owner-approved live runs). Source: docs/ui-migration/test-runs/accuracy-*/results.json.",
+ "photos": {
+  "WhatsApp Image 2026-11-27 at 8.07.54 AM.jpeg": {
+   "scout": {
+    "make": "Ferrari",
+    "model": "Roma",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Ferrari",
+    "model": "812 Superfast",
+    "generation_or_variant": null,
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.07.55 AM (1).jpeg": {
+   "scout": {
+    "make": "Porsche",
+    "model": "911",
+    "generation_or_variant": "991",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Porsche",
+    "model": "911",
+    "generation_or_variant": "GT2 RS",
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.07.55 AM.jpeg": {
+   "scout": {
+    "make": "Ferrari",
+    "model": "F40",
+    "generation_or_variant": null,
+    "confidence": 0.95,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Ferrari",
+    "model": "F40",
+    "generation_or_variant": null,
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.07.56 AM (1).jpeg": {
+   "scout": {
+    "make": "Ferrari",
+    "model": "812 Superfast",
+    "generation_or_variant": "unknown",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Ferrari",
+    "model": "LaFerrari",
+    "generation_or_variant": null,
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.07.56 AM (2).jpeg": {
+   "scout": {
+    "make": "Ford",
+    "model": "GT",
+    "generation_or_variant": "Ford GT",
+    "confidence": 0.99,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Ford",
+    "model": "GT",
+    "generation_or_variant": null,
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.07.56 AM.jpeg": {
+   "scout": {
+    "make": "McLaren",
+    "model": "Speedtail",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Aston Martin",
+    "model": "Valhalla",
+    "generation_or_variant": null,
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.07.57 AM (1).jpeg": {
+   "scout": {
+    "make": "Lamborghini",
+    "model": "Sián",
+    "generation_or_variant": "Roadster",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Lamborghini",
+    "model": "Sian",
+    "generation_or_variant": null,
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.07.57 AM.jpeg": {
+   "scout": {
+    "make": "Pagani",
+    "model": "Zonda",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Pagani",
+    "model": "Zonda",
+    "generation_or_variant": "C12",
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.07.58 AM (1).jpeg": {
+   "scout": {
+    "make": "Pagani",
+    "model": "Huayra",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Koenigsegg",
+    "model": "Agera RS",
+    "generation_or_variant": null,
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.07.58 AM.jpeg": {
+   "scout": {
+    "make": "Bugatti",
+    "model": "La Voiture Noire",
+    "generation_or_variant": null,
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Bugatti",
+    "model": "Chiron",
+    "generation_or_variant": null,
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.07.59 AM (1).jpeg": {
+   "scout": {
+    "make": "McLaren",
+    "model": "720S",
+    "generation_or_variant": "Spider",
+    "confidence": 0.95,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "McLaren",
+    "model": "P1",
+    "generation_or_variant": null,
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.07.59 AM.jpeg": {
+   "scout": {
+    "make": "Nissan",
+    "model": "GT-R",
+    "generation_or_variant": "R35",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Nissan",
+    "model": "GT-R",
+    "generation_or_variant": null,
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.08.00 AM (1).jpeg": {
+   "scout": {
+    "make": "Mercedes-Benz",
+    "model": "AMG GT",
+    "generation_or_variant": "GT 63 S 4-Door Coupe (X290)",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Mercedes-Benz",
+    "model": "AMG GT",
+    "generation_or_variant": "Black Series",
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.08.00 AM (2).jpeg": {
+   "scout": {
+    "make": "Dodge",
+    "model": "Viper",
+    "generation_or_variant": "ACR",
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Dodge",
+    "model": "Viper",
+    "generation_or_variant": "Acr",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.08.00 AM.jpeg": {
+   "scout": {
+    "make": "Mercedes-Benz",
+    "model": "S-Class",
+    "generation_or_variant": "W223",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Mercedes-Benz",
+    "model": "Maybach",
+    "generation_or_variant": "S-Class",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.08.01 AM (1).jpeg": {
+   "scout": {
+    "make": "Mercedes-AMG",
+    "model": "Project One",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Mercedes-Benz",
+    "model": "AMG One",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.08.01 AM.jpeg": {
+   "scout": {
+    "make": "Mercedes-Benz",
+    "model": "SLR McLaren",
+    "generation_or_variant": "Mercedes-Benz SLR McLaren Roadster",
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Mercedes-Benz",
+    "model": "SLR McLaren",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.08.02 AM (1).jpeg": {
+   "scout": {
+    "make": "Porsche",
+    "model": "718 Cayman GT4 RS",
+    "generation_or_variant": "982C",
+    "confidence": 0.95,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Porsche",
+    "model": "918 Spyder",
+    "generation_or_variant": null,
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.08.02 AM (2).jpeg": {
+   "scout": {
+    "make": "Rolls-Royce",
+    "model": "Phantom",
+    "generation_or_variant": "VIII",
+    "confidence": 0.99,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Rolls-Royce",
+    "model": "Phantom",
+    "generation_or_variant": null,
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.08.02 AM.jpeg": {
+   "scout": {
+    "make": "Aston Martin",
+    "model": "Valkyrie",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   }
+  },
+  "WhatsApp Image 2026-11-27 at 8.08.03 AM.jpeg": {
+   "scout": {
+    "make": "Ferrari",
+    "model": "SF90",
+    "generation_or_variant": "Stradale",
+    "confidence": 0.95,
+    "run": "accuracy-2026-11-27T03-52-48-248Z"
+   },
+   "llama32": {
+    "make": "Ferrari",
+    "model": "F8 Tributo",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T03-56-43-962Z"
+   }
+  },
+  "01-czinger-21c.jpg": {
+   "llama32": {
+    "make": "Czinger",
+    "model": "Czinger 21C",
+    "generation_or_variant": "Czinger 21C",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Czinger",
+    "model": "V-16T",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "02-maserati-mc20.jpg": {
+   "llama32": {
+    "make": "Maserati",
+    "model": "MC20",
+    "generation_or_variant": null,
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Maserati",
+    "model": "MC20",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "03-rimac-nevera.jpg": {
+   "llama32": {
+    "make": "Hennessey",
+    "model": "Venom F5",
+    "generation_or_variant": null,
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Koenigsegg",
+    "model": "Agera",
+    "generation_or_variant": "RS",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "04-gma-t50.jpg": {
+   "llama32": {
+    "make": "Gordon Murray Automotive",
+    "model": "T.50",
+    "generation_or_variant": null,
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "McLaren",
+    "model": "P1",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "05-hennessey-venom-f5.jpg": {
+   "llama32": {
+    "make": "Vredestein",
+    "model": "Vencer Sarthe",
+    "generation_or_variant": null,
+    "confidence": 0,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Chevrolet",
+    "model": "Corvette",
+    "generation_or_variant": "C8 ZR1",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "06-lamborghini-egoista.jpg": {
+   "llama32": {
+    "make": "Lamborghini",
+    "model": "Sesto Elemento",
+    "generation_or_variant": null,
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Lamborghini",
+    "model": "Lambo V12 Vision Gran Turismo",
+    "generation_or_variant": null,
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "07-amphicar-770.jpg": {
+   "llama32": {
+    "make": "unknown",
+    "model": "unknown",
+    "generation_or_variant": "unknown",
+    "confidence": 0,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Fiat",
+    "model": "600",
+    "generation_or_variant": "Multipla",
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "08-koenigsegg-ccxr.jpg": {
+   "llama32": {
+    "make": "Cobra",
+    "model": "Cobrastyle",
+    "generation_or_variant": null,
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Koenigsegg",
+    "model": "Agera",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "09-jaguar-xj13.jpg": {
+   "llama32": {
+    "make": "Jaguar",
+    "model": "XKSS",
+    "generation_or_variant": null,
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Jaguar",
+    "model": "D-type",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "10-bugatti-57sc-atlantic.jpg": {
+   "llama32": {
+    "make": "Bugatti",
+    "model": "Type 57",
+    "generation_or_variant": "Atlantic",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Bugatti",
+    "model": "Type 57 SC Atlantic",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "11-mclaren-f1.jpg": {
+   "llama32": {
+    "make": "McLaren",
+    "model": "F1",
+    "generation_or_variant": null,
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "McLaren",
+    "model": "F1",
+    "generation_or_variant": null,
+    "confidence": 0.99,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "12-lexus-lfa.jpg": {
+   "llama32": {
+    "make": "Lexus",
+    "model": "LFA",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Lexus",
+    "model": "IS F",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "13-lamborghini-veneno.jpg": {
+   "llama32": {
+    "make": "Lamborghini",
+    "model": "Veneno",
+    "generation_or_variant": null,
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Lamborghini",
+    "model": "Sián",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "14-koenigsegg-regera.jpg": {
+   "llama32": {
+    "make": "Koenigsegg",
+    "model": "Regera",
+    "generation_or_variant": null,
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Koenigsegg",
+    "model": "Agera",
+    "generation_or_variant": "RS",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "15-pagani-utopia.jpg": {
+   "llama32": {
+    "make": "Pagani",
+    "model": "Zonda",
+    "generation_or_variant": "C12 S",
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Pagani",
+    "model": "Huayra",
+    "generation_or_variant": "BC",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "16-aston-martin-one-77.jpg": {
+   "llama32": {
+    "make": "Aston Martin",
+    "model": "One-77",
+    "generation_or_variant": null,
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Aston Martin",
+    "model": "One-77",
+    "generation_or_variant": null,
+    "confidence": 0.99,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "17-lamborghini-sesto-elemento.jpg": {
+   "llama32": {
+    "make": "Lamborghini",
+    "model": "Sesto Elemento",
+    "generation_or_variant": null,
+    "confidence": 0.8,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Lamborghini",
+    "model": "Sesto Elemento",
+    "generation_or_variant": null,
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "18-lykan-hypersport.jpg": {
+   "llama32": {
+    "make": "Lykan Hypersport",
+    "model": "Lykan Hypersport",
+    "generation_or_variant": null,
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Lamborghini",
+    "model": "Huracan",
+    "generation_or_variant": "STO",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "19-ferrari-monza-sp2.jpg": {
+   "llama32": {
+    "make": "Ferrari",
+    "model": "Monza SP1",
+    "generation_or_variant": "SP1",
+    "confidence": 0.9,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Ferrari",
+    "model": "LaFerrari Aperta",
+    "generation_or_variant": "Aperta",
+    "confidence": 0.95,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  },
+  "20-bugatti-divo.jpg": {
+   "llama32": {
+    "make": "Bugatti",
+    "model": "Divo",
+    "generation_or_variant": null,
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   },
+   "scout": {
+    "make": "Bugatti",
+    "model": "La Voiture Noire",
+    "generation_or_variant": null,
+    "confidence": 1,
+    "run": "accuracy-2026-11-27T10-53-14-365Z"
+   }
+  }
+ }
+}

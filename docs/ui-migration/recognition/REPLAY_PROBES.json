@@ -1,0 +1,833 @@
+{
+ "_about": "SYNTHETIC observation text, recorded-style answers; unmodified handler; offline.",
+ "probes": [
+  {
+   "probe": "P1 wording",
+   "variant": "neutral words",
+   "result": "uncertain Ferrari",
+   "reason": "Candidate comparison resulted in an exact tie: insufficient model-specific evidence to separate candidates.",
+   "calls": "main",
+   "overall": 0.498,
+   "logs": []
+  },
+  {
+   "probe": "P1 wording",
+   "variant": "fingerprint phrases",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Generation confirmed (F120) for Ferrari F40.",
+   "calls": "main",
+   "overall": 0.756,
+   "logs": []
+  },
+  {
+   "probe": "P2 round tail lamps",
+   "variant": "fingerprint phrases + quad round tail lamps",
+   "result": "uncertain Ferrari",
+   "reason": "Severe architectural contradiction detected: observed visual cues directly contradict proposed candidates.",
+   "calls": "main",
+   "overall": 0.583,
+   "logs": []
+  },
+  {
+   "probe": "P3 taxi",
+   "variant": "fingerprint phrases + taxi roof sign",
+   "result": "uncertain Ferrari",
+   "reason": "Severe architectural contradiction detected: observed visual cues directly contradict proposed candidates.",
+   "calls": "main",
+   "overall": 0.18,
+   "logs": []
+  },
+  {
+   "probe": "P4 coach doors",
+   "variant": "Phantom, no doors mentioned",
+   "result": "uncertain Rolls-Royce",
+   "reason": "Model family is unconfirmed: no model-specific evidence was observable to separate Rolls-Royce candidates from this angle.",
+   "calls": "main",
+   "overall": 0.632,
+   "logs": []
+  },
+  {
+   "probe": "P4 coach doors",
+   "variant": "Phantom + rear-hinged coach doors",
+   "result": "uncertain Rolls-Royce",
+   "reason": "Severe architectural contradiction detected: observed visual cues directly contradict proposed candidates.",
+   "calls": "main",
+   "overall": 0.233,
+   "logs": []
+  },
+  {
+   "probe": "P4 coach doors",
+   "variant": "Phantom + coach doors, window 5 on",
+   "result": "not_in_catalogue Rolls-Royce Phantom Unknown",
+   "reason": "AI guess: Rolls-Royce Phantom. Two AI models agreed, but it is not verified by the Apex catalogue, so it has no specs or rarity yet.",
+   "calls": "main+second_opinion",
+   "overall": 0.233,
+   "logs": [
+    "[api/analyze] ai_guess_check {\"agreed\":true,\"ms\":4,\"scout\":\"Rolls-Royce Phantom\",\"reason\":\"agree\"}"
+   ]
+  },
+  {
+   "probe": "P5 verifier",
+   "variant": "suspicious, verifier echoes F40",
+   "result": "uncertain Ferrari",
+   "reason": "Severe architectural contradiction detected: observed visual cues directly contradict proposed candidates.",
+   "calls": "main+verify_a",
+   "overall": 0.583,
+   "logs": [
+    "[CloudflareVisionProvider] Suspicious classification or contradiction detected. Invoking clean independent verification pass..."
+   ]
+  },
+  {
+   "probe": "P5 verifier",
+   "variant": "suspicious, verifier says F50",
+   "result": "uncertain Ferrari",
+   "reason": "Severe architectural contradiction detected: observed visual cues directly contradict proposed candidates.",
+   "calls": "main+verify_a",
+   "overall": 0.583,
+   "logs": [
+    "[CloudflareVisionProvider] Suspicious classification or contradiction detected. Invoking clean independent verification pass..."
+   ]
+  },
+  {
+   "probe": "P5 verifier",
+   "variant": "suspicious, verifier off-topic",
+   "result": "uncertain Ferrari",
+   "reason": "Severe architectural contradiction detected: observed visual cues directly contradict proposed candidates.",
+   "calls": "main+verify_a",
+   "overall": 0.583,
+   "logs": [
+    "[CloudflareVisionProvider] Suspicious classification or contradiction detected. Invoking clean independent verification pass..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=1",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=2",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=3",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=4",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=5",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=6",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=7",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=8",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=9",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=10",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=11",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=12",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=13",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=14",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=15",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=16",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=17",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=18",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=19",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=raw seed=20",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=1",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=2",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=3",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=4",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=5",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=6",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=7",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=8",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=9",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=10",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=11",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=12",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=13",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=14",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=15",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=16",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=17",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=18",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=19",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari LaFerrari (F150)\" and \"Ferrari F40 (F120)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  },
+  {
+   "probe": "P6 pairwise order",
+   "variant": "verifier=first seed=20",
+   "result": "probable Ferrari F40 F120",
+   "reason": "Verified via neutral pairwise forensic examination: Ferrari F40.",
+   "calls": "main+pairwise",
+   "overall": 0.736,
+   "logs": [
+    "[CloudflareVisionProvider] Invoking neutral pairwise verification between \"Ferrari F40 (F120)\" and \"Ferrari LaFerrari (F150)\" (raw conflict: false, separation: 0.125)..."
+   ]
+  }
+ ],
+ "p6": {
+  "raw": {
+   "probable Ferrari F40 F120": 20
+  },
+  "first": {
+   "probable Ferrari F40 F120": 20
+  }
+ },
+ "pairwiseCalls": [
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=1",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=2",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate B",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=3",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate B",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=4",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate B",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=5",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate B",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=6",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=7",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=8",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate B",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=9",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate B",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=10",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=11",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=12",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=13",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate B",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=14",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=15",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate B",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=16",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=17",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=18",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=19",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate B",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=raw seed=20",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=1",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=2",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate A",
+   "name": "Ferrari LaFerrari (F150)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=3",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate A",
+   "name": "Ferrari LaFerrari (F150)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=4",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate A",
+   "name": "Ferrari LaFerrari (F150)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=5",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate A",
+   "name": "Ferrari LaFerrari (F150)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=6",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=7",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=8",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate A",
+   "name": "Ferrari LaFerrari (F150)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=9",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate A",
+   "name": "Ferrari LaFerrari (F150)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=10",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=11",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=12",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=13",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate A",
+   "name": "Ferrari LaFerrari (F150)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=14",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=15",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate A",
+   "name": "Ferrari LaFerrari (F150)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=16",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=17",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=18",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=19",
+   "a": "Ferrari LaFerrari (F150)",
+   "b": "Ferrari F40 (F120)",
+   "pick": "Candidate A",
+   "name": "Ferrari LaFerrari (F150)"
+  },
+  {
+   "photo": "P6 pairwise order:verifier=first seed=20",
+   "a": "Ferrari F40 (F120)",
+   "b": "Ferrari LaFerrari (F150)",
+   "pick": "Candidate A",
+   "name": "Ferrari F40 (F120)"
+  }
+ ]
+}

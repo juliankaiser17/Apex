@@ -36,6 +36,7 @@ export function parseArgs(argv) {
     pass: get('pass', 'p1'),
     live: argv.includes('--live'),
     authed: argv.includes('--authed'),
+    photos: get('photos', '').split(',').map(x => x.trim()).filter(Boolean),
   };
 }
 
@@ -130,7 +131,8 @@ const KEEP_LOG = /ai_guess_check|Production Debug Trace|vision_provider_response
 export async function runE2E(opts, { cred = null, log = console.log, handlerUrl = null, runDir = null } = {}) {
   const sel = selectPhotos(opts);
   const done = new Set(opts.resume ? readRows(opts.resume).filter(r => r.httpStatus).map(r => r.photo) : []);
-  const jobs = sel.photos.filter(p => !done.has(p.photo));
+  const wanted = opts.photos && opts.photos.length ? new Set(opts.photos) : null;
+  const jobs = sel.photos.filter(p => !done.has(p.photo) && (!wanted || wanted.has(p.photo) || [...wanted].some(w => (p.display || '').toLowerCase() === w.toLowerCase())));
   log(`${jobs.length} photos to scan through the real handler (${sel.missing.length} labelled but missing, ${done.size} already done); set ${opts.set}; pass ${opts.pass}`);
   log(`estimated neurons: about ${jobs.length * E2E_EST_NEURONS} (${E2E_EST_NEURONS} per scan); cap ${opts.cap}`);
   if (!opts.live && !opts.fakeOk) {

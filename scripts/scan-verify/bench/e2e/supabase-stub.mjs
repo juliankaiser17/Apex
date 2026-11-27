@@ -29,6 +29,13 @@ export function createClient() {
     },
     async rpc(name, args) {
       if (name === 'check_and_consume_rate_limit') {
+        // Offline replay only (fake Cloudflare, zero neurons): BENCH_STUB_RATELIMIT=off lets one process replay more
+        // than 30 scans a minute. Refused in live mode, where the handler's own limits always apply.
+        if (process.env.BENCH_STUB_RATELIMIT === 'off' && process.env.BENCH_E2E_MODE !== 'live') {
+          const data = { allowed: true, remaining: 999, reset_seconds: 60 };
+          record(name, args, data);
+          return { data, error: null };
+        }
         const now = Date.now();
         const id = args.p_identifier;
         let w = windows.get(id);
