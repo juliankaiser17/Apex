@@ -663,3 +663,14 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
   - A6 map provider and the P0 public exact coordinates in `garage`;
   - A7 licences; A8 documents; B1 clef-flash.
 - e2e 62 tests; `check:protected` OK.
+
+**2026-11-27 protected window 4 (owner: "guard lifted"): AI guess for cars outside the catalogue** (`proposals/PROTECTED_WINDOW_4.md`).
+- **Change:** when the catalogue check confirms only the make and the AI named a model of the same make, `/api/analyze` returns the existing `not_in_catalogue` outcome: "AI guess: Make Model", no specs, Common, not collectible.
+- **Files:** `src/api/analyze.ts` and the same hand edit in `api/analyze.js` (now exports `formatScanResponse` and `aiGuessModelFor`). `ScannerModal.tsx` says "· AI guess" / "Not in the catalogue yet · no specs" instead of "Confirmed". RelicCard (unprotected) says "AI guess" instead of "Certain".
+- **Commits:** A `5c2a014`, B `c962181`, C `e85bc3a`. Guard files restored; `check:protected` 747/747 OK.
+- **Evidence:**
+  - `scripts/ui-migration/test-ai-guess.ts`: 35/35 on source and bundle, with identical responses for all 9 fixtures. Countach becomes an AI guess; Unknown, other make, "uncertain" text, too long, rejected, catalogue car and v2 are all unchanged.
+  - `test:scanner` 12/15 = baseline (the same 3 known failures, same counts).
+  - `tsc` clean; lint PASSED; `node --check api/analyze.js` OK.
+  - The full `test:ui:e2e` was still running at the end of the window; result below when done.
+- **Live after:** a Vercel redeploy (server) and the next app build (screen texts).
