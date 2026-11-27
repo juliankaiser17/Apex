@@ -39,7 +39,7 @@ The ZIP folder is `C:\Users\DELL\Downloads\apex-new-main\apex-new-main`. Both tr
 - **Different:** only the generated web bundle in `android/app/src/main/assets/public/` (a different build hash).
 
 ## Guard commit
-GUARD_COMMIT: `7702db86afe385cf73201e5a2c7ad7146f76bc2d`
+GUARD_COMMIT: `c7eb31e9475a78ec020debe86858dbddb3380d42`
 
 Moved 2026-11-24 from `f511aa2` to `549f10f` (re-protect after the owner's `capacitor.config.ts` client ID change),
 with the owner's approval (DECISIONS D34).
