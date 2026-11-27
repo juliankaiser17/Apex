@@ -687,3 +687,21 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
 - Total used: about 2,300 neurons.
 - First run: a script bug read Llama 3.2's already-parsed JSON as "[object Object]". Fixed and rerun for Llama 3.2 only.
 - Reports: `docs/ui-migration/test-runs/accuracy-2026-11-27T03-52-48-248Z/` (Scout) and `…T03-56-43-962Z/` (Llama 3.2).
+
+**2026-11-27 rare-car accuracy test** (20 Wikimedia Commons photos, free licences, downloaded with the owner's OK; answer key and sources in `scripts/scan-verify/labels-rare-2026-11-27.json`).
+- **Model right (strict):**
+  - **Llama 3.2: 13/20**. Right: 21C, MC20, T.50, 57SC Atlantic, F1, LFA, Veneno, Regera, One-77, Sesto Elemento, Lykan, Monza (said SP1), Divo.
+  - **Llama 4 Scout: 5/20**.
+- **Llama 3.2 wrong:**
+  - Nevera (said Venom F5);
+  - Venom F5 (said "Vredestein Vencer Sarthe");
+  - Egoista (said Sesto Elemento);
+  - Amphicar (unknown);
+  - CCXR (said "Cobra Cobrastyle");
+  - XJ13 (said XKSS);
+  - Utopia (said Zonda C12 S).
+- **Both test sets together:** Llama 3.2 **29/41 (71 %)**, Scout **18/41 (44 %)**.
+- **When both models named the same car, it was right in 14 of 15 cases** (the miss was the Revuelto, which both called a Sián). Agreement between two calls is a strong confidence signal for "AI guess".
+- Text hints in frame: the #16 plate "ONE 77V" and a "CZINGER" sign in #01.
+- About 1,170 neurons (about 3,480 for the day including the first test).
+- Report: `docs/ui-migration/test-runs/accuracy-2026-11-27T10-53-14-365Z/`.

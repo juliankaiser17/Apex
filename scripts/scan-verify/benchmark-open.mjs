@@ -23,7 +23,8 @@ const cap = Number((args.find(a => a.startsWith('--cap=')) || '--cap=4000').slic
 const modelKeys = (args.find(a => a.startsWith('--models=')) || '--models=llama32,scout').slice(9).split(',');
 if (!folder) { console.error('usage: node scripts/scan-verify/benchmark-open.mjs <photo folder> [--live] [--cap=4000]'); process.exit(2); }
 
-const labels = JSON.parse(fs.readFileSync(path.join(repo, 'scripts/scan-verify/labels-2026-11-27.json'), 'utf8')).photos;
+const labelsFile = (args.find(a => a.startsWith('--labels=')) || '--labels=scripts/scan-verify/labels-2026-11-27.json').slice(9);
+const labels = JSON.parse(fs.readFileSync(path.join(repo, labelsFile), 'utf8')).photos;
 const photos = fs.readdirSync(folder).filter(f => /\.(jpe?g|png|webp)$/i.test(f)).sort().filter(f => labels[f]);
 
 // Rates per million tokens in neurons (developers.cloudflare.com/workers-ai/platform/pricing, read 2026-11-26)
