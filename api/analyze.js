@@ -40891,10 +40891,70 @@ function aiGuessModelFor(r, v2, canon) {
   if (!model || model.length > 60 || /unknown|uncertain|\bnull\b|n\/a/i.test(model)) return null;
   return model;
 }
-function formatScanResponse(r) {
+var SECOND_OPINION_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
+var SECOND_OPINION_PROMPT = 'Identify the car in this photo. Reply with JSON only, no other text: {"make":"","model":""}. If you cannot tell, use "unknown" for make or model.';
+var NOT_A_NAME = /^(unknown|uncertain|null|n a|none)?$/;
+function carNameKey(s) {
+  return String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[-_.]/g, " ").replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+}
+function secondOpinionAgrees(make, model, scout) {
+  if (!scout) return false;
+  const m1 = carNameKey(make), m2 = carNameKey(scout.make);
+  if (!m1 || !m2 || NOT_A_NAME.test(m1) || NOT_A_NAME.test(m2)) return false;
+  if (m1 !== m2 && m1.split(" ")[0] !== m2.split(" ")[0]) return false;
+  const strip = (m) => {
+    let k = carNameKey(m);
+    for (const p of [m1, m2, m1.split(" ")[0], m2.split(" ")[0]]) if (k.startsWith(p + " ")) k = k.slice(p.length + 1);
+    return k;
+  };
+  const a = strip(model), b = strip(String(scout.model ?? ""));
+  if (!a || !b || NOT_A_NAME.test(a) || NOT_A_NAME.test(b) || /uncertain|unknown/.test(a + " " + b)) return false;
+  if (a === b) return true;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.length >= 2 && ` ${long} `.includes(` ${short} `);
+}
+async function askSecondOpinion(imageDataUrl, o) {
+  if (!o.accountId || !o.token || !imageDataUrl || o.timeoutMs <= 0) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), o.timeoutMs);
+  try {
+    const res = await (o.fetchImpl || fetch)(`https://api.cloudflare.com/client/v4/accounts/${o.accountId}/ai/v1/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${o.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: SECOND_OPINION_MODEL,
+        max_tokens: 60,
+        temperature: 0.1,
+        messages: [{ role: "user", content: [{ type: "text", text: SECOND_OPINION_PROMPT }, { type: "image_url", image_url: { url: imageDataUrl } }] }]
+      }),
+      signal: controller.signal
+    });
+    if (!res.ok) return null;
+    const body = await res.json().catch(() => null);
+    const content = body?.choices?.[0]?.message?.content;
+    let ans = content && typeof content === "object" ? content : null;
+    if (!ans) {
+      const m = String(content || "").match(/\{[\s\S]*\}/);
+      if (m) {
+        try {
+          ans = JSON.parse(m[0]);
+        } catch {
+          ans = null;
+        }
+      }
+    }
+    if (!ans || typeof ans.make !== "string" || typeof ans.model !== "string") return null;
+    return { make: ans.make.slice(0, 60), model: ans.model.slice(0, 60) };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function formatScanResponse(r, opts) {
   const v2 = r.v2Result;
   const canon = r.canonicalResult;
-  const aiGuessModel = aiGuessModelFor(r, v2, canon);
+  const aiGuessModel = opts?.aiGuessConfirmed === true ? aiGuessModelFor(r, v2, canon) : null;
   const resolvedStatus = aiGuessModel ? "not_in_catalogue" : v2 ? v2.status : canon?.status || (r.status === "abstained" ? "rejected" : r.status === "uncertain" ? "uncertain" : "identified");
   const isNotInCatalogue = resolvedStatus === "not_in_catalogue";
   const isModelExplicitlyUncertain = resolvedStatus === "uncertain" || resolvedStatus === "rejected" || resolvedStatus === "invalid_image" || resolvedStatus === "provider_error" || resolvedStatus === "retrieval_unavailable" || resolvedStatus === "invalid_provider_response" || canon?.specificity_level === "make";
@@ -40972,7 +41032,7 @@ function formatScanResponse(r) {
     })),
     contradictions: canon?.contradictions || [],
     specificity_level: isModelUncertain ? "make" : canon?.specificity_level || (r.trim ? "variant" : "model_family"),
-    reason: aiGuessModel ? `AI guess: ${finalDisplayName}. Not verified by the Apex catalogue, so it has no specs or rarity yet.` : isNotInCatalogue ? `Spotted ${finalDisplayName}! This vehicle is not currently in Apex's launch collectible catalogue.` : canon?.reason || (r.confidence?.abstentionReason || "Vehicle successfully identified."),
+    reason: aiGuessModel ? `AI guess: ${finalDisplayName}. Two AI models agreed, but it is not verified by the Apex catalogue, so it has no specs or rarity yet.` : isNotInCatalogue ? `Spotted ${finalDisplayName}! This vehicle is not currently in Apex's launch collectible catalogue.` : canon?.reason || (r.confidence?.abstentionReason || "Vehicle successfully identified."),
     needs_retake: canon ? canon.needs_retake : r.confidence?.shouldAbstain ?? (resolvedStatus === "uncertain" || resolvedStatus === "needs_more_views"),
     // ── Card & Client Specifications ──
     scan_id: r.scanId,
@@ -41045,6 +41105,7 @@ function formatScanResponse(r) {
   };
 }
 async function handler(req, res) {
+  const requestStartMs = Date.now();
   setCorsHeaders(req, res);
   if (req.method === "OPTIONS") {
     return res.status(200).end();
@@ -41294,7 +41355,27 @@ async function handler(req, res) {
           code: "SCANNER_BUSY"
         });
       }
-      const responsePayload = formatScanResponse(finalResult);
+      let aiGuessConfirmed = false;
+      const aiGuess = process.env.AI_GUESS_ENABLED === "false" ? null : aiGuessModelFor(finalResult, finalResult.v2Result, finalResult.canonicalResult);
+      if (aiGuess) {
+        const guessMake = String(finalResult.canonicalResult?.identification?.make || finalResult.make || "").trim();
+        const timeoutMs = Math.min(1e4, 3e4 - (Date.now() - requestStartMs));
+        const checkStart = Date.now();
+        const scout = timeoutMs >= 2e3 ? await askSecondOpinion(fullDataUrl, {
+          accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+          token: process.env.CLOUDFLARE_AUTH_TOKEN,
+          timeoutMs
+        }) : null;
+        aiGuessConfirmed = secondOpinionAgrees(guessMake, aiGuess, scout);
+        const ms = Date.now() - checkStart;
+        console.log("[api/analyze] ai_guess_check", {
+          agreed: aiGuessConfirmed,
+          ms,
+          scout: scout ? `${scout.make} ${scout.model}`.slice(0, 60) : null,
+          reason: aiGuessConfirmed ? "agree" : scout ? "disagree" : !process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_AUTH_TOKEN ? "no_credentials" : timeoutMs < 2e3 || ms >= timeoutMs ? "timeout" : "error"
+        });
+      }
+      const responsePayload = formatScanResponse(finalResult, { aiGuessConfirmed });
       console.log("[api/analyze] Production Debug Trace:", {
         requestId: req.headers["x-vercel-id"] || ingestion.traceId,
         traceId: ingestion.traceId,
@@ -41341,8 +41422,12 @@ async function handler(req, res) {
 }
 export {
   RATE_LIMITS,
+  SECOND_OPINION_MODEL,
   aiGuessModelFor,
+  askSecondOpinion,
+  carNameKey,
   config,
   formatScanResponse,
+  secondOpinionAgrees,
   handler as default
 };
