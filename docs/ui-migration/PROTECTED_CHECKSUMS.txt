@@ -1,5 +1,5 @@
 # SHA-256 of every protected file (text files hashed with CRLF->LF normalisation).
-# Generated 2026-11-27T01:15:27.846Z at HEAD dbdc4449ac931319b2ebd7aa8f704e99d9583cf3 by scripts/gen-protected-checksums.mjs
+# Generated 2026-11-27T02:19:51.218Z at HEAD 5c2a01441cdc31ba8e73c264078fd5c403095970 by scripts/gen-protected-checksums.mjs
 # Files: 747
 4bf827b97ebf056d71ad1705078b95c6a12845eb1adfffaa6bbf5c20b8952a9a  OWNER_DECISIONS.md
 e1ee97424becfd0b5f8e275ac65eb9594e4a87ba09b69e890fdf634cf82ed419  POSTPONED_ISSUES.md
@@ -101,7 +101,7 @@ b13f63d6483893366dc67a58fe9573c09ecbeba57dd5580c81cd8cbc4ae05d01  android/app/sr
 a0c0851545ff0593590bf311129ff24db657550ecc52aafd942ac7f8a33a00a2  android/app/src/main/assets/public/terms.html
 2f2536625a3fb7ed587596dec6f3863e8ce174e72f4adc3c1313cd6d67cc1da6  android/app/src/main/java/org/juliankaiser/apex/ApexCameraPlugin.java
 08cf07552096bb625413783ac8c34c469d474a7026c4450ddb5ee163d13b7448  api/admin/ai-control.js
-8d934acbf22662e9db7b1d0411245a7d5a01e93481f61bbd0f1ac05f154b02c5  api/analyze.js
+54accf8bb57b456deacbc97501f5874411496cc0b54d34d6be907d7d031f3c6e  api/analyze.js
 1e75ebc721263f65287dda7079f882898313d71b7bce80352d583a8e3b65a968  api/scans/correct.js
 a41c1bbe4790965a361c483bbd59b9e1ebf5e3f635a4ba961bfc08470ff3742d  api/scans/ingest.js
 2f26b1a63e4121751210ac5a6efcd58342b0d5c004fb96583dc6d45837548817  api/scans/status.js
@@ -721,10 +721,10 @@ b59a09fa78bf03e5cf2b9d6b5bfbfbe0b5935ae61a4f921832b7fc875ae8aaa9  src/ai-engine/
 de20392bc4b3f4ca919a9192f83e03ce5144c30bb85bbe38627c59e5efbdece6  src/ai-engine/validation/evidenceNormalizer.ts
 b517234cee325379238ae8532be3f130fce7f9fdb3c7da4552cfdf72399f7f0c  src/ai-engine/validation/fineGrainedModelDiscriminator.ts
 5c68ce4ed670f74670b37aaa339abc3b946d65488eb81e7b8ab344f2062f0f60  src/ai-engine/validation/hierarchicalClassifier.ts
-4f3866597ac6e0e0741da98a81999d12580e7f465423fecb68d3301f0852e850  src/api/analyze.ts
+c0cbabf05f2440f68396b18babe54eab565b701622c4bf715075bb590d4e89ab  src/api/analyze.ts
 016cff578224a84a1336f0c629dbd54f03ba244bb50719cd8f8d0c5a84ca0992  src/api/verifyIntegrity.ts
 da39243b407f831b110a46a08e2fdc9142b0e28a0774162574a76c0a9ef26790  src/components/admin/AiControlCenterModal.tsx
-ed7328b870a64bffc4afdc5cbbc90a5136dd8d77c1cc8631a5cab0fb1e3c560b  src/components/scanner/ScannerModal.tsx
+b17c1d83d5cff753d9f0672fbacf00d3c0bcdcd070dcbd1cdd909a305e04b726  src/components/scanner/ScannerModal.tsx
 7329219d882a0e3f0a864402d8250c4e411ec306bd9444d3c078b69922827e6d  src/data/carDatabase.ts
 8e41283b90fe6ca978a0aa9f1a6789d22875f271872de9b9e1ca72cb3dd37bea  src/data/vehicleDatabase.ts
 b0057cb4b1e06617848b46b872f413bb88e9afb70402f11edf0e405069f834f9  src/hooks/useLocalRarity.ts
