@@ -1,0 +1,1 @@
+import{v as e}from"./jsx-runtime-DMJbBD-9.js";var t=e(e=>({open:!1,setOpen:t=>e({open:t})})),n=()=>t.getState().setOpen(!0);export{t as n,n as t};
