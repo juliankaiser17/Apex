@@ -650,6 +650,14 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
 - **Kill switch:** `AI_GUESS_ENABLED=false` turns the guess path off.
 - **Not changed:** `ScannerModal.tsx` (lifted, not needed) and `aiVisionService.ts` (protected).
 
+### D45 Recognition phase 1 is measurement only (owner: "approved in principle", 2026-11-27)
+- **Approved now:** read-only audit, offline benchmark harnesses, offline tests, dataset and licence lists, reproducible manifests.
+- **Each needs its own approval:** every photo or dataset download, every live inference run (format check, pilot, screening, finalists, held-out), protected scanner changes, deployment.
+- **Agreement between models is a signal, never proof;** correctness given agreement and given disagreement is always reported.
+- **Provider-only and end-to-end results are reported separately.** The end-to-end harness runs the unmodified production handler with external services stubbed.
+- **Splits are by vehicle identity** with a fixed seed; the held-out set runs once, at the end.
+- **The free neuron pool is shared with users:** each night's cap = 10,000 − today's use − reserve (1.5 × the 7-day peak, at least 3,000).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

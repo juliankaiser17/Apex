@@ -1,0 +1,9 @@
+
+> apex@0.0.0 check:protected
+> node scripts/check-protected-diff.mjs
+
+check:protected  repo=C:\Dev\apex-new
+  base=3a5da61dc99738298bf9f68bfe51b9dd8143d3cc  head=7b43ea1cb7db1c31376d4353898d949ce0182fe5
+  committed changes: 4, uncommitted: 8, untracked: 524
+  checksums: 747/747 protected files match PROTECTED_CHECKSUMS.txt
+  OK: no protected path changed.

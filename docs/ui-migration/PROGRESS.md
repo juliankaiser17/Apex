@@ -721,3 +721,32 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
 - **Cost:** only guess-path scans make the extra call, about 40–50 neurons each, about 5.5 s at the median.
 - **Not tested:** a live Scout call through the endpoint (no live calls in this window). The request shape is the one the benchmark used live.
 - **Live after:** a Vercel redeploy. No app build needed.
+
+**2026-11-27 recognition phase 1: measurement infrastructure (owner: "approved in principle"; D45).** No live call, no download, no protected file changed.
+- **Baseline:** `7b43ea1`, `check:protected` OK 747/747, `test:scanner` 12/15. `public/google296317389459e1cb.html` untouched.
+- **Audit:** `docs/ui-migration/recognition/AUDIT.md`, line references checked by hand. Suspected main cause of misses: the classifier turns a right raw answer into make-only when no hand-coded keyword evidence separates it from the same-make catalogue peers, all seeded at 0.50 (`hierarchicalClassifier.ts:1059-1072`). Also suspected:
+  - keyword make locks (taxi = Toyota, round tail lamps = Nissan) and the "coach"/"bus" reject rule;
+  - Verify A overwriting the main answer;
+  - the pairwise call's uncontrolled random order and 384-token cut-off;
+  - an uncalibrated confidence formula (the model's own confidence is never read).
+  All stay "suspected" until the e2e harness measures them.
+- **Harnesses** in `scripts/scan-verify/bench/` (README has the commands and approval rules):
+  - provider-only `run-provider.mjs`: Llama 3.2, Scout, Gemma 4, Qwen 3.8, Moondream; Mistral and the 2 embedders only after a format check;
+  - end-to-end `run-e2e.mjs`: the unmodified handler, a Supabase stub, network limited to Cloudflare, every call recorded;
+  - `analyze-results.mjs`: Wilson intervals, McNemar + Holm, bootstrap, agreement given agree / disagree, vote, segments, downgrade table, test-retest, policy fitted on dev and checked on held-out;
+  - `prepare-dataset.mjs`: dHash duplicates and a seeded identity split;
+  - manifests with prompt, model, image and settings hashes.
+- **Offline tests:** `test-libs.mjs` 95/95; `test-e2e-offline.mjs` 17/17. In the e2e test the real handler, given a fake Llama answer "Lamborghini Countach", returned make-only, then window 5's second opinion made it `not_in_catalogue`. Outputs are in `docs/ui-migration/recognition/test-output/`. Lint 0 warnings in the bench code; scanner 12/15 = baseline; `check:protected` OK.
+- **Existing runs re-analysed** (`recognition/baseline-2026-11-27.md`, no calls):
+  - Llama 3.2: 29/41 = 70.7 % [55.5–82.4]; Scout 19/41 = 46.3 % [32.1–61.3]. Paired McNemar p = 0.021.
+  - Agreement: 15/41 shown, 14 right (93.3 % [70.2–98.8]).
+  - Scout is 19/41 here against 18/41 before: the new scorer accepts aliases and accents.
+- **Waiting for the owner:**
+  1. the photo list `recognition/DATASET_CANDIDATES.md`: 84 car + 29 open-set from Commons, metadata only. Commons could not meet the night / far / modified minimums, so the owner's street photos would help.
+  2. the format-check live run (about 10 requests, at most about 1,150 neurons; up to about 2,300 if every first request shape is rejected);
+  3. the Vercel values of `AI_PIPELINE` / `VISION_PROVIDER`, to confirm the e2e environment matches production.
+- **Changes from the plan:**
+  - Documents went to `docs/ui-migration/recognition/` because `test-runs/` is untracked.
+  - The "never run" note for `run-e2e.mjs` is in the bench README, not `PROTECTED_FILES.md` (guard tooling).
+  - `qwen3-vl-embedding-2b`'s model page returns 404, so it is checked by one request, not assumed.
+- **Environment:** one Bash call failed with "fork: Permission denied" (seen before); the retry worked.

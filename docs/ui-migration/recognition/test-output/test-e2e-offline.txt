@@ -1,0 +1,22 @@
+
+== handler end to end against fake Cloudflare
+  PASS dry run: nothing sent
+  (final status from the real pipeline: not_in_catalogue Lamborghini Countach; calls main+second_opinion)
+  PASS handler answered 200
+  PASS the main identification call was recorded
+  PASS every call went to Cloudflare, account id redacted
+  PASS every call has prompt and image hashes
+  PASS main call: production model and max_tokens 1024
+  PASS raw main-call answer extracted and scored
+  PASS final response names the make
+  PASS final status interpreted
+  PASS an AI guess is only returned after the window 5 second opinion
+  PASS Supabase stub served the rate limit and quota calls
+  PASS no network outside the fake was attempted
+  PASS neurons computed from the recorded token counts
+  PASS no token or Authorization header in the results
+  PASS manifest written (fake mode, image hash)
+  PASS --live without BENCH_E2E_MODE=live is refused
+  PASS no protected scanner file changed
+
+ALL PASSED (17)

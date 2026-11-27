@@ -1,0 +1,24 @@
+
+> apex@0.0.0 test:scanner
+> node scripts/ui-migration/run-scanner-tests.mjs --compare docs/ui-migration/baseline/scanner/summary.json
+
+PASS  exit=0     2537ms  net-blocked=0  pass/fail lines=4/0  scripts/test_web_crypto.ts
+PASS  exit=0     3732ms  net-blocked=0  pass/fail lines=9/0  scripts/test_sha256_verification.ts
+PASS  exit=0     2400ms  net-blocked=0  pass/fail lines=18/0  scripts/test_cross_scan_independence.ts
+PASS  exit=0     4028ms  net-blocked=0  pass/fail lines=220/0  scripts/test_cloudflare_provider.ts
+PASS  exit=0     2936ms  net-blocked=0  pass/fail lines=9/0  src/ai-engine/evaluation/evaluate_accuracy.ts
+FAIL  exit=1     2591ms  net-blocked=0  pass/fail lines=43/9  scripts/test_m4_csl_collapse_prevention.ts
+PASS  exit=0     2347ms  net-blocked=0  pass/fail lines=25/0  scripts/test_real_world_forensics_regression.ts
+FAIL  exit=1     2853ms  net-blocked=0  pass/fail lines=64/3  scripts/test_registry_and_prompt_invariants.ts
+FAIL  exit=1     2522ms  net-blocked=0  pass/fail lines=2/2  scripts/test_fine_grained_regression.ts
+PASS  exit=0     2607ms  net-blocked=0  pass/fail lines=241/0  scripts/test_empty_model_regression.ts
+PASS  exit=0     2704ms  net-blocked=0  pass/fail lines=6/2  scripts/test_targeted_release_matrix.ts
+PASS  exit=0     2300ms  net-blocked=0  pass/fail lines=0/0  scripts/test_candidate_coverage_audit.ts
+PASS  exit=0     2874ms  net-blocked=0  pass/fail lines=37/0  scripts/smoke_critical_cases.ts
+PASS  exit=0     2898ms  net-blocked=0  pass/fail lines=0/0  scripts/test_verified_specs_only.ts
+PASS  exit=0     2515ms  net-blocked=0  pass/fail lines=9/0  scripts/runTests.ts
+
+12/15 scanner tests passed. Logs: docs\ui-migration\test-runs\scanner-2026-11-27T13-36-09-521Z
+Stripped env vars: VERCEL_AUTOMATION_BYPASS_SECRET
+Matches baseline docs/ui-migration/baseline/scanner/summary.json.
+exit 0

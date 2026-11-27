@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "apex/scan-verify/labels-v2",
+  "title": "Apex recognition benchmark labels, v2 (phase 1)",
+  "description": "One file holds { _about, sources?, photos: { <file name>: <label> } }. Labels are the answer key; photos themselves are never committed. v1 files (labels-2026-11-27.json, labels-rare-2026-11-27.json) are converted on load by bench/lib/manifest.mjs.",
+  "type": "object",
+  "required": ["photos"],
+  "properties": {
+    "_about": { "type": "string" },
+    "split": {
+      "type": "object",
+      "description": "Written by bench/prepare-dataset.mjs: seed, held-out share, and the near-duplicate threshold used.",
+      "properties": { "seed": { "type": "integer" }, "heldoutShare": { "type": "number" }, "dhashThreshold": { "type": "integer" } }
+    },
+    "photos": { "type": "object", "additionalProperties": { "$ref": "#/$defs/label" } }
+  },
+  "$defs": {
+    "label": {
+      "type": "object",
+      "required": ["schema", "expected", "source"],
+      "properties": {
+        "schema": { "const": "v2" },
+        "expected": { "enum": ["car", "not_car", "retake"], "description": "car: name the vehicle. not_car: toy, model, render, motorcycle, bus... (abstaining is right). retake: too covered / cropped / dark (asking for another photo is right)." },
+        "group": { "enum": ["main", "open_rare", "open_not_car", "open_retake"], "description": "open_rare = real cars outside the catalogue and any likely training focus." },
+        "set": { "enum": ["dev", "heldout"], "description": "Assigned by vehicle identity (vehicle_key), never per photo." },
+        "make": { "type": "string" },
+        "make_aliases": { "type": "array", "items": { "type": "string" } },
+        "family": { "type": "string", "description": "Model family, e.g. Corolla, 911, F-150." },
+        "family_aliases": { "type": "array", "items": { "type": "string" }, "description": "Regional names and spellings, e.g. Yuan Plus for BYD Atto 3." },
+        "exact": { "type": ["string", "null"], "description": "Exact model when visually distinguishable, e.g. 911 GT3 (not 911 Carrera). Null = family is the finest level scored." },
+        "exact_aliases": { "type": "array", "items": { "type": "string" } },
+        "generation": {
+          "type": ["object", "null"],
+          "properties": {
+            "code": { "type": ["string", "null"], "description": "E210, Mk8, 992, ND ..." },
+            "aliases": { "type": "array", "items": { "type": "string" } },
+            "years": { "type": "array", "items": { "type": ["integer", "null"] }, "minItems": 2, "maxItems": 2, "description": "[first, last]; last null = still in production." },
+            "facelift": { "type": ["string", "null"], "description": "pre / post facelift when it is visible in the photo." }
+          }
+        },
+        "body_style": { "type": ["string", "null"] },
+        "variant": { "type": ["string", "null"], "description": "Trim or special edition only when visible (badges, aero)." },
+        "category": { "enum": ["everyday", "SUV", "pickup", "sports", "super", "hyper", "classic", "EV", "commercial", "open"] },
+        "region": { "enum": ["JDM", "EU", "US", "India", "other"], "description": "Market of the vehicle, not where the photo was taken." },
+        "angle": { "enum": ["front", "front_3q", "side", "rear_3q", "rear", "top", "detail", "unknown"] },
+        "lighting": { "enum": ["day", "dusk", "night", "indoor", "unknown"] },
+        "distance": { "enum": ["close", "medium", "far"] },
+        "occlusion": { "enum": ["none", "partial", "heavy"] },
+        "modified": { "type": "boolean" },
+        "source_resolution": { "type": "string", "description": "WxH of the original file." },
+        "in_catalogue": { "type": ["boolean", "null"], "description": "In the Apex 150-entry catalogue (tier1Registry.json) at labelling time." },
+        "vehicle_key": { "type": "string", "description": "make|family|generation, lower case. All photos with the same key go to the same set." },
+        "physical_vehicle": { "type": ["string", "null"], "description": "Same physical car photographed more than once (e.g. 'commons:Calreyn88 Jesko 2024-07')." },
+        "checked_by_eye": { "type": "boolean", "description": "True once the photo was looked at after download and the label confirmed." },
+        "source": {
+          "type": "object",
+          "required": ["url", "licence", "author"],
+          "properties": {
+            "url": { "type": "string" },
+            "licence": { "type": "string" },
+            "author": { "type": "string" },
+            "note": { "type": "string" }
+          }
+        },
+        "sha256_source": { "type": "string" },
+        "dhash": { "type": "string" }
+      }
+    }
+  }
+}

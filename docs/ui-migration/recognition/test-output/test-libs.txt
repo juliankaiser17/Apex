@@ -1,0 +1,113 @@
+
+== stats
+  PASS Wilson 5/10 = 0.2366-0.7634
+  PASS Wilson 0/10 upper 0.2775
+  PASS Wilson 29/41 about 0.556-0.824 (the earlier benchmark)
+  PASS Wilson with n = 0 is null, not 0
+  PASS McNemar exact b=0 c=5 -> 0.0625
+  PASS McNemar exact b=1 c=9 -> 0.0215
+  PASS McNemar symmetric -> 1
+  PASS paired McNemar counts discordant pairs
+  PASS Holm adjustment
+  PASS ECE on a 4-point example = 0.25
+  PASS quantile with interpolation, nulls ignored
+  PASS bootstrap is reproducible with a seed
+  PASS bootstrap of identical configs is 0
+  PASS seeded RNG repeats
+
+== scoring
+  PASS v1 labels convert to v2 (Ferrari Roma)
+  PASS right answer is exact
+  PASS same make, wrong model: make only
+  PASS make alias VW = Volkswagen
+  PASS generation by code
+  PASS generation by year range inside
+  PASS one shared facelift year is not the generation
+  PASS unknown is never right
+  PASS open set: abstaining on a toy is right
+  PASS open set: naming a car on a toy is a false identification
+  PASS open set: is_car false counts as abstaining
+  PASS P1 hierarchical answer normalised
+  PASS top-3 counts a right second candidate
+  PASS parseAnswer: prose, object, none
+  PASS Mercedes-AMG counts as Mercedes-Benz
+
+== hashes, near-duplicates, split
+  PASS resized re-encoded copy is a near-duplicate (distance 0)
+  PASS different picture is not (distance 28)
+  PASS near-duplicate across sets is flagged as leakage
+  PASS prepared bytes are deterministic and hashed
+  PASS split: no vehicle identity in both sets
+  PASS split: both photos of a vehicle go to the same set
+  PASS split: same seed, same split
+  PASS split: forced identities stay where they are put
+  PASS split: some photos held out (4/19)
+  PASS split check catches a leak
+
+== metrics, agreement, vote, policy
+  PASS summary counts exact and open-set false identifications
+  PASS false confident = wrong shown (F50 + toy) over all photos
+  PASS cost per correct identification
+  PASS latency and coverage
+  PASS agreement: F50/F50 is agreement on a wrong answer
+  PASS correctness given agreement and given disagreement are both reported
+  PASS answersAgree: family containment, make must match
+  PASS vote 2 of 3
+  PASS vote: open set abstains, costs add up
+  PASS segments keep their n and flag small ones
+  PASS policy meets a 0 % false confident target on dev
+  PASS a policy with no threshold shows the wrong ones
+
+== adapters and prompts
+  PASS run-image request (production shape)
+  PASS openai-image request
+  PASS moondream query request
+  PASS embedding request carries the image only
+  PASS request description has no image bytes and no account id
+  PASS responses read from both shapes
+  PASS Mistral and both embedders are marked as not yet verified
+  PASS rejected shape falls back once and is recorded
+  PASS a 503 is retried when retries = 1
+  PASS no retry by default
+  PASS timeout is recorded, not thrown
+  PASS token only in the Authorization header, never in the record
+  PASS P0 is byte-identical to the 2026-11-27 benchmark prompt
+  PASS prompt hashes recorded
+  PASS P1 has no example car names
+  PASS verification prompt order is counterbalanced
+
+== provider harness (stub fetch, temp folder)
+  PASS dry run: plans 3 photos x 2 models, sends nothing
+  PASS dry run writes nothing
+  PASS format check dry run sends nothing
+  PASS held-out set refuses to run without --final-heldout
+  PASS held-out runs with --final-heldout
+  PASS live with stub fetch: pilot 2 photos x 2 models
+  PASS manifest: prompt hash, model ids, image hashes
+  PASS manifest: harness commit and neurons used
+  PASS no token in results or manifest
+  PASS row: scored, measured neurons, hashes
+  PASS row: wrong answer scored wrong
+  PASS resume: only the missing photo x model rows are sent
+  PASS cap stops before the estimate passes it
+  PASS per-model cap stops only the expensive model
+  PASS buildManifest
+
+== dataset preparation (offline)
+  PASS a new photo of a kept identity stays in dev (no leak)
+  PASS same identity, same set
+  PASS exact and near-duplicates found (re-encoded twin of an existing photo)
+  PASS prepared labels carry hashes and the split seed
+
+== analyse (report tables from stored rows)
+  PASS dedupe keeps the answered row (m1 3/4 exact)
+  PASS open-set false identification counted (Fiat 500 on a toy)
+  PASS pairwise McNemar for 3 configs, Holm-adjusted
+  PASS vote of the top three
+  PASS e2e: raw vs final downgrade table
+  PASS test-retest flips counted
+  PASS policy fitted on dev, applied to held-out
+  PASS report has separate provider and e2e sections and flags small segments
+  PASS empty e2e input is handled
+
+ALL PASSED (95)
