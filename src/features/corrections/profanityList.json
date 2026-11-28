@@ -1,0 +1,13 @@
+{
+  "_about": "Words refused in a free-text card name ('Other' in Wrong car?). Shared by src/features/corrections/profanity.ts and the SQL function apex_is_profane() in docs/ui-migration/db/migrations/2026-11-28_card_corrections.sql (a test checks both lists are identical). 'anywhere' = refused inside any word after normalising (lower case, accents and spaces removed, common look-alike characters mapped); 'word' = refused only as a whole word (too short or too common inside real car names to match anywhere). Basic list: it stops the obvious cases; reports and moderation handle the rest.",
+  "anywhere": [
+    "fuck", "fuk", "fck", "cunt", "nigger", "nigga", "faggot", "fagot", "whore", "motherf", "bitch", "bastard",
+    "asshole", "arsehole", "wanker", "twat", "slut", "pussy", "rapist", "retard", "dickhead", "shithead", "bullshit",
+    "屌", "撚", "閪", "肏", "仆街", "冚家鏟", "戇鳩", "含撚", "他媽的", "他妈的", "操你", "傻逼", "傻屄", "賤人", "贱人",
+    "雞巴", "鸡巴", "婊子", "王八蛋", "去死"
+  ],
+  "allow": ["scunthorpe", "atwater"],
+  "word": [
+    "shit", "cock", "dick", "fag", "piss", "crap", "damn", "hoe", "nazi", "kkk", "on9", "diu", "lun", "tiu"
+  ]
+}
