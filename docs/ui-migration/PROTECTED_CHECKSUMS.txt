@@ -1,5 +1,5 @@
 # SHA-256 of every protected file (text files hashed with CRLF->LF normalisation).
-# Generated 2026-11-28T03:22:46.384Z at HEAD 3c1ae2691873419ee2bee2b0de47c118e9c38ec9 by scripts/gen-protected-checksums.mjs
+# Generated 2026-11-28T16:03:47.212Z at HEAD c63a522ec6167ce3af935170c63da7f2ed690a35 by scripts/gen-protected-checksums.mjs
 # Files: 747
 4bf827b97ebf056d71ad1705078b95c6a12845eb1adfffaa6bbf5c20b8952a9a  OWNER_DECISIONS.md
 e1ee97424becfd0b5f8e275ac65eb9594e4a87ba09b69e890fdf634cf82ed419  POSTPONED_ISSUES.md
@@ -736,7 +736,7 @@ c68cb20bdf7796dd2a6370e667b213e3e747ad8650e57180e5893222723500e5  src/services/a
 ea6fceb5bbfbeebbe5dc90f9d9e9d4feb70626c88f3a2f69fe7a36ca3f00896a  src/services/hunterSceneEngine.ts
 e90b61330bbc38dac28842b14f0c0eb49663586badb63bd90220afc0bde6a9ef  src/services/offlineRecognitionEngine.ts
 eafbd95d47d53a24d6c4bc3ada04f0fb53233207c4ae1d09d7bc38b78958e8b4  src/services/playIntegrityService.ts
-89482776bdfddb00bf1760b81f36c55ddc9757b33c035b2742e324402cf080ed  src/store/useApexStore.ts
+5f2c9714796312f4d8ca40a349850933ea6e433e36a64a39a352b08635b4606b  src/store/useApexStore.ts
 e4f305668cdd6479702c5ff13cb471740839e591a697996e360e3c9024e1b097  src/types/apex.ts
 755733e946874baa36b9259923a88ff8aef2947a4e48de93ebdacdc9163adaef  src/utils/authenticityPipeline.ts
 d62a1ec6eb5cb7be546d74917a18878c913b9ca7e7eaf1739df798b7d51491ce  src/utils/localRarityCache.ts
