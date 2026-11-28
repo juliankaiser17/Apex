@@ -244,6 +244,82 @@ const bootApp = async page => {
   await page.waitForSelector('[data-testid="app-header"]', { timeout: 20000 });
 };
 
+// ── fix/card-photos (2026-11-28): card photos disappeared after a restart ──
+// Cause (reproduced): a restored photo is a session-only `blob:` address; the garage save wrote it to localStorage,
+// and the next start only restored `indexeddb://` entries, so the card pointed at a dead address. The delayed restore
+// also replaced the whole garage, dropping the server's photos ("all but one gone").
+test('card photos (fix/card-photos): survive restarts; a dead saved address is restored; server photos are kept', async ({ page, errors }) => {
+  await bootApp(page);
+  const seed = async () => page.evaluate(async () => {
+    await new Promise(r => { const d = indexedDB.deleteDatabase('apex_media_store'); d.onsuccess = d.onerror = d.onblocked = () => r(); });
+    const c = document.createElement('canvas'); c.width = 64; c.height = 40; c.getContext('2d').fillRect(0, 0, 64, 40);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+    await new Promise((res, rej) => { const q = indexedDB.open('apex_media_store', 1); q.onupgradeneeded = () => q.result.createObjectStore('card_images'); q.onsuccess = () => { const tx = q.result.transaction('card_images', 'readwrite'); tx.objectStore('card_images').put(blob, 'photo-dead'); tx.objectStore('card_images').put(blob, 'photo-key'); tx.oncomplete = () => { q.result.close(); res(); }; }; q.onerror = () => rej(q.error); });
+    const base = { cardNumber: '#APX-1', rarity: 'epic', rarityScore: 80, horsepower: 1, topSpeedKmH: 1, zeroToHundredSec: 3.8, xpEarned: 250, yearEstimate: '2020', releasedYear: '2020', color: 'Red', bodyStyle: 'Coupe', city: 'T', country: 'T', latApprox: 0, lngApprox: 0, scanValidated: true, isPublic: false, huntTriggered: false, privacyLevel: 'no_hunt_private', aiConfidence: 0.9, createdAt: '2026-11-01T00:00:00Z', originCountry: 'X', interestingFact: 'x', briefHistory: 'x', modsDetected: [], marketValueLowUsd: 1, marketValueHighUsd: 2 };
+    // What an affected phone holds: one card saved with a dead `blob:` address, one with the durable key.
+    const cards = [
+      { ...base, id: 'photo-dead', make: 'Ferrari', model: 'F40', imageUrl: 'blob:http://localhost/00000000-dead-dead-dead-000000000000' },
+      { ...base, id: 'photo-key', make: 'Porsche', model: '911', imageUrl: 'indexeddb://photo-key' },
+    ];
+    localStorage.setItem('apex_garage_cards_fixture-user', JSON.stringify(cards));
+    localStorage.setItem('apex_garage_cards', JSON.stringify(cards));
+  });
+  const photosLoad = async () => page.evaluate(async () => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < 10000) {
+      const g = window.useApexStore.getState().garage.filter(c => c.id.startsWith('photo-'));
+      const ok = await Promise.all(g.map(async c => { try { return (await fetch(c.imageUrl)).ok; } catch { return false; } }));
+      if (g.length === 2 && ok.every(Boolean)) return true;
+      await new Promise(r => setTimeout(r, 200));
+    }
+    return window.useApexStore.getState().garage.filter(c => c.id.startsWith('photo-')).map(c => `${c.id}=${c.imageUrl.slice(0, 20)}`).join(', ');
+  });
+  const restart = async () => {
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => !!window.useApexStore, null, { timeout: 30000 });
+  };
+  await seed();
+  await restart();
+  const first = await photosLoad();
+  assert(first === true, `after start 1, photos do not load: ${first}`);
+  // Restart twice more: the in-memory `blob:` addresses die each time and must be restored again.
+  for (let i = 2; i <= 3; i++) {
+    await restart();
+    const again = await photosLoad();
+    assert(again === true, `after start ${i}, photos do not load: ${again}`);
+  }
+  // A real save (a store action) while the garage holds restored `blob:` addresses: the saved list must not hold any.
+  const saved = await page.evaluate(() => {
+    const st = window.useApexStore;
+    const held = st.getState().garage.filter(c => c.id.startsWith('photo-')).map(c => c.imageUrl.slice(0, 5));
+    st.getState().updateCardInGarage('photo-key', {});
+    const list = k => JSON.parse(localStorage.getItem(k) || '[]').filter(c => c.id.startsWith('photo-')).map(c => c.imageUrl);
+    return { held, scoped: list('apex_garage_cards_fixture-user'), legacy: list('apex_garage_cards') };
+  });
+  assert(saved.held.every(u => u === 'blob:'), `test setup: expected restored blob: addresses in the store, got ${saved.held}`);
+  for (const k of ['scoped', 'legacy'])
+    assert(saved[k].length === 2 && saved[k].every(u => u.startsWith('indexeddb://')), `${k} save holds a non-durable address: ${saved[k].join(', ')}`);
+  // ...and after that save plus a restart the photos still load.
+  await restart();
+  const afterSave = await photosLoad();
+  assert(afterSave === true, `after save + restart, photos do not load: ${afterSave}`);
+  // The delayed restore fills photos card by card: a server photo is kept, a stray card is not added.
+  const merge = await page.evaluate(() => {
+    const st = window.useApexStore;
+    const before = st.getState().garage;
+    const t = before[0];
+    st.setState({ garage: [{ ...t, id: 'srv-A', imageUrl: 'data:image/jpeg;base64,/9j/SERVER' }, { ...t, id: 'loc-B', imageUrl: 'indexeddb://loc-B' }] });
+    st.getState().rehydrateCardImages([{ ...t, id: 'srv-A', imageUrl: 'blob:x/a' }, { ...t, id: 'loc-B', imageUrl: 'blob:x/b' }, { ...t, id: 'stray-C', imageUrl: 'blob:x/c' }]);
+    const g = st.getState().garage;
+    st.setState({ garage: before });
+    return { a: g.find(c => c.id === 'srv-A')?.imageUrl, b: g.find(c => c.id === 'loc-B')?.imageUrl, n: g.length };
+  });
+  assert(merge.a.startsWith('data:') && merge.b === 'blob:x/b' && merge.n === 2, `restore merge wrong: ${JSON.stringify(merge)}`);
+  // Allowed: the seeded dead address tried before the restore replaces it (as on an affected phone), and this test's
+  // own polling fetches of a not-yet-restored blob: / indexeddb:// address. Nothing else may error.
+  assert(errors.filter(e => !/Failed to load resource|ERR_FILE_NOT_FOUND|Not allowed to load local resource: blob:|Fetch API cannot load (blob|indexeddb):/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 test('header (F04): Home gear opens the NEW Settings; the old screen is not reachable', async ({ page, errors }) => {
   await bootApp(page);
   const header = page.locator('[data-testid="app-header"]');

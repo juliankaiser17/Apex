@@ -563,6 +563,12 @@ const getSavedUser = (): UserProfile => {
   return INITIAL_USER;
 };
 
+// A card photo address that still works after the app restarts: an inline photo or a web link.
+// `blob:` addresses (made by cardImageStorage from IndexedDB) and `indexeddb://` keys only work on this phone, and a
+// `blob:` address only until the app closes (fix/card-photos, 2026-11-28).
+export const isDurableImageUrl = (u: string | undefined | null): boolean =>
+  Boolean(u) && (u!.startsWith('data:') || u!.startsWith('https://') || u!.startsWith('http://'));
+
 export const persistLightweightGarage = (userId: string | undefined, garage: CarCard[]) => {
   try {
     if (typeof localStorage === 'undefined') return;
@@ -571,6 +577,14 @@ export const persistLightweightGarage = (userId: string | undefined, garage: Car
       if (c.imageUrl && c.imageUrl.startsWith('data:')) {
         // Persist binary into IndexedDB asynchronously
         cardImageStorage.storeImage(c.id, c.imageUrl).catch(() => {});
+        return {
+          ...c,
+          imageUrl: `indexeddb://${c.id}`
+        };
+      }
+      // A `blob:` card photo only ever comes from cardImageStorage, i.e. the photo is already in IndexedDB under the
+      // card id. The address itself dies when the app closes, so save the durable key instead (fix/card-photos).
+      if (c.imageUrl && c.imageUrl.startsWith('blob:')) {
         return {
           ...c,
           imageUrl: `indexeddb://${c.id}`
@@ -635,22 +649,22 @@ const getSavedGarage = (userId?: string): CarCard[] => {
   }
 
   const result = Array.from(mergedCardsMap.values());
-  // Asynchronously rehydrate images from cardImageStorage for any card with indexeddb:// or missing image
+  // Asynchronously rehydrate images from cardImageStorage for any card with indexeddb://, a `blob:` address saved by an
+  // earlier session (dead after a restart; fix/card-photos), or a missing image
   if (typeof window !== 'undefined' && result.length > 0) {
     setTimeout(async () => {
-      let changed = false;
+      // New card objects, never edited in place: the same objects may already sit in the store, and an in-place edit
+      // would not re-render the garage (fix/card-photos).
+      const restored: CarCard[] = [];
       for (const card of result) {
-        if (!card.imageUrl || card.imageUrl.startsWith('indexeddb://')) {
+        if (!card.imageUrl || card.imageUrl.startsWith('indexeddb://') || card.imageUrl.startsWith('blob:')) {
           const storedUrl = await cardImageStorage.getImage(card.id);
-          if (storedUrl) {
-            card.imageUrl = storedUrl;
-            changed = true;
-          }
+          if (storedUrl) restored.push({ ...card, imageUrl: storedUrl });
         }
       }
-      if (changed) {
+      if (restored.length > 0) {
         try {
-          useApexStore.getState().rehydrateCardImages(result);
+          useApexStore.getState().rehydrateCardImages(restored);
         } catch (_) {}
       }
     }, 100);
@@ -1618,9 +1632,8 @@ export const useApexStore = create<ApexState>((set, get) => ({
       const updatedGarage = state.garage.map((c) =>
         c.id === cardId ? { ...c, skinId: skinId || undefined } : c
       );
-      try {
-        localStorage.setItem('apex_garage_cards', JSON.stringify(updatedGarage));
-      } catch (e) {}
+      // The safe save: photos go to IndexedDB, never raw `data:` / `blob:` into localStorage (fix/card-photos).
+      persistLightweightGarage(state.user?.id, updatedGarage);
       return { garage: updatedGarage };
     });
     return { success: true };
@@ -1672,9 +1685,8 @@ export const useApexStore = create<ApexState>((set, get) => ({
       const updatedGarage = state.garage.map((c) =>
         c.id === cardId ? { ...c, ...updates } : c
       );
-      try {
-        localStorage.setItem('apex_garage_cards', JSON.stringify(updatedGarage));
-      } catch (e) {}
+      // The safe save: photos go to IndexedDB, never raw `data:` / `blob:` into localStorage (fix/card-photos).
+      persistLightweightGarage(state.user?.id, updatedGarage);
       return { garage: updatedGarage };
     });
   },
@@ -1981,7 +1993,9 @@ export const useApexStore = create<ApexState>((set, get) => ({
             color: c.color || 'Standard',
             rarity: (c.rarity || 'common').toLowerCase(),
             card_number: c.cardNumber || `#APX-${Math.floor(100000 + Math.random() * 900000)}`,
-            image_url: c.imageUrl || '',
+            // Only a photo that works on other phones is uploaded; a local `blob:` / `indexeddb://` address is not
+            // (fix/card-photos)
+            image_url: isDurableImageUrl(c.imageUrl) ? c.imageUrl : '',
             city: c.city || 'Local Area',
             country: c.country || 'Global',
             // A2 / B-14: a Hidden spot is saved without a position
@@ -3128,7 +3142,23 @@ export const useApexStore = create<ApexState>((set, get) => ({
   },
 
   rehydrateCardImages: (cards: CarCard[]) => {
-    set({ garage: cards });
+    // Fill in photos card by card. Replacing the whole garage with the phone's saved list (the old behaviour) threw
+    // away the server's photos that initializeSession had loaded meanwhile, so all cards but one lost their photo
+    // (fix/card-photos, 2026-11-28). Only cards already in the garage are touched; a card that already has a durable
+    // photo (inline or web link) keeps it.
+    const found = new Map<string, string>();
+    for (const c of cards) {
+      if (c?.id && c.imageUrl && !c.imageUrl.startsWith('indexeddb://')) found.set(c.id, c.imageUrl);
+    }
+    if (found.size === 0) return;
+    let changed = false;
+    const garage = get().garage.map(card => {
+      const url = found.get(card.id);
+      if (!url || isDurableImageUrl(card.imageUrl) || card.imageUrl === url) return card;
+      changed = true;
+      return { ...card, imageUrl: url };
+    });
+    if (changed) set({ garage });
   },
 
   claimMissionReward: async (missionId: string) => {
