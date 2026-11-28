@@ -112,3 +112,8 @@ Fixtures: copy the run's results.json to scripts/scan-verify/fixtures/live-<date
 It answers: on real observations, how often does the classifier keep a right model (H1 / H2 in real life)?
 
 **About 03:00-08:00 IST: window 6 built and measured offline (patch not applied).** See the summary at the top, WINDOW6_PROPOSAL.md and WINDOW6_RELEASE.md.
+
+**2026-11-28 (owner: "guard lifted, apply window 6"): window 6 APPLIED.** Commits A `3c1ae26` (code, `--no-verify` as in window 5), B `b5d40dd` (checksums, BASE_COMMIT), C `df143c0` (GUARD_COMMIT). Guard restored; `check:protected` 747/747 OK.
+- **Golden in the repo:** off 0/41 and shadow 0/41 responses differ from the baseline.
+- **Tests:** V6 27/27, AI guess 130/130, offline E2E 17/17, libraries 95/95, scanner 12/15 = baseline (same 3), `tsc` 0, lint 0, build 0. Outputs in `test-output/window6-applied/`.
+- **Flag default is off.** Next is the owner's step 2 (`WINDOW6_RELEASE.md`): get the branch to Vercel, set `SCANNER_DECISION_V6=shadow`, redeploy, run the smoke test.
