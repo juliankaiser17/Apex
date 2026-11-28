@@ -1,0 +1,39 @@
+
+== flag parsing
+  PASS only "on" / "shadow" switch it on; anything else is off
+
+== post-processing rules
+  PASS placeholder generation "Unknown" becomes null (no made-up depth)
+  PASS make keeps the model's own spelling
+  PASS status and model unchanged
+  PASS input object is not mutated
+  PASS a real generation code is kept
+  PASS an identified catalogue result is untouched (only decision_v6 added)
+  PASS catalogue_candidate_id for a guessed catalogue car
+  PASS a failing lookup never throws
+  PASS deterministic: same input, same output
+
+== catalogue agreement (real registry)
+  PASS AMG One = Project One (recorded pair, both resolve to mercedes-amg-one)
+  PASS Sián vs Revuelto: no agreement
+  PASS F40 vs F50: no agreement
+  PASS LaFerrari vs 812 (recorded pair): no agreement
+  PASS a car outside the catalogue never agrees through the catalogue
+  PASS no second opinion or no lookup: no agreement
+  PASS order of the two answers never changes the result
+
+== bundle copy identical to the TypeScript module
+  PASS inline copy has no export lines (it is pasted into the bundle)
+  PASS inline decisionV6 = TS decisionV6 on all 41 recorded responses
+  PASS inline scannerDecisionMode = TS
+  PASS inline agreesViaCatalogue = TS
+
+== response schema (handler with V6 on vs baseline, 41 recorded photos)
+  PASS every baseline field is still present with the same type (only "Unknown" generation -> null)
+  PASS decision_v6 trace added to every response
+  PASS exactly one status change, the AMG One catalogue-alias rescue: WhatsApp Image 2026-11-27 at 8.08.01 AM (1).jpeg
+  PASS no shown model is ever removed
+  PASS collectible eligibility and rarity never change
+  PASS no specs invented or changed
+
+ALL PASSED (27)

@@ -71,7 +71,7 @@ resolves to a missing id). Phase 1 records real responses (e2e harness) so windo
 - `scripts/scan-verify/replay-probes.ts`: **SYNTHETIC** observation text, one rule changed per probe. Output: `REPLAY_PROBES.json`.
 
 **Verdicts:**
-- **H1 same-make ties: CONFIRMED.** On the dev split the classifier gave make-only for 26 of 26 car photos, including all 9 raw-correct catalogue cars (Bugatti Chiron, Divo, McLaren P1, Lexus LFA, Koenigsegg Agera RS, Maserati MC20, Ferrari F40, Ford GT, Rolls-Royce Phantom).
+- **H1 same-make ties: CONFIRMED.** On the dev split the classifier gave make-only for 26 of 26 car photos (0 right models after the classifier; 9 shown today, all rescued by window 5), including all 9 raw-correct catalogue cars (Bugatti Chiron, Divo, McLaren P1, Lexus LFA, Koenigsegg Agera RS, Maserati MC20, Ferrari F40, Ford GT, Rolls-Royce Phantom).
   - Reasons: "exact tie" 14, "no model-specific evidence" 12.
   - Caveat: the replay has no observation text, so this is the worst case. The real-world rate is NOT MEASURED (needs the live run card).
 - **H1b wording dependency: CONFIRMED (probe P1).** The same F40 described in plain words ended make-only; described with the fingerprint's exact phrases ("pop-up headlights", "triple central exhaust", "naca ducts", "tall rectangular rear wing") it gave "probable Ferrari F40".

@@ -1,0 +1,54 @@
+{
+ "dev": {
+  "before": {
+   "n": 26,
+   "modelRight": {
+    "p": 0.34615384615384615,
+    "lo": 0.1941223032294052,
+    "hi": 0.5377942881118918,
+    "k": 9,
+    "n": 26
+   },
+   "rawRightToMakeOnly": 9,
+   "wrongButConfident": 1
+  },
+  "after": {
+   "n": 26,
+   "modelRight": {
+    "p": 0.38461538461538464,
+    "lo": 0.22428594435712798,
+    "hi": 0.5746514991488447,
+    "k": 10,
+    "n": 26
+   },
+   "rawRightToMakeOnly": 8,
+   "wrongButConfident": 1
+  }
+ },
+ "heldout": {
+  "before": {
+   "n": 14,
+   "modelRight": {
+    "p": 0.35714285714285715,
+    "lo": 0.1634473175355414,
+    "hi": 0.612355768960926,
+    "k": 5,
+    "n": 14
+   },
+   "rawRightToMakeOnly": 6,
+   "wrongButConfident": 0
+  },
+  "after": {
+   "n": 14,
+   "modelRight": {
+    "p": 0.35714285714285715,
+    "lo": 0.1634473175355414,
+    "hi": 0.612355768960926,
+    "k": 5,
+    "n": 14
+   },
+   "rawRightToMakeOnly": 6,
+   "wrongButConfident": 0
+  }
+ }
+}

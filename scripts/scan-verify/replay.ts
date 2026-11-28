@@ -103,7 +103,10 @@ async function main() {
     const pb = post.body, fb = fin.body;
     const postId = { make: pb.make, model: pb.model, generation: pb.generation };
     const finId = { make: fb.make, model: fb.model, generation: fb.generation };
-    const postS = scoreAnswer(label, postId), finS = scoreAnswer(label, finId);
+    // A result only counts as right when it shows a model: a make-only answer whose make text contains the model name
+    // (e.g. make "Lykan Hypersport") must not score as a right model.
+    const postS0 = scoreAnswer(label, postId), finS0 = scoreAnswer(label, finId);
+    const postS = { ...postS0, family: Boolean(shows(pb) && postS0.family) }, finS = { ...finS0, family: Boolean(shows(fb) && finS0.family) };
     let stage = 'kept';
     if (rawS.family && !shows(pb)) stage = shows(fb) && finS.family ? 'classifier -> make-only; rescued by window 5' : 'classifier -> make-only';
     else if (rawS.family && shows(pb) && !postS.family) stage = 'classifier -> different model';

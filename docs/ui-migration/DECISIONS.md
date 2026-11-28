@@ -658,6 +658,13 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
 - **Splits are by vehicle identity** with a fixed seed; the held-out set runs once, at the end.
 - **The free neuron pool is shared with users:** each night's cap = 10,000 − today's use − reserve (1.5 × the 7-day peak, at least 3,000).
 
+### D46 Window 6 overnight: measured, not applied (2026-11-28; evidence in docs/ui-migration/recognition/)
+- **No live run.** The pre-authorisation needed a reliable neuron-usage reading; it is only available in the dashboard.
+- **No protected edit.** Lifting the guard would mean loosening Claude's own permission rules. The patch is ready for the owner.
+- **Agreement gate kept.** Showing the raw answer whenever it is uncontradicted would raise wrong-but-confident on dev from 1 to 8, and Llama's confidence does not separate right from wrong (0.8-0.9 for both).
+- **V6 "on" is NO-GO by the gate.** Held-out make-only 6 -> 6. Recommended flag: shadow, which is byte-identical for users and logs raw vs final for every real scan.
+- **catalogue_candidate_id is a family-level hint only** ("Porsche 911" maps to porsche-911-carrera for a GT3 RS); never use it to attach specs.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
