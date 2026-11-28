@@ -9,6 +9,8 @@ import { useApexStore } from '../../store/useApexStore';
 import { TornFrame } from './TornFrame';
 import { SegmentedStatBar } from './SegmentedStatBar';
 import { CarSilhouetteFallback } from './CarSilhouetteFallback';
+import { useDisplayCard } from '../../features/corrections/useDisplayCard';
+import { OwnerIdentifiedTag } from '../../features/corrections/OwnerIdentifiedTag';
 import { CardSparkles } from './CardSparkles';
 import { getCardSkin } from '../../utils/cardSkins';
 
@@ -75,6 +77,10 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
   const [pressed, setPressed] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
   const currentUsername = useApexStore(s => s.user.username);
+  // "Wrong car?" (D48): what the card shows after its owner corrected it. Display only — rarity, XP and the value
+  // below keep the stored (AI) card.
+  const display = useDisplayCard(card);
+  const shown = display.card;
 
   // Fill fraction (0–1) per stat — matches the reference card's worked examples exactly
   // (531 km/h → 20/20, 1,600 hp → 20/20, 2.5s → 17/20, 1,106 Nm → 18/20, 1,420 kg → 11/20).
@@ -84,28 +90,28 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
   };
 
   const allStats: StatSpec[] = [
-    { label: isMini ? 'SPEED' : 'TOP SPEED', value: card.topSpeedKmH ?? -1, unit: 'km/h', pct: score(card.topSpeedKmH, v => v / 530) },
-    { label: 'POWER', value: card.horsepower ?? -1, unit: 'hp', pct: score(card.horsepower, v => v / 1600) },
-    { label: '0–100', value: card.zeroToHundredSec ?? -1, unit: 's', pct: score(card.zeroToHundredSec, v => (6.5 - v) / (6.5 - 1.8)), decimals: 1 },
-    { label: 'TORQUE', value: card.torqueNm ?? -1, unit: 'Nm', pct: score(card.torqueNm, v => v / 1200) },
-    { label: 'WEIGHT', value: card.kerbWeightKg ?? -1, unit: 'kg', pct: score(card.kerbWeightKg, v => (2200 - v) / (2200 - 800)) },
+    { label: isMini ? 'SPEED' : 'TOP SPEED', value: shown.topSpeedKmH ?? -1, unit: 'km/h', pct: score(shown.topSpeedKmH, v => v / 530) },
+    { label: 'POWER', value: shown.horsepower ?? -1, unit: 'hp', pct: score(shown.horsepower, v => v / 1600) },
+    { label: '0–100', value: shown.zeroToHundredSec ?? -1, unit: 's', pct: score(shown.zeroToHundredSec, v => (6.5 - v) / (6.5 - 1.8)), decimals: 1 },
+    { label: 'TORQUE', value: shown.torqueNm ?? -1, unit: 'Nm', pct: score(shown.torqueNm, v => v / 1200) },
+    { label: 'WEIGHT', value: shown.kerbWeightKg ?? -1, unit: 'kg', pct: score(shown.kerbWeightKg, v => (2200 - v) / (2200 - 800)) },
   ].filter(s => s.pct >= 0);
   // Mini cards show only the first 3 stats (matches the design's compact row count).
   const stats = isMini ? allStats.slice(0, 3) : allStats;
 
   const hasPhoto = Boolean(card.imageUrl) && !photoFailed;
   const optimizedUrl = hasPhoto ? getOptimizedImageUrl(card.imageUrl, 'card') : '';
-  const modelLabel = card.model && !isMissing(card.model) ? card.model : null;
-  const bigName = modelLabel || card.make;
+  const modelLabel = shown.model && !isMissing(shown.model) ? shown.model : null;
+  const bigName = modelLabel || shown.make;
   const xpValue = card.xpEarned ?? 0;
   const serialDigits = card.cardNumber ? card.cardNumber.replace(/\D/g, '').slice(-4) : String(getDeterministicSerial(card.id));
   const serialNo = index > 0 ? String(index + 1).padStart(4, '0') : serialDigits.padStart(4, '0');
 
-  const bodyStyleText = card.bodyStyle && !isMissing(card.bodyStyle) ? card.bodyStyle : null;
-  const yearsText = card.productionYears || card.yearEstimate;
+  const bodyStyleText = shown.bodyStyle && !isMissing(shown.bodyStyle) ? shown.bodyStyle : null;
+  const yearsText = shown.productionYears || shown.yearEstimate;
   const yearsClean = yearsText && !isMissing(yearsText) ? yearsText : null;
-  const countryText = card.originCountry && !isMissing(card.originCountry) ? card.originCountry.toUpperCase() : null;
-  const engineText = card.engine && !isMissing(card.engine) ? card.engine : null;
+  const countryText = shown.originCountry && !isMissing(shown.originCountry) ? shown.originCountry.toUpperCase() : null;
+  const engineText = shown.engine && !isMissing(shown.engine) ? shown.engine : null;
   const scarcityText = card.localRarity?.localXpModifier ? `×${card.localRarity.localXpModifier.toFixed(2)}` : null;
 
   const valuation = useMemo(() => getEstimatedMarketValue({
@@ -290,8 +296,11 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
                     ...(isMini ? {} : { paddingBottom: 3, borderBottom: '1px solid rgba(233,211,163,0.6)' }),
                   }}
                 >
-                  {card.make.toUpperCase()}
+                  {shown.make.toUpperCase()}
                 </span>
+                {display.identitySource === 'user' && (
+                  <span className="block" style={{ marginTop: isMini ? 2 : 4 }}><OwnerIdentifiedTag info={display} small={isMini} /></span>
+                )}
                 <h2
                   className="font-apex-serif leading-none truncate"
                   style={{ fontSize: isMini ? 23 : 33, fontWeight: isMini ? undefined : 500, color: isMini ? '#FFFFFF' : '#F4F1EA', marginTop: isMini ? 0 : 5 }}
@@ -314,6 +323,17 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
             <span className="flex-1 h-px" style={{ background: 'rgba(233,211,163,0.35)' }} />
           </div>
 
+          {/* Corrected card (D48): registry specs are labelled "Est."; no registry specs → "Specs unavailable", no bars. */}
+          {display.specsUnavailable && (
+            <p className="font-apex-ui text-center" style={{ fontSize: isMini ? 8 : 11, color: COLORS.textMuted, letterSpacing: '0.12em', padding: isMini ? '2px 13px' : '6px 23px' }} data-testid="specs-unavailable">
+              Specs unavailable
+            </p>
+          )}
+          {display.specsEstimated && stats.length > 0 && (
+            <span className="font-apex-heading" style={{ fontSize: isMini ? 7 : 8, color: COLORS.textMuted, letterSpacing: '0.15em', padding: isMini ? '0 13px' : '0 23px' }} data-testid="specs-estimated">
+              Est.
+            </span>
+          )}
           {/* Stats — 5 rows, 26.8pt pitch, discrete off-white segment bars (scaled from a 235pt-wide reference card). */}
           {stats.length > 0 && (
             <div className="flex flex-col" style={{ padding: isMini ? '0 13px' : '0 23px', gap: isMini ? 3 : 0 }}>

@@ -27,6 +27,14 @@
 
 **P6. §4, Google Fonts row**: keep it while `index.html` loads fonts from Google (ASSET_LICENCES §4). Remove it if those fonts are self-hosted.
 
+**P7. §3 What we collect, new paragraph "Card corrections"** ["Wrong car?", DECISIONS D48; publish only when `CARD_CORRECTIONS` is switched on]
+
+> "If you tell us a card shows the wrong car ('Wrong car?'), we store the car the AI named, how sure it was, the car you chose and when. We do not store your location with it. Your choice changes the name shown on your card; other people who can see your card see your choice and an 'Owner-identified' label. If you type your own name for a car, other users can report it. You can undo a correction at any time. Correction records are deleted after 12 months, and straight away if you delete your account."
+
+> "Only if you tick 'Share this photo to help improve Apex' do we keep a copy of that card's photo, in private storage that only the Apex team can see, to improve car recognition. The box is off unless you tick it. The photo copy is deleted after 12 months or when you delete your account." *(Only once age checks exist: the box is not shown today, and must not be offered to under-18s.)*
+
+**LAWYER:** lawful basis for keeping correction records (legitimate interest: improving the scanner?) and for the opt-in photo (consent); confirm 12 months is proportionate. UNVERIFIED.
+
 ## Terms of Use (`public/terms.html`)
 
 **T1. §2 Who can use Apex**: replace with the AGE_DECISION text. Today it says "at least 13; under 18 needs a parent's permission", but nothing in the app checks it.

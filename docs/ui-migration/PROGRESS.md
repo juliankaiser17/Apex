@@ -770,3 +770,59 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
   - an affected phone (dead `blob:` + `indexeddb://`), 3 restarts, a real save, then a restart;
   - the merge keeps a server photo and adds no stray card.
 - **Gate:** tsc 0, lint 0 (store warnings 37 → 35), build 0, scanner 12/15 = baseline, e2e: see the commit.
+
+**2026-11-28 "Wrong car?" card corrections (owner plan + 9 additions; branch `feature/card-corrections`; D48).** Nothing applied live, nothing pushed, no protected file changed.
+- **What it does:**
+  - every minted card (reveal and garage detail) offers "Wrong car?": a search picker from the canonical registry (36 makes, 111 models, 150 generations, sourced specs) or "Other" (40 characters, word list incl. Cantonese / Chinese);
+  - the card then shows the user's pick with an "Owner-identified" tag and "Est." specs (or "Specs unavailable");
+  - rarity, XP, coins, value and the stored AI identity never change, so badges, quests, leaderboards and hunts keep counting the AI identity (owner's choice);
+  - revert ("Use the AI's answer"); limits: 3 per card, 30 per user per UTC day (server);
+  - flags: `CARD_CORRECTIONS` (Vercel) and `VITE_CARD_CORRECTIONS` (app); app on + server off → "Not available right now".
+- **Files:**
+  - migration + rollback `2026-11-28_card_corrections*.sql`;
+  - `src/api/cards/correct.ts` + `api/cards/correct.js`;
+  - `src/features/corrections/*`;
+  - `scripts/build-correction-index.mjs`;
+  - edits to `RelicCard.tsx`, `DiscoveryReveal.tsx`, `Card3DDetail.tsx`, `api/account/delete.js` + `src/api/account/delete.ts` (also clears the photo bucket);
+  - `src/dev/ui/mountReveal.tsx` (dev only);
+  - the privacy draft (P7);
+  - owner steps: `db/APPLY_card_corrections.md`.
+- **Card reward lock: every path that writes garage make / model / rarity / xp_earned / xp_awarded,** found by searching `src`, `api`, `scripts` and `docs/ui-migration/db`, and the PGlite result under the lock (`test-card-corrections-sql.mjs`):
+
+  | # | Path | Who writes | Under the lock | Test |
+  |---|---|---|---|---|
+  | 1 | Sync upsert of unrecorded cards, `useApexStore.ts:2033` | app (authenticated) | same values pass; other columns save | PASS |
+  | 2 | Post-mint upsert, `useApexStore.ts:2676` | app | row saves; different make / rarity / XP do not stick (server values kept) | PASS |
+  | 3 | Direct update of make / rarity / XP (the security gap) | app or PostgREST | does not stick | PASS |
+  | 4 | `updateCardUserMetadata` notes / specs, `:1721` | app | works | PASS |
+  | 5 | Soft delete `pending_deletion_until`, `:2790` | app | works | PASS |
+  | 6 | Restore from soft delete, `:2825` | app | works | PASS |
+  | 7 | Delete own card (`purgeExpiredDeletedCards`) | app | works (delete, not update) | PASS |
+  | 8 | New card insert (sync) | app | values kept (inserts not locked) | PASS |
+  | 9 | `record_car_scan` (real RPC), mint | security definer | works | PASS |
+  | 10 | `set_location_sharing` (real migration, rewrites the user's cards) | security definer | works, rewards untouched | PASS |
+  | 11 | Moderation hide / restore (`submit_report` auto-hide, `admin_act`) | definer / service | works | PASS |
+  | 12 | Admin / maintenance change of rarity | service role | works | PASS |
+  | 13 | `apex_garage_xp_compat` trigger (fills empty xp_earned) | trigger | works | PASS |
+  | 14 | `delete_user_account` (cascade) | definer | rows deleted with the user | PASS |
+
+  Not database writers:
+  - dev reset (`resetDevelopmentState`: phone only);
+  - re-scan (`purchaseReScan`: buys a token);
+  - mission rewards (`claim_mission_reward`: profiles only).
+
+  One-off legacy migrations run as the SQL editor role, which the lock does not limit.
+- **Tests:**
+  - SQL 81/81 (rewards and leaderboard order unchanged, limits, RLS, hidden-card visibility, revert, 12-month purge, account deletion, word-list parity, rollback / re-apply, the 14 paths above);
+  - endpoint 29/29;
+  - account delete 26/26;
+  - e2e: 5 new tests pass, including the real reveal: queued, sent after Add to Garage, persisted across a restart, retried, a final refusal kept and shown;
+  - tsc 0, lint 0 (no warnings in new or edited files), build 0; full e2e and scanner: see the commit.
+- **Found and fixed by the tests:**
+  - Supabase query builders have no `.catch()` (the endpoint would have crashed on its first call);
+  - the queue was keyed by user but loaded once (a correction could wait under the wrong key);
+  - "Scunthorpe" (allow list added to the word list).
+- **Open (logged in OPEN_QUESTIONS):**
+  - the old `updateCardUserMetadata` probably overwrites `garage.specs` (protected store; no longer called by the new UI when the flag is on);
+  - `scheduleCardDeletion` / `cancelCardDeletion` save raw JSON (full photos) to localStorage (quota risk; photos are now restored either way);
+  - the photo opt-in stays hidden until there is age data (OQ-22).

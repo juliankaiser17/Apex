@@ -2619,6 +2619,201 @@ test('map (D36): a friend\'s public spot shows with their name; their Hidden spo
   assert(errors.filter(e => !/friend\.jpg|Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 }, { context: { geolocation: AT, permissions: ['geolocation'] } });
 
+// ── "Wrong car?" (DECISIONS D48): flag on through the dev switch; /api/cards/correct and card_identity stubbed ──
+const CC_CARD = '00000000-0000-4000-8000-00000000cc01';
+const ccSetup = async (page, { api = 'on' } = {}) => {
+  const exp = Math.floor(Date.now() / 1000) + 3600 * 24;
+  await page.addInitScript(([me, exp]) => {
+    const user = { id: me, aud: 'authenticated', role: 'authenticated', email: 'fixture@example.test', app_metadata: {}, user_metadata: {} };
+    localStorage.setItem('sb-nxrtnexhyieiszgglhbn-auth-token', JSON.stringify({ access_token: 'fixture-access', refresh_token: 'fixture-refresh', token_type: 'bearer', expires_in: 86400, expires_at: exp, user }));
+    localStorage.setItem('apex.devCorrections', '1');
+  }, [ME, exp]);
+  await page.route('**/auth/v1/**', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ id: ME, aud: 'authenticated', role: 'authenticated' }) }));
+  const sent = [];
+  const state = { mode: api, failFirst: 0, refuse: null };
+  await page.route('**/api/cards/correct', async route => {
+    const body = JSON.parse(route.request().postData() || '{}');
+    sent.push({ ...body, auth: route.request().headers()['authorization'] });
+    const reply = (status, b) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
+    if (state.mode === 'off') return reply(404, { error: 'Not available right now.', code: 'CORRECTIONS_OFF' });
+    if (state.failFirst > 0) { state.failFirst--; return reply(503, { error: 'Not available right now.', code: 'NOT_CONFIGURED' }); }
+    if (state.refuse) return reply(422, { error: state.refuse, code: 'invalid_name' });
+    if (body.action === 'revert') return reply(200, { ok: true, identity_source: 'ai', identity: null, correctionsLeftForCard: 2, correctionsLeftToday: 28 });
+    return reply(200, { ok: true, identity_source: 'user', identity: { make: body.make, model: body.model || '', generation: body.generation ?? null, registryId: body.registryId ?? null, isOther: body.other === true }, correctionsLeftForCard: 2, correctionsLeftToday: 29 });
+  });
+  await stubRest(page, () => undefined);
+  await bootApp(page);
+  await page.evaluate(([me, id]) => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore;
+    const base = { cardNumber: '#APX-9001', rarity: 'mythic', rarityScore: 95, horsepower: 829, topSpeedKmH: 340, zeroToHundredSec: 2.9, xpEarned: 180, yearEstimate: '2022', releasedYear: '2022', color: 'Grey', bodyStyle: 'Spider', engine: 'V12', city: 'T', country: 'T', latApprox: 0, lngApprox: 0, scanValidated: true, isPublic: false, huntTriggered: false, privacyLevel: 'no_hunt_private', aiConfidence: 0.9, createdAt: '2026-11-28T10:00:00Z', originCountry: 'Italy', interestingFact: 'x', briefHistory: 'x', modsDetected: [], marketValueLowUsd: 1, marketValueHighUsd: 2, imageUrl: '' };
+    s.setState({ user: { ...s.getState().user, id: me }, garage: [{ ...base, id, make: 'Ferrari', model: 'Daytona SP3' }] });
+  }, [ME, CC_CARD]);
+  return { sent, state };
+};
+const ccOpenDetail = async page => {
+  await page.evaluate(id => { const s = window.useApexStore.getState(); s.setSelectedCardForDetail(s.garage.find(c => c.id === id)); }, CC_CARD);
+  await page.locator('[data-testid="wrong-car"]').first().waitFor({ timeout: 10000 });
+};
+const ccFront = page => page.locator('[data-testid="owner-identified"]').first();
+const ccStored = page => page.evaluate(id => { const c = window.useApexStore.getState().garage.find(x => x.id === id); return { make: c.make, model: c.model, rarity: c.rarity, xpEarned: c.xpEarned, horsepower: c.horsepower }; }, CC_CARD);
+
+test('wrong car (D48): garage detail → pick from the registry, tag + Est. specs; Other with the word list; revert; card data unchanged', async ({ page, errors }) => {
+  const { sent } = await ccSetup(page);
+  const stored0 = await ccStored(page);
+  await ccOpenDetail(page);
+  await page.locator('[data-testid="wrong-car"]').first().click();
+  await page.locator('[data-testid="correction-sheet"]').waitFor({ timeout: 5000 });
+  assert((await page.locator('[data-testid="correction-ai-answer"]').innerText()).includes('Ferrari Daytona SP3'), 'the AI answer is shown');
+  // search a model across makes, then pick
+  await page.fill('[data-testid="correction-search"]', 'SF90');
+  await page.locator('[data-testid="correction-list"] button', { hasText: 'Ferrari' }).first().click();
+  await page.fill('[data-testid="correction-search"]', 'SF90');
+  const sf90 = page.locator('[data-testid="correction-list"] button', { hasText: 'SF90' }).first();
+  const sf90Name = (await sf90.innerText()).trim();
+  await sf90.click();
+  // a model with several generations asks which one (optional): pick the first listed
+  const gen = page.locator('[data-testid="correction-list"] button').first();
+  if (await page.locator('text=Which one? (optional)').count()) await gen.click();
+  await page.locator('[data-testid="correction-done"]').waitFor({ timeout: 5000 });
+  assert(sent.length === 1 && sent[0].action === 'correct' && sent[0].cardId === CC_CARD && sent[0].make === 'Ferrari' && /SF90/.test(sent[0].model) && sent[0].registryId && sent[0].auth === 'Bearer fixture-access' && sent[0].sharePhoto === false, `request: ${JSON.stringify(sent[0])}`);
+  await page.locator('[data-testid="correction-sheet"]').waitFor({ state: 'detached', timeout: 5000 });
+  await ccFront(page).waitFor({ timeout: 5000 });
+  const frontText = await page.locator('[data-testid="owner-identified"]').first().locator('xpath=ancestor::div[contains(@class,"flex-col")][1]').innerText();
+  assert(/SF90/.test(frontText) && (await ccFront(page).innerText()) === 'Owner-identified', `card front after the pick (${sf90Name}): ${frontText}`);
+  assert((await page.locator('[data-testid="specs-estimated"]').count()) >= 1, 'registry specs carry the Est. label');
+  const s1 = await ccStored(page);
+  assert(JSON.stringify(s1) === JSON.stringify(stored0), `stored card (rewards, badges input) changed: ${JSON.stringify({ stored0, s1 })}`);
+
+  // Other: the word list refuses, a clean name saves, specs unavailable, no NaN anywhere on the card
+  await page.locator('[data-testid="wrong-car"]').first().click();
+  await page.locator('[data-testid="correction-other"]').click();
+  await page.fill('[data-testid="correction-other-input"]', '仆街車');
+  assert(await page.locator('[data-testid="correction-other-save"]').isDisabled(), 'a refused word cannot be saved');
+  assert((await page.locator('[role="alert"]').first().innerText()).includes('not allowed'), 'the word list explains');
+  await page.fill('[data-testid="correction-other-input"]', 'Aptera Paradigm');
+  await page.locator('[data-testid="correction-other-save"]').click();
+  await page.locator('[data-testid="correction-sheet"]').waitFor({ state: 'detached', timeout: 5000 });
+  assert(sent[1].other === true && sent[1].make === 'Aptera Paradigm' && sent[1].model === '', `Other request: ${JSON.stringify(sent[1])}`);
+  await page.locator('[data-testid="specs-unavailable"]').first().waitFor({ timeout: 5000 });
+  const cardText = await page.locator('[data-testid="specs-unavailable"]').first().locator('xpath=ancestor::div[contains(@class,"font-apex-ui")][1]').innerText();
+  assert(/APTERA PARADIGM|Aptera Paradigm/.test(cardText) && !/NaN|undefined/.test(cardText), `Other card: ${cardText}`);
+  assert(!/829|340/.test(cardText), 'the AI car\'s specs are not shown on a corrected card without registry specs');
+
+  // revert
+  await page.locator('[data-testid="wrong-car"]').first().click();
+  await page.locator('[data-testid="correction-revert"]').click();
+  await page.locator('[data-testid="correction-sheet"]').waitFor({ state: 'detached', timeout: 5000 });
+  assert(sent[2].action === 'revert' && sent[2].cardId === CC_CARD, `revert request: ${JSON.stringify(sent[2])}`);
+  await page.waitForFunction(() => !document.querySelector('[data-testid="owner-identified"]'), null, { timeout: 5000 });
+  assert(JSON.stringify(await ccStored(page)) === JSON.stringify(stored0), 'stored card changed after revert');
+  assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('wrong car (D48): server switched off → "Not available right now"; app flag off → no button', async ({ page, errors }) => {
+  await ccSetup(page, { api: 'off' });
+  await ccOpenDetail(page);
+  await page.locator('[data-testid="wrong-car"]').first().click();
+  await page.locator('[data-testid="correction-other"]').click();
+  await page.fill('[data-testid="correction-other-input"]', 'Valkyrie');
+  await page.locator('[data-testid="correction-other-save"]').click();
+  await page.locator('[data-testid="correction-error"]').waitFor({ timeout: 5000 });
+  assert((await page.locator('[data-testid="correction-error"]').innerText()) === 'Not available right now.', 'server off message');
+  assert((await page.locator('[data-testid="owner-identified"]').count()) === 0, 'nothing applied when the server is off');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => localStorage.removeItem('apex.devCorrections'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !!window.useApexStore, null, { timeout: 30000 });
+  await page.evaluate(() => localStorage.removeItem('apex.devCorrections'));
+  await page.evaluate(([me, id]) => {
+    const s = window.useApexStore;
+    s.setState({ user: { ...s.getState().user, id: me }, garage: [{ ...(s.getState().garage[0] || {}), id, make: 'Ferrari', model: 'Daytona SP3', rarity: 'mythic', cardNumber: '#APX-1', xpEarned: 180 }] });
+    s.getState().setSelectedCardForDetail(s.getState().garage.find(c => c.id === id));
+  }, [ME, CC_CARD]);
+  await page.waitForTimeout(800);
+  assert((await page.locator('[data-testid="wrong-car"]').count()) === 0, 'button hidden when the app flag is off');
+  assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('wrong car (D48): a pick before the card is saved is queued, survives a restart, is retried, and never dropped', async ({ page, errors }) => {
+  const { sent, state } = await ccSetup(page);
+  state.failFirst = 1;
+  const LOCAL = 'local-reveal-card-1';
+  // the reveal: the card is not in the garage yet
+  await page.evaluate(async local => {
+    const { useIdentityStore } = await import('/src/features/corrections/identityStore.ts');
+    const card = { ...window.useApexStore.getState().garage[0], id: local, imageHash: 'reveal-hash-1' };
+    useIdentityStore.getState().enqueue(card, { make: 'Aston Martin', model: 'Valkyrie', generation: null, registryId: null, sharePhoto: false });
+  }, LOCAL);
+  await page.waitForTimeout(1000);
+  assert(sent.length === 0, 'nothing is sent before the card is in the garage');
+  const saved = await page.evaluate(me => JSON.parse(localStorage.getItem(`apex_correction_queue_${me}`) || '[]'), ME);
+  assert(saved.length === 1 && saved[0].pick.model === 'Valkyrie', `queue not persisted: ${JSON.stringify(saved)}`);
+  // restart before the save: the queue comes back
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !!window.useApexStore, null, { timeout: 30000 });
+  // the app starts with the saved user, then the session; the queue follows the signed-in user
+  const restored = await page.evaluate(async me => {
+    const { useIdentityStore } = await import('/src/features/corrections/identityStore.ts');
+    useIdentityStore.getState().request('00000000-0000-4000-8000-0000000000ff');
+    const s = window.useApexStore;
+    s.setState({ user: { ...s.getState().user, id: me } });
+    await new Promise(r => setTimeout(r, 100));
+    return useIdentityStore.getState().queue.length;
+  }, ME);
+  assert(restored === 1, `queue after restart: ${restored}`);
+  // "Add to Garage": the card arrives with the server's id and the same photo hash
+  await page.evaluate(([me, id]) => {
+    const s = window.useApexStore;
+    s.setState({ user: { ...s.getState().user, id: me }, garage: [{ ...(s.getState().garage[0] || {}), id, make: 'Aston Martin', model: 'DB', rarity: 'legendary', cardNumber: '#APX-2', xpEarned: 150, imageHash: 'reveal-hash-1' }] });
+  }, [ME, CC_CARD]);
+  // first send fails (503), the retry (about 4 s later) succeeds
+  for (let i = 0; i < 80 && sent.length < 2; i++) await page.waitForTimeout(200);
+  assert(sent.length === 2 && sent.every(r => r.cardId === CC_CARD && r.model === 'Valkyrie'), `sends: ${JSON.stringify(sent)}`);
+  for (let i = 0; i < 20; i++) { if ((await page.evaluate(me => JSON.parse(localStorage.getItem(`apex_correction_queue_${me}`) || '[]').length, ME)) === 0) break; await page.waitForTimeout(200); }
+  assert((await page.evaluate(me => JSON.parse(localStorage.getItem(`apex_correction_queue_${me}`) || '[]').length, ME)) === 0, 'queue not emptied after success');
+  // a final refusal is kept with its message (never dropped silently)
+  state.refuse = 'That name is not allowed. Try another.';
+  await page.evaluate(async () => {
+    const { useIdentityStore } = await import('/src/features/corrections/identityStore.ts');
+    useIdentityStore.getState().enqueue(window.useApexStore.getState().garage[0], { make: 'Badname', model: 'X', sharePhoto: false });
+  });
+  let kept = [];
+  for (let i = 0; i < 30; i++) { kept = await page.evaluate(me => JSON.parse(localStorage.getItem(`apex_correction_queue_${me}`) || '[]'), ME); if (kept[0]?.failed) break; await page.waitForTimeout(200); }
+  assert(kept.length === 1 && kept[0].failed === 'That name is not allowed. Try another.', `refused correction: ${JSON.stringify(kept)}`);
+  await ccOpenDetail(page);
+  assert((await ccFront(page).innerText()) === 'Correction not saved', 'the card says the correction was not saved');
+  assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('wrong car (D48): the real reveal — pick before "Add to Garage" never blocks, is sent after the save', async ({ page, errors }) => {
+  const { sent } = await ccSetup(page);
+  const LOCAL = '00000000-0000-4000-8000-00000000cc02';
+  await page.evaluate(async local => {
+    const { mountReveal } = await import('/src/dev/ui/mountReveal.tsx');
+    const card = { ...window.useApexStore.getState().garage[0], id: local, make: 'Aston Martin', model: 'DB', imageHash: 'reveal-hash-2' };
+    window.useApexStore.setState({ garage: [] });
+    window.__closeReveal = mountReveal(card);
+  }, LOCAL);
+  await page.locator('[data-testid="dev-reveal-root"] [data-testid="wrong-car"]').waitFor({ timeout: 15000 });
+  await page.locator('[data-testid="dev-reveal-root"] [data-testid="wrong-car"]').click();
+  await page.locator('[data-testid="correction-other"]').click();
+  await page.fill('[data-testid="correction-other-input"]', 'Valkyrie Spider');
+  await page.locator('[data-testid="correction-other-save"]').click();
+  await page.locator('[data-testid="correction-done"]').waitFor({ timeout: 5000 });
+  assert((await page.locator('[data-testid="correction-done"]').innerText()).includes('once the card is in your garage'), 'the reveal says it will be sent after saving');
+  await page.locator('[data-testid="correction-sheet"]').waitFor({ state: 'detached', timeout: 5000 });
+  assert(sent.length === 0, 'nothing sent before Add to Garage');
+  // the reveal is not blocked: its own buttons still work and the card shows the pending pick
+  assert((await page.locator('[data-testid="dev-reveal-root"] [data-testid="owner-identified"]').innerText()) === 'Correction pending', 'pending tag on the reveal card');
+  await page.locator('[data-testid="dev-reveal-root"] button', { hasText: 'Add to Garage' }).click();
+  for (let i = 0; i < 50 && sent.length < 1; i++) await page.waitForTimeout(200);
+  assert(sent.length === 1 && sent[0].other === true && sent[0].make === 'Valkyrie Spider', `sent after the save: ${JSON.stringify(sent)}`);
+  const inGarage = await page.evaluate(() => window.useApexStore.getState().garage.map(c => ({ make: c.make, model: c.model })));
+  assert(inGarage.length === 1 && inGarage[0].make === 'Aston Martin' && inGarage[0].model === 'DB', `the saved card keeps the AI identity: ${JSON.stringify(inGarage)}`);
+  assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // L1 (DECISIONS D30): Settings asks the server first; a failure keeps the user signed in and says so; only a confirmed
 // deletion clears the phone. Session injected, Supabase Auth and the endpoint answered by local stubs.
 test('account deletion (L1): server failure keeps you signed in with a message; confirmed deletion clears the phone', async ({ page, errors }) => {

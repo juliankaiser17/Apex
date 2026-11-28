@@ -670,6 +670,21 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
 - **Server unchanged:** no data migration is needed. Photos are intact on the server and the phone; only the saved address was wrong.
 - **Rule from now on:** card photos are saved only as `data:` (moved to IndexedDB) or `indexeddb://<id>`; a `blob:` address is never saved or uploaded.
 
+### D48 "Wrong car?" corrections: display only, AI identity counts (owner, 2026-11-28)
+- **Storage:**
+  - a correction is stored beside the card (`card_identity`) and never overwrites `garage.make/model`;
+  - so badges, quests, leaderboards and hunts keep counting the AI identity (owner: "Count AI identity");
+  - rarity, XP, coins and value never change.
+- **Card reward lock (owner: "Yes, lock those columns"):** the app can't change a card's make, model, rarity or XP after it exists.
+  - Silent, like the profile guard: an old app's upsert keeps working, and the forbidden value just doesn't stick.
+  - Server functions are not limited.
+- **The only writer** is `/api/cards/correct` → `apex_card_correction` (service role), behind `CARD_CORRECTIONS`.
+- **Visibility:** a corrected name is visible exactly where the card is (moderation-hidden, private and teen cards included).
+- **Reporting an "Other" name** uses the existing report on the card (`spot`); hiding the card hides the name.
+- **Opt-in photo:** a path in the private bucket `correction-photos`. Not offered to anyone until there is age data: `apex_is_adult()` returns false, and the app hides the box.
+- **Retention:** rows and photos go after 12 months, and with the account.
+- **Picker:** generated from `tier1Registry.json` (verified, sourced records only). Anything else is "Other" → "Specs unavailable".
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

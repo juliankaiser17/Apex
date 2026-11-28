@@ -9,6 +9,7 @@ import { sounds } from '../../utils/audio';
 import { useApexStore } from '../../store/useApexStore';
 import { featureFlags } from '../../utils/featureFlags';
 import { COLORS, getRarityToken } from '../../utils/designTokens';
+import { WrongCarButton } from '../../features/corrections/WrongCarButton';
 
 interface DiscoveryRevealProps {
   card: CarCard;
@@ -276,6 +277,11 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                 >
                   Share
                 </button>
+              </div>
+
+              {/* "Wrong car?" (D48): a pick made here is queued and sent after "Add to Garage"; it never blocks the reveal */}
+              <div className="flex justify-center">
+                <WrongCarButton card={card} />
               </div>
 
               {!isUncertain && (

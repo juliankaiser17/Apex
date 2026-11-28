@@ -521,3 +521,11 @@ without your OK (guard tooling).
 
 ### OQ-28 (owner) XP has two meanings (found 2026-11-26 from the Leaderboard)
 Server `claim_mission_reward` treats `profiles.xp` as TOTAL XP and sets `level = calculate_level_from_xp(xp)` (500 / 1200 / 2200 / ... thresholds). The app (protected store, `getProgressToNextLevel`, Rank `totalXp`) treats `xp` as XP INSIDE the level with `getXPRequired` thresholds (295 for level 1). Live rows are mixed (level 1 with xp 1300; level 3 with xp 198; 9 cards worth 3,210 XP not counted, OQ-21), so Rank (level, then xp) shows a lower total above a higher one. Fix needs one decision: (A) total XP everywhere (server functions as they are; app display and Rank switch to total; one-time recompute of level), or (B) XP-in-level everywhere (server functions changed). Then a one-time data correction (migration, owner applies). Feed: posts intact on the server (2); the "feed disappeared" report needs a screenshot.
+
+### OQ-29 (owner, protected store) Three store paths found while building "Wrong car?" (2026-11-28)
+1. **`updateCardUserMetadata`** (`useApexStore.ts:1696-1732`, the old correction form) writes `garage.specs = { ...card.specs, userCorrectionReport }`. App cards carry no `specs` object, so this probably replaces the whole `specs` JSON (generation, trim, engine, `privacyLevel` / `locationSharing`).
+   - With `VITE_CARD_CORRECTIONS=on` the new UI no longer calls it.
+   - The old path is still reachable with the flag off.
+   - Fix in the next protected-store window: merge into the stored `specs` on the server, or retire the action.
+2. **`scheduleCardDeletion` / `cancelCardDeletion`** (`:2785`, `:2820`) save the garage with raw `JSON.stringify` (full photos) to localStorage. That is a quota risk; photos are restored either way since `fix/card-photos`. Fix: use `persistLightweightGarage` (same window).
+3. **Age data (OQ-22)** gates the "Share this photo" option of "Wrong car?" (`apex_is_adult()` returns false, and the app hides the box). Change `apex_is_adult()` and `canOfferPhotoShare()` when the age work lands.

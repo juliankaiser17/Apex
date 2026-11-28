@@ -8,6 +8,9 @@ import { sounds } from '../../utils/audio';
 import { useApexStore } from '../../store/useApexStore';
 import { DeleteCardConfirmModal } from './DeleteCardConfirmModal';
 import { CorrectionModal } from './CorrectionModal';
+import { CorrectionSheet } from '../../features/corrections/CorrectionSheet';
+import { WrongCarButton } from '../../features/corrections/WrongCarButton';
+import { correctionsEnabled } from '../../features/corrections/flag';
 import { getEstimatedMarketValue } from '../../utils/marketValuation';
 
 interface Card3DDetailProps {
@@ -250,6 +253,9 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
           <span>Tap card to flip</span>
         </div>
 
+        {/* "Wrong car?" (D48): owner only; the "Owner-identified" tag on the card shows for everyone */}
+        {isCardOwner && <WrongCarButton card={card} />}
+
         {/* Supplementary Data: Mods, History & Foil — kept available below the card */}
         <div className="w-full max-w-sm rounded-2xl border border-white/[0.08] bg-[#141414] overflow-hidden">
           <div className="flex gap-1 p-2 border-b border-white/[0.06]">
@@ -382,12 +388,16 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
         onClose={() => setIsConfirmDeleteOpen(false)}
       />
 
-      {/* User Correction Modal */}
-      <CorrectionModal
-        isOpen={isCorrectionOpen}
-        card={card}
-        onClose={() => setIsCorrectionOpen(false)}
-      />
+      {/* User correction: the new "Wrong car?" sheet when corrections are on (D48), the old note form otherwise */}
+      {correctionsEnabled() ? (
+        <CorrectionSheet card={card} open={isCorrectionOpen} onClose={() => setIsCorrectionOpen(false)} />
+      ) : (
+        <CorrectionModal
+          isOpen={isCorrectionOpen}
+          card={card}
+          onClose={() => setIsCorrectionOpen(false)}
+        />
+      )}
     </div>
   );
 };

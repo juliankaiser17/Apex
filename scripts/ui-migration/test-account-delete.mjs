@@ -20,17 +20,21 @@ function world(o = {}) {
     ...Array.from({ length: o.many ?? 0 }, (_, i) => `${U}/bulk/f${String(i).padStart(5, '0')}.jpg`),
     `${OTHER}/keep.jpg`, 'root.txt',
   ]);
+  // "Wrong car?" opt-in photos live in their own private bucket (DECISIONS D48)
+  const correctionFiles = new Set([`${U}/card-1.jpg`, `${U}/card-2.jpg`, `${OTHER}/keep-correction.jpg`]);
   const log = { lists: [], removes: [], rpc: 0, deleteUser: 0 };
   let profile = true;
   let authUser = true;
   const storage = {
     from(bucket) {
+      const set = bucket === 'correction-photos' ? correctionFiles : files;
       return {
         async list(dir, opt) {
           log.lists.push({ bucket, dir });
+          if (bucket === 'correction-photos' && o.noCorrectionBucket) return { data: null, error: { message: 'Bucket not found', statusCode: '404' } };
           if (o.listError) return { data: null, error: { message: 'boom' } };
           const names = new Map();
-          for (const f of files) {
+          for (const f of set) {
             if (!f.startsWith(`${dir}/`)) continue;
             const rest = f.slice(dir.length + 1);
             const [head, ...tail] = rest.split('/');
@@ -42,7 +46,7 @@ function world(o = {}) {
         async remove(paths) {
           log.removes.push(paths.length);
           if (o.removeError) return { data: null, error: { message: 'boom' } };
-          for (const p of paths) if (!o.removeSilentlyFails) files.delete(p);
+          for (const p of paths) if (!o.removeSilentlyFails) set.delete(p);
           return { data: paths.map(name => ({ name })), error: null };
         },
       };
@@ -69,7 +73,7 @@ function world(o = {}) {
       },
     },
   };
-  return { files, log, deps: () => ({ userClient, adminClient: o.noAdmin ? null : adminClient }), state: () => ({ profile, authUser }) };
+  return { files, correctionFiles, log, deps: () => ({ userClient, adminClient: o.noAdmin ? null : adminClient }), state: () => ({ profile, authUser }) };
 }
 
 function call(w, { method = 'POST', auth = 'Bearer tok', origin } = {}) {
@@ -100,8 +104,9 @@ await quietly(async () => {
   check('success -> 200 only after files, data and sign-in account are gone', r.status === 200 && r.body.success === true, JSON.stringify(r.body));
   check('  every file under the user folder deleted, nested folders and >1000 files (paging) included', ![...w.files].some(f => f.startsWith(`${U}/`)));
   check('  other users\' files and the bucket root untouched', w.files.has(`${OTHER}/keep.jpg`) && w.files.has('root.txt'));
-  check('  removed in batches of at most 100', w.log.removes.every(n => n <= 100) && w.log.removes.reduce((a, b) => a + b, 0) === 1208);
-  check('  only the social-media bucket, only inside the user folder', w.log.lists.every(l => l.bucket === 'social-media' && (l.dir === U || l.dir.startsWith(`${U}/`))));
+  check('  removed in batches of at most 100', w.log.removes.every(n => n <= 100) && w.log.removes.reduce((a, b) => a + b, 0) === 1208 + 2);
+  check('  only the two app buckets, only inside the user folder', w.log.lists.every(l => ['social-media', 'correction-photos'].includes(l.bucket) && (l.dir === U || l.dir.startsWith(`${U}/`))));
+  check('  shared correction photos deleted (D48); another user\'s kept', ![...w.correctionFiles].some(f => f.startsWith(`${U}/`)) && w.correctionFiles.has(`${OTHER}/keep-correction.jpg`));
   check('  delete_user_account called once with the user session', w.log.rpc === 1);
   check('  response has no user id', !JSON.stringify(r.body).includes(U));
 
@@ -144,6 +149,15 @@ await quietly(async () => {
   w = world({ rpcLeavesAuth: true, deleteUserError: true });
   r = await call(w);
   check('sign-in account cannot be deleted -> 500 VERIFY_FAILED', r.status === 500 && r.body.code === 'VERIFY_FAILED');
+  // corrections migration not applied yet: the missing photo bucket does not block deletion (D48)
+  w = world({ noCorrectionBucket: true });
+  r = await call(w);
+  check('no correction-photos bucket yet -> deletion still completes (200)', r.status === 200 && ![...w.files].some(f => f.startsWith(`${U}/`)), JSON.stringify(r.body));
+  // any other failure of the photo bucket still stops before the data step
+  w = world();
+  const failingCorrections = { ...w, deps: () => { const d = w.deps(); const real = d.adminClient.storage; d.adminClient = { ...d.adminClient, storage: { from: b => (b === 'correction-photos' ? { list: async () => ({ data: null, error: { message: 'boom' } }), remove: async () => ({ error: null }) } : real.from(b)) } }; return d; } };
+  r = await call(failingCorrections);
+  check('correction photo listing fails -> 500 FILES_FAILED, data untouched', r.status === 500 && r.body.code === 'FILES_FAILED' && w.log.rpc === 0);
   // retry after a data failure: files already gone, the second attempt completes
   w = world({ rpcError: true });
   await call(w);
