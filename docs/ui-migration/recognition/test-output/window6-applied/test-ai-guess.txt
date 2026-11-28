@@ -1,0 +1,137 @@
+
+== source
+  PASS formatScanResponse is exported
+  PASS Countach: AI guess shown as not_in_catalogue
+  PASS Countach: reason says AI guess, two models agreed
+  PASS Countach: no specs invented
+  PASS Countach: Common, not collectible, no catalogue id
+  PASS unknownRaw: stays uncertain (make only)
+  PASS otherMake: stays uncertain (make only)
+  PASS uncertainText: stays uncertain (make only)
+  PASS tooLong: stays uncertain (make only)
+  PASS rejected: unchanged
+  PASS probable make-only: AI guess (Agera RS)
+  PASS catalogue car: unchanged identified result
+  PASS v2 result: unchanged
+  PASS Countach unconfirmed null: make only
+  PASS Agera RS unconfirmed null: no guess
+  PASS catalogue car null: same as confirmed
+  PASS Countach unconfirmed {}: make only
+  PASS Agera RS unconfirmed {}: no guess
+  PASS catalogue car {}: same as confirmed
+  PASS Countach unconfirmed {"aiGuessConfirmed":false}: make only
+  PASS Agera RS unconfirmed {"aiGuessConfirmed":false}: no guess
+  PASS catalogue car {"aiGuessConfirmed":false}: same as confirmed
+  PASS secondOpinionAgrees is exported
+  PASS agree: Ferrari F40 / Ferrari F40
+  PASS agree: Bugatti Type 57 / Bugatti Type 57 SC Atlantic
+  PASS agree: Lamborghini Sian / Lamborghini Sián
+  PASS agree: Mercedes-Benz AMG One / Mercedes-AMG AMG One
+  PASS agree: Aston Martin One-77 / Aston Martin One 77
+  PASS agree: Czinger 21C / Czinger Czinger 21C
+  PASS agree: Porsche 911 / porsche 911
+  PASS disagree: Ferrari LaFerrari / Ferrari 812 Superfast
+  PASS disagree: Bugatti Chiron / Bugatti La Voiture Noire
+  PASS disagree: Koenigsegg Agera RS / Pagani Huayra
+  PASS disagree: Koenigsegg Agera RS / Koenigsegg Regera
+  PASS disagree: Ferrari F8 Tributo / Ferrari SF90
+  PASS disagree: Ferrari F40 / Ferrari unknown
+  PASS disagree: Ferrari F40 / unknown F40
+  PASS disagree: Ferrari F40 / Ferrari 
+  PASS disagree: Ferrari F40 / Ferrari Model Uncertain
+  PASS disagree: Ferrari F40 / null
+  PASS disagree: Ferrari F / Ferrari F 12
+  PASS askSecondOpinion and the Scout model id are exported
+  PASS Scout text reply parsed
+  PASS request goes to the Scout model on Cloudflare
+  PASS request carries the photo, max_tokens 60
+  PASS prompt does not contain the first model's guess
+  PASS Scout object reply accepted
+  PASS HTTP 500 -> null
+  PASS no JSON in reply -> null
+  PASS unreadable body -> null
+  PASS hang past the time limit -> null in 159 ms
+  PASS no credentials -> null, no request made
+  PASS nothing logged with the token or the photo
+
+== bundle
+  PASS formatScanResponse is exported
+  PASS Countach: AI guess shown as not_in_catalogue
+  PASS Countach: reason says AI guess, two models agreed
+  PASS Countach: no specs invented
+  PASS Countach: Common, not collectible, no catalogue id
+  PASS unknownRaw: stays uncertain (make only)
+  PASS otherMake: stays uncertain (make only)
+  PASS uncertainText: stays uncertain (make only)
+  PASS tooLong: stays uncertain (make only)
+  PASS rejected: unchanged
+  PASS probable make-only: AI guess (Agera RS)
+  PASS catalogue car: unchanged identified result
+  PASS v2 result: unchanged
+  PASS Countach unconfirmed null: make only
+  PASS Agera RS unconfirmed null: no guess
+  PASS catalogue car null: same as confirmed
+  PASS Countach unconfirmed {}: make only
+  PASS Agera RS unconfirmed {}: no guess
+  PASS catalogue car {}: same as confirmed
+  PASS Countach unconfirmed {"aiGuessConfirmed":false}: make only
+  PASS Agera RS unconfirmed {"aiGuessConfirmed":false}: no guess
+  PASS catalogue car {"aiGuessConfirmed":false}: same as confirmed
+  PASS secondOpinionAgrees is exported
+  PASS agree: Ferrari F40 / Ferrari F40
+  PASS agree: Bugatti Type 57 / Bugatti Type 57 SC Atlantic
+  PASS agree: Lamborghini Sian / Lamborghini Sián
+  PASS agree: Mercedes-Benz AMG One / Mercedes-AMG AMG One
+  PASS agree: Aston Martin One-77 / Aston Martin One 77
+  PASS agree: Czinger 21C / Czinger Czinger 21C
+  PASS agree: Porsche 911 / porsche 911
+  PASS disagree: Ferrari LaFerrari / Ferrari 812 Superfast
+  PASS disagree: Bugatti Chiron / Bugatti La Voiture Noire
+  PASS disagree: Koenigsegg Agera RS / Pagani Huayra
+  PASS disagree: Koenigsegg Agera RS / Koenigsegg Regera
+  PASS disagree: Ferrari F8 Tributo / Ferrari SF90
+  PASS disagree: Ferrari F40 / Ferrari unknown
+  PASS disagree: Ferrari F40 / unknown F40
+  PASS disagree: Ferrari F40 / Ferrari 
+  PASS disagree: Ferrari F40 / Ferrari Model Uncertain
+  PASS disagree: Ferrari F40 / null
+  PASS disagree: Ferrari F / Ferrari F 12
+  PASS askSecondOpinion and the Scout model id are exported
+  PASS Scout text reply parsed
+  PASS request goes to the Scout model on Cloudflare
+  PASS request carries the photo, max_tokens 60
+  PASS prompt does not contain the first model's guess
+  PASS Scout object reply accepted
+  PASS HTTP 500 -> null
+  PASS no JSON in reply -> null
+  PASS unreadable body -> null
+  PASS hang past the time limit -> null in 166 ms
+  PASS no credentials -> null, no request made
+  PASS nothing logged with the token or the photo
+
+== source and bundle give identical responses
+  PASS identical: countach unconfirmed
+  PASS identical: countach confirmed
+  PASS identical: unknownRaw unconfirmed
+  PASS identical: unknownRaw confirmed
+  PASS identical: otherMake unconfirmed
+  PASS identical: otherMake confirmed
+  PASS identical: uncertainText unconfirmed
+  PASS identical: uncertainText confirmed
+  PASS identical: tooLong unconfirmed
+  PASS identical: tooLong confirmed
+  PASS identical: rejected unconfirmed
+  PASS identical: rejected confirmed
+  PASS identical: probableMakeOnly unconfirmed
+  PASS identical: probableMakeOnly confirmed
+  PASS identical: identifiedCatalogue unconfirmed
+  PASS identical: identifiedCatalogue confirmed
+  PASS identical: v2Result unconfirmed
+  PASS identical: v2Result confirmed
+  PASS identical agreement: Ferrari F40
+  PASS identical agreement: Bugatti Type 57
+  PASS identical agreement: Ferrari LaFerrari
+  PASS identical agreement: Mercedes-Benz AMG One
+  PASS identical agreement: X Y
+
+ALL PASSED

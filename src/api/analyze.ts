@@ -14,6 +14,7 @@ import crypto from 'crypto';
 import { apexEngine } from '../ai-engine/engine';
 import { VISION_PIPELINE_VERSION } from '../ai-engine/caching/identificationCache';
 import { canonicalVehicleRegistry } from '../ai-engine/canonical/canonicalVehicleRegistry';
+import { decisionV6, scannerDecisionMode, agreesViaCatalogue } from '../scanner-decision/decisionV6';
 import { pipelineConfig } from '../ai-engine/config/pipelineConfig';
 
 export const config = {
@@ -848,6 +849,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
       // Protected window 5: the AI guess needs a second model's agreement (no agreement, error or timeout: make only).
+      // Window 6 (SCANNER_DECISION_V6=off|shadow|on, default off): off leaves every byte of the response unchanged.
+      const v6Mode = scannerDecisionMode(process.env.SCANNER_DECISION_V6);
+      const v6Lookup = (name: string, make: string) => canonicalVehicleRegistry.lookupByTextOrAlias(name, make);
+      let v6Scout: { make: string; model: string } | null = null;
+      let v6ViaCatalogue = false;
       let aiGuessConfirmed = false;
       const aiGuess = process.env.AI_GUESS_ENABLED === 'false'
         ? null
@@ -864,6 +870,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             })
           : null;
         aiGuessConfirmed = secondOpinionAgrees(guessMake, aiGuess, scout);
+        v6Scout = scout;
+        if (v6Mode !== 'off' && !aiGuessConfirmed) {
+          v6ViaCatalogue = agreesViaCatalogue(v6Lookup, guessMake, aiGuess, scout);
+          if (v6Mode === 'on' && v6ViaCatalogue) aiGuessConfirmed = true;
+        }
         const ms = Date.now() - checkStart;
         console.log('[api/analyze] ai_guess_check', {
           agreed: aiGuessConfirmed,
@@ -876,7 +887,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             : 'error'
         });
       }
-      const responsePayload = formatScanResponse(finalResult, { aiGuessConfirmed });
+      let responsePayload = formatScanResponse(finalResult, { aiGuessConfirmed });
+      if (v6Mode !== 'off') {
+        const v6 = decisionV6(responsePayload, {
+          rawIdentity: finalResult.canonicalResult?.raw_provider_identity, classifierReason: finalResult.canonicalResult?.reason,
+          aiGuess, aiGuessConfirmed, secondOpinion: v6Scout, lookup: v6Lookup
+        });
+        console.log('[api/analyze] decision_v6', { mode: v6Mode, viaCatalogue: v6ViaCatalogue, ...v6.trace });
+        if (v6Mode === 'on') responsePayload = v6.payload;
+      }
 
       // Non-sensitive production debug trace (never logs secrets, auth tokens, or base64)
       console.log('[api/analyze] Production Debug Trace:', {
