@@ -750,3 +750,23 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
   - The "never run" note for `run-e2e.mjs` is in the bench README, not `PROTECTED_FILES.md` (guard tooling).
   - `qwen3-vl-embedding-2b`'s model page returns 404, so it is checked by one request, not assumed.
 - **Environment:** one Bash call failed with "fork: Permission denied" (seen before); the retry worked.
+
+**2026-11-28 card photos disappeared from the garage (owner report; branch `fix/card-photos`, protected-change, owner: "guard lifted, fix photos"; D47).**
+- **Not lost:** all 19 server cards still hold their photo (`garage.image_url`, `data:` JPEG; checked read-only), and the phone keeps each photo in IndexedDB.
+- **Cause (reproduced in Chromium, the same engine as the Android WebView):**
+  1. On start, `getSavedGarage` restores photos from IndexedDB as `blob:` addresses that die when the app closes.
+  2. `persistLightweightGarage` saved those addresses as if they were permanent; it only converted `data:`.
+  3. On the next start the restore skipped `blob:` entries, so the card showed the outline.
+  4. Also, the delayed restore (`rehydrateCardImages`) replaced the whole garage with the phone's list, dropping the server photos loaded meanwhile. Only the newest card (still saved as `indexeddb://`) kept its photo: "all but one".
+  5. Two more save paths (`equipCardSkin`, `updateCardInGarage`) wrote raw JSON, including `blob:` addresses and full photos, to localStorage.
+- **Fix (`src/store/useApexStore.ts` only):**
+  - save `blob:` as `indexeddb://<card id>` (a card `blob:` only comes from IndexedDB);
+  - restore `blob:` entries too, building new objects (no in-place edits);
+  - `rehydrateCardImages` fills photos card by card, keeps durable photos (`data:` / `https:`) and never adds cards;
+  - the background sync uploads only durable photos;
+  - the two raw saves use the safe save.
+  - Affected phones heal on the next start of the next app build.
+- **Test:** new e2e `card photos (fix/card-photos)`:
+  - an affected phone (dead `blob:` + `indexeddb://`), 3 restarts, a real save, then a restart;
+  - the merge keeps a server photo and adds no stray card.
+- **Gate:** tsc 0, lint 0 (store warnings 37 → 35), build 0, scanner 12/15 = baseline, e2e: see the commit.

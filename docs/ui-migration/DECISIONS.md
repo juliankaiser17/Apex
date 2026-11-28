@@ -665,6 +665,11 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
 - **V6 "on" is NO-GO by the gate.** Held-out make-only 6 -> 6. Recommended flag: shadow, which is byte-identical for users and logs raw vs final for every real scan.
 - **catalogue_candidate_id is a family-level hint only** ("Porsche 911" maps to porsche-911-carrera for a GT3 RS); never use it to attach specs.
 
+### D47 Card photos: fixed at the root in the store (owner: "Root fix, lift guard", 2026-11-28)
+- **Where:** the root cause is in the protected `useApexStore.ts`. Owner chose a guard lift for that file only over a display workaround.
+- **Server unchanged:** no data migration is needed. Photos are intact on the server and the phone; only the saved address was wrong.
+- **Rule from now on:** card photos are saved only as `data:` (moved to IndexedDB) or `indexeddb://<id>`; a `blob:` address is never saved or uploaded.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
