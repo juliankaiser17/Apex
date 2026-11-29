@@ -1,0 +1,68 @@
+# HANDOFF (2026-11-29)
+
+## Where things are
+- **Branch:** `ui/redesign-light`, created from `feature/card-corrections` at `2b6a687`. That commit carries the photo fix and the "Wrong car?" corrections, and the full e2e passed 70/70 on it.
+- **Redesign plan:** approved by the owner. It is in `docs/ui-migration/redesign/PLAN.md`, so read it first.
+- **Done:** nothing has been implemented yet. The plan is approved; card style **A "Photo on top"** and the font **Manrope** were chosen, and light mode is phased.
+- **Next:** Phase 0 in PLAN.md:
+  1. Add D49 to `docs/ui-migration/DECISIONS.md`.
+  2. Add the phase list to `PROGRESS.md`.
+  3. Change rules 1 and 8 in `CLAUDE.md` and `CLAUDE_UI_RULES.md` to point at D49.
+  4. Write `docs/ui-migration/redesign/card-samples.html`, sample A as described in PLAN.md phase 4.
+  5. Take the "before" screenshots at 375 px.
+
+  Then do Phase 1 (theme, tokens, Manrope).
+
+## Exact next commands
+```
+git status --short                 # expect only the "leave alone" files below
+npm run check:protected            # must say OK
+npm run dev                        # dev server for screenshots (use the browser preview, not a shell)
+```
+
+## Rules (all still apply)
+- **Protected, never edit, format or move:**
+  - `src/ai-engine/**`, `api/analyze*`, `api/scans/**`, `api/verifyIntegrity*`, `api/admin/ai-control*`, `eval/**`, `vehicleDatabase.ts`;
+  - the scanner state machine and scene engine, and the scan RPCs;
+  - `ScannerModal.tsx`, `useScannerStateMachine.ts`, `AiControlCenterModal.tsx`, `src/store/useApexStore.ts`.
+
+  The exact list is `docs/ui-migration/PROTECTED_FILES.md`. If a change would need one of these: **stop and ask the owner.**
+- **Never push, deploy, merge, release or open PRs.** Commit locally only.
+- **Never** `git reset --hard`, `git clean`, `rm -rf`, force-checkout or restore from backups.
+- **Staging:** never `git add -A` or `git add .`. Stage explicit paths. Never commit `.env*`, `.vercel/`, APKs or AABs, keystores or `scratch/`. Never read or print `.env*` or keystore secrets.
+- **Keep every `data-testid`** used by the scanner contract (`PROTECTED_FILES.md`) or `scripts/ui-migration/test-ui-e2e.mjs`.
+- **Leave these uncommitted files alone** (not ours, do not stage, revert or delete):
+  - `.gitignore`, `docs/ui-migration/visual-diff/legal/*.png` and `docs/ui-migration/visual-diff/pro/*.png`, `ios/App/CapApp-SPM/Package.swift`;
+  - untracked: `docs/store/ios/`, `docs/ui-migration/apex_design_source/`, `apex_logo/`, `apex_rarity_tiers.xlsx`, `apex_scan_animation.mp4`, `design-source/`, `test-runs/`, `scripts/scan-verify/window6/replay-v6.ts`.
+- **Never delete or alter** `public/google296317389459e1cb.html`. Don't touch RevenueCat, Google Sign-In, `ApexCameraPlugin`, Android or iOS config, Gradle, signing or version numbers.
+- **No live-network or paid-API scripts.** Scanner tests run offline only.
+- **API copies:** `api/*.js` are hand-kept copies of `src/api/*.ts`. Edit both, and don't run the API build script.
+
+## Verification, every phase (show real output; never claim a pass without running it)
+```
+npx tsc -b
+npm run lint
+npm run build                      # never while e2e is running
+UI_E2E_PART=1 node scripts/ui-migration/test-ui-e2e.mjs
+UI_E2E_PART=2 node scripts/ui-migration/test-ui-e2e.mjs
+node scripts/ui-migration/check-contrast.mjs
+npm run test:scanner               # must equal the 12/15 baseline
+npm run check:protected            # must be OK; protected diff must be empty
+```
+After running the checks:
+- Take "after" screenshots in light and dark, next to the "before" ones in `docs/ui-migration/visual-diff/redesign/`.
+- Update `PROGRESS.md`.
+- Make one local commit per phase.
+
+## Known issues
+- **Windows:** starting a process sometimes fails (fork, EPERM). Retry with single commands and no pipes.
+- **Guard hook:** it blocks commands containing the words `stash` or `merge` (including `merge-base`). Avoid them.
+- **e2e:** it fails if a build runs at the same time.
+- **Protected screens keep the old dark look:** `ScannerModal` and `AiControlCenterModal` can't be restyled without owner approval. Log this in `OPEN_QUESTIONS.md`.
+- **Owner steps still open (theirs, not ours):**
+  - apply the corrections migration (`docs/ui-migration/db/APPLY_card_corrections.md`);
+  - set `CARD_CORRECTIONS=on` in Vercel;
+  - build the AAB with `VITE_CARD_CORRECTIONS=on`;
+  - send the `decision_v6` logs after about a week.
+- **Not decided:** replacing `VITE_CARD_CORRECTIONS` with a server-driven flag.
+- **Pre-commit hook:** `.git/hooks/pre-commit` runs `check:protected`, but it is **local and not tracked**. A fresh clone or a git bundle on another PC doesn't have it, so run `npm run check:protected` by hand before every commit there.
