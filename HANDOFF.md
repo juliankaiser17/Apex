@@ -17,12 +17,19 @@
     - a dev-only `src/dev/ui/mountScanOverlay.tsx` for screenshots.
 
     Gate: tsc, lint and build OK; e2e 36/36 + 35/35; scanner 12/15 = baseline.
-- **Next: Phase 4, cards** (PLAN.md; reference `docs/ui-migration/redesign/card-samples.html`, sample A):
-  - restyle `src/components/card/RelicCard.tsx` with `THEME` colours, about 12% smaller;
-  - keep every testid, the "Owner-identified" tag, "Est.", "Specs unavailable", "Wrong car?" and "Correction pending";
-  - remove `TornFrame` and `CardSparkles` from the card.
+  - Phase 4, commit `4113ece`: plain `RelicCard` (sample A); Home carousel uses the compact card, about 12% smaller.
+    - Gate: e2e 35/36 + 35/35. The one failure was the streak countdown, which passed 2/2 on rerun (timing flake).
+    - Scanner 12/15 = baseline.
+- **Next: Phase 5**, the remaining dark screens, one commit each. Replace `COLORS.*` with `THEME.*` (`src/utils/designTokens.ts`), and remove gradients, glows, blur and drop shadows. In order:
+  1. `GarageScreen.tsx` (header, filter chips);
+  2. `DiscoveryReveal.tsx` and `UnboxingReveal.tsx` (reveal screen; the card itself is done);
+  3. `Card3DDetail.tsx` (detail screen, gold "Close card" button);
+  4. `SocialScreen` / `FeedScrollList`;
+  5. `MapScreen`;
+  6. `OnboardingModal`, `HomeHeader` (old header), `ConfettiCelebration`;
+  7. the old modals.
 
-  Then Phase 5: the remaining screens (Garage, Feed, Map, profile and so on still dark).
+  Grep list: `gradient|glow|blur|drop-shadow|sparkle|italic|#F2C14E|#E8B84B|COLORS\.`. After that, remove the alias faces in `src/ui/fonts.css` once no component names an old font.
 - **Screenshots:** `node scripts/ui-migration/redesign-shots.mjs <label> [light|dark]`, saved to `docs/ui-migration/visual-diff/redesign/<label>-<theme>/`.
 
 ## Exact next commands
