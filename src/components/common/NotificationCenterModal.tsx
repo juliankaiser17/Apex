@@ -82,9 +82,9 @@ export const NotificationCenterModal: React.FC = () => {
       case 'reward':
         return <Award className="w-4 h-4" style={{ color: 'var(--accent-color)' }} />;
       case 'system':
-        return <Zap className="w-4 h-4 text-amber-400" />;
+        return <Zap className="w-4 h-4 text-[#8a5a00]" />;
       default:
-        return <Bell className="w-4 h-4 text-white/70" />;
+        return <Bell className="w-4 h-4 text-[var(--apex-muted)]" />;
     }
   };
 
@@ -99,7 +99,7 @@ export const NotificationCenterModal: React.FC = () => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={() => setNotificationModalOpen(false)}
-            className={`absolute inset-0 ${getPerformanceToggle('NOTIFICATION_BACKDROP_ENABLED') ? 'bg-black/85' : 'bg-transparent'}`}
+            className={`absolute inset-0 ${getPerformanceToggle('NOTIFICATION_BACKDROP_ENABLED') ? 'bg-[var(--apex-bg)]' : 'bg-transparent'}`}
             style={{ willChange: 'opacity' }}
           />
 
@@ -109,13 +109,13 @@ export const NotificationCenterModal: React.FC = () => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 15 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-md rounded-3xl bg-[#121212] border border-white/[0.1] shadow-xl p-5 font-sans overflow-hidden flex flex-col max-h-[82vh]"
+            className="relative w-full max-w-md rounded-3xl bg-[var(--apex-surface)] border border-[var(--apex-line)] p-5 font-apex-ui overflow-hidden flex flex-col max-h-[82vh]"
             style={{ contain: 'paint layout', willChange: 'transform, opacity' }}
           >
           {/* Minimal Clean Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+          <div className="flex items-center justify-between pb-3 border-b border-[var(--apex-line)]">
             <div className="flex items-center gap-2.5">
-              <h3 className="text-lg font-display italic text-white tracking-tight">
+              <h3 className="text-lg font-display italic text-[var(--apex-text)] tracking-tight">
                 Notifications
               </h3>
               {unreadCount > 0 && (
@@ -140,7 +140,7 @@ export const NotificationCenterModal: React.FC = () => {
               )}
               <button
                 onClick={() => setNotificationModalOpen(false)}
-                className="w-7 h-7 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-white/60 hover:text-white transition-colors"
+                className="w-7 h-7 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-muted)] hover:text-[var(--apex-text)] transition-colors"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -148,7 +148,7 @@ export const NotificationCenterModal: React.FC = () => {
           </div>
 
           {/* Clean Minimal Segmented Tabs */}
-          <div className="flex items-center gap-1.5 my-3 p-1 rounded-2xl bg-[#181818] border border-white/[0.06]">
+          <div className="flex items-center gap-1.5 my-3 p-1 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)]">
             {[
               { id: 'all' as const, label: 'All' },
               { id: 'hunts' as const, label: 'Hunts' },
@@ -162,8 +162,8 @@ export const NotificationCenterModal: React.FC = () => {
                 }}
                 className={`flex-1 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                   activeFilter === tab.id
-                    ? 'text-black shadow-md'
-                    : 'text-white/50 hover:text-white'
+                    ? 'text-black'
+                    : 'text-[var(--apex-muted)] hover:text-[var(--apex-text)]'
                 }`}
                 style={activeFilter === tab.id ? { backgroundColor: 'var(--accent-color)' } : undefined}
               >
@@ -178,7 +178,7 @@ export const NotificationCenterModal: React.FC = () => {
               <>
                 {liveHunts.length > 0 && (activeFilter === 'all' || activeFilter === 'hunts') && (
                   <div className="space-y-2">
-                    <span className="text-[10px] font-label text-white/50">LIVE HUNTS</span>
+                    <span className="text-[10px] font-label text-[var(--apex-muted)]">LIVE HUNTS</span>
                     <div className="space-y-2">
                       {liveHunts.map((n) => (
                         <div
@@ -186,22 +186,22 @@ export const NotificationCenterModal: React.FC = () => {
                           onClick={() => handleNotificationClick(n)}
                           className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center gap-3 relative ${
                             !n.read
-                              ? 'bg-amber-400/[0.08] border-amber-400/25 hover:border-amber-400/40'
-                              : 'bg-[#181818] border-white/[0.06] hover:border-white/[0.12]'
+                              ? 'bg-amber-400/[0.08] border-[#e0b84d] hover:border-[#e0b84d]'
+                              : 'bg-[var(--apex-surface)] border-[var(--apex-line)] hover:border-[var(--apex-line)]'
                           }`}
                         >
-                          <div className="p-2.5 rounded-xl shrink-0 bg-white/[0.04] border border-white/[0.06]">
+                          <div className="p-2.5 rounded-xl shrink-0 bg-[var(--apex-surface)] border border-[var(--apex-line)]">
                             {getIcon(n.type)}
                           </div>
 
                           <div className="flex-1 min-w-0">
-                            <span className="text-[9px] font-label text-white/40 block">
+                            <span className="text-[9px] font-label text-[var(--apex-muted)] block">
                               {n.timestamp} · +{n.xpReward || 750} XP
                             </span>
-                            <h4 className={`text-xs font-bold truncate ${!n.read ? 'text-white' : 'text-white/80'}`}>
+                            <h4 className={`text-xs font-bold truncate ${!n.read ? 'text-[var(--apex-text)]' : 'text-[var(--apex-muted)]'}`}>
                               {n.title}
                             </h4>
-                            <p className="text-[11px] text-white/55 mt-0.5 line-clamp-1 leading-relaxed">
+                            <p className="text-[11px] text-[var(--apex-muted)] mt-0.5 line-clamp-1 leading-relaxed">
                               {n.message}
                             </p>
                           </div>
@@ -221,7 +221,7 @@ export const NotificationCenterModal: React.FC = () => {
 
                 {communityItems.length > 0 && (activeFilter === 'all' || activeFilter === 'community') && (
                   <div className="space-y-2">
-                    <span className="text-[10px] font-label text-white/50">COMMUNITY</span>
+                    <span className="text-[10px] font-label text-[var(--apex-muted)]">COMMUNITY</span>
                     <div className="space-y-2">
                       {communityItems.map((n) => (
                         <div
@@ -229,25 +229,25 @@ export const NotificationCenterModal: React.FC = () => {
                           onClick={() => handleNotificationClick(n)}
                           className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 relative ${
                             !n.read
-                              ? 'bg-amber-400/[0.08] border-amber-400/25 hover:border-amber-400/40'
-                              : 'bg-[#181818] border-white/[0.06] hover:border-white/[0.12]'
+                              ? 'bg-amber-400/[0.08] border-[#e0b84d] hover:border-[#e0b84d]'
+                              : 'bg-[var(--apex-surface)] border-[var(--apex-line)] hover:border-[var(--apex-line)]'
                           }`}
                         >
                           <div className={`p-2 rounded-xl shrink-0 mt-0.5 ${
-                            !n.read ? 'bg-amber-400/20 border border-amber-400/30' : 'bg-white/[0.04] border border-white/[0.06]'
+                            !n.read ? 'bg-amber-400/20 border border-[#e0b84d]' : 'bg-[var(--apex-surface)] border border-[var(--apex-line)]'
                           }`}>
                             {getIcon(n.type)}
                           </div>
 
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-1">
-                              <h4 className={`text-xs font-bold truncate ${!n.read ? 'text-white' : 'text-white/80'}`}>
+                              <h4 className={`text-xs font-bold truncate ${!n.read ? 'text-[var(--apex-text)]' : 'text-[var(--apex-muted)]'}`}>
                                 {n.title}
                               </h4>
-                              <span className="text-[10px] text-white/40 shrink-0 font-data">{n.timestamp}</span>
+                              <span className="text-[10px] text-[var(--apex-muted)] shrink-0 font-data">{n.timestamp}</span>
                             </div>
 
-                            <p className="text-xs text-white/55 mt-0.5 line-clamp-2 leading-relaxed">
+                            <p className="text-xs text-[var(--apex-muted)] mt-0.5 line-clamp-2 leading-relaxed">
                               {n.message}
                             </p>
                           </div>
@@ -262,8 +262,8 @@ export const NotificationCenterModal: React.FC = () => {
                 )}
               </>
             ) : (
-              <div className="text-center py-12 text-white/40 space-y-1.5">
-                <Bell className="w-6 h-6 mx-auto opacity-30 text-white/40" />
+              <div className="text-center py-12 text-[var(--apex-muted)] space-y-1.5">
+                <Bell className="w-6 h-6 mx-auto opacity-30 text-[var(--apex-muted)]" />
                 <p className="text-xs">No alerts in this view.</p>
               </div>
             )}
@@ -271,13 +271,13 @@ export const NotificationCenterModal: React.FC = () => {
 
           {/* Footer Actions */}
           {notifications.length > 0 && (
-            <div className="pt-3 mt-2 border-t border-white/[0.08] flex items-center justify-end text-xs">
+            <div className="pt-3 mt-2 border-t border-[var(--apex-line)] flex items-center justify-end text-xs">
               <button
                 onClick={() => {
                   sounds.playTargetLock();
                   clearAllNotifications();
                 }}
-                className="text-white/40 hover:text-white flex items-center gap-1 transition-colors"
+                className="text-[var(--apex-muted)] hover:text-[var(--apex-text)] flex items-center gap-1 transition-colors"
               >
                 <Trash2 className="w-3 h-3" /> Clear all
               </button>

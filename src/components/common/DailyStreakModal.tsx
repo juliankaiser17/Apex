@@ -57,7 +57,7 @@ export const DailyStreakModal: React.FC = () => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={() => setStreakModalOpen(false)}
-            className="absolute inset-0 bg-black/85"
+            className="absolute inset-0 bg-[var(--apex-bg)]"
             style={{ willChange: 'opacity' }}
           />
 
@@ -67,7 +67,7 @@ export const DailyStreakModal: React.FC = () => {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          className="relative w-full max-w-sm rounded-3xl bg-[#121212] border border-white/[0.12] shadow-xl p-6 select-none font-sans text-center overflow-hidden"
+          className="relative w-full max-w-sm rounded-3xl bg-[var(--apex-surface)] border border-[var(--apex-line)] p-6 select-none font-apex-ui text-center overflow-hidden"
           style={{ contain: 'content', willChange: 'transform, opacity' }}
         >
           {/* Subtle Ambient Radial Glow */}
@@ -79,14 +79,14 @@ export const DailyStreakModal: React.FC = () => {
           {/* Close Button */}
           <button
             onClick={() => setStreakModalOpen(false)}
-            className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-white/60 hover:text-white transition-colors z-10"
+            className="absolute top-4 right-4 w-8 h-8 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-muted)] hover:text-[var(--apex-text)] transition-colors z-10"
           >
             <X className="w-4 h-4" />
           </button>
 
           {/* Hero Flame Icon */}
           <div 
-            className="relative mx-auto mt-2 mb-3 w-18 h-18 rounded-2xl flex items-center justify-center shadow-lg border"
+            className="relative mx-auto mt-2 mb-3 w-18 h-18 rounded-2xl flex items-center justify-center border"
             style={{ 
               backgroundColor: 'var(--accent-subtle)', 
               borderColor: 'var(--accent-border)'
@@ -102,17 +102,17 @@ export const DailyStreakModal: React.FC = () => {
               />
             </motion.div>
             <div 
-              className="absolute -bottom-1.5 px-2 py-0.5 rounded-full text-white font-bold text-[10px] tracking-wider uppercase shadow-md"
+              className="absolute -bottom-1.5 px-2 py-0.5 rounded-full text-[var(--apex-text)] font-bold text-[10px] tracking-wider uppercase"
               style={{ backgroundColor: 'var(--accent-color)' }}
             >
               {currentStreak} {currentStreak === 1 ? 'DAY' : 'DAYS'}
             </div>
           </div>
 
-          <h3 className="text-2xl font-bold text-white tracking-tight mt-3">
+          <h3 className="text-2xl font-bold text-[var(--apex-text)] tracking-tight mt-3">
             Daily Spotting Streak
           </h3>
-          <p className="text-xs text-white/60 mt-1 max-w-xs mx-auto leading-relaxed">
+          <p className="text-xs text-[var(--apex-muted)] mt-1 max-w-xs mx-auto leading-relaxed">
             Spot cars daily to increase your XP streak multiplier and unlock mythic rewards.
           </p>
 
@@ -129,10 +129,10 @@ export const DailyStreakModal: React.FC = () => {
                     isToday
                       ? isClaimed
                         ? 'bg-emerald-500/10 border-emerald-500/40 ring-1 ring-emerald-500/30'
-                        : 'border-2 shadow-md'
+                        : 'border-2'
                       : isPast
-                      ? 'bg-white/[0.02] border-white/[0.06] opacity-60'
-                      : 'bg-[#181818] border-white/[0.06]'
+                      ? 'bg-[var(--apex-surface)] border-[var(--apex-line)] opacity-60'
+                      : 'bg-[var(--apex-surface)] border-[var(--apex-line)]'
                   } ${idx === 6 ? 'col-span-2 flex-row px-4 py-2 justify-between' : ''}`}
                   style={
                     isToday && !isClaimed ? {
@@ -143,28 +143,28 @@ export const DailyStreakModal: React.FC = () => {
                   }
                 >
                   {/* Day Label */}
-                  <span className="text-[10px] font-semibold text-white/50 uppercase tracking-wider">
+                  <span className="text-[10px] font-semibold text-[var(--apex-muted)] uppercase tracking-wider">
                     {item.label}
                   </span>
 
                   {/* Center Icon / Reward */}
                   <div className="my-1 flex items-center gap-1">
                     {isPast || (isToday && isClaimed) ? (
-                      <div className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+                      <div className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-[#2e7d4f]">
                         <Check className="w-3 h-3" />
                       </div>
                     ) : item.isMystery ? (
                       <div className="flex items-center gap-2">
                         <Gift className="w-5 h-5" style={{ color: 'var(--accent-color)' }} />
                         <div className="text-left">
-                          <span className="text-[11px] font-bold text-white block">Mythic Crate</span>
+                          <span className="text-[11px] font-bold text-[var(--apex-text)] block">Mythic Crate</span>
                           <span className="text-[9px]" style={{ color: 'var(--accent-color)' }}>+{item.xp} XP</span>
                         </div>
                       </div>
                     ) : (
                       <div className="flex flex-col items-center">
-                        <span className="text-xs font-bold text-white">+{item.xp}</span>
-                        <span className="text-[9px] text-white/40">XP</span>
+                        <span className="text-xs font-bold text-[var(--apex-text)]">+{item.xp}</span>
+                        <span className="text-[9px] text-[var(--apex-muted)]">XP</span>
                       </div>
                     )}
                   </div>
@@ -188,8 +188,8 @@ export const DailyStreakModal: React.FC = () => {
             onClick={isClaimed ? () => setStreakModalOpen(false) : handleClaim}
             className={`w-full py-3.5 rounded-2xl font-bold text-sm tracking-tight transition-all flex items-center justify-center gap-2 active:scale-98 ${
               isClaimed
-                ? 'bg-white/[0.08] text-white/80 hover:bg-white/[0.14] border border-white/[0.1]'
-                : 'text-white shadow-lg'
+                ? 'bg-[var(--apex-surface)] text-[var(--apex-muted)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)]'
+                : 'text-[var(--apex-text)]'
             }`}
             style={!isClaimed ? {
               backgroundColor: 'var(--accent-color)',
@@ -198,7 +198,7 @@ export const DailyStreakModal: React.FC = () => {
           >
             {isClaimed ? (
               <>
-                <Check className="w-4 h-4 text-emerald-400" />
+                <Check className="w-4 h-4 text-[#2e7d4f]" />
                 <span>Streak Claimed For Today (Day {displayDayNumber})</span>
               </>
             ) : (

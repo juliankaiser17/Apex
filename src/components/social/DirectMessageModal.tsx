@@ -385,7 +385,7 @@ export const DirectMessageModal: React.FC<DirectMessageModalProps> = ({
   return createPortal(
     <AnimatePresence>
       <div 
-        className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex flex-col justify-end select-none font-sans"
+        className="fixed inset-0 z-[100] bg-[var(--apex-bg)] flex flex-col justify-end select-none font-apex-ui"
       >
         {/* Backdrop dismiss */}
         <motion.div
@@ -402,7 +402,7 @@ export const DirectMessageModal: React.FC<DirectMessageModalProps> = ({
           animate={{ y: 0 }}
           exit={{ y: '100%' }}
           transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-          className="relative z-10 w-full max-w-lg mx-auto bg-[#111111] border-t border-x border-white/15 rounded-t-[28px] flex flex-col overflow-hidden shadow-2xl"
+          className="relative z-10 w-full max-w-lg mx-auto bg-[var(--apex-surface)] border-t border-x border-[var(--apex-line)] rounded-t-[28px] flex flex-col overflow-hidden"
           style={{
             height: '92dvh',
             maxHeight: '94dvh',
@@ -411,7 +411,7 @@ export const DirectMessageModal: React.FC<DirectMessageModalProps> = ({
           }}
         >
           {/* Header */}
-          <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-[#141414] shrink-0">
+          <div className="px-4 py-3 border-b border-[var(--apex-line)] flex items-center justify-between bg-[var(--apex-surface)] shrink-0">
             <button
               onClick={() => {
                 onClose();
@@ -423,26 +423,26 @@ export const DirectMessageModal: React.FC<DirectMessageModalProps> = ({
                 <img
                   src={avatarSrc(recipient.avatarUrl)}
                   alt={recipient.username}
-                  className="w-10 h-10 rounded-full object-cover border border-white/20 group-hover:border-[#E8B84B] transition-colors"
+                  className="w-10 h-10 rounded-full object-cover border border-[var(--apex-line)] group-hover:border-[var(--apex-line)] transition-colors"
                 />
                 <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 absolute bottom-0 right-0 border-2 border-black" />
               </div>
 
               <div>
-                <h3 className="font-bold text-sm text-white group-hover:text-[#E8B84B] transition-colors leading-tight">
+                <h3 className="font-bold text-sm text-[var(--apex-text)] group-hover:text-[var(--apex-text)] transition-colors leading-tight">
                   {recipient.displayName}
                 </h3>
-                <div className="flex items-center gap-1.5 text-[11px] text-white/50">
+                <div className="flex items-center gap-1.5 text-[11px] text-[var(--apex-muted)]">
                   <span>@{recipient.username}</span>
                   <span>·</span>
-                  <span className="text-[#E8B84B] font-semibold">Lvl {recipient.level}</span>
+                  <span className="text-[var(--apex-text)] font-semibold">Lvl {recipient.level}</span>
                 </div>
               </div>
             </button>
 
             <button
               onClick={onClose}
-              className="w-10 h-10 rounded-full bg-white/10 text-white/60 hover:text-white transition-colors flex items-center justify-center min-h-[44px] min-w-[44px]"
+              className="w-10 h-10 rounded-full bg-[var(--apex-surface)] text-[var(--apex-muted)] hover:text-[var(--apex-text)] transition-colors flex items-center justify-center min-h-[44px] min-w-[44px]"
               aria-label="Close messaging"
             >
               <X className="w-5 h-5" />
@@ -464,13 +464,13 @@ export const DirectMessageModal: React.FC<DirectMessageModalProps> = ({
                 <span>{errorMessage}</span>
               </div>
             ) : messages.length === 0 ? (
-              <div className="text-center py-20 text-white/40 space-y-3 px-4">
-                <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto text-white/40">
-                  <Send className="w-6 h-6 text-white/60" />
+              <div className="text-center py-20 text-[var(--apex-muted)] space-y-3 px-4">
+                <div className="w-14 h-14 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center mx-auto text-[var(--apex-muted)]">
+                  <Send className="w-6 h-6 text-[var(--apex-muted)]" />
                 </div>
                 <div>
-                  <p className="font-bold text-sm text-white">Direct Transmission</p>
-                  <p className="text-xs text-white/50 max-w-xs mx-auto mt-1">
+                  <p className="font-bold text-sm text-[var(--apex-text)]">Direct Transmission</p>
+                  <p className="text-xs text-[var(--apex-muted)] max-w-xs mx-auto mt-1">
                     Start a conversation with @{recipient.username}. End-to-end realtime delivery active.
                   </p>
                 </div>
@@ -489,20 +489,20 @@ export const DirectMessageModal: React.FC<DirectMessageModalProps> = ({
                     className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                   >
                     <div
-                      className={`max-w-[78%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed break-words shadow-md ${
+                      className={`max-w-[78%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed break-words ${
                         isMe
-                          ? 'bg-[#E8B84B] text-black rounded-br-xs'
-                          : 'bg-[#1c1c1c] text-white/95 border border-white/10 rounded-bl-xs'
+                          ? 'bg-[var(--apex-primary)] text-[var(--apex-on-primary)] rounded-br-xs'
+                          : 'bg-[var(--apex-surface)] text-[var(--apex-muted)] border border-[var(--apex-line)] rounded-bl-xs'
                       }`}
                     >
                       {m.content}
                     </div>
 
-                    <div className="flex items-center gap-1 mt-1 px-1 text-[10px] text-white/40">
+                    <div className="flex items-center gap-1 mt-1 px-1 text-[10px] text-[var(--apex-muted)]">
                       <span>{formattedTime}</span>
                       {isMe && (
                         m.isOptimistic ? (
-                          <Clock className="w-2.5 h-2.5 text-white/40" />
+                          <Clock className="w-2.5 h-2.5 text-[var(--apex-muted)]" />
                         ) : m.hasFailed ? (
                           <button
                             onClick={() => handleRetrySend(m)}
@@ -512,7 +512,7 @@ export const DirectMessageModal: React.FC<DirectMessageModalProps> = ({
                             <AlertCircle className="w-2.5 h-2.5" /> Failed · Tap to Retry
                           </button>
                         ) : (
-                          <CheckCheck className="w-3 h-3 text-white/70" />
+                          <CheckCheck className="w-3 h-3 text-[var(--apex-muted)]" />
                         )
                       )}
                     </div>
@@ -526,7 +526,7 @@ export const DirectMessageModal: React.FC<DirectMessageModalProps> = ({
           {/* Bottom Message Input Composer */}
           <form
             onSubmit={handleSendMessage}
-            className="p-3 bg-[#0c0c0c] border-t border-white/10 flex items-center gap-2.5 shrink-0"
+            className="p-3 bg-[var(--apex-surface)] border-t border-[var(--apex-line)] flex items-center gap-2.5 shrink-0"
             style={{
               paddingBottom: keyboardOffset > 0 ? '12px' : 'max(14px, env(safe-area-inset-bottom, 14px))'
             }}
@@ -539,7 +539,7 @@ export const DirectMessageModal: React.FC<DirectMessageModalProps> = ({
               onChange={(e) => setMessageInput(e.target.value)}
               disabled={isLoadingConv || Boolean(errorMessage)}
               maxLength={2000}
-              className="flex-1 bg-[#1a1a1a] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#E8B84B] focus:ring-1 focus:ring-[#E8B84B] transition-all min-h-[44px]"
+              className="flex-1 bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--apex-text)] placeholder-white/40 focus:outline-none focus:border-[var(--apex-line)] focus:ring-1 focus:ring-[#E8B84B] transition-all min-h-[44px]"
             />
             <button
               type="submit"
@@ -547,8 +547,8 @@ export const DirectMessageModal: React.FC<DirectMessageModalProps> = ({
               aria-label="Send message"
               className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all active:scale-95 shrink-0 ${
                 messageInput.trim() && !isSending
-                  ? 'bg-[#E8B84B] text-black shadow-md shadow-amber-950/40 hover:bg-[#e0c158]'
-                  : 'bg-white/10 text-white/30 cursor-not-allowed'
+                  ? 'bg-[var(--apex-primary)] text-[var(--apex-on-primary)] shadow-amber-950/40 hover:bg-[var(--apex-primary)]'
+                  : 'bg-[var(--apex-surface)] text-[var(--apex-muted)] cursor-not-allowed'
               }`}
             >
               <Send className={`w-4 h-4 transition-transform duration-150 ${isSending ? 'translate-x-1 -translate-y-1 opacity-60' : ''}`} />

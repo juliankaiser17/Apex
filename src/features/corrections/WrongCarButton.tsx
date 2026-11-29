@@ -12,7 +12,7 @@ export const WrongCarButton: React.FC<{ card: CarCard; className?: string }> = (
       <button
         type="button"
         onClick={e => { e.stopPropagation(); setOpen(true); }}
-        className={`min-h-[44px] px-4 rounded-full border border-white/15 text-sm text-white/80 ${className}`}
+        className={`min-h-[44px] px-4 rounded-full border border-[var(--apex-line)] text-sm text-[var(--apex-muted)] ${className}`}
         data-testid="wrong-car"
       >
         Wrong car?

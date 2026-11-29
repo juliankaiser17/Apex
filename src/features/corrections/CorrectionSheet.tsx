@@ -91,17 +91,17 @@ export const CorrectionSheet: React.FC<Props> = ({ card, open, onClose }) => {
     void submit({ make: make.make, model: model.model, generation: g?.generation ?? null, registryId: g?.id ?? model.generations[0]?.id ?? null, sharePhoto: canOfferPhotoShare() && sharePhoto });
   };
 
-  const row = 'w-full text-left px-4 py-3 border-b border-white/5 text-white/90 hover:bg-white/5 active:bg-white/10';
+  const row = 'w-full text-left px-4 py-3 border-b border-[var(--apex-line)] text-[var(--apex-muted)] hover:bg-[var(--apex-surface)] active:bg-[var(--apex-surface)]';
   return (
-    <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/60" onClick={onClose} data-testid="correction-sheet">
-      <div role="dialog" aria-modal="true" aria-label="Wrong car?" className="w-full max-w-md max-h-[85vh] flex flex-col rounded-t-2xl bg-[#14151a] border border-white/10" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[120] flex items-end justify-center bg-[var(--apex-bg)]" onClick={onClose} data-testid="correction-sheet">
+      <div role="dialog" aria-modal="true" aria-label="Wrong car?" className="w-full max-w-md max-h-[85vh] flex flex-col rounded-t-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)]" onClick={e => e.stopPropagation()}>
         <div className="px-4 pt-4 pb-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-white">Wrong car?</h2>
-            <button type="button" aria-label="Close" className="min-w-[44px] min-h-[44px] text-white/60" onClick={onClose}>✕</button>
+            <h2 className="text-lg font-semibold text-[var(--apex-text)]">Wrong car?</h2>
+            <button type="button" aria-label="Close" className="min-w-[44px] min-h-[44px] text-[var(--apex-muted)]" onClick={onClose}>✕</button>
           </div>
-          <p className="text-xs text-white/50" data-testid="correction-ai-answer">The AI said: <span className="text-white/80">{aiName}</span></p>
-          <p className="text-[11px] text-white/40 mt-1">Your pick changes the name shown on this card. Rarity, XP and coins stay as the AI scored them.</p>
+          <p className="text-xs text-[var(--apex-muted)]" data-testid="correction-ai-answer">The AI said: <span className="text-[var(--apex-muted)]">{aiName}</span></p>
+          <p className="text-[11px] text-[var(--apex-muted)] mt-1">Your pick changes the name shown on this card. Rarity, XP and coins stay as the AI scored them.</p>
           {identity && (
             <button type="button" disabled={busy} onClick={revert} className="mt-2 text-xs underline text-[#ffd23f] min-h-[44px]" data-testid="correction-revert">
               Use the AI’s answer
@@ -110,7 +110,7 @@ export const CorrectionSheet: React.FC<Props> = ({ card, open, onClose }) => {
         </div>
 
         {done ? (
-          <p className="px-4 py-6 text-sm text-white/80" role="status" data-testid="correction-done">{done}</p>
+          <p className="px-4 py-6 text-sm text-[var(--apex-muted)]" role="status" data-testid="correction-done">{done}</p>
         ) : (
           <>
             {step !== 'other' && step !== 'generation' && (
@@ -119,7 +119,7 @@ export const CorrectionSheet: React.FC<Props> = ({ card, open, onClose }) => {
                   type="search" value={query} onChange={e => setQuery(e.target.value)} autoFocus
                   placeholder={step === 'make' ? 'Search make or model' : `Search ${make?.make} models`}
                   aria-label={step === 'make' ? 'Search make or model' : 'Search model'}
-                  className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm text-white placeholder:text-white/30"
+                  className="w-full rounded-lg bg-[var(--apex-surface)] border border-[var(--apex-line)] px-3 py-2 text-sm text-[var(--apex-text)] placeholder:text-[var(--apex-muted)]"
                   data-testid="correction-search"
                 />
               </div>
@@ -137,10 +137,10 @@ export const CorrectionSheet: React.FC<Props> = ({ card, open, onClose }) => {
               ))}
               {step === 'generation' && model && (
                 <>
-                  <p className="px-4 py-2 text-xs text-white/50">Which one? (optional)</p>
+                  <p className="px-4 py-2 text-xs text-[var(--apex-muted)]">Which one? (optional)</p>
                   {model.generations.map(g => (
                     <button key={g.id} type="button" className={row} onClick={() => pickGeneration(g)}>
-                      {make!.make} {model.model}{g.generation ? ` · ${g.generation}` : ''}{g.years ? <span className="text-white/40"> ({g.years})</span> : null}
+                      {make!.make} {model.model}{g.generation ? ` · ${g.generation}` : ''}{g.years ? <span className="text-[var(--apex-muted)]"> ({g.years})</span> : null}
                     </button>
                   ))}
                   <button type="button" className={row} onClick={() => pickGeneration(null)}>Not sure</button>
@@ -148,16 +148,16 @@ export const CorrectionSheet: React.FC<Props> = ({ card, open, onClose }) => {
               )}
               {step === 'other' && (
                 <div className="px-4 py-3">
-                  <label className="text-xs text-white/60" htmlFor="correction-other">Car name</label>
+                  <label className="text-xs text-[var(--apex-muted)]" htmlFor="correction-other">Car name</label>
                   <input
                     id="correction-other" value={otherText} maxLength={40} autoFocus onChange={e => setOtherText(e.target.value)}
-                    className="mt-1 w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm text-white" data-testid="correction-other-input"
+                    className="mt-1 w-full rounded-lg bg-[var(--apex-surface)] border border-[var(--apex-line)] px-3 py-2 text-sm text-[var(--apex-text)]" data-testid="correction-other-input"
                   />
                   <div className="flex justify-between text-[11px] mt-1">
                     <span className="text-red-300" role="alert">{otherProblem}</span>
-                    <span className="text-white/40">{otherText.length}/40</span>
+                    <span className="text-[var(--apex-muted)]">{otherText.length}/40</span>
                   </div>
-                  <p className="text-[11px] text-white/40 mt-2">This card will show “Specs unavailable”. Names can be reported by other users.</p>
+                  <p className="text-[11px] text-[var(--apex-muted)] mt-2">This card will show “Specs unavailable”. Names can be reported by other users.</p>
                   <button
                     type="button" disabled={busy || !otherText.trim() || !!otherProblem}
                     onClick={() => void submit({ make: otherText.trim(), model: '', other: true, sharePhoto: canOfferPhotoShare() && sharePhoto })}
@@ -165,12 +165,12 @@ export const CorrectionSheet: React.FC<Props> = ({ card, open, onClose }) => {
                   >Save name</button>
                 </div>
               )}
-              {step === 'make' && !makes.length && <p className="px-4 py-3 text-sm text-white/50">Not in the list? Use “Other”.</p>}
+              {step === 'make' && !makes.length && <p className="px-4 py-3 text-sm text-[var(--apex-muted)]">Not in the list? Use “Other”.</p>}
             </div>
 
-            <div className="px-4 py-3 border-t border-white/10 space-y-2">
+            <div className="px-4 py-3 border-t border-[var(--apex-line)] space-y-2">
               {canOfferPhotoShare() && (
-                <label className="flex items-start gap-2 text-xs text-white/70">
+                <label className="flex items-start gap-2 text-xs text-[var(--apex-muted)]">
                   <input type="checkbox" checked={sharePhoto} onChange={e => setSharePhoto(e.target.checked)} className="mt-0.5" />
                   <span>Share this photo to help improve Apex. Only the Apex team sees it, to teach the scanner; it is deleted after 12 months. Off unless you tick it.</span>
                 </label>
@@ -178,10 +178,10 @@ export const CorrectionSheet: React.FC<Props> = ({ card, open, onClose }) => {
               {message && <p className="text-sm text-red-300" role="alert" data-testid="correction-error">{message}</p>}
               <div className="flex gap-2">
                 {step !== 'make' && (
-                  <button type="button" className="flex-1 min-h-[44px] rounded-full border border-white/15 text-white/80" onClick={() => { setStep(step === 'generation' ? 'model' : 'make'); setQuery(''); }}>Back</button>
+                  <button type="button" className="flex-1 min-h-[44px] rounded-full border border-[var(--apex-line)] text-[var(--apex-muted)]" onClick={() => { setStep(step === 'generation' ? 'model' : 'make'); setQuery(''); }}>Back</button>
                 )}
                 {step !== 'other' && (
-                  <button type="button" className="flex-1 min-h-[44px] rounded-full border border-white/15 text-white/80" onClick={() => setStep('other')} data-testid="correction-other">Other</button>
+                  <button type="button" className="flex-1 min-h-[44px] rounded-full border border-[var(--apex-line)] text-[var(--apex-muted)]" onClick={() => setStep('other')} data-testid="correction-other">Other</button>
                 )}
               </div>
             </div>

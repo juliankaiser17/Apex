@@ -81,20 +81,20 @@ export const PostComposer: React.FC<PostComposerProps> = ({
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 15 }}
-      className="fixed inset-0 z-50 bg-black flex flex-col justify-between overflow-y-auto select-none font-sans text-white"
+      className="fixed inset-0 z-50 bg-[var(--apex-bg)] flex flex-col justify-between overflow-y-auto select-none font-apex-ui text-[var(--apex-text)]"
     >
       <div>
         {/* HEADER BAR */}
-        <div className="sticky top-0 z-40 bg-black/90 backdrop-blur-md px-4 h-14 flex items-center justify-between border-b border-white/[0.08]">
+        <div className="sticky top-0 z-40 bg-[var(--apex-bg)] px-4 h-14 flex items-center justify-between border-b border-[var(--apex-line)]">
           <div className="flex items-center gap-2">
             <button 
               onClick={handleExit}
-              className="w-9 h-9 rounded-full bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/70 hover:text-white transition-colors"
+              className="w-9 h-9 rounded-full bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-muted)] hover:text-[var(--apex-text)] transition-colors"
               title="Back"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <span className="text-lg font-bold text-white tracking-tight">
+            <span className="text-lg font-bold text-[var(--apex-text)] tracking-tight">
               Publish Spot
             </span>
           </div>
@@ -102,7 +102,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
           <button
             onClick={() => handlePost(true)}
             disabled={uploadState !== 'idle'}
-            className="px-4 py-1.5 rounded-full bg-[#E8B84B] hover:bg-[#cf9f36] text-black font-semibold text-xs disabled:opacity-50 transition-colors"
+            className="px-4 py-1.5 rounded-full bg-[var(--apex-primary)] hover:bg-[var(--apex-primary)] text-[var(--apex-on-primary)] font-semibold text-xs disabled:opacity-50 transition-colors"
           >
             {uploadState === 'uploading' ? 'Posting...' : uploadState === 'success' ? 'Posted!' : 'Post'}
           </button>
@@ -110,26 +110,26 @@ export const PostComposer: React.FC<PostComposerProps> = ({
 
         <div className="p-4 space-y-4 max-w-md mx-auto pb-32">
           {/* VEHICLE PREVIEW STRIP */}
-          <div className="flex gap-3 bg-[#141414] p-3 rounded-2xl border border-white/[0.08]">
+          <div className="flex gap-3 bg-[var(--apex-surface)] p-3 rounded-2xl border border-[var(--apex-line)]">
             <img 
               src={card.imageUrl} 
               alt={card.model} 
-              className="w-20 h-20 rounded-xl object-cover border border-white/[0.08] bg-black"
+              className="w-20 h-20 rounded-xl object-cover border border-[var(--apex-line)] bg-[var(--apex-bg)]"
             />
             <div className="flex-1 flex flex-col justify-center">
               <span className={`text-[9px] font-semibold px-2 py-0.5 rounded-full border ${rarityConf.badgeBg} w-max`}>
                 {rarityConf.label}
               </span>
-              <h3 className="text-base font-bold text-white mt-1 leading-tight">
+              <h3 className="text-base font-bold text-[var(--apex-text)] mt-1 leading-tight">
                 {card.make} {card.model}
               </h3>
-              <p className="text-xs text-white/50 mt-0.5">{card.city || 'Global Radar'}</p>
+              <p className="text-xs text-[var(--apex-muted)] mt-0.5">{card.city || 'Global Radar'}</p>
             </div>
           </div>
 
           {/* CAPTION TEXTAREA */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold uppercase tracking-wider text-white/50">
+            <label className="text-xs font-semibold uppercase tracking-wider text-[var(--apex-muted)]">
               Caption
             </label>
             <div className="relative">
@@ -139,9 +139,9 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                 maxLength={280}
                 rows={3}
                 placeholder="Spotted this beauty today..."
-                className="w-full bg-[#141414] border border-white/[0.08] rounded-2xl p-3.5 text-sm text-white placeholder-white/30 focus:outline-none focus:border-white/20 transition-colors resize-none"
+                className="w-full bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-2xl p-3.5 text-sm text-[var(--apex-text)] placeholder-white/30 focus:outline-none focus:border-[var(--apex-line)] transition-colors resize-none"
               />
-              <span className="absolute right-3.5 bottom-3 text-[10px] text-white/30 font-medium">
+              <span className="absolute right-3.5 bottom-3 text-[10px] text-[var(--apex-muted)] font-medium">
                 {remainingChars}
               </span>
             </div>
@@ -149,7 +149,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
 
           {/* LOCATION PRIVACY MODE */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-wider text-white/50">
+            <label className="text-xs font-semibold uppercase tracking-wider text-[var(--apex-muted)]">
               Location Privacy
             </label>
             <div className="space-y-2">
@@ -159,19 +159,19 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                 onClick={() => setPrivacyMode('approx_delayed_5')}
                 className={`p-3.5 rounded-2xl border transition-colors cursor-pointer flex items-center justify-between ${
                   privacyMode === 'approx_delayed_5' 
-                    ? 'bg-[#E8B84B]/10 border-[#E8B84B]/30' 
-                    : 'bg-[#141414] border-white/[0.08]'
+                    ? 'bg-[var(--apex-primary)]/10 border-[var(--apex-line)]' 
+                    : 'bg-[var(--apex-surface)] border-[var(--apex-line)]'
                 }`}
               >
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-semibold text-white">{sharingCopy.approx}</span>
-                    {saved !== 'hidden' && <span className="text-[9px] font-semibold px-2 py-0.2 rounded-full bg-[#E8B84B] text-black">Default</span>}
+                    <span className="text-sm font-semibold text-[var(--apex-text)]">{sharingCopy.approx}</span>
+                    {saved !== 'hidden' && <span className="text-[9px] font-semibold px-2 py-0.2 rounded-full bg-[var(--apex-primary)] text-[var(--apex-on-primary)]">Default</span>}
                   </div>
-                  <p className="text-xs text-white/50 mt-0.5">{sharingCopy.approxDesc}</p>
+                  <p className="text-xs text-[var(--apex-muted)] mt-0.5">{sharingCopy.approxDesc}</p>
                 </div>
                 <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                  privacyMode === 'approx_delayed_5' ? 'border-[#E8B84B] bg-[#E8B84B]' : 'border-white/30'
+                  privacyMode === 'approx_delayed_5' ? 'border-[var(--apex-line)] bg-[var(--apex-primary)]' : 'border-[var(--apex-line)]'
                 }`}>
                   {privacyMode === 'approx_delayed_5' && <Check className="w-2.5 h-2.5 text-black" />}
                 </div>
@@ -183,20 +183,20 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                 onClick={() => setPrivacyMode('private_hidden')}
                 className={`p-3.5 rounded-2xl border transition-colors cursor-pointer flex items-center justify-between ${
                   privacyMode === 'private_hidden' 
-                    ? 'bg-[#E8B84B]/10 border-[#E8B84B]/30' 
-                    : 'bg-[#141414] border-white/[0.08]'
+                    ? 'bg-[var(--apex-primary)]/10 border-[var(--apex-line)]' 
+                    : 'bg-[var(--apex-surface)] border-[var(--apex-line)]'
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-white/50" />
+                  <Lock className="w-4 h-4 text-[var(--apex-muted)]" />
                   <div>
-                    <span className="text-sm font-semibold text-white">{sharingCopy.hidden}</span>
-                    {saved === 'hidden' && <span className="ml-1.5 text-[9px] font-semibold px-2 py-0.2 rounded-full bg-[#E8B84B] text-black">Default</span>}
-                    <p className="text-xs text-white/50 mt-0.5">{sharingCopy.hiddenDesc}</p>
+                    <span className="text-sm font-semibold text-[var(--apex-text)]">{sharingCopy.hidden}</span>
+                    {saved === 'hidden' && <span className="ml-1.5 text-[9px] font-semibold px-2 py-0.2 rounded-full bg-[var(--apex-primary)] text-[var(--apex-on-primary)]">Default</span>}
+                    <p className="text-xs text-[var(--apex-muted)] mt-0.5">{sharingCopy.hiddenDesc}</p>
                   </div>
                 </div>
                 <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                  privacyMode === 'private_hidden' ? 'border-[#E8B84B] bg-[#E8B84B]' : 'border-white/30'
+                  privacyMode === 'private_hidden' ? 'border-[var(--apex-line)] bg-[var(--apex-primary)]' : 'border-[var(--apex-line)]'
                 }`}>
                   {privacyMode === 'private_hidden' && <Check className="w-2.5 h-2.5 text-black" />}
                 </div>
@@ -205,17 +205,17 @@ export const PostComposer: React.FC<PostComposerProps> = ({
           </div>
 
           {/* HUNT MODE TOGGLE */}
-          {huntsEnabled() && <div className="bg-[#141414] border border-white/[0.08] p-4 rounded-2xl space-y-2.5">
+          {huntsEnabled() && <div className="bg-[var(--apex-surface)] border border-[var(--apex-line)] p-4 rounded-2xl space-y-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-[#E8B84B]/10 border border-[#E8B84B]/20 text-[#E8B84B]">
+                <div className="p-2 rounded-xl bg-[var(--apex-primary)]/10 border border-[var(--apex-line)] text-[var(--apex-text)]">
                   <Flame className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-sm font-semibold text-white block">
+                  <span className="text-sm font-semibold text-[var(--apex-text)] block">
                     {isSoloHunt ? 'Start Solo Time-Attack Hunt' : 'Start Community Hunt'}
                   </span>
-                  <span className="text-xs text-white/50">
+                  <span className="text-xs text-[var(--apex-muted)]">
                     {isSoloHunt ? '15-min personal challenge with +50% XP bonus' : 'Launches a 7-minute radar hunt with tiered XP'}
                   </span>
                 </div>
@@ -224,7 +224,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
               <button
                 onClick={() => setStartHunt(!startHunt)}
                 className={`w-11 h-6 rounded-full transition-colors relative ${
-                  startHunt ? 'bg-[#E8B84B]' : 'bg-white/20'
+                  startHunt ? 'bg-[var(--apex-primary)]' : 'bg-[var(--apex-surface)]'
                 }`}
               >
                 <div className={`w-4 h-4 rounded-full bg-white absolute top-1 transition-all ${
@@ -234,11 +234,11 @@ export const PostComposer: React.FC<PostComposerProps> = ({
             </div>
 
             {startHunt && isSoloHunt && (
-              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-left space-y-1">
-                <span className="text-[11px] font-bold text-amber-300 block">
+              <div className="p-2.5 rounded-xl bg-[#fff1c2] border border-[#e0b84d] text-left space-y-1">
+                <span className="text-[11px] font-bold text-[#8a5a00] block">
                   ⚡ Low Spotter Density in {card.city || 'Sector'}
                 </span>
-                <p className="text-[10px] text-white/60 leading-snug">
+                <p className="text-[10px] text-[var(--apex-muted)] leading-snug">
                   Fewer than 2 spotters active nearby. A 15-minute <strong>Solo Time-Attack Hunt</strong> will be initiated with +50% XP bonus instead of an unjoinable multiplayer lobby.
                 </p>
               </div>
@@ -246,21 +246,21 @@ export const PostComposer: React.FC<PostComposerProps> = ({
           </div>}
 
           {/* COMMENTS TOGGLE */}
-          <div className="bg-[#141414] border border-white/[0.08] p-4 rounded-2xl flex items-center justify-between">
+          <div className="bg-[var(--apex-surface)] border border-[var(--apex-line)] p-4 rounded-2xl flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-white/[0.06] border border-white/[0.08] text-white/60">
+              <div className="p-2 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-muted)]">
                 <MessageSquare className="w-4 h-4" />
               </div>
               <div>
-                <span className="text-sm font-semibold text-white block">Allow Comments</span>
-                <span className="text-xs text-white/50">Let other spotters discuss this car</span>
+                <span className="text-sm font-semibold text-[var(--apex-text)] block">Allow Comments</span>
+                <span className="text-xs text-[var(--apex-muted)]">Let other spotters discuss this car</span>
               </div>
             </div>
 
             <button
               onClick={() => setAllowComments(!allowComments)}
               className={`w-11 h-6 rounded-full transition-colors relative ${
-                allowComments ? 'bg-[#E8B84B]' : 'bg-white/20'
+                allowComments ? 'bg-[var(--apex-primary)]' : 'bg-[var(--apex-surface)]'
               }`}
             >
               <div className={`w-4 h-4 rounded-full bg-white absolute top-1 transition-all ${
@@ -272,11 +272,11 @@ export const PostComposer: React.FC<PostComposerProps> = ({
       </div>
 
       {/* FOOTER ACTIONS */}
-      <div className="sticky bottom-0 bg-black/95 backdrop-blur-md p-4 border-t border-white/[0.08] max-w-md mx-auto w-full space-y-2 pb-safe">
+      <div className="sticky bottom-0 bg-[var(--apex-bg)] p-4 border-t border-[var(--apex-line)] max-w-md mx-auto w-full space-y-2 pb-safe">
         <button
           onClick={() => handlePost(true)}
           disabled={uploadState !== 'idle'}
-          className="w-full py-3.5 rounded-2xl bg-[#E8B84B] hover:bg-[#cf9f36] text-black font-semibold text-base tracking-tight transition-colors disabled:opacity-50 shadow-lg"
+          className="w-full py-3.5 rounded-2xl bg-[var(--apex-primary)] hover:bg-[var(--apex-primary)] text-[var(--apex-on-primary)] font-semibold text-base tracking-tight transition-colors disabled:opacity-50"
         >
           {uploadState === 'uploading' ? 'Publishing...' : 'Publish Spot'}
         </button>
@@ -284,7 +284,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
         <button
           onClick={() => handlePost(false)}
           disabled={uploadState !== 'idle'}
-          className="w-full py-3 rounded-2xl bg-[#181818] hover:bg-[#222222] border border-white/[0.08] text-white/70 hover:text-white font-medium text-sm transition-colors disabled:opacity-50"
+          className="w-full py-3 rounded-2xl bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-muted)] hover:text-[var(--apex-text)] font-medium text-sm transition-colors disabled:opacity-50"
         >
           Save to Private Garage Only
         </button>

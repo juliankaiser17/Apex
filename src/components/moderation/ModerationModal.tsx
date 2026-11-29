@@ -92,25 +92,25 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm select-none">
+      <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-[var(--apex-bg)] select-none">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 12 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-sm bg-[#161616] border border-white/10 rounded-3xl p-5 shadow-2xl overflow-hidden text-white"
+          className="relative w-full max-w-sm bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-3xl p-5 overflow-hidden text-[var(--apex-text)]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-white/10">
+          <div className="flex items-center justify-between pb-3 border-b border-[var(--apex-line)]">
             <div className="flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-red-400" />
-              <h3 className="text-sm font-bold text-white tracking-wide">
+              <h3 className="text-sm font-bold text-[var(--apex-text)] tracking-wide">
                 {mode === 'report' ? 'Report Content' : mode === 'block_confirm' ? 'Block User' : 'Safety & Moderation'}
               </h3>
             </div>
             <button
               onClick={handleClose}
-              className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-white/60 hover:text-white transition-colors"
+              className="w-7 h-7 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-muted)] hover:text-[var(--apex-text)] transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -120,20 +120,20 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
           <div className="py-4">
             {mode === 'menu' && (
               <div className="space-y-2">
-                <p className="text-xs text-white/60 pb-1">
+                <p className="text-xs text-[var(--apex-muted)] pb-1">
                   Choose an action for @{targetUsername}:
                 </p>
 
                 <button
                   onClick={() => setMode('report')}
-                  className="w-full p-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] flex items-center gap-3 text-left transition-colors"
+                  className="w-full p-3.5 rounded-2xl bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center gap-3 text-left transition-colors"
                 >
-                  <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400">
+                  <div className="p-2 rounded-xl bg-[#fff1c2] text-[#8a5a00]">
                     <Flag className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-sm font-bold text-white block">Report {targetType}</span>
-                    <span className="text-[11px] text-white/50">Plates or faces, harassment, unsafe or fake content</span>
+                    <span className="text-sm font-bold text-[var(--apex-text)] block">Report {targetType}</span>
+                    <span className="text-[11px] text-[var(--apex-muted)]">Plates or faces, harassment, unsafe or fake content</span>
                   </div>
                 </button>
 
@@ -155,23 +155,23 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
             {mode === 'report' && (
               <form onSubmit={handleReportSubmit} className="space-y-3">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-white/60 uppercase tracking-wider">
+                  <label className="text-[11px] font-semibold text-[var(--apex-muted)] uppercase tracking-wider">
                     Reason for Report
                   </label>
                   <select
                     value={reportReason}
                     onChange={(e) => setReportReason(e.target.value as ReasonCode)}
                     data-testid="mod-reason"
-                    className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-xs text-white focus:outline-none focus:border-red-500"
+                    className="w-full p-2.5 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-xs text-[var(--apex-text)] focus:outline-none focus:border-red-500"
                   >
                     {REPORT_REASONS.map(r => (
-                      <option key={r.code} value={r.code} className="bg-[#1c1c1c]">{r.label}</option>
+                      <option key={r.code} value={r.code} className="bg-[var(--apex-surface)]">{r.label}</option>
                     ))}
                   </select>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-white/60 uppercase tracking-wider">
+                  <label className="text-[11px] font-semibold text-[var(--apex-muted)] uppercase tracking-wider">
                     Additional Context (Optional)
                   </label>
                   <textarea
@@ -181,7 +181,7 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
                     maxLength={1000}
                     data-testid="mod-details"
                     placeholder="Provide additional details..."
-                    className="w-full p-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-xs text-white placeholder-white/30 resize-none focus:outline-none focus:border-red-500"
+                    className="w-full p-2.5 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-xs text-[var(--apex-text)] placeholder-white/30 resize-none focus:outline-none focus:border-red-500"
                   />
                 </div>
 
@@ -192,7 +192,7 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
                   <button
                     type="button"
                     onClick={() => { setErrorText(''); setMode('menu'); }}
-                    className="flex-1 py-2 rounded-xl bg-white/[0.06] text-white/70 hover:text-white text-xs font-semibold"
+                    className="flex-1 py-2 rounded-xl bg-[var(--apex-surface)] text-[var(--apex-muted)] hover:text-[var(--apex-text)] text-xs font-semibold"
                   >
                     Back
                   </button>
@@ -200,7 +200,7 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
                     type="submit"
                     disabled={busy}
                     data-testid="mod-submit"
-                    className="flex-1 py-2 rounded-xl bg-[#E8B84B] text-black text-xs font-bold shadow-md hover:bg-[#cf9f36] disabled:opacity-60"
+                    className="flex-1 py-2 rounded-xl bg-[var(--apex-primary)] text-[var(--apex-on-primary)] text-xs font-bold hover:bg-[var(--apex-primary)] disabled:opacity-60"
                   >
                     {busy ? 'Sending…' : errorText ? 'Try again' : 'Submit Report'}
                   </button>
@@ -210,9 +210,9 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
 
             {mode === 'block_confirm' && (
               <div className="space-y-3 text-center">
-                <AlertTriangle className="w-10 h-10 text-amber-400 mx-auto" />
-                <h4 className="text-sm font-bold text-white">Block @{targetUsername}?</h4>
-                <p className="text-xs text-white/60 leading-relaxed max-w-xs mx-auto">
+                <AlertTriangle className="w-10 h-10 text-[#8a5a00] mx-auto" />
+                <h4 className="text-sm font-bold text-[var(--apex-text)]">Block @{targetUsername}?</h4>
+                <p className="text-xs text-[var(--apex-muted)] leading-relaxed max-w-xs mx-auto">
                   {moderationCopy.blockConfirm(targetUsername)}
                 </p>
                 {errorText && (
@@ -222,7 +222,7 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
                 <div className="flex gap-2 pt-3">
                   <button
                     onClick={() => { setErrorText(''); setMode('menu'); }}
-                    className="flex-1 py-2.5 rounded-xl bg-white/[0.06] text-white/70 hover:text-white text-xs font-semibold"
+                    className="flex-1 py-2.5 rounded-xl bg-[var(--apex-surface)] text-[var(--apex-muted)] hover:text-[var(--apex-text)] text-xs font-semibold"
                   >
                     Cancel
                   </button>
@@ -230,7 +230,7 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
                     onClick={handleConfirmBlock}
                     disabled={busy}
                     data-testid="mod-block-confirm"
-                    className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-md disabled:opacity-60"
+                    className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-[var(--apex-text)] text-xs font-bold disabled:opacity-60"
                   >
                     {busy ? 'Blocking…' : errorText ? 'Try again' : 'Confirm Block'}
                   </button>
@@ -240,8 +240,8 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
 
             {mode === 'success' && (
               <div className="py-6 text-center space-y-2">
-                <CheckCircle className="w-10 h-10 text-emerald-400 mx-auto animate-bounce" />
-                <p data-testid="mod-success" className="text-xs text-white/80 font-medium px-2 leading-relaxed">
+                <CheckCircle className="w-10 h-10 text-[#2e7d4f] mx-auto animate-bounce" />
+                <p data-testid="mod-success" className="text-xs text-[var(--apex-muted)] font-medium px-2 leading-relaxed">
                   {statusMessage}
                 </p>
               </div>

@@ -22,36 +22,36 @@ export const CoinShopModal: React.FC = () => {
       aria-modal="true"
       aria-labelledby="coins-title"
       data-testid="coins-sheet"
-      className="fixed inset-0 z-50 bg-[#080808]/95 flex flex-col justify-center p-4 overflow-y-auto select-none"
+      className="fixed inset-0 z-50 bg-[var(--apex-surface)]/95 flex flex-col justify-center p-4 overflow-y-auto select-none"
       style={{ fontFamily: 'DM Sans' }}
     >
       <div className="max-w-md mx-auto w-full space-y-6">
         <div className="flex items-center justify-between">
-          <div id="coins-title" className="flex items-center gap-2 text-[#E8B84B] font-data text-xs font-semibold uppercase">
+          <div id="coins-title" className="flex items-center gap-2 text-[var(--apex-text)] font-data text-xs font-semibold uppercase">
             <Coins className="w-5 h-5" /> Coins
           </div>
           <button
             onClick={() => toggleCoinShop(false)}
             aria-label="Close"
-            className="w-10 h-10 rounded-full bg-[#1A1A1A] border border-[#2C2C2C] flex items-center justify-center text-[#F0EBE3] hover:bg-[#2C2C2C] transition-colors"
+            className="w-10 h-10 rounded-full bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-text)] hover:bg-[var(--apex-surface)] transition-colors"
           >
             <X className="w-6 h-6" />
           </button>
         </div>
 
         <div className="text-center space-y-1">
-          <p className="text-xs text-[#9A9088] font-data uppercase tracking-wider">Your balance</p>
-          <h2 className="font-display text-4xl text-[#F0EBE3] flex items-center justify-center gap-2">
-            <Coins className="w-7 h-7 text-[#E8B84B]" /> {coins.toLocaleString()}
+          <p className="text-xs text-[var(--apex-muted)] font-data uppercase tracking-wider">Your balance</p>
+          <h2 className="font-display text-4xl text-[var(--apex-text)] flex items-center justify-center gap-2">
+            <Coins className="w-7 h-7 text-[var(--apex-text)]" /> {coins.toLocaleString()}
           </h2>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#111111] border border-[#2C2C2C] text-center space-y-1.5">
-          <p className="text-sm text-[#F0EBE3]">Coin packs aren't on sale yet.</p>
-          <p className="text-xs text-[#9A9088]">You earn coins from daily missions.</p>
+        <div className="p-4 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-center space-y-1.5">
+          <p className="text-sm text-[var(--apex-text)]">Coin packs aren't on sale yet.</p>
+          <p className="text-xs text-[var(--apex-muted)]">You earn coins from daily missions.</p>
         </div>
 
-        <p className="text-center text-[11px] text-[#6A6560]">Spend coins on card skins in the Skin Shop.</p>
+        <p className="text-center text-[11px] text-[var(--apex-muted)]">Spend coins on card skins in the Skin Shop.</p>
       </div>
     </div>
   );

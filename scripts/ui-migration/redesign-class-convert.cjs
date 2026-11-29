@@ -20,10 +20,23 @@ const RULES = [
   [/\bborder-amber-\d+\/\d+\b/g, 'border-[#e0b84d]'],
   [/\btext-emerald-400\b/g, 'text-[#2e7d4f]'],
   [/\bfont-sans\b/g, 'font-apex-ui'],
+  // old-UI light text hexes (on dark) -> theme text / muted
+  [/\btext-\[#(F0EBE3|F4F4F5|F4F1EA|E5E5E5|EEEEEC)\]/g, 'text-[var(--apex-text)]'],
+  [/\btext-\[#(9A9088|6A6560|5A5550|9A9CA3|8E9097|A6A8AE)\]/g, 'text-[var(--apex-muted)]'],
+  // gold accents -> neutral (D49: yellow only for small highlights)
+  [/\btext-\[#(E8B84B|D1A23F|F2C14E)\](\/\d+)?/g, 'text-[var(--apex-text)]'],
+  [/\bborder-\[#(E8B84B|D1A23F)\](\/\d+)?/g, 'border-[var(--apex-line)]'],
+  [/\bborder-\[#2C2C2C\]/g, 'border-[var(--apex-line)]'],
+  [/\bbg-\[#(E8B84B|FFA500)\]\/\d+/g, 'bg-[var(--apex-surface)]'],
+  [/\s?hover:bg-\[#(cf9f36|e0c158|D1A23F)\]/g, ''],
 ];
+// gold buttons -> black primary (white text), inside one class string
+const PRIMARY = s => s.replace(/(["'`])([^"'`]*\bbg-\[#(E8B84B|D1A23F|cf9f36|e0c158|FFA500)\][^"'`]*)\1/g, (m, q, cls) =>
+  q + cls.replace(/\bbg-\[#(E8B84B|D1A23F|cf9f36|e0c158|FFA500)\]/g, 'bg-[var(--apex-primary)]').replace(/\btext-(black|\[#080808\]|\[#0A0A0B\])\b/g, 'text-[var(--apex-on-primary)]') + q);
 for (const p of process.argv.slice(2)) {
   let s = fs.readFileSync(p, 'utf8');
   let n = 0;
+  s = PRIMARY(s);
   for (const [re, to] of RULES) s = s.replace(re, m => { n++; return to; });
   fs.writeFileSync(p, s);
   console.log(p, n, 'class changes');

@@ -37,7 +37,7 @@ export const ActiveHuntNotification: React.FC = () => {
         exit={{ opacity: 0, y: -50 }}
         className="fixed top-16 left-4 right-4 z-40 max-w-md mx-auto"
       >
-        <div className="bg-gradient-to-r from-rose-950 via-slate-900 to-slate-950 border-2 border-rose-500 rounded-3xl p-4 shadow-[0_0_30px_rgba(255,23,68,0.5)] flex items-center gap-3">
+        <div className="bg-[var(--apex-surface)] border-2 border-rose-500 rounded-3xl p-4 flex items-center gap-3">
           <div className="p-3 rounded-2xl bg-rose-900/80 text-rose-300 animate-pulse">
             <ShieldAlert className="w-6 h-6" />
           </div>
@@ -52,7 +52,7 @@ export const ActiveHuntNotification: React.FC = () => {
               </span>
             </div>
 
-            <h4 className="font-display text-xl text-white mt-0.5">{activeHuntAlert.carName}</h4>
+            <h4 className="font-display text-xl text-[var(--apex-text)] mt-0.5">{activeHuntAlert.carName}</h4>
             <p className="text-xs text-slate-300 font-mono">
               {isCreator ? `Broadcasting live spot in ${activeHuntAlert.city}` : `Spotted 0.4 km away in ${activeHuntAlert.city}`}
             </p>
@@ -63,14 +63,14 @@ export const ActiveHuntNotification: React.FC = () => {
               dismissHuntAlert();
               openHuntModal(activeHuntAlert);
             }}
-            className="p-3 rounded-2xl bg-[#D1A23F] hover:bg-amber-600 text-white font-display text-xs tracking-wider flex items-center gap-1 shadow-lg"
+            className="p-3 rounded-2xl bg-[var(--apex-primary)] hover:bg-amber-600 text-[var(--apex-text)] font-display text-xs tracking-wider flex items-center gap-1"
           >
             {isCreator ? 'VIEW' : 'HUNT'} <ChevronRight className="w-4 h-4" />
           </button>
 
           <button
             onClick={dismissHuntAlert}
-            className="text-slate-400 hover:text-white p-1"
+            className="text-slate-400 hover:text-[var(--apex-text)] p-1"
           >
             <X className="w-4 h-4" />
           </button>

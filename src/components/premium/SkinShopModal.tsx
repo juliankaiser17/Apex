@@ -46,16 +46,16 @@ export const SkinShopModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#080808]/95 flex flex-col justify-between p-4 overflow-y-auto select-none" style={{ fontFamily: 'DM Sans' }}>
+    <div className="fixed inset-0 z-50 bg-[var(--apex-surface)]/95 flex flex-col justify-between p-4 overflow-y-auto select-none" style={{ fontFamily: 'DM Sans' }}>
       <div className="max-w-md mx-auto w-full my-auto space-y-5">
         <div className="flex items-center justify-between">
           <div className="min-w-0">
-            <p className="text-[10px] text-[#9A9088] font-data uppercase tracking-wider">Card skins for</p>
-            <h2 className="font-display text-xl text-[#F0EBE3] truncate">{card.make} {card.model}</h2>
+            <p className="text-[10px] text-[var(--apex-muted)] font-data uppercase tracking-wider">Card skins for</p>
+            <h2 className="font-display text-xl text-[var(--apex-text)] truncate">{card.make} {card.model}</h2>
           </div>
           <button
             onClick={closeSkinShop}
-            className="w-10 h-10 rounded-full bg-[#1A1A1A] border border-[#2C2C2C] flex items-center justify-center text-[#F0EBE3] hover:bg-[#2C2C2C] transition-colors shrink-0"
+            className="w-10 h-10 rounded-full bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-text)] hover:bg-[var(--apex-surface)] transition-colors shrink-0"
           >
             <X className="w-6 h-6" />
           </button>
@@ -63,19 +63,19 @@ export const SkinShopModal: React.FC = () => {
 
         <button
           onClick={() => toggleCoinShop(true)}
-          className="flex items-center justify-center gap-1.5 text-xs text-[#9A9088] font-data"
+          className="flex items-center justify-center gap-1.5 text-xs text-[var(--apex-muted)] font-data"
         >
-          <Coins className="w-3.5 h-3.5 text-[#E8B84B]" /> {(user.coins || 0).toLocaleString()} coins · How to earn more
+          <Coins className="w-3.5 h-3.5 text-[var(--apex-text)]" /> {(user.coins || 0).toLocaleString()} coins · How to earn more
         </button>
 
         <div className="grid grid-cols-2 gap-3">
           {/* Default / classic finish */}
           <button
             onClick={() => handleTapSkin(null)}
-            className={`relative p-4 rounded-xl border flex flex-col items-center gap-2 transition-all active:scale-95 ${!card.skinId ? 'border-[#E8B84B]' : 'border-[#2C2C2C] hover:border-[#444]'}`}
+            className={`relative p-4 rounded-xl border flex flex-col items-center gap-2 transition-all active:scale-95 ${!card.skinId ? 'border-[var(--apex-line)]' : 'border-[var(--apex-line)] hover:border-[#444]'}`}
             style={{ background: 'linear-gradient(145deg, #B8925A 0%, #E2C48A 50%, #B8925A 100%)' }}
           >
-            <div className="w-full h-12 rounded-lg bg-[#111111]/70" />
+            <div className="w-full h-12 rounded-lg bg-[var(--apex-surface)]/70" />
             <span className="text-xs font-bold text-black/80">Classic Gold</span>
             <span className="text-[10px] text-black/60">Free</span>
             {!card.skinId && <Check className="absolute top-2 right-2 w-4 h-4 text-black" />}
@@ -88,23 +88,23 @@ export const SkinShopModal: React.FC = () => {
               <button
                 key={skin.id}
                 onClick={() => handleTapSkin(skin.id)}
-                className={`relative p-4 rounded-xl border flex flex-col items-center gap-2 transition-all active:scale-95 ${isEquipped ? 'border-[#E8B84B]' : 'border-[#2C2C2C] hover:border-[#444]'}`}
+                className={`relative p-4 rounded-xl border flex flex-col items-center gap-2 transition-all active:scale-95 ${isEquipped ? 'border-[var(--apex-line)]' : 'border-[var(--apex-line)] hover:border-[#444]'}`}
                 style={{ background: skin.edgeGradient }}
               >
-                <div className="w-full h-12 rounded-lg bg-[#111111]/70" />
-                <span className="text-xs font-bold text-white drop-shadow">{skin.name}</span>
+                <div className="w-full h-12 rounded-lg bg-[var(--apex-surface)]/70" />
+                <span className="text-xs font-bold text-[var(--apex-text)] drop-">{skin.name}</span>
                 {skin.enthusiastOnly ? (
-                  <span className="flex items-center gap-1 text-[10px] font-bold text-black bg-[#FFA500] px-1.5 py-0.5 rounded-full">
+                  <span className="flex items-center gap-1 text-[10px] font-bold text-[var(--apex-on-primary)] bg-[var(--apex-primary)] px-1.5 py-0.5 rounded-full">
                     <Crown className="w-2.5 h-2.5" /> Apex Pro
                   </span>
                 ) : (
-                  <span className="text-[10px] font-bold text-white/90 drop-shadow flex items-center gap-1">
+                  <span className="text-[10px] font-bold text-[var(--apex-muted)] drop- flex items-center gap-1">
                     <Coins className="w-3 h-3" /> {skin.priceCoins}
                   </span>
                 )}
-                {isEquipped && <Check className="absolute top-2 right-2 w-4 h-4 text-white drop-shadow" />}
+                {isEquipped && <Check className="absolute top-2 right-2 w-4 h-4 text-[var(--apex-text)] drop-" />}
                 {!isOwned && !skin.enthusiastOnly && (
-                  <span className="absolute inset-0 rounded-xl bg-black/40 flex items-center justify-center text-[11px] font-bold text-white uppercase tracking-wider">
+                  <span className="absolute inset-0 rounded-xl bg-[var(--apex-bg)] flex items-center justify-center text-[11px] font-bold text-[var(--apex-text)] uppercase tracking-wider">
                     Buy
                   </span>
                 )}

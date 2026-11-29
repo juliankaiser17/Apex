@@ -66,22 +66,22 @@ export const CitySearchModal: React.FC<CitySearchModalProps> = ({ isOpen, onClos
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 bg-black/90 flex items-start justify-center pt-16 px-4" style={{ contain: 'content' }}>
+      <div className="fixed inset-0 z-50 bg-[var(--apex-bg)] flex items-start justify-center pt-16 px-4" style={{ contain: 'content' }}>
         <motion.div
           initial={{ opacity: 0, y: -20, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -20, scale: 0.96 }}
-          className="w-full max-w-md bg-[#111111] border border-amber-500/50 rounded-3xl p-5 space-y-4 shadow-[0_0_50px_rgba(209, 162, 63,0.3)]"
+          className="w-full max-w-md bg-[var(--apex-surface)] border border-[#e0b84d] rounded-3xl p-5 space-y-4"
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <div className="flex items-center justify-between border-b border-[var(--apex-line)] pb-3">
             <div className="flex items-center gap-2">
-              <Globe className="w-5 h-5 text-[#D1A23F]" />
-              <h3 className="font-display text-2xl text-white tracking-wide">LOCATION SEARCH</h3>
+              <Globe className="w-5 h-5 text-[var(--apex-text)]" />
+              <h3 className="font-display text-2xl text-[var(--apex-text)] tracking-wide">LOCATION SEARCH</h3>
             </div>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20"
+              className="w-8 h-8 rounded-full bg-[var(--apex-surface)] flex items-center justify-center text-[var(--apex-text)] hover:bg-[var(--apex-surface)]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -95,9 +95,9 @@ export const CitySearchModal: React.FC<CitySearchModalProps> = ({ isOpen, onClos
               onChange={e => setQuery(e.target.value)}
               placeholder="Search any city or place (e.g. Tokyo, Dubai, Paris)..."
               autoFocus
-              className="w-full bg-white/5 border border-white/15 rounded-2xl py-3 pl-11 pr-4 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#D1A23F] font-sans transition-colors"
+              className="w-full bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-2xl py-3 pl-11 pr-4 text-sm text-[var(--apex-text)] placeholder-slate-400 focus:outline-none focus:border-[var(--apex-line)] font-apex-ui transition-colors"
             />
-            <Search className="w-5 h-5 text-[#D1A23F] absolute left-3.5 top-3.5" />
+            <Search className="w-5 h-5 text-[var(--apex-text)] absolute left-3.5 top-3.5" />
           </form>
 
           {/* Featured Global Cities List */}
@@ -110,22 +110,22 @@ export const CitySearchModal: React.FC<CitySearchModalProps> = ({ isOpen, onClos
               <div
                 key={city.name}
                 onClick={() => handleSelect(city)}
-                className="p-3 rounded-2xl bg-white/5 border border-white/10 hover:border-[#D1A23F] hover:bg-amber-950/30 transition-all cursor-pointer flex items-center justify-between group"
+                className="p-3 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] hover:border-[var(--apex-line)] hover:bg-amber-950/30 transition-all cursor-pointer flex items-center justify-between group"
               >
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-amber-950/60 border border-amber-500/40 text-[#D1A23F] group-hover:scale-110 transition-transform">
+                  <div className="p-2.5 rounded-xl bg-amber-950/60 border border-[#e0b84d] text-[var(--apex-text)] group-hover:scale-110 transition-transform">
                     <MapPin className="w-4 h-4" />
                   </div>
                   <div>
-                    <h4 className="font-display text-lg text-white group-hover:text-[#D1A23F] transition-colors leading-none">
-                      {city.name}, <span className="text-xs font-sans text-slate-300 font-normal">{city.country}</span>
+                    <h4 className="font-display text-lg text-[var(--apex-text)] group-hover:text-[var(--apex-text)] transition-colors leading-none">
+                      {city.name}, <span className="text-xs font-apex-ui text-slate-300 font-normal">{city.country}</span>
                     </h4>
                     <p className="text-[11px] text-slate-400 font-mono mt-0.5">{city.tagline}</p>
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <Navigation className="w-4 h-4 text-slate-400 ml-auto group-hover:text-[#D1A23F]" />
+                  <Navigation className="w-4 h-4 text-slate-400 ml-auto group-hover:text-[var(--apex-text)]" />
                 </div>
               </div>
             ))}

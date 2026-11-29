@@ -338,7 +338,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
             }
             onClose();
           }}
-          className="absolute inset-0 bg-black/85"
+          className="absolute inset-0 bg-[var(--apex-bg)]"
           style={{ willChange: 'opacity' }}
         />
 
@@ -348,7 +348,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
           animate={{ y: 0 }}
           exit={{ y: '100%' }}
           transition={{ type: 'spring', damping: 32, stiffness: 350, mass: 0.7 }}
-          className="relative z-10 w-full max-w-lg mx-auto bg-[#101010] border-t border-x border-white/10 rounded-t-[28px] flex flex-col shadow-2xl overflow-hidden"
+          className="relative z-10 w-full max-w-lg mx-auto bg-[var(--apex-surface)] border-t border-x border-[var(--apex-line)] rounded-t-[28px] flex flex-col overflow-hidden"
           style={{
             height: '90dvh',
             maxHeight: '92dvh',
@@ -358,23 +358,23 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
           }}
         >
           {/* Top Drag Indicator Notch */}
-          <div className="pt-2.5 pb-1 flex justify-center bg-[#101010]">
-            <div className="w-10 h-1 rounded-full bg-white/25" />
+          <div className="pt-2.5 pb-1 flex justify-center bg-[var(--apex-surface)]">
+            <div className="w-10 h-1 rounded-full bg-[var(--apex-surface)]" />
           </div>
 
           {/* Sheet Header */}
-          <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between bg-[#101010] shrink-0">
+          <div className="px-4 py-3 border-b border-[var(--apex-line)] flex items-center justify-between bg-[var(--apex-surface)] shrink-0">
             <div className="flex items-center gap-2">
               <div 
-                className="w-8 h-8 rounded-xl flex items-center justify-center border border-white/10"
+                className="w-8 h-8 rounded-xl flex items-center justify-center border border-[var(--apex-line)]"
                 style={{ backgroundColor: 'rgba(232, 184, 75,0.15)' }}
               >
-                <MessageSquare className="w-4 h-4 text-[#E8B84B]" />
+                <MessageSquare className="w-4 h-4 text-[var(--apex-text)]" />
               </div>
               <div>
-                <h3 className="font-display text-base font-bold text-white tracking-wide flex items-center gap-2">
+                <h3 className="font-display text-base font-bold text-[var(--apex-text)] tracking-wide flex items-center gap-2">
                   <span>SPOTTER DISCUSSION</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-white/70 font-sans">
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--apex-surface)] text-[var(--apex-muted)] font-apex-ui">
                     {remoteComments.length}
                   </span>
                 </h3>
@@ -383,27 +383,27 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
             <button
               onClick={onClose}
               aria-label="Close comments"
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-white/70 hover:text-white flex items-center justify-center transition-colors"
+              className="w-8 h-8 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] active:scale-95 text-[var(--apex-muted)] hover:text-[var(--apex-text)] flex items-center justify-center transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Post Summary Preview Banner */}
-          <div className="px-4 py-2.5 bg-[#161616] border-b border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+          <div className="px-4 py-2.5 bg-[var(--apex-surface)] border-b border-[var(--apex-line)] flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3 overflow-hidden">
               <img
                 src={postThumbnail}
                 alt={postTitle}
-                className="w-11 h-11 rounded-xl object-cover border border-white/15 shrink-0"
+                className="w-11 h-11 rounded-xl object-cover border border-[var(--apex-line)] shrink-0"
               />
               <div className="truncate">
-                <h4 className="font-bold text-xs text-white truncate">{postTitle}</h4>
-                <div className="flex items-center gap-1.5 text-[11px] text-white/60">
+                <h4 className="font-bold text-xs text-[var(--apex-text)] truncate">{postTitle}</h4>
+                <div className="flex items-center gap-1.5 text-[11px] text-[var(--apex-muted)]">
                   <span>Spotted by</span>
                   <button
                     onClick={() => onOpenProfile?.(post.user.id, post.user.username)}
-                    className="font-semibold text-white/90 hover:text-[#E8B84B] underline underline-offset-2 transition-colors truncate"
+                    className="font-semibold text-[var(--apex-muted)] hover:text-[var(--apex-text)] underline underline-offset-2 transition-colors truncate"
                   >
                     @{post.user.username}
                   </button>
@@ -436,13 +436,13 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
               }
               if (visibleComments.length === 0) {
                 return (
-                  <div className="text-center py-16 text-white/40 space-y-2.5">
-                    <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto text-white/30">
+                  <div className="text-center py-16 text-[var(--apex-muted)] space-y-2.5">
+                    <div className="w-12 h-12 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center mx-auto text-[var(--apex-muted)]">
                       <MessageSquare className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="font-display text-sm font-bold text-white tracking-wide">NO DISCUSSION YET</p>
-                      <p className="text-xs text-white/50 max-w-xs mx-auto mt-0.5">Start the conversation on this spot.</p>
+                      <p className="font-display text-sm font-bold text-[var(--apex-text)] tracking-wide">NO DISCUSSION YET</p>
+                      <p className="text-xs text-[var(--apex-muted)] max-w-xs mx-auto mt-0.5">Start the conversation on this spot.</p>
                     </div>
                   </div>
                 );
@@ -450,7 +450,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
               return visibleComments.map((c) => (
                 <div 
                   key={c.id} 
-                  className="p-3 rounded-2xl bg-[#181818] border border-white/[0.06] space-y-2 transition-all"
+                  className="p-3 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-2 transition-all"
                 >
                   <div className="flex items-center justify-between">
                     <button
@@ -460,26 +460,26 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
                       <img 
                         src={avatarSrc(c.user.avatarUrl)}
                         alt={c.user.username} 
-                        className="w-7 h-7 rounded-full object-cover border border-white/20 group-hover:border-[#E8B84B] transition-colors" 
+                        className="w-7 h-7 rounded-full object-cover border border-[var(--apex-line)] group-hover:border-[var(--apex-line)] transition-colors" 
                       />
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-white group-hover:text-[#E8B84B] transition-colors">
+                        <span className="text-xs font-bold text-[var(--apex-text)] group-hover:text-[var(--apex-text)] transition-colors">
                           @{c.user.username}
                         </span>
-                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-white/10 text-white/70 border border-white/10">
+                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[var(--apex-surface)] text-[var(--apex-muted)] border border-[var(--apex-line)]">
                           Lvl {c.user.level || 1}
                         </span>
                       </div>
                     </button>
 
                     <div className="flex items-center gap-2.5">
-                      <span className="text-[10px] text-white/40 font-mono">{c.createdAt}</span>
+                      <span className="text-[10px] text-[var(--apex-muted)] font-mono">{c.createdAt}</span>
                       <button
                         onClick={() => toggleLikeComment(post.id, c.id)}
                         className={`p-1.5 rounded-full transition-colors flex items-center gap-1 text-[10px] ${
                           c.isLiked 
-                            ? 'text-[#E8B84B]' 
-                            : 'text-white/40 hover:text-white/70'
+                            ? 'text-[var(--apex-text)]' 
+                            : 'text-[var(--apex-muted)] hover:text-[var(--apex-muted)]'
                         }`}
                       >
                         <Heart className={`w-3.5 h-3.5 ${c.isLiked ? 'fill-current' : ''}`} />
@@ -488,7 +488,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
                       {c.user.id !== user?.id && (
                         <button
                           onClick={() => setModeratingComment(c)}
-                          className="p-1 rounded text-white/30 hover:text-amber-400 transition-colors"
+                          className="p-1 rounded text-[var(--apex-muted)] hover:text-[#8a5a00] transition-colors"
                           title="Report comment"
                         >
                           <Flag className="w-3 h-3" />
@@ -497,7 +497,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
                     </div>
                   </div>
 
-                  <p className="text-xs text-white/90 leading-relaxed pl-9">
+                  <p className="text-xs text-[var(--apex-muted)] leading-relaxed pl-9">
                     {c.text}
                   </p>
                 </div>
@@ -509,7 +509,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
           {/* Bottom Pinned Composer Bar */}
           <form 
             onSubmit={handleSubmit}
-            className="p-3 bg-[#0d0d0d] border-t border-white/10 flex items-center gap-2.5 shrink-0"
+            className="p-3 bg-[var(--apex-surface)] border-t border-[var(--apex-line)] flex items-center gap-2.5 shrink-0"
             style={{
               paddingBottom: keyboardOffset > 0 ? '12px' : 'max(14px, env(safe-area-inset-bottom, 14px))'
             }}
@@ -517,7 +517,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
             <img
               src={avatarSrc(user.avatarUrl)}
               alt={user.username}
-              className="w-8 h-8 rounded-full object-cover border border-white/20 shrink-0"
+              className="w-8 h-8 rounded-full object-cover border border-[var(--apex-line)] shrink-0"
             />
             <input
               ref={inputRef}
@@ -525,7 +525,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
               placeholder={`Add a comment as @${user.username}...`}
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
-              className="flex-1 bg-[#1a1a1a] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#E8B84B] focus:ring-1 focus:ring-[#E8B84B] transition-all"
+              className="flex-1 bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--apex-text)] placeholder-white/40 focus:outline-none focus:border-[var(--apex-line)] focus:ring-1 focus:ring-[#E8B84B] transition-all"
               maxLength={1000}
             />
             <button
@@ -533,8 +533,8 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
               disabled={!commentText.trim() || isSubmitting}
               className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 shrink-0 ${
                 commentText.trim() && !isSubmitting
-                  ? 'bg-[#E8B84B] hover:bg-[#cf9f36] text-black shadow-lg shadow-amber-950/40'
-                  : 'bg-white/10 text-white/30 cursor-not-allowed'
+                  ? 'bg-[var(--apex-primary)] hover:bg-[var(--apex-primary)] text-[var(--apex-on-primary)] shadow-amber-950/40'
+                  : 'bg-[var(--apex-surface)] text-[var(--apex-muted)] cursor-not-allowed'
               }`}
             >
               <Send className={`w-4 h-4 transition-transform ${isSubmitting ? 'translate-x-0.5 -translate-y-0.5 opacity-70' : ''}`} />

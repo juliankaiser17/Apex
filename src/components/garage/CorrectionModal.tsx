@@ -75,30 +75,30 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm select-none">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--apex-bg)] select-none">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-md bg-[#161616] border border-white/10 rounded-3xl p-5 shadow-2xl overflow-hidden text-white"
+          className="relative w-full max-w-md bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-3xl p-5 overflow-hidden text-[var(--apex-text)]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-white/10">
+          <div className="flex items-center justify-between pb-3 border-b border-[var(--apex-line)]">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+              <div className="p-2 rounded-xl bg-[#fff1c2] border border-[#e0b84d] text-[#8a5a00]">
                 <Edit3 className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white tracking-tight">Suggest Correction</h3>
-                <p className="text-[11px] text-white/50">Update vehicle identity in your garage</p>
+                <h3 className="text-base font-bold text-[var(--apex-text)] tracking-tight">Suggest Correction</h3>
+                <p className="text-[11px] text-[var(--apex-muted)]">Update vehicle identity in your garage</p>
               </div>
             </div>
 
             <button
               onClick={onClose}
               disabled={isSubmitting}
-              className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-white/60 hover:text-white transition-colors"
+              className="w-8 h-8 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-muted)] hover:text-[var(--apex-text)] transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -106,26 +106,26 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
 
           {submittedSuccess ? (
             <div className="py-10 text-center space-y-3">
-              <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto animate-bounce" />
-              <h4 className="text-base font-bold text-white">Correction Submitted</h4>
-              <p className="text-xs text-white/60 max-w-xs mx-auto">
+              <CheckCircle className="w-12 h-12 text-[#2e7d4f] mx-auto animate-bounce" />
+              <h4 className="text-base font-bold text-[var(--apex-text)]">Correction Submitted</h4>
+              <p className="text-xs text-[var(--apex-muted)] max-w-xs mx-auto">
                 Your suggestion and notes have been securely saved to this card.
               </p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="py-4 space-y-3.5">
-              <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.06] text-xs text-white/60 space-y-1">
-                <div className="flex items-center gap-1.5 text-amber-400 font-semibold">
+              <div className="p-3 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-xs text-[var(--apex-muted)] space-y-1">
+                <div className="flex items-center gap-1.5 text-[#8a5a00] font-semibold">
                   <ShieldAlert className="w-3.5 h-3.5" />
                   <span>Current AI Identification:</span>
                 </div>
-                <p className="text-white font-medium pl-5">
+                <p className="text-[var(--apex-text)] font-medium pl-5">
                   {card.make} {card.model} {card.trim ? `(${card.trim})` : ''}
                 </p>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
+                <label className="text-[11px] font-semibold uppercase tracking-wider text-[var(--apex-muted)]">
                   Manufacturer (Make) *
                 </label>
                 <input
@@ -133,13 +133,13 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
                   required
                   value={correctedMake}
                   onChange={(e) => setCorrectedMake(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:outline-none focus:border-amber-400/60 transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-text)] text-sm focus:outline-none focus:border-[#e0b84d] transition-colors"
                   placeholder="e.g. BMW, Porsche, Ferrari"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
+                <label className="text-[11px] font-semibold uppercase tracking-wider text-[var(--apex-muted)]">
                   Model Family *
                 </label>
                 <input
@@ -147,33 +147,33 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
                   required
                   value={correctedModel}
                   onChange={(e) => setCorrectedModel(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:outline-none focus:border-amber-400/60 transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-text)] text-sm focus:outline-none focus:border-[#e0b84d] transition-colors"
                   placeholder="e.g. M3, 911 GT3, 488 GTB"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
+                <label className="text-[11px] font-semibold uppercase tracking-wider text-[var(--apex-muted)]">
                   Variant / Trim (Optional)
                 </label>
                 <input
                   type="text"
                   value={correctedTrim}
                   onChange={(e) => setCorrectedTrim(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 text-white text-sm focus:outline-none focus:border-amber-400/60 transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-text)] text-sm focus:outline-none focus:border-[#e0b84d] transition-colors"
                   placeholder="e.g. Competition xDrive, Touring, Weissach"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
+                <label className="text-[11px] font-semibold uppercase tracking-wider text-[var(--apex-muted)]">
                   Correction Reason / Evidence
                 </label>
                 <textarea
                   rows={2}
                   value={correctionNotes}
                   onChange={(e) => setCorrectionNotes(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white text-xs focus:outline-none focus:border-amber-400/60 transition-colors resize-none placeholder-white/30"
+                  className="w-full px-3.5 py-2 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-text)] text-xs focus:outline-none focus:border-[#e0b84d] transition-colors resize-none placeholder-white/30"
                   placeholder="e.g. Distinctive front fascia and exhaust layout show this is an M3 Competition, not base 3-Series."
                 />
               </div>
@@ -183,14 +183,14 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
                   type="button"
                   onClick={onClose}
                   disabled={isSubmitting}
-                  className="flex-1 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-white/70 hover:text-white text-xs font-semibold transition-colors"
+                  className="flex-1 py-2.5 rounded-xl bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] text-[var(--apex-muted)] hover:text-[var(--apex-text)] text-xs font-semibold transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting || !correctedMake.trim() || !correctedModel.trim()}
-                  className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-700 text-black text-xs font-bold shadow-lg disabled:opacity-50 transition-all"
+                  className="flex-1 py-2.5 rounded-xl bg-[var(--apex-surface)] text-black text-xs font-bold disabled:opacity-50 transition-all"
                 >
                   {isSubmitting ? 'Updating...' : 'Save Correction'}
                 </button>

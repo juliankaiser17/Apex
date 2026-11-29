@@ -22,6 +22,7 @@ try {
       localStorage.setItem('apex.newUi', '1');
       localStorage.setItem('apex_last_streak_popup_fixture-user', new Date().toDateString());
       if (t) localStorage.setItem('apex.theme', t);
+      localStorage.setItem('apex.devCorrections', '1');
       const base = { rarityScore: 80, horsepower: 986, topSpeedKmH: 340, zeroToHundredSec: 2.5, xpEarned: 180, yearEstimate: '2022', releasedYear: '2022', color: 'Red', bodyStyle: 'Coupe', city: 'T', country: 'T', latApprox: 0, lngApprox: 0, scanValidated: true, isPublic: false, huntTriggered: false, privacyLevel: 'no_hunt_private', aiConfidence: 0.9, createdAt: '2026-11-01T00:00:00Z', originCountry: 'X', interestingFact: 'x', briefHistory: 'x', modsDetected: [], marketValueLowUsd: 1, marketValueHighUsd: 2, imageUrl: '' };
       const cards = [
         { ...base, id: 'shot-1', cardNumber: '#APX-1', make: 'Ferrari', model: 'SF90 Spider', rarity: 'mythic' },
@@ -47,6 +48,15 @@ try {
   await page.evaluate(() => { const s = window.useApexStore.getState(); s.setSelectedCardForDetail(s.garage.find(c => c.id === 'shot-1')); });
   await sleep(1500);
   await shot('card-detail');
+  // "Wrong car?" sheet, when the corrections flag is on for this dev run (apex.devCorrections)
+  const wrongCar = page.locator('[data-testid="wrong-car"]').first();
+  if (await wrongCar.count()) {
+    await wrongCar.click();
+    await sleep(1000);
+    await shot('correction-sheet');
+    await page.keyboard.press('Escape');
+    await sleep(500);
+  }
   await page.evaluate(() => window.useApexStore.getState().setSelectedCardForDetail(null));
   await sleep(500);
   await page.evaluate(async () => {
