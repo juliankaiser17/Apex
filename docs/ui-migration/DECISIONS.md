@@ -685,6 +685,20 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
 - **Retention:** rows and photos go after 12 months, and with the account.
 - **Picker:** generated from `tier1Registry.json` (verified, sourced records only). Anything else is "Other" → "Specs unavailable".
 
+### D49 Plain light redesign overrides the design pack's look (owner's redesign document, 2026-11-29; plan `redesign/PLAN.md`)
+- **What changes (overrides CLAUDE.md rules 1 and 8 for these points):**
+  - light mode by default, with dark as a switch in Settings;
+  - solid white or black backgrounds; black and white as the main colours, yellow `#ffd23f` only for small highlights;
+  - no glow, sparkle, blur or gradient;
+  - one font, **Manrope**, with no italic serif;
+  - Home without the yellow circle, with bigger text and fewer boxes, and a carousel that doesn't lag;
+  - the scan overlay without "Target locked", "3/5", part tags or arrows;
+  - a solid camera button;
+  - cards are sample A ("Photo on top", `redesign/card-samples.html`), about 12% smaller.
+- **What stays:** the design pack is still the spec for layout and flows where the document says nothing.
+- **Phasing:** light mode arrives screen by screen. Screens not yet converted are listed in PROGRESS.
+- **Protected screens** (`ScannerModal`, `AiControlCenterModal`) are not restyled without separate approval.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

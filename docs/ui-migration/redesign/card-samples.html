@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apex card sample A</title>
+<!-- Reference for D49 phase 4: owner-approved card style A, "Photo on top" (2026-11-29). -->
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f3f1;--card:#fff;--line:#d9d9d6;--ph:#ececea;--text:#111;--muted:#666;--track:#e6e6e3;--bar:#111;--accent:#ffd23f;--legend:#c8a97a;--dot:#bdbdb8}
+.dark{--bg:#000;--card:#111;--line:#2a2a2a;--ph:#1c1c1c;--text:#fff;--muted:#a0a0a0;--track:#2a2a2a;--bar:#fff;--dot:#5a5a5a}
+body{margin:0;font-family:Manrope,sans-serif}
+.wrap{background:var(--bg);padding:24px 16px;display:flex;gap:14px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;width:150px;color:var(--text)}
+.ph{background:var(--ph);height:84px;display:flex;align-items:center;justify-content:center}
+.body{padding:9px 10px 10px}
+.mk{font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:600;text-transform:uppercase}
+.nm{font-size:16px;font-weight:700;margin:1px 0 6px}
+.st{display:grid;grid-template-columns:40px 1fr;gap:6px;align-items:center;font-size:11px;color:var(--muted);margin:3px 0}
+.bar{height:4px;background:var(--track);border-radius:2px}.bar i{display:block;height:4px;background:var(--bar);border-radius:2px}
+.ft{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--muted);margin-top:8px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dot);margin-right:5px}
+.legendary .dot{background:var(--legend)}
+.mythic{border-color:var(--accent)}.mythic .dot{background:var(--accent)}
+svg path,svg circle{stroke:var(--text)}svg circle{fill:var(--card)}
+</style></head><body>
+<script>
+const cars=[['Toyota','Corolla','Common','+25 xp',[40,22,30],''],['Porsche','911 GT3','Legendary','+120 xp',[80,70,85],'legendary'],['Ferrari','SF90 Spider','Mythic','+180 xp',[88,92,95],'mythic']];
+const car='<svg width="96" height="34" viewBox="0 0 96 34" aria-hidden="true"><path d="M4 26 L10 16 Q24 6 46 6 Q64 6 76 14 L90 18 Q93 20 93 24 L93 26 Z" fill="none" stroke-width="1.6"/><circle cx="24" cy="27" r="5" stroke-width="1.6"/><circle cx="74" cy="27" r="5" stroke-width="1.6"/></svg>';
+for(const theme of ['','dark']){const w=document.createElement('div');w.className='wrap '+theme;
+for(const [mk,nm,r,xp,s,c] of cars){w.insertAdjacentHTML('beforeend',`<div class="card ${c}"><div class="ph">${car}</div><div class="body"><div class="mk">${mk}</div><div class="nm">${nm}</div>${['Speed','Power','0–100'].map((l,i)=>`<div class="st">${l}<span class="bar"><i style="width:${s[i]}%"></i></span></div>`).join('')}<div class="ft"><span><span class="dot"></span>${r}</span><span>${xp}</span></div></div></div>`)}
+document.body.appendChild(w)}
+</script></body></html>

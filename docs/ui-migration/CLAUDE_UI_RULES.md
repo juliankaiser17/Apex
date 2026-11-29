@@ -35,6 +35,7 @@
 - UI tests must block non-localhost traffic and never press the scanner shutter. A scan from dev hits the production paid API.
 
 ## Design fidelity
+- **Redesign override (DECISIONS D49, 2026-11-29):** the look is now plain and light. Manrope everywhere; black and white with yellow `#ffd23f` only for highlights; no glow, gradient or sparkle; cards per `redesign/card-samples.html`. Where D49 and the lines below disagree, D49 wins.
 - The design pack is the spec: `docs/ui-migration/design-source/` (`DESIGN_INDEX.md`, `png/`, `source_dc/`). Port it 1:1; mockup data is sample data.
 - Fonts:
   - UI: Barlow Condensed + Barlow.

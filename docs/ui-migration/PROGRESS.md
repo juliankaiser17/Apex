@@ -1,5 +1,17 @@
 # UI migration: progress
 
+## Plain light redesign (D49, branch `ui/redesign-light` from `2b6a687`; plan `redesign/PLAN.md`)
+| Phase | What | Status |
+|---|---|---|
+| 0 | Records (D49, rules), card sample, before screenshots | In progress |
+| 1 | Theme switch (light default), tokens, Manrope everywhere | Queued |
+| 2 | Home: no glow or aura, fewer boxes, bigger text, carousel lag | Queued |
+| 3 | Camera button and scan overlay simplified | Queued |
+| 4 | Cards (sample A) | Queued |
+| 5+ | Remaining screens one by one (grep `gradient\|glow\|blur\|drop-shadow\|sparkle\|italic\|Cormorant\|Barlow`) | Queued |
+
+**Still dark (not converted yet):** every screen, until its phase is done.
+
 ## Work queue (from `APEX_SESSION_PROMPT.md`; update every session)
 **Scope changed by the owner on 2026-11-16 (DECISIONS D11).** The rows from 4b on replace the old queue (old items 5–19).
 
