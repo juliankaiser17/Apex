@@ -56,3 +56,4 @@ ios/.xcode.env.local
 *.mobileprovision
 
 .github/workflows/ci.yml
+.vercel
