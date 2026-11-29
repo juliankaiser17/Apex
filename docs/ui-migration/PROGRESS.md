@@ -826,3 +826,5 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
   - the old `updateCardUserMetadata` probably overwrites `garage.specs` (protected store; no longer called by the new UI when the flag is on);
   - `scheduleCardDeletion` / `cancelCardDeletion` save raw JSON (full photos) to localStorage (quota risk; photos are now restored either way);
   - the photo opt-in stays hidden until there is age data (OQ-22).
+
+- **Full e2e after the corrections commit (`f2fe624`):** part 1 35/35, part 2 35/35. The first part-2 run was cut off mid-run when the session ended and was rerun to completion. Scanner 12/15 = baseline; `check:protected` 747/747 OK.
