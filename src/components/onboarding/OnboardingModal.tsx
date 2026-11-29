@@ -13,7 +13,7 @@ import { supabase, isValidUuid } from '../../lib/supabase';
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { normalizeEmail, isValidEmail } from '../../utils/emailUtils';
-import { COLORS } from '../../utils/designTokens';
+import { THEME } from '../../utils/designTokens';
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -617,7 +617,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden pt-safe pb-safe" style={{ height: '100dvh', background: COLORS.background }}>
+    <div className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden pt-safe pb-safe" style={{ height: '100dvh', background: THEME.bg }}>
       <AnimatePresence mode="wait">
         
         {/* ══════════════════════════════════════════════════════ */}
@@ -638,24 +638,24 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                 alt="Background"
                 className="w-full h-full object-cover filter brightness-35 scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0F1012] via-[#0F1012]/75 to-transparent" />
+              <div className="absolute inset-0 bg-[var(--apex-surface)]" />
             </div>
 
             {/* TOP BRAND HEADER (Moved down naturally, no awkward empty void) */}
             <div className="relative z-10 pt-4 mb-6 space-y-1">
-              <span className="font-apex-ui text-[10px] font-bold block" style={{ color: COLORS.accentGold, letterSpacing: '0.25em' }}>
+              <span className="font-apex-ui text-[10px] font-bold block" style={{ color: THEME.text, letterSpacing: '0.25em' }}>
                 APEX
               </span>
-              <h1 className="font-apex-serif text-[44px] sm:text-[52px] font-semibold leading-[0.95] tracking-tight" style={{ color: COLORS.text }}>
+              <h1 className="font-apex-serif text-[44px] sm:text-[52px] font-semibold leading-[0.95] tracking-tight" style={{ color: THEME.text }}>
                 Spot the best
               </h1>
-              <p className="font-apex-ui text-[13px] leading-relaxed pt-1" style={{ color: COLORS.textMuted }}>
+              <p className="font-apex-ui text-[13px] leading-relaxed pt-1" style={{ color: THEME.muted }}>
                 {authMode === 'signin' ? 'Sign in to access your garage & stats.' : 'Create an account to begin your journey.'}
               </p>
             </div>
 
             {/* SIGN IN / CREATE ACCOUNT TOGGLE */}
-            <div className="relative z-10 flex p-1 rounded-xl mb-5" style={{ background: 'rgba(23,24,27,0.6)', border: `1px solid ${COLORS.border}` }}>
+            <div className="relative z-10 flex p-1 rounded-xl mb-5" style={{ background: 'var(--apex-card)', border: `1px solid ${THEME.line}` }}>
               <button
                 type="button"
                 onClick={() => {
@@ -664,7 +664,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   setAuthError('');
                 }}
                 className="flex-1 py-2 text-xs font-apex-ui font-semibold rounded-lg transition-all"
-                style={authMode === 'signin' ? { background: COLORS.accentGold, color: '#000' } : { color: COLORS.textMuted }}
+                style={authMode === 'signin' ? { background: THEME.primary, color: THEME.onPrimary } : { color: THEME.muted }}
               >
                 Sign In
               </button>
@@ -676,7 +676,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   setAuthError('');
                 }}
                 className="flex-1 py-2 text-xs font-apex-ui font-semibold rounded-lg transition-all"
-                style={authMode === 'signup' ? { background: COLORS.accentGold, color: '#000' } : { color: COLORS.textMuted }}
+                style={authMode === 'signup' ? { background: THEME.primary, color: THEME.onPrimary } : { color: THEME.muted }}
               >
                 Create Account
               </button>
@@ -685,7 +685,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             {/* INPUT FORM */}
             <form onSubmit={handleEnterTheSpace} className="relative z-10 space-y-5">
               <div>
-                <label className="font-apex-ui text-[10px] font-semibold uppercase tracking-[0.2em] block mb-1" style={{ color: COLORS.textMuted }}>
+                <label className="font-apex-ui text-[10px] font-semibold uppercase tracking-[0.2em] block mb-1" style={{ color: THEME.muted }}>
                   EMAIL
                 </label>
                 <input
@@ -694,19 +694,19 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   value={emailInput}
                   onChange={e => setEmailInput(e.target.value)}
                   placeholder="your.email@example.com"
-                  className="w-full h-11 bg-transparent border-b placeholder-white/30 outline-none text-[15px] font-apex-ui transition-colors"
-                  style={{ borderColor: COLORS.border, color: COLORS.text }}
-                  onFocus={e => { e.currentTarget.style.borderColor = COLORS.accentGold; }}
-                  onBlur={e => { e.currentTarget.style.borderColor = COLORS.border; }}
+                  className="w-full h-11 bg-transparent border-b placeholder-[var(--apex-muted)] outline-none text-[15px] font-apex-ui transition-colors"
+                  style={{ borderColor: THEME.line, color: THEME.text }}
+                  onFocus={e => { e.currentTarget.style.borderColor = THEME.text; }}
+                  onBlur={e => { e.currentTarget.style.borderColor = THEME.line; }}
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="font-apex-ui text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: COLORS.textMuted }}>
+                  <label className="font-apex-ui text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: THEME.muted }}>
                     PASSWORD
                   </label>
-                  <button type="button" className="font-apex-ui text-[11px] transition-colors" style={{ color: COLORS.textMuted }}>
+                  <button type="button" className="font-apex-ui text-[11px] transition-colors" style={{ color: THEME.muted }}>
                     Forgot?
                   </button>
                 </div>
@@ -715,18 +715,18 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   value={passwordInput}
                   onChange={e => setPasswordInput(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full h-11 bg-transparent border-b placeholder-white/30 outline-none text-[15px] font-apex-ui tracking-widest transition-colors"
-                  style={{ borderColor: COLORS.border, color: COLORS.text }}
-                  onFocus={e => { e.currentTarget.style.borderColor = COLORS.accentGold; }}
-                  onBlur={e => { e.currentTarget.style.borderColor = COLORS.border; }}
+                  className="w-full h-11 bg-transparent border-b placeholder-[var(--apex-muted)] outline-none text-[15px] font-apex-ui tracking-widest transition-colors"
+                  style={{ borderColor: THEME.line, color: THEME.text }}
+                  onFocus={e => { e.currentTarget.style.borderColor = THEME.text; }}
+                  onBlur={e => { e.currentTarget.style.borderColor = THEME.line; }}
                 />
               </div>
 
               {authError && (
                 <div className="space-y-1.5">
-                  <p className="font-apex-ui text-xs" style={{ color: COLORS.accentGold }}>{authError}</p>
+                  <p className="font-apex-ui text-xs" style={{ color: THEME.text }}>{authError}</p>
                   {authDiag && authDiag.stage !== 'PICKER_CANCELED' && (
-                    <div className="p-2.5 rounded-xl bg-red-950/40 border border-red-500/30 text-left font-sans select-text">
+                    <div className="p-2.5 rounded-xl bg-red-950/40 border border-red-500/30 text-left font-apex-ui select-text">
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-[11px] font-bold text-red-400 tracking-wide font-data">
                           [{authDiag.stage}] {authDiag.title}
@@ -735,11 +735,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                           {authDiag.code}
                         </span>
                       </div>
-                      <p className="text-[11px] text-white/80 leading-relaxed font-sans">
+                      <p className="text-[11px] text-[var(--apex-muted)] leading-relaxed font-apex-ui">
                         {authDiag.message}
                       </p>
                       {authDiag.resolution && (
-                        <p className="text-[10px] text-white/50 leading-relaxed mt-1 pt-1 border-t border-white/10 font-data">
+                        <p className="text-[10px] text-[var(--apex-muted)] leading-relaxed mt-1 pt-1 border-t border-[var(--apex-line)] font-data">
                           Guidance: {authDiag.resolution}
                         </p>
                       )}
@@ -753,8 +753,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                 type="submit"
                 disabled={isAuthLoading}
                 whileTap={{ scale: 0.97 }}
-                className="w-full h-12 rounded-2xl text-black font-apex-ui text-[15px] tracking-[1px] font-semibold transition-all mt-4 flex items-center justify-center gap-2 shadow-lg shadow-amber-950/40"
-                style={{ background: COLORS.accentGold }}
+                className="w-full h-12 rounded-2xl font-apex-ui text-[15px] tracking-[1px] font-semibold transition-all mt-4 flex items-center justify-center gap-2"
+                style={{ background: THEME.primary, color: THEME.onPrimary }}
               >
                 {isAuthLoading ? (
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -769,7 +769,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   type="button"
                   onClick={handleAppleSignIn}
                   className="h-11 rounded-2xl font-apex-ui text-xs font-medium flex items-center justify-center gap-2 active:scale-95 transition-all"
-                  style={{ background: 'rgba(23,24,27,0.8)', border: `1px solid ${COLORS.border}`, color: COLORS.text }}
+                  style={{ background: 'var(--apex-card)', border: `1px solid ${THEME.line}`, color: THEME.text }}
                 >
                   <AppleIcon className="w-4 h-4" /> Apple
                 </button>
@@ -777,7 +777,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   type="button"
                   onClick={handleGoogleSignIn}
                   className="h-11 rounded-2xl font-apex-ui text-xs font-medium flex items-center justify-center gap-2 active:scale-95 transition-all"
-                  style={{ background: 'rgba(23,24,27,0.8)', border: `1px solid ${COLORS.border}`, color: COLORS.text }}
+                  style={{ background: 'var(--apex-card)', border: `1px solid ${THEME.line}`, color: THEME.text }}
                 >
                   <GoogleIcon className="w-4 h-4" /> Google
                 </button>
@@ -788,22 +788,22 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                 <button
                   type="button"
                   onClick={handleGuestSignIn}
-                  className="font-apex-ui text-xs tracking-wide transition-colors py-1 px-3 rounded-lg hover:bg-white/[0.03]"
-                  style={{ color: COLORS.textMuted }}
+                  className="font-apex-ui text-xs tracking-wide transition-colors py-1 px-3 rounded-lg hover:bg-[var(--apex-surface)]"
+                  style={{ color: THEME.muted }}
                 >
-                  Or explore as <span className="font-medium underline underline-offset-4" style={{ color: COLORS.text }}>Guest Spotter</span> →
+                  Or explore as <span className="font-medium underline underline-offset-4" style={{ color: THEME.text }}>Guest Spotter</span> →
                 </button>
               </div>
 
               {/* LEGAL TERMS & PRIVACY */}
-              <div className="font-apex-ui pt-4 pb-2 text-center text-[11px] leading-relaxed" style={{ color: COLORS.textMuted, opacity: 0.8 }}>
+              <div className="font-apex-ui pt-4 pb-2 text-center text-[11px] leading-relaxed" style={{ color: THEME.muted, opacity: 0.8 }}>
                 By continuing, you agree to Apex&apos;s{' '}
                 <a
                   href="https://apex-spotter.vercel.app/terms.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline underline-offset-2"
-                  style={{ color: COLORS.text, opacity: 0.9 }}
+                  style={{ color: THEME.text, opacity: 0.9 }}
                 >
                   Terms of Use
                 </a>{' '}
@@ -813,7 +813,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline underline-offset-2"
-                  style={{ color: COLORS.text, opacity: 0.9 }}
+                  style={{ color: THEME.text, opacity: 0.9 }}
                 >
                   Privacy Policy
                 </a>.
@@ -836,20 +836,20 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             <div className="space-y-6 pt-4">
               <button
                 onClick={() => setStep('auth')}
-                className="w-10 h-10 rounded-full bg-white/[0.06] border border-white/[0.08] flex items-center justify-center text-white/70 hover:text-white transition-colors"
+                className="w-10 h-10 rounded-full bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-muted)] hover:text-[var(--apex-text)] transition-colors"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
 
               <div>
-                <span className="text-[#E8B84B] font-data text-xs tracking-[0.25em] uppercase font-bold block mb-1">
+                <span className="text-[var(--apex-text)] font-data text-xs tracking-[0.25em] uppercase font-bold block mb-1">
                   SECURITY CODE
                 </span>
-                <h2 className="text-3xl font-bold text-white tracking-tight">
+                <h2 className="text-3xl font-bold text-[var(--apex-text)] tracking-tight">
                   Verify your email
                 </h2>
-                <p className="text-xs text-[#9A9088] mt-1.5 leading-relaxed">
-                  We sent a 6-digit confirmation code to <span className="text-white font-semibold">{emailInput}</span>.
+                <p className="text-xs text-[var(--apex-muted)] mt-1.5 leading-relaxed">
+                  We sent a 6-digit confirmation code to <span className="text-[var(--apex-text)] font-semibold">{emailInput}</span>.
                 </p>
               </div>
 
@@ -865,13 +865,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                     value={digit}
                     onChange={e => handleOtpChange(idx, e.target.value)}
                     onKeyDown={e => handleOtpKeyDown(idx, e)}
-                    className="w-12 h-14 text-center text-2xl font-bold font-data text-white bg-[#141414] border border-white/15 rounded-2xl focus:border-[#E8B84B] focus:ring-1 focus:ring-[#E8B84B] outline-none transition-all"
+                    className="w-12 h-14 text-center text-2xl font-bold font-data text-[var(--apex-text)] bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-2xl focus:border-[var(--apex-line)] focus:ring-1 focus:ring-[#E8B84B] outline-none transition-all"
                   />
                 ))}
               </div>
 
               {authError && (
-                <p className="text-[#E8B84B] text-xs font-data flex items-center gap-1.5">
+                <p className="text-[var(--apex-text)] text-xs font-data flex items-center gap-1.5">
                   <AlertCircle className="w-3.5 h-3.5" /> {authError}
                 </p>
               )}
@@ -881,7 +881,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
               <button
                 onClick={verifyOtp}
                 disabled={isAuthLoading || otpCode.join('').length < 6}
-                className="w-full h-12 rounded-2xl bg-[#E8B84B] text-black font-display text-[17px] tracking-[1.5px] font-semibold flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 transition-all"
+                className="w-full h-12 rounded-2xl bg-[var(--apex-primary)] text-[var(--apex-on-primary)] font-display text-[17px] tracking-[1.5px] font-semibold flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
               >
                 {isAuthLoading ? (
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -891,7 +891,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
               </button>
               <button
                 onClick={() => setStep('profile_setup')}
-                className="w-full text-center text-xs text-white/50 hover:text-white/80 py-1 transition-colors"
+                className="w-full text-center text-xs text-[var(--apex-muted)] hover:text-[var(--apex-muted)] py-1 transition-colors"
               >
                 Skip verification in development
               </button>
@@ -912,71 +912,71 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
           >
             <div className="space-y-6 pt-4">
               <div>
-                <span className="text-[#E8B84B] font-data text-xs tracking-[0.25em] uppercase font-bold block mb-1">
+                <span className="text-[var(--apex-text)] font-data text-xs tracking-[0.25em] uppercase font-bold block mb-1">
                   STAGE 01
                 </span>
-                <h2 className="text-3xl font-bold text-white tracking-tight">
+                <h2 className="text-3xl font-bold text-[var(--apex-text)] tracking-tight">
                   Hunter Profile
                 </h2>
-                <p className="text-xs text-[#9A9088] mt-1">
+                <p className="text-xs text-[var(--apex-muted)] mt-1">
                   Choose your identity in the global spotting community.
                 </p>
               </div>
 
               <form id="profileForm" onSubmit={handleProfileContinue} className="space-y-4">
                 <div>
-                  <label className="text-[10px] font-data font-semibold text-[#9A9088] uppercase tracking-[0.2em] block mb-1">
+                  <label className="text-[10px] font-data font-semibold text-[var(--apex-muted)] uppercase tracking-[0.2em] block mb-1">
                     DISPLAY NAME
                   </label>
                   <div className="relative flex items-center">
-                    <User className="absolute left-3.5 w-4 h-4 text-white/40" />
+                    <User className="absolute left-3.5 w-4 h-4 text-[var(--apex-muted)]" />
                     <input
                       type="text"
                       required
                       value={displayNameInput}
                       onChange={e => setDisplayNameInput(e.target.value)}
                       placeholder="e.g. Alex Rivera"
-                      className="w-full h-11 pl-10 pr-4 bg-[#141414] border border-white/15 rounded-2xl text-white placeholder-white/30 focus:border-[#E8B84B] outline-none text-[14px] transition-colors"
+                      className="w-full h-11 pl-10 pr-4 bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-2xl text-[var(--apex-text)] placeholder-[var(--apex-muted)] focus:border-[var(--apex-line)] outline-none text-[14px] transition-colors"
                     />
                   </div>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-[10px] font-data font-semibold text-[#9A9088] uppercase tracking-[0.2em]">
+                    <label className="text-[10px] font-data font-semibold text-[var(--apex-muted)] uppercase tracking-[0.2em]">
                       USERNAME
                     </label>
-                    {isCheckingUsername && <span className="text-[10px] text-white/40">Checking...</span>}
+                    {isCheckingUsername && <span className="text-[10px] text-[var(--apex-muted)]">Checking...</span>}
                   </div>
                   <div className="relative flex items-center">
-                    <AtSign className="absolute left-3.5 w-4 h-4 text-white/40" />
+                    <AtSign className="absolute left-3.5 w-4 h-4 text-[var(--apex-muted)]" />
                     <input
                       type="text"
                       required
                       value={usernameInput}
                       onChange={e => setUsernameInput(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
                       placeholder="hunter_handle"
-                      className="w-full h-11 pl-10 pr-4 bg-[#141414] border border-white/15 rounded-2xl text-white placeholder-white/30 focus:border-[#E8B84B] outline-none text-[14px] font-data transition-colors"
+                      className="w-full h-11 pl-10 pr-4 bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-2xl text-[var(--apex-text)] placeholder-[var(--apex-muted)] focus:border-[var(--apex-line)] outline-none text-[14px] font-data transition-colors"
                     />
                   </div>
                   {usernameError && (
-                    <p className="text-[#E8B84B] text-[11px] font-data mt-1">{usernameError}</p>
+                    <p className="text-[var(--apex-text)] text-[11px] font-data mt-1">{usernameError}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-data font-semibold text-[#9A9088] uppercase tracking-[0.2em] block mb-1">
+                  <label className="text-[10px] font-data font-semibold text-[var(--apex-muted)] uppercase tracking-[0.2em] block mb-1">
                     HOME BASE / CITY
                   </label>
                   <div className="relative flex items-center">
-                    <MapPin className="absolute left-3.5 w-4 h-4 text-white/40" />
+                    <MapPin className="absolute left-3.5 w-4 h-4 text-[var(--apex-muted)]" />
                     <input
                       type="text"
                       required
                       value={selectedCity}
                       onChange={e => setSelectedCity(e.target.value)}
                       placeholder="e.g. Los Angeles, Tokyo, London"
-                      className="w-full h-11 pl-10 pr-4 bg-[#141414] border border-white/15 rounded-2xl text-white placeholder-white/30 focus:border-[#E8B84B] outline-none text-[14px] transition-colors"
+                      className="w-full h-11 pl-10 pr-4 bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-2xl text-[var(--apex-text)] placeholder-[var(--apex-muted)] focus:border-[var(--apex-line)] outline-none text-[14px] transition-colors"
                     />
                   </div>
                 </div>
@@ -987,7 +987,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
               <button
                 type="submit"
                 form="profileForm"
-                className="w-full h-12 rounded-2xl bg-[#E8B84B] text-black font-display text-[17px] tracking-[1.5px] font-semibold flex items-center justify-center gap-2 shadow-lg transition-all"
+                className="w-full h-12 rounded-2xl bg-[var(--apex-primary)] text-[var(--apex-on-primary)] font-display text-[17px] tracking-[1.5px] font-semibold flex items-center justify-center gap-2 transition-all"
               >
                 CONTINUE →
               </button>
@@ -1007,16 +1007,16 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             className="relative flex flex-col justify-between min-h-full w-full max-w-md mx-auto px-6 py-8 text-center"
           >
             <div className="space-y-4 pt-12 flex flex-col items-center">
-              <div className="w-24 h-24 rounded-full bg-white/[0.03] border border-white/10 flex items-center justify-center shadow-xl">
+              <div className="w-24 h-24 rounded-full bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center">
                 <ApertureIris />
               </div>
-              <span className="text-[#E8B84B] font-data text-xs tracking-[0.25em] uppercase font-bold block">
+              <span className="text-[var(--apex-text)] font-data text-xs tracking-[0.25em] uppercase font-bold block">
                 VISION SCANNER
               </span>
-              <h2 className="text-3xl font-bold text-white tracking-tight">
+              <h2 className="text-3xl font-bold text-[var(--apex-text)] tracking-tight">
                 Camera Access
               </h2>
-              <p className="text-xs text-[#9A9088] max-w-xs leading-relaxed">
+              <p className="text-xs text-[var(--apex-muted)] max-w-xs leading-relaxed">
                 APEX uses low-latency neural vision to detect makes, trims, and production years in real-time.
               </p>
             </div>
@@ -1025,13 +1025,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
               <motion.button
                 whileTap={{ scale: 0.97 }}
                 onClick={requestCamera}
-                className="w-full h-12 rounded-2xl bg-[#E8B84B] text-black font-display text-[17px] tracking-[1.5px] font-semibold shadow-lg"
+                className="w-full h-12 rounded-2xl bg-[var(--apex-primary)] text-[var(--apex-on-primary)] font-display text-[17px] tracking-[1.5px] font-semibold"
               >
                 ENABLE CAMERA
               </motion.button>
               <button
                 onClick={() => setStep('loc_perm')}
-                className="w-full text-[#9A9088] text-[13px] underline py-1"
+                className="w-full text-[var(--apex-muted)] text-[13px] underline py-1"
               >
                 Skip for now →
               </button>
@@ -1051,16 +1051,16 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             className="relative flex flex-col justify-between min-h-full w-full max-w-md mx-auto px-6 py-8 text-center"
           >
             <div className="space-y-4 pt-12 flex flex-col items-center">
-              <div className="w-24 h-24 rounded-full bg-white/[0.03] border border-white/10 flex items-center justify-center shadow-xl">
+              <div className="w-24 h-24 rounded-full bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center">
                 <GpsCrosshair />
               </div>
-              <span className="text-[#E8B84B] font-data text-xs tracking-[0.25em] uppercase font-bold block">
+              <span className="text-[var(--apex-text)] font-data text-xs tracking-[0.25em] uppercase font-bold block">
                 GLOBAL RADAR
               </span>
-              <h2 className="text-3xl font-bold text-white tracking-tight">
+              <h2 className="text-3xl font-bold text-[var(--apex-text)] tracking-tight">
                 Location Tracking
               </h2>
-              <p className="text-xs text-[#9A9088] max-w-xs leading-relaxed">
+              <p className="text-xs text-[var(--apex-muted)] max-w-xs leading-relaxed">
                 Pin your vehicle spots to city heatmaps and unlock district discovery badges.
               </p>
             </div>
@@ -1069,13 +1069,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
               <motion.button
                 whileTap={{ scale: 0.97 }}
                 onClick={() => requestLocation(true)}
-                className="w-full h-12 rounded-2xl bg-[#E8B84B] text-black font-display text-[17px] tracking-[1.5px] font-semibold shadow-lg"
+                className="w-full h-12 rounded-2xl bg-[var(--apex-primary)] text-[var(--apex-on-primary)] font-display text-[17px] tracking-[1.5px] font-semibold"
               >
                 ENABLE LOCATION
               </motion.button>
               <button
                 onClick={() => requestLocation(false)}
-                className="w-full text-[#9A9088] text-[13px] underline py-1"
+                className="w-full text-[var(--apex-muted)] text-[13px] underline py-1"
               >
                 Use default city →
               </button>
@@ -1095,16 +1095,16 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             className="relative flex flex-col justify-between min-h-full w-full max-w-md mx-auto px-6 py-8 text-center"
           >
             <div className="space-y-4 pt-12 flex flex-col items-center">
-              <div className="w-24 h-24 rounded-full bg-white/[0.03] border border-white/10 flex items-center justify-center shadow-xl">
+              <div className="w-24 h-24 rounded-full bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center">
                 <NotificationBell />
               </div>
-              <span className="text-[#E8B84B] font-data text-xs tracking-[0.25em] uppercase font-bold block">
+              <span className="text-[var(--apex-text)] font-data text-xs tracking-[0.25em] uppercase font-bold block">
                 HUNT RADAR
               </span>
-              <h2 className="text-3xl font-bold text-white tracking-tight">
+              <h2 className="text-3xl font-bold text-[var(--apex-text)] tracking-tight">
                 Hypercar Alerts
               </h2>
-              <p className="text-xs text-[#9A9088] max-w-xs leading-relaxed">
+              <p className="text-xs text-[var(--apex-muted)] max-w-xs leading-relaxed">
                 Get real-time beacon pings when rare or exotic vehicles are spotted in your perimeter.
               </p>
             </div>
@@ -1113,13 +1113,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
               <motion.button
                 whileTap={{ scale: 0.97 }}
                 onClick={() => requestNotifications(true)}
-                className="w-full h-12 rounded-2xl bg-[#E8B84B] text-black font-display text-[17px] tracking-[1.5px] font-semibold shadow-lg"
+                className="w-full h-12 rounded-2xl bg-[var(--apex-primary)] text-[var(--apex-on-primary)] font-display text-[17px] tracking-[1.5px] font-semibold"
               >
                 ENABLE NOTIFICATIONS
               </motion.button>
               <button
                 onClick={() => requestNotifications(false)}
-                className="w-full text-[#9A9088] text-[13px] underline py-1"
+                className="w-full text-[var(--apex-muted)] text-[13px] underline py-1"
               >
                 Maybe later →
               </button>
@@ -1156,7 +1156,7 @@ const CelebrationScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
         particleCount: 40,
         spread: 180,
         origin: { y: 0.5, x: 0.5 },
-        colors: ['#E8B84B', '#FFA500', '#F0EBE3'],
+        colors: ['#E8B84B', '#FFA500', 'var(--apex-text)'],
         disableForReducedMotion: true,
       });
     }, 900);
@@ -1167,7 +1167,7 @@ const CelebrationScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
   }, []);
 
   return (
-    <motion.div key="celebration" className="relative flex flex-col min-h-full items-center justify-center bg-[#080808] px-6 select-none">
+    <motion.div key="celebration" className="relative flex flex-col min-h-full items-center justify-center bg-[var(--apex-surface)] px-6 select-none">
       <AnimatePresence>
         {phase >= 1 && phase < 2 && (
           <motion.div
@@ -1183,7 +1183,7 @@ const CelebrationScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
 
       {phase >= 2 && (
         <motion.h1
-          className="font-display text-[60px] sm:text-[76px] text-[#F0EBE3] tracking-widest leading-none text-center"
+          className="font-display text-[60px] sm:text-[76px] text-[var(--apex-text)] tracking-widest leading-none text-center"
           initial={{ y: -60, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={SPRING_HEAVY}
@@ -1194,7 +1194,7 @@ const CelebrationScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
 
       {phase >= 3 && (
         <motion.h2
-          className="font-display text-[38px] sm:text-[46px] text-[#E8B84B] tracking-wider leading-none mt-2 text-center"
+          className="font-display text-[38px] sm:text-[46px] text-[var(--apex-text)] tracking-wider leading-none mt-2 text-center"
           initial={{ scale: 0, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={SPRING_POP}
@@ -1213,7 +1213,7 @@ const CelebrationScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
             <motion.div
               key={chip.label}
               className="px-3 py-1.5 rounded-lg text-[12px] font-medium"
-              style={{ background: '#1A1A1A', color: '#F0EBE3', fontFamily: "'DM Sans', sans-serif" }}
+              style={{ background: '#1A1A1A', color: 'var(--apex-text)', fontFamily: "'DM Sans', sans-serif" }}
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ delay: i * 0.12, ...SPRING_SETTLE }}
@@ -1227,7 +1227,7 @@ const CelebrationScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
       {phase >= 5 && (
         <motion.button
           onClick={onEnter}
-          className="absolute bottom-10 left-6 right-6 h-13 rounded-2xl font-display text-[20px] tracking-[2px] text-[#F0EBE3]"
+          className="absolute bottom-10 left-6 right-6 h-13 rounded-2xl font-display text-[20px] tracking-[2px] text-[var(--apex-text)]"
           style={{ background: '#E8B84B', boxShadow: GLOW_ORANGE }}
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}

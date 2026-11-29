@@ -173,7 +173,7 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
                   rows={2}
                   value={correctionNotes}
                   onChange={(e) => setCorrectionNotes(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-text)] text-xs focus:outline-none focus:border-[#e0b84d] transition-colors resize-none placeholder-white/30"
+                  className="w-full px-3.5 py-2 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-text)] text-xs focus:outline-none focus:border-[#e0b84d] transition-colors resize-none placeholder-[var(--apex-muted)]"
                   placeholder="e.g. Distinctive front fascia and exhaust layout show this is an M3 Competition, not base 3-Series."
                 />
               </div>

@@ -380,7 +380,7 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
   return createPortal(
     <AnimatePresence>
       <div 
-        className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 select-none font-sans"
+        className="fixed inset-0 z-[100] bg-[var(--apex-bg)] flex items-end sm:items-center justify-center p-0 sm:p-4 select-none font-apex-ui"
       >
         {/* Backdrop dismiss */}
         <motion.div
@@ -397,21 +397,21 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: '100%', opacity: 0 }}
           transition={{ type: 'spring', damping: 26, stiffness: 300 }}
-          className="relative z-10 w-full max-w-lg bg-[#111111] border border-white/15 rounded-t-[28px] sm:rounded-2xl max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl"
+          className="relative z-10 w-full max-w-lg bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-t-[28px] sm:rounded-2xl max-h-[92dvh] flex flex-col overflow-hidden"
           style={{
             paddingBottom: 'max(14px, env(safe-area-inset-bottom, 14px))'
           }}
         >
           {/* Header */}
-          <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between bg-[#141414]">
+          <div className="px-5 py-4 border-b border-[var(--apex-line)] flex items-center justify-between bg-[var(--apex-surface)]">
             <div className="flex items-center gap-2">
               <div 
-                className="w-8 h-8 rounded-xl flex items-center justify-center border border-white/10"
+                className="w-8 h-8 rounded-xl flex items-center justify-center border border-[var(--apex-line)]"
                 style={{ backgroundColor: 'rgba(232, 184, 75,0.15)' }}
               >
-                <Sparkles className="w-4 h-4 text-[#E8B84B]" />
+                <Sparkles className="w-4 h-4 text-[var(--apex-text)]" />
               </div>
-              <h3 className="font-display text-base font-bold text-white tracking-wide">
+              <h3 className="font-display text-base font-bold text-[var(--apex-text)] tracking-wide">
                 NEW APEX DISCOVERY
               </h3>
             </div>
@@ -419,7 +419,7 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
               onClick={handleClose}
               disabled={isUploading}
               aria-label="Close composer"
-              className="w-10 h-10 rounded-full bg-white/10 text-white/60 hover:text-white transition-colors flex items-center justify-center min-h-[44px] min-w-[44px]"
+              className="w-10 h-10 rounded-full bg-[var(--apex-surface)] text-[var(--apex-muted)] hover:text-[var(--apex-text)] transition-colors flex items-center justify-center min-h-[44px] min-w-[44px]"
             >
               <X className="w-5 h-5" />
             </button>
@@ -450,21 +450,21 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
                 {/* Primary Card: Direct Camera Capture */}
                 <div 
                   onClick={handleTakeCameraPhoto}
-                  className="w-full p-5 rounded-2xl border border-[#E8B84B]/40 hover:border-[#E8B84B] bg-gradient-to-r from-[#E8B84B]/20 via-[#E8B84B]/10 to-transparent flex items-center gap-4 cursor-pointer transition-all active:scale-[0.98] group shadow-lg shadow-amber-950/20"
+                  className="w-full p-5 rounded-2xl border border-[var(--apex-line)] hover:border-[var(--apex-line)] bg-[var(--apex-surface)] flex items-center gap-4 cursor-pointer transition-all active:scale-[0.98] group shadow-amber-950/20"
                 >
-                  <div className="w-13 h-13 rounded-2xl bg-[#E8B84B] flex items-center justify-center text-black shadow-lg shadow-amber-950/50 shrink-0 group-hover:scale-105 transition-transform">
+                  <div className="w-13 h-13 rounded-2xl bg-[var(--apex-primary)] flex items-center justify-center text-[var(--apex-on-primary)] shadow-amber-950/50 shrink-0 group-hover:scale-105 transition-transform">
                     <CameraIcon className="w-6 h-6" />
                   </div>
                   <div className="flex-1 min-w-0 text-left">
                     <div className="flex items-center gap-2">
-                      <h4 className="font-display text-sm font-bold text-white tracking-wide">
+                      <h4 className="font-display text-sm font-bold text-[var(--apex-text)] tracking-wide">
                         TAKE VEHICLE PHOTO
                       </h4>
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#E8B84B] text-black uppercase">
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--apex-primary)] text-[var(--apex-on-primary)] uppercase">
                         CAMERA
                       </span>
                     </div>
-                    <p className="text-xs text-white/70 leading-snug mt-0.5">
+                    <p className="text-xs text-[var(--apex-muted)] leading-snug mt-0.5">
                       Prompts camera permission & opens native camera
                     </p>
                   </div>
@@ -473,16 +473,16 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
                 {/* Secondary Card: Choose from Library */}
                 <div 
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full p-5 rounded-2xl border border-white/15 hover:border-white/30 bg-[#161616] flex items-center gap-4 cursor-pointer transition-all active:scale-[0.98] group"
+                  className="w-full p-5 rounded-2xl border border-[var(--apex-line)] hover:border-[var(--apex-line)] bg-[var(--apex-surface)] flex items-center gap-4 cursor-pointer transition-all active:scale-[0.98] group"
                 >
-                  <div className="w-13 h-13 rounded-2xl bg-white/10 flex items-center justify-center text-white/90 border border-white/10 shrink-0 group-hover:border-white/25 transition-colors">
+                  <div className="w-13 h-13 rounded-2xl bg-[var(--apex-surface)] flex items-center justify-center text-[var(--apex-muted)] border border-[var(--apex-line)] shrink-0 group-hover:border-[var(--apex-line)] transition-colors">
                     <Upload className="w-6 h-6" />
                   </div>
                   <div className="flex-1 min-w-0 text-left">
-                    <h4 className="font-display text-sm font-bold text-white tracking-wide">
+                    <h4 className="font-display text-sm font-bold text-[var(--apex-text)] tracking-wide">
                       SELECT FROM GALLERY
                     </h4>
-                    <p className="text-xs text-white/50 leading-snug mt-0.5">
+                    <p className="text-xs text-[var(--apex-muted)] leading-snug mt-0.5">
                       Upload photo or rolling video (up to 50MB)
                     </p>
                   </div>
@@ -491,7 +491,7 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
             ) : (
               <div className="space-y-3">
                 {/* Media Preview Player/Canvas */}
-                <div className="relative w-full h-64 rounded-2xl overflow-hidden bg-black border border-white/20 shadow-inner flex items-center justify-center">
+                <div className="relative w-full h-64 rounded-2xl overflow-hidden bg-[var(--apex-bg)] border border-[var(--apex-line)] flex items-center justify-center">
                   {mediaType === 'video' ? (
                     <video
                       src={previewUrl}
@@ -515,22 +515,22 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
                         setPreviewUrl(null);
                         setThumbnailDataUrl(null);
                       }}
-                      className="absolute top-3 right-3 px-3 py-1.5 rounded-xl bg-black/70 backdrop-blur-md border border-white/20 text-xs font-bold text-white hover:bg-black/90 active:scale-90 transition-all"
+                      className="absolute top-3 right-3 px-3 py-1.5 rounded-xl bg-[var(--apex-bg)] border border-[var(--apex-line)] text-xs font-bold text-[var(--apex-text)] hover:bg-[var(--apex-bg)] active:scale-90 transition-all"
                     >
                       Change
                     </button>
                   )}
 
                   {/* Media Type Badge */}
-                  <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md border border-white/20 flex items-center gap-1.5 text-[10px] font-bold text-white">
+                  <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-[var(--apex-bg)] border border-[var(--apex-line)] flex items-center gap-1.5 text-[10px] font-bold text-[var(--apex-text)]">
                     {mediaType === 'video' ? (
                       <>
-                        <VideoIcon className="w-3 h-3 text-[#E8B84B]" />
+                        <VideoIcon className="w-3 h-3 text-[var(--apex-text)]" />
                         <span>VIDEO POST</span>
                       </>
                     ) : (
                       <>
-                        <ImageIcon className="w-3 h-3 text-[#E8B84B]" />
+                        <ImageIcon className="w-3 h-3 text-[var(--apex-text)]" />
                         <span>PHOTO POST</span>
                       </>
                     )}
@@ -539,7 +539,7 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
 
                 {/* Caption Input */}
                 <div>
-                  <label className="block text-xs font-semibold text-white/70 mb-1.5">
+                  <label className="block text-xs font-semibold text-[var(--apex-muted)] mb-1.5">
                     Caption (optional)
                   </label>
                   <textarea
@@ -549,9 +549,9 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
                     rows={3}
                     maxLength={300}
                     disabled={isUploading}
-                    className="w-full bg-[#181818] border border-white/15 rounded-xl p-3 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#E8B84B] focus:ring-1 focus:ring-[#E8B84B] transition-all resize-none"
+                    className="w-full bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-xl p-3 text-xs text-[var(--apex-text)] placeholder-[var(--apex-muted)] focus:outline-none focus:border-[var(--apex-line)] focus:ring-1 focus:ring-[#E8B84B] transition-all resize-none"
                   />
-                  <div className="flex justify-between items-center text-[10px] text-white/40 mt-1">
+                  <div className="flex justify-between items-center text-[10px] text-[var(--apex-muted)] mt-1">
                     <span>Direct community feed post</span>
                     <span>{caption.length}/300</span>
                   </div>
@@ -561,15 +561,15 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
                 {isUploading && (
                   <div className="space-y-1.5 pt-2">
                     <div className="flex justify-between text-xs font-bold">
-                      <span className="text-white flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-[#E8B84B] animate-ping" />
+                      <span className="text-[var(--apex-text)] flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-[var(--apex-primary)] animate-ping" />
                         Uploading to Apex Feed...
                       </span>
-                      <span className="text-[#E8B84B] font-mono">{uploadProgress}%</span>
+                      <span className="text-[var(--apex-text)] font-mono">{uploadProgress}%</span>
                     </div>
-                    <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                    <div className="w-full h-2 rounded-full bg-[var(--apex-surface)] overflow-hidden">
                       <motion.div
-                        className="h-full bg-[#E8B84B]"
+                        className="h-full bg-[var(--apex-primary)]"
                         animate={{ width: `${uploadProgress}%` }}
                         transition={{ ease: 'easeOut', duration: 0.2 }}
                       />
@@ -582,12 +582,12 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
 
           {/* Modal Footer Actions */}
           {previewUrl && (
-            <div className="p-4 border-t border-white/10 bg-[#141414] flex items-center gap-3">
+            <div className="p-4 border-t border-[var(--apex-line)] bg-[var(--apex-surface)] flex items-center gap-3">
               <button
                 type="button"
                 onClick={handleClose}
                 disabled={isUploading}
-                className="flex-1 py-3 px-4 rounded-xl border border-white/15 text-xs font-bold text-white/70 hover:text-white active:scale-95 transition-all min-h-[44px]"
+                className="flex-1 py-3 px-4 rounded-xl border border-[var(--apex-line)] text-xs font-bold text-[var(--apex-muted)] hover:text-[var(--apex-text)] active:scale-95 transition-all min-h-[44px]"
               >
                 Cancel
               </button>
@@ -595,10 +595,10 @@ export const MediaPostComposerModal: React.FC<MediaPostComposerModalProps> = ({
                 type="button"
                 onClick={handleSubmitPost}
                 disabled={isUploading || !selectedFile}
-                className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 text-white active:scale-95 transition-all min-h-[44px] ${
+                className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 text-[var(--apex-text)] active:scale-95 transition-all min-h-[44px] ${
                   isUploading || !selectedFile
-                    ? 'bg-white/10 text-white/40 cursor-not-allowed'
-                    : 'bg-[#E8B84B] hover:bg-[#cf9f36] shadow-lg shadow-amber-950/60'
+                    ? 'bg-[var(--apex-surface)] text-[var(--apex-muted)] cursor-not-allowed'
+                    : 'bg-[var(--apex-primary)] hover:bg-[var(--apex-primary)] shadow-amber-950/60'
                 }`}
               >
                 {isUploading ? (

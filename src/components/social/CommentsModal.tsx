@@ -525,7 +525,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
               placeholder={`Add a comment as @${user.username}...`}
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
-              className="flex-1 bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--apex-text)] placeholder-white/40 focus:outline-none focus:border-[var(--apex-line)] focus:ring-1 focus:ring-[#E8B84B] transition-all"
+              className="flex-1 bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--apex-text)] placeholder-[var(--apex-muted)] focus:outline-none focus:border-[var(--apex-line)] focus:ring-1 focus:ring-[#E8B84B] transition-all"
               maxLength={1000}
             />
             <button

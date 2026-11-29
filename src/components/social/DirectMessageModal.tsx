@@ -539,7 +539,7 @@ export const DirectMessageModal: React.FC<DirectMessageModalProps> = ({
               onChange={(e) => setMessageInput(e.target.value)}
               disabled={isLoadingConv || Boolean(errorMessage)}
               maxLength={2000}
-              className="flex-1 bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--apex-text)] placeholder-white/40 focus:outline-none focus:border-[var(--apex-line)] focus:ring-1 focus:ring-[#E8B84B] transition-all min-h-[44px]"
+              className="flex-1 bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--apex-text)] placeholder-[var(--apex-muted)] focus:outline-none focus:border-[var(--apex-line)] focus:ring-1 focus:ring-[#E8B84B] transition-all min-h-[44px]"
             />
             <button
               type="submit"

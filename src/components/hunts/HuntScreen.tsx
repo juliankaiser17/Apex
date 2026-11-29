@@ -292,7 +292,7 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 bg-[#080808] flex flex-col select-none overflow-hidden font-sans touch-none overscroll-none"
+      className="fixed inset-0 z-50 bg-[var(--apex-surface)] flex flex-col select-none overflow-hidden font-apex-ui touch-none overscroll-none"
     >
       {/* 1. TOP DEDICATED HUNT HEADER WITH NAVIGATION CONTROLS */}
       <div 
@@ -308,22 +308,22 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
           }}
           onPointerDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
-          className="pointer-events-auto h-10 px-3.5 rounded-xl bg-[#111111]/90 backdrop-blur-md border border-[#2C2C2C] text-[#F0EBE3] text-xs font-data flex items-center gap-1.5 hover:border-[#E8B84B]/60 transition-colors shadow-2xl cursor-pointer"
+          className="pointer-events-auto h-10 px-3.5 rounded-xl bg-[var(--apex-surface)]/90 border border-[var(--apex-line)] text-[var(--apex-text)] text-xs font-data flex items-center gap-1.5 hover:border-[var(--apex-line)] transition-colors cursor-pointer"
           title="Return to Home / App (Keep Hunt Active)"
         >
-          <ArrowLeft className="w-4 h-4 text-[#E8B84B]" />
+          <ArrowLeft className="w-4 h-4 text-[var(--apex-text)]" />
           <span className="uppercase font-bold tracking-wider">HOME / APP</span>
         </button>
 
         {/* Center: Live Status Indicator */}
         <div 
-          className="pointer-events-auto flex items-center gap-1.5 bg-[#0C0C0C]/95 backdrop-blur-md px-3 py-1.5 rounded-full border border-[#E8B84B]/50 shadow-2xl"
+          className="pointer-events-auto flex items-center gap-1.5 bg-[var(--apex-surface)]/95 px-3 py-1.5 rounded-full border border-[var(--apex-line)]"
           onPointerDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
         >
-          <Flame className="w-4 h-4 text-[#E8B84B] animate-pulse" />
+          <Flame className="w-4 h-4 text-[var(--apex-text)] animate-pulse" />
           {isCreator ? (
-            <span className="font-data font-black text-xs text-[#F0EBE3] tracking-wider">
+            <span className="font-data font-black text-xs text-[var(--apex-text)] tracking-wider">
               BROADCAST ACTIVE · 8 HUNTERS
             </span>
           ) : inZone ? (
@@ -332,11 +332,11 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
               <span>{formattedTimer}</span>
             </div>
           ) : distanceKm !== null ? (
-            <span className="font-data font-black text-xs text-[#F0EBE3] tracking-wider">
+            <span className="font-data font-black text-xs text-[var(--apex-text)] tracking-wider">
               {distanceKm.toFixed(1)} KM AWAY
             </span>
           ) : (
-            <span className="font-data font-black text-xs text-[#9A9088] tracking-wider">
+            <span className="font-data font-black text-xs text-[var(--apex-muted)] tracking-wider">
               RADAR TARGET LOCKED
             </span>
           )}
@@ -350,7 +350,7 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
           }}
           onPointerDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
-          className="pointer-events-auto h-10 px-3.5 rounded-xl bg-[#111111]/90 backdrop-blur-md border border-[#FF2200]/40 text-[#9A9088] hover:text-[#FF2200] text-xs font-data flex items-center gap-1 hover:border-[#FF2200] transition-colors shadow-2xl cursor-pointer"
+          className="pointer-events-auto h-10 px-3.5 rounded-xl bg-[var(--apex-surface)]/90 border border-[#FF2200]/40 text-[var(--apex-muted)] hover:text-[#FF2200] text-xs font-data flex items-center gap-1 hover:border-[#FF2200] transition-colors cursor-pointer"
           title={isCreator ? 'End Broadcast' : 'Quit Hunt'}
         >
           <LogOut className="w-3.5 h-3.5 text-[#FF2200]" />
@@ -423,19 +423,19 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
       {/* 3. CREATOR BROADCAST STATUS BANNER */}
       {isCreator && (
         <div 
-          className="absolute top-18 left-4 right-4 z-30 max-w-md mx-auto bg-[#140F08]/95 backdrop-blur-md border border-[#E8B84B]/60 rounded-2xl p-3.5 shadow-2xl flex items-center justify-between pointer-events-none"
+          className="absolute top-18 left-4 right-4 z-30 max-w-md mx-auto bg-[var(--apex-surface)]/95 border border-[var(--apex-line)] rounded-2xl p-3.5 flex items-center justify-between pointer-events-none"
           onPointerDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
         >
           <div>
-            <span className="text-[10px] font-data font-bold text-[#E8B84B] uppercase tracking-wider block">
+            <span className="text-[10px] font-data font-bold text-[var(--apex-text)] uppercase tracking-wider block">
               COMMUNITY BOUNTY BROADCAST
             </span>
-            <span className="text-xs font-data text-[#F0EBE3] font-semibold block">
+            <span className="text-xs font-data text-[var(--apex-text)] font-semibold block">
               {hunt.carName} · {hunt.city || user.city || 'Active Area'}
             </span>
           </div>
-          <span className="px-2.5 py-1 rounded-full bg-[#E8B84B]/20 border border-[#E8B84B]/40 text-[#E8B84B] font-data font-bold text-[10px]">
+          <span className="px-2.5 py-1 rounded-full bg-[var(--apex-primary)]/20 border border-[var(--apex-line)] text-[var(--apex-text)] font-data font-bold text-[10px]">
             RADAR PIN LIVE
           </span>
         </div>
@@ -446,7 +446,7 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="absolute top-18 left-4 right-4 z-30 max-w-md mx-auto bg-[#140808]/95 backdrop-blur-md border border-[#FF2200] rounded-2xl p-3.5 shadow-[0_0_30px_rgba(255,34,0,0.4)] space-y-2 pointer-events-none"
+          className="absolute top-18 left-4 right-4 z-30 max-w-md mx-auto bg-[var(--apex-surface)]/95 border border-[#FF2200] rounded-2xl p-3.5 space-y-2 pointer-events-none"
           onPointerDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
         >
@@ -455,22 +455,22 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
               <span className="w-2 h-2 rounded-full bg-[#FF2200] animate-pulse" />
               1KM ZONE ENTERED · 7-MIN CLOCK ACTIVE
             </span>
-            <span className="font-display italic text-lg text-white font-black">
+            <span className="font-display italic text-lg text-[var(--apex-text)] font-black">
               {formattedTimer}
             </span>
           </div>
 
           {/* AI Hints Inside Zone */}
-          <div className="bg-[#0A0A0A] border border-[#222222] rounded-xl p-2.5 space-y-1 text-xs pointer-events-auto">
+          <div className="bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-xl p-2.5 space-y-1 text-xs pointer-events-auto">
             <div className="flex items-center gap-1.5 text-[#FF2200] font-data font-bold uppercase tracking-wider text-[10px]">
               <Sparkles className="w-3.5 h-3.5" />
               <span>AI RADAR TELEMETRY HINT</span>
             </div>
-            <p className="text-white/90 text-xs leading-relaxed font-data">
-              <span className="font-bold text-white">Visual:</span> {aiHint.visual}
+            <p className="text-[var(--apex-muted)] text-xs leading-relaxed font-data">
+              <span className="font-bold text-[var(--apex-text)]">Visual:</span> {aiHint.visual}
             </p>
-            <p className="text-[#888888] text-[11px] leading-relaxed font-data">
-              <span className="font-semibold text-white/80">Location:</span> {aiHint.location}
+            <p className="text-[var(--apex-muted)] text-[11px] leading-relaxed font-data">
+              <span className="font-semibold text-[var(--apex-muted)]">Location:</span> {aiHint.location}
             </p>
           </div>
         </motion.div>
@@ -479,15 +479,15 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
       {/* 5. FLOATING OUTSIDE ZONE BANNER (Hunters Only, outside 1km) */}
       {!isCreator && !inZone && (
         <div 
-          className="absolute top-18 left-4 right-4 z-30 max-w-md mx-auto bg-[#111111]/90 backdrop-blur-md border border-[#222222] rounded-2xl p-3 shadow-2xl flex items-center justify-between pointer-events-none"
+          className="absolute top-18 left-4 right-4 z-30 max-w-md mx-auto bg-[var(--apex-surface)]/90 border border-[var(--apex-line)] rounded-2xl p-3 flex items-center justify-between pointer-events-none"
           onPointerDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
         >
           <div>
-            <span className="text-[10px] font-data font-bold text-[#E8B84B] uppercase tracking-wider block">
+            <span className="text-[10px] font-data font-bold text-[var(--apex-text)] uppercase tracking-wider block">
               NAVIGATE TO 1KM PERIMETER
             </span>
-            <span className="text-xs font-data text-[#F0EBE3] font-semibold block">
+            <span className="text-xs font-data text-[var(--apex-text)] font-semibold block">
               {hunt.carName} {distanceKm !== null ? `· ${distanceKm.toFixed(1)} km away` : '· Tracking Target'}
             </span>
           </div>
@@ -499,7 +499,7 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
             }}
             onPointerDown={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
-            className="pointer-events-auto px-3 py-1.5 rounded-xl bg-[#222222] hover:bg-[#333333] text-[11px] font-data font-bold text-white transition-colors cursor-pointer"
+            className="pointer-events-auto px-3 py-1.5 rounded-xl bg-[var(--apex-surface)] hover:bg-[var(--apex-line)] text-[11px] font-data font-bold text-[var(--apex-text)] transition-colors cursor-pointer"
           >
             SIMULATE 1KM
           </button>
@@ -512,7 +512,7 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
         onPointerDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
       >
-        <div className="pointer-events-auto bg-[#0C0C0C]/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
+        <div className="pointer-events-auto bg-[var(--apex-surface)]/95 border border-[var(--apex-line)] rounded-2xl overflow-hidden">
           {/* Header Bar: Tap to Expand/Collapse */}
           <div 
             onClick={(e) => {
@@ -521,14 +521,14 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
             }}
             onPointerDown={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
-            className="p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/5 transition-colors border-b border-white/5"
+            className="p-3.5 flex items-center justify-between cursor-pointer hover:bg-[var(--apex-surface)] transition-colors border-b border-[var(--apex-line)]"
           >
             <div className="flex items-center gap-2">
               <Trophy className="w-4 h-4 text-[#FFD700]" />
-              <span className="text-xs font-data font-bold text-[#F0EBE3] uppercase tracking-wider">
+              <span className="text-xs font-data font-bold text-[var(--apex-text)] uppercase tracking-wider">
                 {isCreator ? 'LIVE SPOTTERS ON RADAR' : 'LOCAL HUNTER LEADERBOARD'}
               </span>
-              <span className="text-[10px] font-data font-bold px-2 py-0.5 rounded-full bg-[#E8B84B]/20 text-[#E8B84B] border border-[#E8B84B]/30">
+              <span className="text-[10px] font-data font-bold px-2 py-0.5 rounded-full bg-[var(--apex-primary)]/20 text-[var(--apex-text)] border border-[var(--apex-line)]">
                 8 LIVE
               </span>
             </div>
@@ -543,16 +543,16 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
           {showLeaderboard && (
             <div className="p-3.5 space-y-3 max-h-60 overflow-y-auto">
               {/* Reward Tiers Breakdown Summary */}
-              <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] font-data pb-2 border-b border-white/5">
+              <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] font-data pb-2 border-b border-[var(--apex-line)]">
                 <div className="p-1.5 rounded-lg bg-[#FFD700]/10 border border-[#FFD700]/30 text-[#FFD700]">
                   <span className="font-black block text-xs">+1500 / 1000 XP</span>
                   <span>TOP 1-3 (MAX)</span>
                 </div>
-                <div className="p-1.5 rounded-lg bg-[#E8B84B]/10 border border-[#E8B84B]/30 text-[#E8B84B]">
+                <div className="p-1.5 rounded-lg bg-[var(--apex-primary)]/10 border border-[var(--apex-line)] text-[var(--apex-text)]">
                   <span className="font-black block text-xs">+400 XP</span>
                   <span>TOP 4-10</span>
                 </div>
-                <div className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-[#888888]">
+                <div className="p-1.5 rounded-lg bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-muted)]">
                   <span className="font-black block text-xs">+150 XP</span>
                   <span>RANK 11+</span>
                 </div>
@@ -565,27 +565,27 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
                     key={h.rank}
                     className={`flex items-center justify-between p-2 rounded-xl border text-xs font-data ${
                       h.isUser
-                        ? 'bg-[#FF2200]/20 border-[#FF2200] text-white shadow-[0_0_12px_rgba(255,34,0,0.3)]'
-                        : 'bg-[#141414] border-[#222222] text-[#9A9088]'
+                        ? 'bg-[#FF2200]/20 border-[#FF2200] text-[var(--apex-text)]'
+                        : 'bg-[var(--apex-surface)] border-[var(--apex-line)] text-[var(--apex-muted)]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
                       <span className={`font-display text-base font-black w-6 text-center ${
-                        h.rank === 1 ? 'text-[#FFD700]' : h.rank === 2 ? 'text-[#C0C0C0]' : h.rank === 3 ? 'text-[#CD7F32]' : 'text-[#888888]'
+                        h.rank === 1 ? 'text-[#FFD700]' : h.rank === 2 ? 'text-[#C0C0C0]' : h.rank === 3 ? 'text-[#CD7F32]' : 'text-[var(--apex-muted)]'
                       }`}>
                         #{h.rank}
                       </span>
                       <div>
-                        <span className={`font-bold block leading-tight ${h.isUser ? 'text-white' : 'text-[#F0EBE3]'}`}>
+                        <span className={`font-bold block leading-tight ${h.isUser ? 'text-[var(--apex-text)]' : 'text-[var(--apex-text)]'}`}>
                           {h.name} {h.isUser && '(YOU)'}
                         </span>
-                        <span className="text-[10px] text-[#888888]">{h.distance} from vehicle</span>
+                        <span className="text-[10px] text-[var(--apex-muted)]">{h.distance} from vehicle</span>
                       </div>
                     </div>
 
                     <div className="text-right">
                       <span className="font-bold text-[#2ECC71] block leading-tight">{h.xp}</span>
-                      <span className="text-[9px] text-[#888888]">{h.badge}</span>
+                      <span className="text-[9px] text-[var(--apex-muted)]">{h.badge}</span>
                     </div>
                   </div>
                 ))}
@@ -609,9 +609,9 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
             }}
             onPointerDown={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
-            className="pointer-events-auto w-full h-14 rounded-2xl bg-gradient-to-r from-[#1A1A1A] to-[#222222] border border-[#E8B84B]/50 text-[#F0EBE3] font-display text-base tracking-wider flex items-center justify-center gap-2 shadow-[0_4px_24px_rgba(0,0,0,0.6)] hover:border-[#E8B84B] transition-colors cursor-pointer"
+            className="pointer-events-auto w-full h-14 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-text)] font-display text-base tracking-wider flex items-center justify-center gap-2 hover:border-[var(--apex-line)] transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-5 h-5 text-[#E8B84B]" />
+            <ArrowLeft className="w-5 h-5 text-[var(--apex-text)]" />
             <span>BROADCASTING · RETURN TO APP</span>
           </button>
         ) : (
@@ -623,7 +623,7 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
             }}
             onPointerDown={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
-            className="pointer-events-auto w-full h-14 rounded-2xl bg-[#FF2200] text-white font-display text-xl tracking-wider flex items-center justify-center gap-2 shadow-[0_4px_24px_rgba(255,34,0,0.5)] hover:bg-[#FF3300] transition-colors cursor-pointer"
+            className="pointer-events-auto w-full h-14 rounded-2xl bg-[#FF2200] text-[var(--apex-text)] font-display text-xl tracking-wider flex items-center justify-center gap-2 hover:bg-[#FF3300] transition-colors cursor-pointer"
           >
             <Camera className="w-6 h-6" />
             <span>{inZone ? 'SCAN & CLAIM BOUNTY' : 'SCAN TARGET VEHICLE'}</span>
@@ -635,7 +635,7 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
       <AnimatePresence>
         {showCancelConfirmModal && (
           <div 
-            className="fixed inset-0 z-50 bg-[#080808]/85 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-[var(--apex-surface)]/85 flex items-center justify-center p-4"
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
@@ -644,20 +644,20 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="w-full max-w-sm bg-[#111111] border border-[#FF2200]/50 rounded-2xl p-6 space-y-5 text-center shadow-2xl"
+              className="w-full max-w-sm bg-[var(--apex-surface)] border border-[#FF2200]/50 rounded-2xl p-6 space-y-5 text-center"
             >
-              <div className="w-14 h-14 rounded-full bg-[#1F0500] border border-[#FF2200] flex items-center justify-center text-[#FF2200] mx-auto shadow-[0_0_20px_#FF2200]">
+              <div className="w-14 h-14 rounded-full bg-[var(--apex-surface)] border border-[#FF2200] flex items-center justify-center text-[#FF2200] mx-auto">
                 <AlertTriangle className="w-7 h-7" />
               </div>
 
               <div className="space-y-1">
-                <span className="text-[10px] font-data font-semibold text-[#FF2200] uppercase tracking-wider bg-[#1F0500] px-3 py-1 rounded-full border border-[#FF2200]/40">
+                <span className="text-[10px] font-data font-semibold text-[#FF2200] uppercase tracking-wider bg-[var(--apex-surface)] px-3 py-1 rounded-full border border-[#FF2200]/40">
                   {isCreator ? 'CONFIRM END BROADCAST' : 'CONFIRM QUIT HUNT'}
                 </span>
-                <h3 className="font-display text-2xl text-[#F0EBE3] pt-2">
+                <h3 className="font-display text-2xl text-[var(--apex-text)] pt-2">
                   {isCreator ? 'END THIS BROADCAST?' : 'QUIT THIS HUNT?'}
                 </h3>
-                <p className="text-xs text-[#9A9088] leading-relaxed">
+                <p className="text-xs text-[var(--apex-muted)] leading-relaxed">
                   {isCreator 
                     ? `Are you sure you want to end your broadcast for ${hunt.carName}? Nearby hunters will no longer see this live vehicle on radar.`
                     : `Are you sure you want to abandon hunting ${hunt.carName}? You will lose your leaderboard spot and XP rewards.`}
@@ -667,14 +667,14 @@ export const HuntScreen: React.FC<HuntScreenProps> = ({ hunt, onClose, onOpenSca
               <div className="space-y-2.5 pt-2">
                 <button
                   onClick={handleConfirmAbandon}
-                  className="w-full py-3.5 rounded-xl bg-[#FF2200] text-white font-display text-lg tracking-wider flex items-center justify-center gap-2 shadow-[0_0_15px_#FF2200]"
+                  className="w-full py-3.5 rounded-xl bg-[#FF2200] text-[var(--apex-text)] font-display text-lg tracking-wider flex items-center justify-center gap-2"
                 >
                   <X className="w-5 h-5" /> {isCreator ? 'YES, END BROADCAST' : 'YES, QUIT HUNT'}
                 </button>
 
                 <button
                   onClick={() => setShowCancelConfirmModal(false)}
-                  className="w-full py-3 rounded-xl bg-[#1A1A1A] hover:bg-[#2C2C2C] text-[#F0EBE3] font-display text-sm tracking-wider border border-[#2C2C2C]"
+                  className="w-full py-3 rounded-xl bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] text-[var(--apex-text)] font-display text-sm tracking-wider border border-[var(--apex-line)]"
                 >
                   {isCreator ? 'KEEP BROADCASTING' : 'KEEP HUNTING'}
                 </button>

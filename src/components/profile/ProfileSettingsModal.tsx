@@ -184,26 +184,26 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: 20 }}
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-0 z-50 bg-[#0c0c0c] flex flex-col font-sans select-none overflow-hidden"
+          className="fixed inset-0 z-50 bg-[var(--apex-surface)] flex flex-col font-apex-ui select-none overflow-hidden"
           style={{ willChange: 'transform, opacity' }}
         >
           {/* Header */}
-          <div className="pt-[calc(var(--sat,24px)+10px)] pb-3.5 px-4 border-b border-white/[0.08] bg-[#121212] flex items-center justify-between z-10 shrink-0 shadow-md">
+          <div className="pt-[calc(var(--sat,24px)+10px)] pb-3.5 px-4 border-b border-[var(--apex-line)] bg-[var(--apex-surface)] flex items-center justify-between z-10 shrink-0">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={handleBack}
                 aria-label="Back"
-                className="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-white/80 hover:text-white transition-colors active:scale-95 cursor-pointer"
+                className="w-10 h-10 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-muted)] hover:text-[var(--apex-text)] transition-colors active:scale-95 cursor-pointer"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <div className="flex items-center gap-2">
                 <div 
-                  className="w-2.5 h-2.5 rounded-full shadow-[0_0_8px_currentColor]"
+                  className="w-2.5 h-2.5 rounded-full"
                   style={{ backgroundColor: 'var(--accent-color)', color: 'var(--accent-color)' }}
                 />
-                <h2 className="text-base font-bold text-white tracking-tight uppercase">
+                <h2 className="text-base font-bold text-[var(--apex-text)] tracking-tight uppercase">
                   Settings & Preferences
                 </h2>
               </div>
@@ -214,7 +214,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0 }}
-                className="text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full flex items-center gap-1"
+                className="text-[11px] font-semibold text-[#2e7d4f] bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full flex items-center gap-1"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>Saved</span>
@@ -229,12 +229,12 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
             <div className="flex gap-2.5">
               <button
                 onClick={() => { hapticTap(); sounds.playTargetLock(); toggleCoinShop(true); }}
-                className="flex-1 p-3.5 rounded-2xl bg-[#141414] border border-white/[0.08] flex items-center gap-2.5 cursor-pointer active:scale-[0.98] transition-all"
+                className="flex-1 p-3.5 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center gap-2.5 cursor-pointer active:scale-[0.98] transition-all"
               >
-                <Coins className="w-5 h-5 text-[#E8B84B] shrink-0" />
+                <Coins className="w-5 h-5 text-[var(--apex-text)] shrink-0" />
                 <div className="text-left min-w-0">
-                  <p className="text-sm font-bold text-white">{(user.coins || 0).toLocaleString()}</p>
-                  <p className="text-[10px] text-white/50">How to earn →</p>
+                  <p className="text-sm font-bold text-[var(--apex-text)]">{(user.coins || 0).toLocaleString()}</p>
+                  <p className="text-[10px] text-[var(--apex-muted)]">How to earn →</p>
                 </div>
               </button>
               <button
@@ -246,71 +246,71 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
               >
                 <Crown className="w-5 h-5 shrink-0" style={{ color: user.isPremium ? '#FFA500' : '#9A9088' }} />
                 <div className="text-left min-w-0">
-                  <p className="text-sm font-bold text-white">{user.isPremium ? 'Apex Pro' : 'Free'}</p>
-                  <p className="text-[10px] text-white/50">{user.isPremium ? 'Active' : 'Pro not available yet'}</p>
+                  <p className="text-sm font-bold text-[var(--apex-text)]">{user.isPremium ? 'Apex Pro' : 'Free'}</p>
+                  <p className="text-[10px] text-[var(--apex-muted)]">{user.isPremium ? 'Active' : 'Pro not available yet'}</p>
                 </div>
               </button>
             </div>
 
             {/* ─── 1. AUTHORITATIVE PROGRESSION & STATS SOURCE OF TRUTH ─── */}
-            <div className="p-4 rounded-2xl bg-[#141414] border border-white/[0.08] space-y-3 shadow-lg">
-              <div className="flex items-center justify-between pb-1 border-b border-white/[0.06]">
+            <div className="p-4 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-3">
+              <div className="flex items-center justify-between pb-1 border-b border-[var(--apex-line)]">
                 <div className="flex items-center gap-2">
                   <Activity className="w-4 h-4" style={{ color: 'var(--accent-color)' }} />
-                  <span className="text-xs font-bold text-white uppercase tracking-wider">
+                  <span className="text-xs font-bold text-[var(--apex-text)] uppercase tracking-wider">
                     Authoritative Progression
                   </span>
                 </div>
-                <span className="text-[10px] font-data text-white/40 uppercase">
+                <span className="text-[10px] font-data text-[var(--apex-muted)] uppercase">
                   Sync Status: Verified
                 </span>
               </div>
 
               {/* Grid of Synchronized Stats */}
               <div className="grid grid-cols-3 gap-2 font-data">
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/[0.05] text-center">
-                  <span className="text-[10px] text-white/40 uppercase block">Spotted</span>
-                  <span className="text-base font-bold text-white">{authoritativeStats.totalCarsSpotted}</span>
+                <div className="p-2.5 rounded-xl bg-[var(--apex-bg)] border border-[var(--apex-line)] text-center">
+                  <span className="text-[10px] text-[var(--apex-muted)] uppercase block">Spotted</span>
+                  <span className="text-base font-bold text-[var(--apex-text)]">{authoritativeStats.totalCarsSpotted}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/[0.05] text-center">
-                  <span className="text-[10px] text-white/40 uppercase block">Unique</span>
+                <div className="p-2.5 rounded-xl bg-[var(--apex-bg)] border border-[var(--apex-line)] text-center">
+                  <span className="text-[10px] text-[var(--apex-muted)] uppercase block">Unique</span>
                   <span className="text-base font-bold" style={{ color: 'var(--accent-color)' }}>{authoritativeStats.uniqueFindsCount}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/[0.05] text-center">
-                  <span className="text-[10px] text-white/40 uppercase block">Badges</span>
-                  <span className="text-base font-bold text-amber-400">{authoritativeStats.badgesUnlockedCount}</span>
+                <div className="p-2.5 rounded-xl bg-[var(--apex-bg)] border border-[var(--apex-line)] text-center">
+                  <span className="text-[10px] text-[var(--apex-muted)] uppercase block">Badges</span>
+                  <span className="text-base font-bold text-[#8a5a00]">{authoritativeStats.badgesUnlockedCount}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/[0.05] text-center">
-                  <span className="text-[10px] text-white/40 uppercase block">Rare</span>
+                <div className="p-2.5 rounded-xl bg-[var(--apex-bg)] border border-[var(--apex-line)] text-center">
+                  <span className="text-[10px] text-[var(--apex-muted)] uppercase block">Rare</span>
                   <span className="text-base font-bold text-blue-400">{authoritativeStats.rareCount}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/[0.05] text-center">
-                  <span className="text-[10px] text-white/40 uppercase block">Epic</span>
+                <div className="p-2.5 rounded-xl bg-[var(--apex-bg)] border border-[var(--apex-line)] text-center">
+                  <span className="text-[10px] text-[var(--apex-muted)] uppercase block">Epic</span>
                   <span className="text-base font-bold text-purple-400">{authoritativeStats.epicCount}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/[0.05] text-center">
-                  <span className="text-[10px] text-white/40 uppercase block">Legendary</span>
+                <div className="p-2.5 rounded-xl bg-[var(--apex-bg)] border border-[var(--apex-line)] text-center">
+                  <span className="text-[10px] text-[var(--apex-muted)] uppercase block">Legendary</span>
                   <span className="text-base font-bold text-amber-500">{authoritativeStats.legendaryCount}</span>
                 </div>
               </div>
 
               {/* Garage Specs Telemetry Preview */}
-              <div className="pt-2 border-t border-white/[0.04] grid grid-cols-3 gap-2 text-center font-data text-[10px]">
+              <div className="pt-2 border-t border-[var(--apex-line)] grid grid-cols-3 gap-2 text-center font-data text-[10px]">
                 <div>
-                  <span className="text-white/40 block">Highest Tier</span>
-                  <span className="font-bold text-white capitalize">{authoritativeStats.highestTier}</span>
+                  <span className="text-[var(--apex-muted)] block">Highest Tier</span>
+                  <span className="font-bold text-[var(--apex-text)] capitalize">{authoritativeStats.highestTier}</span>
                 </div>
                 <div>
-                  <span className="text-white/40 block">Top Speed</span>
-                  <span className="font-bold text-white">
+                  <span className="text-[var(--apex-muted)] block">Top Speed</span>
+                  <span className="font-bold text-[var(--apex-text)]">
                     {authoritativeStats.topSpeedKmH > 0 
                       ? (speedUnits === 'mph' ? `${Math.round(authoritativeStats.topSpeedKmH * 0.621371)} mph` : `${authoritativeStats.topSpeedKmH} km/h`)
                       : '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-white/40 block">Total HP</span>
-                  <span className="font-bold text-white">
+                  <span className="text-[var(--apex-muted)] block">Total HP</span>
+                  <span className="font-bold text-[var(--apex-text)]">
                     {authoritativeStats.totalHorsepower > 0 ? `${authoritativeStats.totalHorsepower.toLocaleString()} hp` : '0 hp'}
                   </span>
                 </div>
@@ -318,20 +318,20 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
             </div>
 
             {/* ─── 2. VIBRATION / HAPTICS TOGGLE ─── */}
-            <div className="p-4 rounded-2xl bg-[#141414] border border-white/[0.08] space-y-2.5 shadow-md">
+            <div className="p-4 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     {vibrationActive ? (
-                      <Vibrate className="w-4 h-4 text-emerald-400" />
+                      <Vibrate className="w-4 h-4 text-[#2e7d4f]" />
                     ) : (
                       <VibrateOff className="w-4 h-4 text-red-400" />
                     )}
-                    <span className="text-xs font-bold text-white uppercase tracking-wider">
+                    <span className="text-xs font-bold text-[var(--apex-text)] uppercase tracking-wider">
                       Vibration & Haptic Feedback
                     </span>
                   </div>
-                  <p className="text-[11px] text-white/50 leading-relaxed">
+                  <p className="text-[11px] text-[var(--apex-muted)] leading-relaxed">
                     Controls tactile feedback across scanning, button interactions, target locks, and progression modals.
                   </p>
                 </div>
@@ -341,38 +341,38 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                   onClick={handleToggleVibration}
                   className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
                     vibrationActive
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.2)]'
-                      : 'bg-white/[0.05] text-white/40 border border-white/[0.08] hover:text-white/70'
+                      ? 'bg-emerald-500/20 text-[#2e7d4f] border border-emerald-500/40'
+                      : 'bg-[var(--apex-surface)] text-[var(--apex-muted)] border border-[var(--apex-line)] hover:text-[var(--apex-muted)]'
                   }`}
                 >
                   {vibrationActive ? 'ON' : 'OFF'}
                 </button>
               </div>
-              <div className="text-[10px] text-white/40 pt-1 border-t border-white/[0.04]">
+              <div className="text-[10px] text-[var(--apex-muted)] pt-1 border-t border-[var(--apex-line)]">
                 Preference persists between app sessions and reinstallation.
               </div>
             </div>
 
             {/* ─── 3. APP PREFERENCES (SPEED & AUDIO) ─── */}
-            <div className="p-4 rounded-2xl bg-[#141414] border border-white/[0.08] space-y-3.5 shadow-md">
-              <span className="text-xs font-bold text-white uppercase tracking-wider block pb-1 border-b border-white/[0.06]">
+            <div className="p-4 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-3.5">
+              <span className="text-xs font-bold text-[var(--apex-text)] uppercase tracking-wider block pb-1 border-b border-[var(--apex-line)]">
                 App Preferences
               </span>
 
               {/* Speed Units */}
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <span className="text-xs font-semibold text-white/80 flex items-center gap-1.5">
-                    <Gauge className="w-3.5 h-3.5 text-white/50" /> Speed Display Units
+                  <span className="text-xs font-semibold text-[var(--apex-muted)] flex items-center gap-1.5">
+                    <Gauge className="w-3.5 h-3.5 text-[var(--apex-muted)]" /> Speed Display Units
                   </span>
-                  <span className="text-[10px] text-white/40 block">Used for vehicle specs and garage telemetry</span>
+                  <span className="text-[10px] text-[var(--apex-muted)] block">Used for vehicle specs and garage telemetry</span>
                 </div>
-                <div className="flex bg-black/50 p-1 rounded-xl border border-white/[0.08]">
+                <div className="flex bg-[var(--apex-bg)] p-1 rounded-xl border border-[var(--apex-line)]">
                   <button
                     type="button"
                     onClick={() => handleSelectSpeedUnits('kmh')}
                     className={`px-3 py-1 rounded-lg text-xs font-bold uppercase transition-all cursor-pointer ${
-                      speedUnits === 'kmh' ? 'bg-white text-black shadow' : 'text-white/40 hover:text-white'
+                      speedUnits === 'kmh' ? 'bg-[var(--apex-primary)] text-[var(--apex-on-primary)]' : 'text-[var(--apex-muted)] hover:text-[var(--apex-text)]'
                     }`}
                   >
                     km/h
@@ -381,7 +381,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                     type="button"
                     onClick={() => handleSelectSpeedUnits('mph')}
                     className={`px-3 py-1 rounded-lg text-xs font-bold uppercase transition-all cursor-pointer ${
-                      speedUnits === 'mph' ? 'bg-white text-black shadow' : 'text-white/40 hover:text-white'
+                      speedUnits === 'mph' ? 'bg-[var(--apex-primary)] text-[var(--apex-on-primary)]' : 'text-[var(--apex-muted)] hover:text-[var(--apex-text)]'
                     }`}
                   >
                     mph
@@ -390,20 +390,20 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
               </div>
 
               {/* Audio Sound FX */}
-              <div className="flex items-center justify-between pt-2 border-t border-white/[0.04]">
+              <div className="flex items-center justify-between pt-2 border-t border-[var(--apex-line)]">
                 <div className="space-y-0.5">
-                  <span className="text-xs font-semibold text-white/80 flex items-center gap-1.5">
-                    {soundEffectsEnabled ? <Volume2 className="w-3.5 h-3.5 text-emerald-400" /> : <VolumeX className="w-3.5 h-3.5 text-red-400" />} Audio Sound FX
+                  <span className="text-xs font-semibold text-[var(--apex-muted)] flex items-center gap-1.5">
+                    {soundEffectsEnabled ? <Volume2 className="w-3.5 h-3.5 text-[#2e7d4f]" /> : <VolumeX className="w-3.5 h-3.5 text-red-400" />} Audio Sound FX
                   </span>
-                  <span className="text-[10px] text-white/40 block">Shutter clicks, scan locks, and XP rewards</span>
+                  <span className="text-[10px] text-[var(--apex-muted)] block">Shutter clicks, scan locks, and XP rewards</span>
                 </div>
                 <button
                   type="button"
                   onClick={handleToggleSound}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase transition-all cursor-pointer ${
                     soundEffectsEnabled
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                      : 'bg-white/[0.05] text-white/40 border border-white/[0.08]'
+                      ? 'bg-emerald-500/20 text-[#2e7d4f] border border-emerald-500/30'
+                      : 'bg-[var(--apex-surface)] text-[var(--apex-muted)] border border-[var(--apex-line)]'
                   }`}
                 >
                   {soundEffectsEnabled ? 'Enabled' : 'Muted'}
@@ -412,22 +412,22 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
             </div>
 
             {/* ─── 4. MAP PRIVACY & LOCAL SIGHTING RARITY ─── */}
-            <div className="p-4 rounded-2xl bg-[#141414] border border-white/[0.08] space-y-3.5 shadow-md">
-              <span className="text-xs font-bold text-white uppercase tracking-wider block pb-1 border-b border-white/[0.06]">
+            <div className="p-4 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-3.5">
+              <span className="text-xs font-bold text-[var(--apex-text)] uppercase tracking-wider block pb-1 border-b border-[var(--apex-line)]">
                 Location & Privacy
               </span>
 
               {/* Map Location Privacy */}
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs font-semibold text-white/80 flex items-center gap-1.5">
-                    <Shield className="w-3.5 h-3.5 text-white/50" /> Map Spotting Privacy
+                  <label className="text-xs font-semibold text-[var(--apex-muted)] flex items-center gap-1.5">
+                    <Shield className="w-3.5 h-3.5 text-[var(--apex-muted)]" /> Map Spotting Privacy
                   </label>
-                  <span className="text-[10px] text-white/40 font-data uppercase">
+                  <span className="text-[10px] text-[var(--apex-muted)] font-data uppercase">
                     {locationDisplayMode}
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-black/50 border border-white/[0.08]">
+                <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[var(--apex-bg)] border border-[var(--apex-line)]">
                   {[
                     { id: 'exact' as const, label: 'Exact Pin' },
                     { id: 'radius' as const, label: '1km Zone' },
@@ -444,8 +444,8 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                       }}
                       className={`py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
                         locationDisplayMode === mode.id
-                          ? 'bg-white text-black font-bold shadow'
-                          : 'text-white/50 hover:text-white'
+                          ? 'bg-[var(--apex-primary)] text-[var(--apex-on-primary)] font-bold'
+                          : 'text-[var(--apex-muted)] hover:text-[var(--apex-text)]'
                       }`}
                     >
                       {mode.label}
@@ -455,22 +455,22 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
               </div>
 
               {/* Local Sighting Rarity */}
-              <div className="pt-2 border-t border-white/[0.04] space-y-2">
+              <div className="pt-2 border-t border-[var(--apex-line)] space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-white/90 flex items-center gap-1.5">
+                      <span className="text-xs font-semibold text-[var(--apex-muted)] flex items-center gap-1.5">
                         <Compass className="w-3.5 h-3.5" style={{ color: 'var(--accent-color)' }} /> Local Sighting Rarity
                       </span>
                       <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${
                         permissionState === 'granted' 
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                          : 'bg-white/[0.06] text-white/50 border border-white/10'
+                          ? 'bg-emerald-500/20 text-[#2e7d4f] border border-emerald-500/30'
+                          : 'bg-[var(--apex-surface)] text-[var(--apex-muted)] border border-[var(--apex-line)]'
                       }`}>
                         {permissionState === 'granted' ? 'Active' : 'Prompt'}
                       </span>
                     </div>
-                    <p className="text-[10px] text-white/40 leading-relaxed">
+                    <p className="text-[10px] text-[var(--apex-muted)] leading-relaxed">
                       Evaluates rarity based on verified local sightings within your broader area (5-char Geohash, ~12–25 km²).
                     </p>
                   </div>
@@ -485,8 +485,8 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                     }}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
                       localRarityEnabled
-                        ? 'text-black shadow-lg'
-                        : 'bg-white/[0.06] text-white/40 border border-white/[0.08]'
+                        ? 'text-black'
+                        : 'bg-[var(--apex-surface)] text-[var(--apex-muted)] border border-[var(--apex-line)]'
                     }`}
                     style={localRarityEnabled ? { backgroundColor: 'var(--accent-color)' } : undefined}
                   >
@@ -495,10 +495,10 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                 </div>
 
                 {localRarityEnabled && (
-                  <div className="pt-2 border-t border-white/[0.04] flex items-center justify-between">
+                  <div className="pt-2 border-t border-[var(--apex-line)] flex items-center justify-between">
                     <div className="space-y-0.5">
-                      <span className="text-[10px] font-semibold text-white/80 block">Local XP Modifier</span>
-                      <span className="text-[9px] text-white/40 block">Applies bounded local XP bonuses (up to +50%)</span>
+                      <span className="text-[10px] font-semibold text-[var(--apex-muted)] block">Local XP Modifier</span>
+                      <span className="text-[9px] text-[var(--apex-muted)] block">Applies bounded local XP bonuses (up to +50%)</span>
                     </div>
                     <button
                       type="button"
@@ -510,8 +510,8 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                       }}
                       className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
                         localRarityXpEnabled
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                          : 'bg-white/[0.04] text-white/40 border border-white/[0.06]'
+                          ? 'bg-emerald-500/20 text-[#2e7d4f] border border-emerald-500/30'
+                          : 'bg-[var(--apex-surface)] text-[var(--apex-muted)] border border-[var(--apex-line)]'
                       }`}
                     >
                       {localRarityXpEnabled ? 'XP Active' : 'XP Pinned (1.0x)'}
@@ -522,39 +522,39 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
             </div>
 
             {/* ─── 5. ACCOUNT CLOUD IDENTITY ─── */}
-            <div className="p-4 rounded-2xl bg-[#141414] border border-white/[0.08] space-y-2 shadow-md text-xs text-white/60">
-              <span className="text-xs font-bold text-white uppercase tracking-wider block pb-1 border-b border-white/[0.06]">
+            <div className="p-4 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-2 text-xs text-[var(--apex-muted)]">
+              <span className="text-xs font-bold text-[var(--apex-text)] uppercase tracking-wider block pb-1 border-b border-[var(--apex-line)]">
                 Cloud Account & Security
               </span>
               <div className="flex justify-between items-center pt-1">
                 <span>Account Email</span>
-                <span className="text-white font-medium truncate max-w-[200px]">
+                <span className="text-[var(--apex-text)] font-medium truncate max-w-[200px]">
                   {displayEmail}
                 </span>
               </div>
               <div className="flex justify-between items-center">
                 <span>Account Provider</span>
-                <span className="text-white font-medium capitalize">
+                <span className="text-[var(--apex-text)] font-medium capitalize">
                   {authUser?.provider || (displayEmail.includes('gmail') ? 'Google Account' : 'Email Account')}
                 </span>
               </div>
               <div className="flex justify-between items-center">
                 <span>Cloud Sync</span>
-                <span className="text-emerald-400 font-medium flex items-center gap-1 font-data text-xs">
+                <span className="text-[#2e7d4f] font-medium flex items-center gap-1 font-data text-xs">
                   <Check className="w-3.5 h-3.5" /> Connected & Active
                 </span>
               </div>
               <div className="flex justify-between items-center">
                 <span>Session State</span>
-                <span className="font-semibold text-emerald-400 font-data">
+                <span className="font-semibold text-[#2e7d4f] font-data">
                   {displayAuthStatus}
                 </span>
               </div>
             </div>
 
             {/* ─── 6. LEGAL & PRIVACY ─── */}
-            <div className="p-4 rounded-2xl bg-[#141414] border border-white/[0.08] space-y-2.5 shadow-md">
-              <span className="text-xs font-bold text-white uppercase tracking-wider block pb-1 border-b border-white/[0.06]">
+            <div className="p-4 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-2.5">
+              <span className="text-xs font-bold text-[var(--apex-text)] uppercase tracking-wider block pb-1 border-b border-[var(--apex-line)]">
                 Legal & Compliance
               </span>
               <div className="grid grid-cols-2 gap-2">
@@ -563,18 +563,18 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => sounds.playTargetLock()}
-                  className="py-2.5 px-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] text-white/70 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
+                  className="py-2.5 px-3 rounded-xl bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-muted)] hover:text-[var(--apex-text)] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
                 >
-                  Privacy Policy <ExternalLink className="w-3 h-3 text-white/40" />
+                  Privacy Policy <ExternalLink className="w-3 h-3 text-[var(--apex-muted)]" />
                 </a>
                 <a
                   href="https://apex-spotter.vercel.app/terms.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => sounds.playTargetLock()}
-                  className="py-2.5 px-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] text-white/70 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
+                  className="py-2.5 px-3 rounded-xl bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-muted)] hover:text-[var(--apex-text)] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
                 >
-                  Terms of Use <ExternalLink className="w-3 h-3 text-white/40" />
+                  Terms of Use <ExternalLink className="w-3 h-3 text-[var(--apex-muted)]" />
                 </a>
               </div>
             </div>
@@ -589,7 +589,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                   clearStorageCache();
                   triggerSavedToast();
                 }}
-                className="flex-1 py-3 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-white/60 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="flex-1 py-3 px-3 rounded-xl bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-muted)] hover:text-[var(--apex-text)] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <RefreshCcw className="w-3.5 h-3.5" /> Clear Cache
               </button>
@@ -597,7 +597,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="flex-1 py-3 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-white/80 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="flex-1 py-3 px-3 rounded-xl bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-muted)] hover:text-[var(--apex-text)] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" /> Sign Out
               </button>
@@ -632,7 +632,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                     type="button"
                     disabled={isDeleting}
                     onClick={() => setShowDeleteConfirm(false)}
-                    className="flex-1 py-2 px-3 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition-colors cursor-pointer"
+                    className="flex-1 py-2 px-3 rounded-lg bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] text-[var(--apex-text)] text-xs font-medium transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -640,7 +640,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                     type="button"
                     disabled={isDeleting}
                     onClick={handleDeleteAccount}
-                    className="flex-1 py-2.5 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 min-h-[44px] cursor-pointer"
+                    className="flex-1 py-2.5 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-[var(--apex-text)] text-xs font-bold transition-colors flex items-center justify-center gap-1.5 min-h-[44px] cursor-pointer"
                   >
                     {isDeleting ? (
                       <>

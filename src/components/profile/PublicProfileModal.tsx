@@ -440,7 +440,7 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
 
   return createPortal(
     <AnimatePresence>
-      <div className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 select-none font-sans">
+      <div className="fixed inset-0 z-[100] bg-[var(--apex-bg)] flex items-end sm:items-center justify-center p-0 sm:p-4 select-none font-apex-ui">
         {/* Backdrop dismiss */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -456,15 +456,15 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: '100%', opacity: 0 }}
           transition={{ type: 'spring', damping: 26, stiffness: 300 }}
-          className="relative z-10 w-full max-w-lg bg-[#111111] border border-white/15 rounded-t-[28px] sm:rounded-2xl max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl"
+          className="relative z-10 w-full max-w-lg bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-t-[28px] sm:rounded-2xl max-h-[90dvh] flex flex-col overflow-hidden"
           style={{
             paddingBottom: 'max(14px, env(safe-area-inset-bottom, 14px))'
           }}
         >
           {/* Header */}
-          <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between bg-[#141414] shrink-0">
+          <div className="px-5 py-4 border-b border-[var(--apex-line)] flex items-center justify-between bg-[var(--apex-surface)] shrink-0">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold tracking-wider text-white/50 uppercase">
+              <span className="text-xs font-bold tracking-wider text-[var(--apex-muted)] uppercase">
                 Spotter Dossier
               </span>
             </div>
@@ -472,7 +472,7 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
               {!isSelf && profile && (
                 <button
                   onClick={() => setShowModeration(true)}
-                  className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-amber-400 transition-colors flex items-center justify-center"
+                  className="w-10 h-10 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] text-[var(--apex-muted)] hover:text-[#8a5a00] transition-colors flex items-center justify-center"
                   title="Report or Block Spotter"
                   aria-label="Report or Block Spotter"
                 >
@@ -481,7 +481,7 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
               )}
               <button
                 onClick={onClose}
-                className="w-10 h-10 rounded-full bg-white/10 text-white/60 hover:text-white transition-colors flex items-center justify-center min-h-[44px] min-w-[44px]"
+                className="w-10 h-10 rounded-full bg-[var(--apex-surface)] text-[var(--apex-muted)] hover:text-[var(--apex-text)] transition-colors flex items-center justify-center min-h-[44px] min-w-[44px]"
                 aria-label="Close dossier"
               >
                 <X className="w-5 h-5" />
@@ -494,8 +494,8 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
             {isLoading ? (
               <ProfileDossierSkeleton />
             ) : !profile ? (
-              <div className="text-center py-16 text-white/40 space-y-2">
-                <p className="font-display text-lg text-white">PROFILE NOT FOUND</p>
+              <div className="text-center py-16 text-[var(--apex-muted)] space-y-2">
+                <p className="font-display text-lg text-[var(--apex-text)]">PROFILE NOT FOUND</p>
                 <p className="text-xs">This spotter profile does not exist or has been removed.</p>
               </div>
             ) : (
@@ -506,10 +506,10 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
                     <img
                       src={avatarSrc(profile.avatarUrl)}
                       alt={profile.username}
-                      className="w-18 h-18 rounded-2xl object-cover border-2 border-white/20 shadow-xl"
+                      className="w-18 h-18 rounded-2xl object-cover border-2 border-[var(--apex-line)]"
                     />
                     <span 
-                      className="absolute -bottom-2 -right-1 text-[9px] font-bold px-2 py-0.5 rounded-full text-white shadow-md border border-white/20"
+                      className="absolute -bottom-2 -right-1 text-[9px] font-bold px-2 py-0.5 rounded-full text-[var(--apex-text)] border border-[var(--apex-line)]"
                       style={{ backgroundColor: 'var(--accent-color, #E8B84B)' }}
                     >
                       LVL {profile.level}
@@ -517,20 +517,20 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <h2 className="text-lg font-black text-white truncate leading-tight">
+                    <h2 className="text-lg font-black text-[var(--apex-text)] truncate leading-tight">
                       {profile.displayName}
                     </h2>
-                    <p className="text-xs font-bold text-[#E8B84B] truncate mb-1">
+                    <p className="text-xs font-bold text-[var(--apex-text)] truncate mb-1">
                       @{profile.username}
                     </p>
-                    <div className="flex items-center gap-3 text-[11px] text-white/60">
+                    <div className="flex items-center gap-3 text-[11px] text-[var(--apex-muted)]">
                       <span className="flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-white/40" />
+                        <MapPin className="w-3 h-3 text-[var(--apex-muted)]" />
                         <span>{profile.city}</span>
                       </span>
                       <span>·</span>
                       <span className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3 text-white/40" />
+                        <Calendar className="w-3 h-3 text-[var(--apex-muted)]" />
                         <span>Joined {profile.createdAt}</span>
                       </span>
                     </div>
@@ -546,13 +546,13 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
                       disabled={actionInProgress}
                       className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 min-h-[44px] ${
                         isFollowing
-                          ? 'bg-white/10 text-white border border-white/20'
-                          : 'bg-[#E8B84B] text-black shadow-lg shadow-amber-950/60 hover:bg-[#e0c158]'
+                          ? 'bg-[var(--apex-surface)] text-[var(--apex-text)] border border-[var(--apex-line)]'
+                          : 'bg-[var(--apex-primary)] text-[var(--apex-on-primary)] shadow-amber-950/60 hover:bg-[var(--apex-primary)]'
                       }`}
                     >
                       {isFollowing ? (
                         <>
-                          <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
+                          <UserCheck className="w-3.5 h-3.5 text-[#2e7d4f]" />
                           <span>Following</span>
                         </>
                       ) : (
@@ -571,20 +571,20 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
                         friendStatus === 'friends'
                           ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
                           : friendStatus === 'pending_received'
-                          ? 'bg-amber-950/40 border-amber-500/40 text-amber-300'
+                          ? 'bg-amber-950/40 border-[#e0b84d] text-[#8a5a00]'
                           : friendStatus === 'pending_sent'
-                          ? 'bg-white/5 border-white/20 text-white/60'
-                          : 'bg-[#1e1e1e] border-white/15 text-white/90 hover:border-white/30'
+                          ? 'bg-[var(--apex-surface)] border-[var(--apex-line)] text-[var(--apex-muted)]'
+                          : 'bg-[var(--apex-surface)] border-[var(--apex-line)] text-[var(--apex-muted)] hover:border-[var(--apex-line)]'
                       }`}
                     >
                       {friendStatus === 'friends' ? (
                         <>
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                          <ShieldCheck className="w-3.5 h-3.5 text-[#2e7d4f]" />
                           <span>Friends</span>
                         </>
                       ) : friendStatus === 'pending_received' ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-amber-400" />
+                          <Check className="w-3.5 h-3.5 text-[#8a5a00]" />
                           <span>Accept</span>
                         </>
                       ) : friendStatus === 'pending_sent' ? (
@@ -594,7 +594,7 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
                         </>
                       ) : (
                         <>
-                          <UserPlus className="w-3.5 h-3.5 text-[#E8B84B]" />
+                          <UserPlus className="w-3.5 h-3.5 text-[var(--apex-text)]" />
                           <span>Add Friend</span>
                         </>
                       )}
@@ -613,9 +613,9 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
                           level: profile.level
                         });
                       }}
-                      className="py-2.5 px-3 rounded-xl bg-[#1e1e1e] border border-white/15 hover:border-white/30 text-white active:scale-95 text-xs font-bold flex items-center justify-center gap-1.5 transition-all min-h-[44px]"
+                      className="py-2.5 px-3 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] hover:border-[var(--apex-line)] text-[var(--apex-text)] active:scale-95 text-xs font-bold flex items-center justify-center gap-1.5 transition-all min-h-[44px]"
                     >
-                      <MessageSquare className="w-3.5 h-3.5 text-[#E8B84B]" />
+                      <MessageSquare className="w-3.5 h-3.5 text-[var(--apex-text)]" />
                       <span>Message</span>
                     </button>
                   </div>
@@ -623,29 +623,29 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
 
                 {/* 3 Stats Grid */}
                 <div className="grid grid-cols-3 gap-2.5">
-                  <div className="p-3 rounded-2xl bg-[#181818] border border-white/10 text-center">
-                    <span className="text-[10px] font-bold text-white/50 uppercase block mb-1">
+                  <div className="p-3 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-center">
+                    <span className="text-[10px] font-bold text-[var(--apex-muted)] uppercase block mb-1">
                       Total Spots
                     </span>
-                    <span className="text-base font-black text-white">
+                    <span className="text-base font-black text-[var(--apex-text)]">
                       {profile.totalSpots}
                     </span>
                   </div>
 
-                  <div className="p-3 rounded-2xl bg-[#181818] border border-white/10 text-center">
-                    <span className="text-[10px] font-bold text-white/50 uppercase block mb-1">
+                  <div className="p-3 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-center">
+                    <span className="text-[10px] font-bold text-[var(--apex-muted)] uppercase block mb-1">
                       Rarest Find
                     </span>
-                    <span className="text-xs font-black text-[#E8B84B] uppercase truncate block">
+                    <span className="text-xs font-black text-[var(--apex-text)] uppercase truncate block">
                       {profile.rarestFind}
                     </span>
                   </div>
 
-                  <div className="p-3 rounded-2xl bg-[#181818] border border-white/10 text-center">
-                    <span className="text-[10px] font-bold text-white/50 uppercase block mb-1">
+                  <div className="p-3 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-center">
+                    <span className="text-[10px] font-bold text-[var(--apex-muted)] uppercase block mb-1">
                       Total XP
                     </span>
-                    <span className="text-base font-black text-white">
+                    <span className="text-base font-black text-[var(--apex-text)]">
                       {profile.xp.toLocaleString()}
                     </span>
                   </div>
@@ -654,17 +654,17 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
                 {/* Public Garage / Discoveries Grid */}
                 <div className="space-y-3 pt-2">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-white/70 flex items-center gap-1.5">
-                      <Grid className="w-3.5 h-3.5 text-[#E8B84B]" />
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--apex-muted)] flex items-center gap-1.5">
+                      <Grid className="w-3.5 h-3.5 text-[var(--apex-text)]" />
                       <span>Public Collection ({publicCars.length})</span>
                     </h4>
                   </div>
 
                   {publicCars.length === 0 ? (
-                    <div className="p-8 rounded-2xl bg-[#161616] border border-white/10 text-center text-white/40 text-xs space-y-2">
-                      <Grid className="w-8 h-8 text-white/20 mx-auto" />
-                      <p className="font-semibold text-white/70">No vehicles exhibited yet</p>
-                      <p className="text-[11px] text-white/40">Spots shared publicly by this driver will appear here.</p>
+                    <div className="p-8 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-center text-[var(--apex-muted)] text-xs space-y-2">
+                      <Grid className="w-8 h-8 text-[var(--apex-muted)] mx-auto" />
+                      <p className="font-semibold text-[var(--apex-muted)]">No vehicles exhibited yet</p>
+                      <p className="text-[11px] text-[var(--apex-muted)]">Spots shared publicly by this driver will appear here.</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-3 gap-2.5">
@@ -677,19 +677,19 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
                               sounds.playTargetLock();
                               onOpenCardDetail?.(car);
                             }}
-                            className="aspect-square rounded-xl overflow-hidden bg-[#161616] border border-white/10 hover:border-[#E8B84B] relative cursor-pointer active:scale-95 transition-all group"
+                            className="aspect-square rounded-xl overflow-hidden bg-[var(--apex-surface)] border border-[var(--apex-line)] hover:border-[var(--apex-line)] relative cursor-pointer active:scale-95 transition-all group"
                           >
                             <img
                               src={car.imageUrl}
                               alt={car.model}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-80" />
+                            <div className="absolute inset-0 bg-[var(--apex-surface)] opacity-80" />
                             <div className="absolute bottom-1.5 left-1.5 right-1.5">
-                              <span className="text-[10px] font-bold text-white truncate block drop-shadow">
+                              <span className="text-[10px] font-bold text-[var(--apex-text)] truncate block drop-">
                                 {car.model}
                               </span>
-                              <span className={`text-[8px] font-bold px-1.5 py-0.2 rounded border shadow ${conf.badgeBg}`}>
+                              <span className={`text-[8px] font-bold px-1.5 py-0.2 rounded border ${conf.badgeBg}`}>
                                 {conf.label.toUpperCase()}
                               </span>
                             </div>

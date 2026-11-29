@@ -181,7 +181,7 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
                     maxLength={1000}
                     data-testid="mod-details"
                     placeholder="Provide additional details..."
-                    className="w-full p-2.5 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-xs text-[var(--apex-text)] placeholder-white/30 resize-none focus:outline-none focus:border-red-500"
+                    className="w-full p-2.5 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-xs text-[var(--apex-text)] placeholder-[var(--apex-muted)] resize-none focus:outline-none focus:border-red-500"
                   />
                 </div>
 

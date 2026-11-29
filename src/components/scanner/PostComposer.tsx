@@ -139,7 +139,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
                 maxLength={280}
                 rows={3}
                 placeholder="Spotted this beauty today..."
-                className="w-full bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-2xl p-3.5 text-sm text-[var(--apex-text)] placeholder-white/30 focus:outline-none focus:border-[var(--apex-line)] transition-colors resize-none"
+                className="w-full bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-2xl p-3.5 text-sm text-[var(--apex-text)] placeholder-[var(--apex-muted)] focus:outline-none focus:border-[var(--apex-line)] transition-colors resize-none"
               />
               <span className="absolute right-3.5 bottom-3 text-[10px] text-[var(--apex-muted)] font-medium">
                 {remainingChars}

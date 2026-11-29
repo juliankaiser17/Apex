@@ -16,7 +16,8 @@
 import React, { useRef, useEffect } from 'react';
 import { getPerformanceToggle } from '../../utils/performanceToggles';
 
-const CONFETTI_COLORS = ['#E8B84B', '#FF5722', '#F59E0B', '#10B981', '#06B6D4', '#FFFFFF'];
+// D49: black, grey and one yellow; no rainbow
+const CONFETTI_COLORS = ['#111111', '#ffd23f', '#9a9a96', '#111111'];
 const PARTICLE_COUNT = 14;
 
 export interface ConfettiCelebrationRef {
