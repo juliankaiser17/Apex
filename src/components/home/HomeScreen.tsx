@@ -11,8 +11,7 @@ import { HomeHeader } from './HomeHeader';
 import { LazyAppHeader } from '../../features/header/lazy';
 import { isNewUiEnabled } from '../../ui/flags';
 import { HeroCardCarousel } from './HeroCardCarousel';
-import { AmbientGlow } from './AmbientGlow';
-import { COLORS } from '../../utils/designTokens';
+import { THEME } from '../../utils/designTokens';
 import { isProBillingEnabled } from '../../features/pro/billing';
 import { openProPaywall } from '../../features/pro/paywall';
 import { useProStatus } from '../../features/pro/proStatus';
@@ -47,7 +46,7 @@ LiveCountdownTimer.displayName = 'LiveCountdownTimer';
 
 const QUEST_ROW_LIMIT = 3;
 
-/** One quest or mission rendered as a torn ticket stub with a dashed tear-line and XP stub. */
+/** One quest as a plain row (D49): title, progress, a thin black bar and the XP reward. No box, no ticket stub. */
 const QuestTicket: React.FC<{
   title: string;
   current: number;
@@ -58,22 +57,17 @@ const QuestTicket: React.FC<{
 }> = ({ title, current, target, xpReward, completed, onClick }) => {
   const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
   return (
-    <article onClick={onClick} className="relative flex rounded-[10px] overflow-hidden cursor-pointer active:scale-[0.99] transition-transform" style={{ height: 46 }}>
-      <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5 px-3.5" style={{ background: 'linear-gradient(90deg, #1E1C17 0%, #19191B 100%)' }}>
+    <article onClick={onClick} className="flex items-center gap-4 py-3.5 cursor-pointer" style={{ borderTop: `1px solid ${THEME.line}` }}>
+      <div className="flex-1 min-w-0 flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-[14px] font-semibold whitespace-nowrap truncate" style={{ color: COLORS.text }}>{title}</h3>
-          <span className="text-[12px] whitespace-nowrap" style={{ color: COLORS.textMuted }}>{completed ? 'Done' : `${current} of ${target}`}</span>
+          <h3 className="text-[16px] font-semibold truncate" style={{ color: THEME.text }}>{title}</h3>
+          <span className="text-[13px] whitespace-nowrap" style={{ color: THEME.muted }}>{completed ? 'Done' : `${current} of ${target}`}</span>
         </div>
-        <span className="block h-[3px] rounded overflow-hidden" style={{ background: '#2C2A26' }}>
-          <span className="block h-full" style={{ width: `${completed ? 100 : pct}%`, background: '#F2C14E' }} />
+        <span className="block h-1 rounded-full overflow-hidden" style={{ background: THEME.track }}>
+          <span className="block h-full rounded-full" style={{ width: `${completed ? 100 : pct}%`, background: THEME.primary }} />
         </span>
       </div>
-      <div className="w-[74px] shrink-0 flex items-baseline justify-center gap-[3px] pt-3 box-border" style={{ background: '#2A2418', borderLeft: '1.5px dashed #5A4A2E' }}>
-        <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: 'italic', fontWeight: 600, fontSize: 22, lineHeight: 1, color: '#F2C14E' }}>+{xpReward}</span>
-        <span className="text-[10px] font-bold" style={{ letterSpacing: '0.1em', color: COLORS.goldLabel }}>XP</span>
-      </div>
-      <span aria-hidden="true" className="absolute rounded-lg" style={{ right: 66, top: -8, width: 16, height: 16, background: COLORS.background }} />
-      <span aria-hidden="true" className="absolute rounded-lg" style={{ right: 66, bottom: -8, width: 16, height: 16, background: COLORS.background }} />
+      <span className="shrink-0 text-[15px] font-bold" style={{ color: THEME.text }}>+{xpReward} XP</span>
     </article>
   );
 };
@@ -125,8 +119,7 @@ export const HomeScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative flex-1 w-full font-apex-ui" style={{ background: '#0A0A0B', color: COLORS.text }}>
-      <AmbientGlow />
+    <div className="relative flex-1 w-full font-apex-ui" style={{ background: THEME.bg, color: THEME.text }}>
       {isNewUiEnabled() ? (
         <React.Suspense fallback={null}>
           <LazyAppHeader
@@ -143,27 +136,25 @@ export const HomeScreen: React.FC = () => {
         />
       )}
 
-      <div className="relative pb-40 px-5 space-y-3" style={{ zIndex: 1 }}>
-        {/* ─── DRIVER LEVEL / COCKPIT PANEL ─── */}
+      <div className="relative pb-40 px-5 space-y-5" style={{ zIndex: 1 }}>
+        {/* ─── LEVEL (D49): a plain row, big text, thin black bar ─── */}
         <section
           aria-label="Your level"
           onClick={() => { hapticTap(); sounds.playTargetLock(); setIsTierModalOpen(true); }}
-          className="flex items-center gap-3.5 px-4 py-3 rounded-2xl cursor-pointer"
-          style={{ background: 'rgba(23,24,27,0.6)', border: `1px solid ${COLORS.border}` }}
+          className="flex items-center gap-4 pt-2 cursor-pointer"
         >
-          <div className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ border: `1.5px solid ${COLORS.accentGold}` }}>
-            <span className="font-apex-heading text-[12px]" style={{ color: COLORS.text }}>L{level}</span>
-          </div>
-          <div className="flex-1 flex flex-col gap-1.5 min-w-0">
+          <div className="flex-1 flex flex-col gap-2 min-w-0">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[14px] font-semibold truncate">{tierConfig?.label || 'Apex Hunter'}</span>
-              <span className="font-apex-mono text-[11px] shrink-0 ml-2" style={{ color: COLORS.textMuted }}>{currentXp.toLocaleString()} / {requiredXp.toLocaleString()} XP</span>
+              <span className="text-[22px] font-bold truncate">
+                Level {level} <span style={{ color: THEME.muted, fontWeight: 500 }}>· {tierConfig?.label || 'Apex Hunter'}</span>
+              </span>
+              <span className="text-[13px] shrink-0 ml-2 tabular-nums" style={{ color: THEME.muted }}>{currentXp.toLocaleString()} / {requiredXp.toLocaleString()} XP</span>
             </div>
-            <div className="h-1 rounded-full overflow-hidden" style={{ background: '#222328' }}>
-              <div className="h-full rounded-full" style={{ width: `${Math.min(100, percentage)}%`, background: COLORS.accentGold }} />
+            <div className="h-1 rounded-full overflow-hidden" style={{ background: THEME.track }}>
+              <div className="h-full rounded-full" style={{ width: `${Math.min(100, percentage)}%`, background: THEME.primary }} />
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 shrink-0" style={{ color: COLORS.textMuted }} />
+          <ChevronRight className="w-5 h-5 shrink-0" style={{ color: THEME.muted }} />
         </section>
 
         {/* ─── APEX PRO ENTRY (owner, 2026-11-24; D34): only while buying is on and the server does not say Pro ─── */}
@@ -172,14 +163,15 @@ export const HomeScreen: React.FC = () => {
             type="button"
             data-testid="home-pro-entry"
             onClick={() => { hapticTap(); openProPaywall('home'); }}
-            className="w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl cursor-pointer text-left"
-            style={{ background: 'rgba(23,24,27,0.6)', border: '1px solid rgba(255,210,63,0.35)', color: COLORS.text }}
+            className="w-full flex items-center gap-3 py-3.5 cursor-pointer text-left"
+            style={{ borderTop: `1px solid ${THEME.line}`, borderBottom: `1px solid ${THEME.line}`, color: THEME.text }}
           >
+            <span aria-hidden="true" className="w-2 h-2 rounded-full shrink-0" style={{ background: THEME.highlight }} />
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-              <span className="font-apex-heading text-[14px] uppercase" style={{ letterSpacing: '0.06em', color: '#ffd23f' }}>Apex Pro</span>
-              <span className="text-[12px] truncate" style={{ color: COLORS.textMuted }}>30 scans a day instead of 10</span>
+              <span className="text-[16px] font-bold">Apex Pro</span>
+              <span className="text-[13px] truncate" style={{ color: THEME.muted }}>30 scans a day instead of 10</span>
             </span>
-            <ChevronRight className="w-4 h-4 shrink-0" style={{ color: COLORS.textMuted }} />
+            <ChevronRight className="w-5 h-5 shrink-0" style={{ color: THEME.muted }} />
           </button>
         )}
 
@@ -187,31 +179,27 @@ export const HomeScreen: React.FC = () => {
         <HeroCardCarousel infoRowRef={heroInfoRef} onHeroChange={(card) => setPinnedHeroName(card ? `${card.make} ${card.model}` : null)} />
 
         {/* ─── DAILY SPOTLIGHT ─── */}
-        <section
-          aria-label="Daily spotlight"
-          className="relative rounded-[14px] overflow-hidden flex flex-col gap-3 p-5"
-          style={{ background: 'rgba(23,24,27,0.6)', border: `1px solid ${COLORS.border}` }}
-        >
+        <section aria-label="Daily spotlight" className="flex flex-col gap-2.5 pt-5" style={{ borderTop: `1px solid ${THEME.line}` }}>
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold" style={{ letterSpacing: '0.22em', color: COLORS.accentGold }}>DAILY SPOTLIGHT</span>
+            <span className="text-[12px] font-semibold uppercase" style={{ letterSpacing: '0.08em', color: THEME.muted }}>Daily spotlight</span>
             {activeQuest && (
-              <span className="text-[11px]" style={{ color: COLORS.textMuted }}>
-                Resets in <LiveCountdownTimer targetTimestamp={activeQuest.expiresAtTimestamp || GLOBAL_QUEST_EXPIRES_AT} format="clock" className="font-apex-mono" />
+              <span className="text-[13px]" style={{ color: THEME.muted }}>
+                Resets in <LiveCountdownTimer targetTimestamp={activeQuest.expiresAtTimestamp || GLOBAL_QUEST_EXPIRES_AT} format="clock" className="tabular-nums" />
               </span>
             )}
           </div>
-          <h2 className="font-apex-heading text-[22px] leading-tight truncate">
+          <h2 className="text-[26px] font-bold leading-tight truncate">
             {activeQuest ? activeQuest.title : 'Scan a car'}
           </h2>
           {activeQuest && (
-            <div className="flex flex-col gap-1.5">
-              <div className="h-1.5 rounded-full overflow-hidden" style={{ background: '#222328' }}>
+            <div className="flex flex-col gap-2">
+              <div className="h-1 rounded-full overflow-hidden" style={{ background: THEME.track }}>
                 <div
                   className="h-full rounded-full"
-                  style={{ width: `${activeQuest.targetCount > 0 ? Math.min(100, (activeQuest.currentCount / activeQuest.targetCount) * 100) : 0}%`, background: COLORS.accentGold }}
+                  style={{ width: `${activeQuest.targetCount > 0 ? Math.min(100, (activeQuest.currentCount / activeQuest.targetCount) * 100) : 0}%`, background: THEME.primary }}
                 />
               </div>
-              <span className="font-apex-mono text-[11px]" style={{ color: COLORS.textMuted }}>
+              <span className="text-[13px] tabular-nums" style={{ color: THEME.muted }}>
                 {activeQuest.currentCount} / {activeQuest.targetCount} spotted
               </span>
             </div>
@@ -219,16 +207,16 @@ export const HomeScreen: React.FC = () => {
         </section>
 
         {/* ─── QUESTS ─── */}
-        <section aria-label="Quests" className="flex flex-col gap-2 pb-2">
-        <div className="flex items-center justify-between">
-          <h2 className="font-apex-heading text-[16px]">Quests</h2>
-          <div className="flex rounded-xl p-0.5" style={{ background: '#15161A', border: `1px solid ${COLORS.border}` }}>
+        <section aria-label="Quests" className="flex flex-col gap-1 pt-3 pb-2">
+        <div className="flex items-center justify-between pb-2">
+          <h2 className="text-[22px] font-bold">Quests</h2>
+          <div className="flex gap-4">
             {(['quests', 'missions'] as const).map((s) => (
               <button
                 key={s}
                 onClick={() => { hapticTap(); sounds.playTargetLock(); setSection(s); }}
-                className="px-2.5 py-1 rounded-[9px] text-[11px] font-semibold capitalize cursor-pointer transition-colors"
-                style={section === s ? { background: COLORS.text, color: COLORS.background } : { color: COLORS.textMuted }}
+                className="py-1 text-[14px] font-semibold capitalize cursor-pointer"
+                style={section === s ? { color: THEME.text, borderBottom: `2px solid ${THEME.text}` } : { color: THEME.muted, borderBottom: '2px solid transparent' }}
               >
                 {s}
               </button>
@@ -237,7 +225,7 @@ export const HomeScreen: React.FC = () => {
         </div>
 
         {section === 'quests' ? (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col">
             {listedQuests.map((q) => (
               <QuestTicket
                 key={q.id}
@@ -255,43 +243,43 @@ export const HomeScreen: React.FC = () => {
               />
             ))}
             {dailyQuests.length === 0 && (
-              <p className="text-[12px] text-center py-4" style={{ color: COLORS.textMuted }}>
+              <p className="text-[14px] text-center py-4" style={{ color: THEME.muted }}>
                 All daily quests completed — check back after rotation.
               </p>
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col">
             {dailyMissions.map((m) => (
               <div
                 key={m.id}
                 onClick={() => handleMissionClick(m)}
-                className="flex items-center justify-between px-3.5 rounded-[10px] cursor-pointer"
-                style={{ height: 46, background: m.completed ? '#15161A' : COLORS.surface, border: `1px solid ${COLORS.border}`, opacity: m.completed ? 0.55 : 1 }}
+                className="flex items-center justify-between py-3.5 cursor-pointer"
+                style={{ borderTop: `1px solid ${THEME.line}`, opacity: m.completed ? 0.55 : 1 }}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center gap-3 min-w-0">
                   {m.completed ? (
-                    <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: '#4ADE80' }} />
+                    <CheckCircle2 className="w-5 h-5 shrink-0" style={{ color: THEME.text }} />
                   ) : missionClaimingId === m.id ? (
-                    <div className="w-4 h-4 rounded-full border-2 shrink-0 animate-spin" style={{ borderColor: '#F2C14E', borderTopColor: 'transparent' }} />
+                    <div className="w-5 h-5 rounded-full border-2 shrink-0 animate-spin" style={{ borderColor: THEME.text, borderTopColor: 'transparent' }} />
                   ) : (
-                    <div className="w-4 h-4 rounded-full shrink-0" style={{ border: `1px solid ${COLORS.borderStrong}` }} />
+                    <div className="w-5 h-5 rounded-full shrink-0" style={{ border: `1.5px solid ${THEME.line}` }} />
                   )}
-                  <span className={`text-[13px] truncate ${m.completed ? 'line-through' : 'font-medium'}`} style={{ color: m.completed ? COLORS.textMuted : COLORS.text }}>
+                  <span className={`text-[16px] truncate ${m.completed ? 'line-through' : 'font-semibold'}`} style={{ color: m.completed ? THEME.muted : THEME.text }}>
                     {m.title}
                   </span>
                 </div>
-                <span className="font-apex-mono text-[12px] shrink-0 ml-2" style={{ color: '#F2C14E' }}>+{m.xpReward} XP</span>
+                <span className="text-[15px] font-bold shrink-0 ml-2" style={{ color: THEME.text }}>+{m.xpReward} XP</span>
               </div>
             ))}
             {toast && (
               <div
-                className="p-2.5 rounded-xl text-[12px] font-medium flex items-center justify-between"
-                style={{ background: toast.isError ? 'rgba(220,38,38,0.12)' : 'rgba(74,222,128,0.12)', border: `1px solid ${toast.isError ? 'rgba(220,38,38,0.3)' : 'rgba(74,222,128,0.3)'}`, color: toast.isError ? '#FCA5A5' : '#86EFAC' }}
+                className="mt-2 py-2.5 text-[13px] font-medium flex items-center justify-between"
+                style={{ borderTop: `1px solid ${THEME.line}`, color: THEME.text }}
               >
                 <span>{toast.message}</span>
                 {toast.isError && (
-                  <button onClick={() => setScannerOpen(true)} className="ml-2 px-2 py-0.5 rounded-lg text-[11px] font-bold shrink-0 cursor-pointer" style={{ background: 'rgba(255,255,255,0.1)', color: COLORS.text }}>
+                  <button onClick={() => setScannerOpen(true)} className="ml-2 px-3 py-1 rounded-full text-[12px] font-bold shrink-0 cursor-pointer" style={{ background: THEME.primary, color: THEME.onPrimary }}>
                     Scan →
                   </button>
                 )}

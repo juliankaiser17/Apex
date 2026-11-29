@@ -5,6 +5,27 @@ import type { RarityTier } from '../types/apex';
  * Mirrors the exact values from the design spec (APEX Redesign/*.html).
  */
 
+/**
+ * Plain light redesign (DECISIONS D49): theme-aware colours for screens outside `.apex-ui`. They are CSS variables
+ * (src/index.css `--apex-*`), so they follow Settings → Appearance. Converted screens use THEME; COLORS below is the
+ * old dark palette, kept until every screen is converted.
+ */
+export const THEME = {
+  bg: 'var(--apex-bg)',
+  surface: 'var(--apex-surface)',
+  card: 'var(--apex-card)',
+  line: 'var(--apex-line)',
+  text: 'var(--apex-text)',
+  muted: 'var(--apex-muted)',
+  track: 'var(--apex-track)',
+  primary: 'var(--apex-primary)',
+  onPrimary: 'var(--apex-on-primary)',
+  highlight: 'var(--apex-highlight)',
+  legend: 'var(--apex-legend)',
+  dot: 'var(--apex-dot)',
+  photo: 'var(--apex-photo)',
+} as const;
+
 export const COLORS = {
   background: '#0F1012',
   surface: '#17181B',

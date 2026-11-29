@@ -5,8 +5,7 @@ import type { CarCard } from '../../types/apex';
 import { useApexStore } from '../../store/useApexStore';
 import { RelicCard } from '../card/RelicCard';
 import { TornFrame } from '../card/TornFrame';
-import { HeroCardAura } from './HeroCardAura';
-import { getRarityToken, COLORS } from '../../utils/designTokens';
+import { THEME } from '../../utils/designTokens';
 import { RARITY_CONFIG } from '../../utils/rarity';
 import { sounds } from '../../utils/audio';
 import { hapticImpact, hapticTap } from '../../utils/haptics';
@@ -15,9 +14,9 @@ import { TORN_CARD_W, TORN_CARD_H } from '../../utils/tornCardShape';
 
 const CARD_ASPECT = TORN_CARD_H / TORN_CARD_W;
 const SIDE_SCALE_RATIO = 0.82;
-const SIDE_OPACITY = 0.55;
-const SIDE_TILT_DEG = 25;
-const PERSPECTIVE_PX = 900;
+// D49: flat carousel. No 3D tilt, perspective, brightness filter or aura: each of those forced a full repaint of
+// three cards on every drag frame, which was the Home lag.
+const SIDE_OPACITY = 0.5;
 
 /** Tracks window.innerWidth so the hero card can size itself off the viewport, not its container. */
 function useViewportWidth(): number | null {
@@ -89,13 +88,13 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
 
   if (!heroCard) {
     return (
-      <section aria-label="Your garage" className="flex flex-col items-center justify-center gap-3 text-center py-10 px-6 rounded-[22px]" style={{ border: `1px solid ${COLORS.border}`, background: COLORS.surface }}>
-        <Camera className="w-7 h-7" style={{ color: COLORS.textMuted }} />
-        <p className="text-[14px]" style={{ color: COLORS.textMuted }}>Scan your first car to mint your first card.</p>
+      <section aria-label="Your garage" className="flex flex-col items-center justify-center gap-3 text-center py-10 px-6 rounded-[14px]" style={{ border: `1px solid ${THEME.line}`, background: THEME.surface }}>
+        <Camera className="w-7 h-7" style={{ color: THEME.muted }} />
+        <p className="text-[15px]" style={{ color: THEME.muted }}>Scan your first car to mint your first card.</p>
         <button
           onClick={() => { hapticImpact('medium'); sounds.playTargetLock(); setScannerOpen(true); }}
           className="h-11 px-5 rounded-full text-[13px] font-bold cursor-pointer"
-          style={{ background: COLORS.text, color: COLORS.background }}
+          style={{ background: THEME.primary, color: THEME.onPrimary }}
         >
           Open scanner
         </button>
@@ -103,7 +102,8 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
     );
   }
 
-  const rarity = getRarityToken(heroCard.rarity);
+  // D49: rarity is a small dot (yellow for mythic, gold for legendary), not a colour wash
+  const rarityDot = heroCard.rarity === 'mythic' ? THEME.highlight : heroCard.rarity === 'legendary' ? THEME.legend : THEME.dot;
   const rarityLabel = RARITY_CONFIG[heroCard.rarity]?.label || heroCard.rarity;
 
   // Active card: clamp(200px, 60vw, 260px) off the viewport, not the (padded) container.
@@ -152,20 +152,19 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
             drag="x"
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.2}
-            style={{ x: dragX, perspective: PERSPECTIVE_PX }}
+            style={{ x: dragX }}
             onDragEnd={handleDragEnd}
           >
             {slots.map(({ key, offset, card }) => {
               const isHero = offset === 0;
-              const tiltDeg = offset === -1 ? SIDE_TILT_DEG : offset === 1 ? -SIDE_TILT_DEG : 0;
               const cardNode = card ? (
                 <RelicCard card={card} variant={isHero ? 'full' : 'mini'} intensity={isHero ? 1 : 0.3} />
               ) : (
                 <div aria-label="Scan a car to unlock the next card" style={{ aspectRatio: `${TORN_CARD_W} / ${TORN_CARD_H}` }}>
-                  <TornFrame glowColor="transparent" insetPx={1.5} edgeBackground={COLORS.borderStrong}>
+                  <TornFrame glowColor="transparent" insetPx={1.5} edgeBackground={THEME.line}>
                     <div className="w-full h-full flex flex-col items-center justify-center gap-2">
-                      <Plus className="w-[18px] h-[18px]" style={{ color: '#C9CACF' }} strokeWidth={2} />
-                      <span className="text-[11px] font-semibold text-center px-2" style={{ color: COLORS.text }}>
+                      <Plus className="w-[18px] h-[18px]" style={{ color: THEME.muted }} strokeWidth={2} />
+                      <span className="text-[11px] font-semibold text-center px-2" style={{ color: THEME.text }}>
                         Card #{String(nextSlotNumber).padStart(3, '0')}
                       </span>
                     </div>
@@ -177,13 +176,12 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
                   key={key}
                   className="absolute cursor-pointer"
                   // willChange: the phone moves the card's finished image instead of redrawing its glow every frame (D38)
-                  style={{ width: centerWidth, transformOrigin: 'center', filter: isHero ? undefined : 'brightness(0.6)', willChange: 'transform, opacity' }}
+                  style={{ width: centerWidth, transformOrigin: 'center', willChange: 'transform, opacity' }}
                   initial={false}
                   animate={{
                     x: offset * gap,
                     scale: isHero ? 1 : SIDE_SCALE_RATIO,
                     opacity: isHero ? 1 : SIDE_OPACITY,
-                    rotateY: tiltDeg,
                     zIndex: isHero ? 2 : 1,
                   }}
                   transition={{ ...SPRING_SETTLE, duration: 0.3 }}
@@ -203,13 +201,7 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
                     }
                   }}
                 >
-                  {isHero && card ? (
-                    <HeroCardAura rgb={rarity.auraRgb} seed={card.id || `${card.make}-${card.model}`}>
-                      {cardNode}
-                    </HeroCardAura>
-                  ) : (
-                    cardNode
-                  )}
+                  {cardNode}
                 </motion.div>
               );
             })}
@@ -218,19 +210,20 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
       </div>
 
       <div ref={infoRowRef} className="flex flex-col gap-1.5 px-1">
-        <div className="flex items-baseline justify-between">
-          <span className="text-[10px] font-bold uppercase" style={{ letterSpacing: '0.18em', color: COLORS.textMuted }}>
+        <div className="flex items-center justify-between">
+          <span className="text-[12px] font-semibold uppercase" style={{ letterSpacing: '0.08em', color: THEME.muted }}>
             Your rarest find
           </span>
-          <span className="text-[10px] font-bold uppercase" style={{ letterSpacing: '0.12em', color: rarity.textColor }}>
+          <span className="flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: THEME.text }}>
+            <span aria-hidden="true" className="w-2 h-2 rounded-full" style={{ background: rarityDot }} />
             {rarityLabel}
           </span>
         </div>
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-apex-heading text-[26px] leading-none truncate" style={{ color: COLORS.text }}>
+          <h2 className="text-[28px] font-bold leading-tight truncate" style={{ color: THEME.text }}>
             {heroCard.make} {heroCard.model}
           </h2>
-          <span className="font-apex-mono text-[16px] shrink-0" style={{ color: rarity.textColor }}>
+          <span className="text-[16px] font-bold shrink-0 tabular-nums" style={{ color: THEME.text }}>
             +{heroCard.xpEarned.toLocaleString()} XP
           </span>
         </div>
