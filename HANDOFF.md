@@ -3,15 +3,21 @@
 ## Where things are
 - **Branch:** `ui/redesign-light`, created from `feature/card-corrections` at `2b6a687`. That commit carries the photo fix and the "Wrong car?" corrections, and the full e2e passed 70/70 on it.
 - **Redesign plan:** approved by the owner. It is in `docs/ui-migration/redesign/PLAN.md`, so read it first.
-- **Done:** nothing has been implemented yet. The plan is approved; card style **A "Photo on top"** and the font **Manrope** were chosen, and light mode is phased.
-- **Next:** Phase 0 in PLAN.md:
-  1. Add D49 to `docs/ui-migration/DECISIONS.md`.
-  2. Add the phase list to `PROGRESS.md`.
-  3. Change rules 1 and 8 in `CLAUDE.md` and `CLAUDE_UI_RULES.md` to point at D49.
-  4. Write `docs/ui-migration/redesign/card-samples.html`, sample A as described in PLAN.md phase 4.
-  5. Take the "before" screenshots at 375 px.
+- **Done:**
+  - Phase 0, commit `b7b094d`: D49, rules, `card-samples.html`, before screenshots.
+  - Phase 1, commit `dbbcd16`:
+    - `src/ui/themeMode.ts` with a Settings → Appearance "Theme" switch, light by default;
+    - light and dark tokens in `src/ui/theme.css` and `tokens.ts`, plus app-wide `--apex-*` variables in `src/index.css`;
+    - Manrope everywhere through `src/ui/fonts.css`, where the old family names are aliases;
+    - the font CDN removed from `index.html`.
+- **Next: Phase 2, Home** (PLAN.md):
+  - remove `AmbientGlow` and `HeroCardAura` from `HomeScreen.tsx` and `HeroCardCarousel.tsx`;
+  - make `AmbientBackground.tsx` (mounted by the protected `App.tsx`) a solid `var(--apex-bg)`;
+  - Home with plain rows and no boxes, bigger text, `--apex-*` colours;
+  - the carousel without `rotateY`, `filter: brightness` or perspective.
 
-  Then do Phase 1 (theme, tokens, Manrope).
+  Screens not converted yet stay dark until their phase.
+- **Screenshots:** `node scripts/ui-migration/redesign-shots.mjs <label> [light|dark]`, saved to `docs/ui-migration/visual-diff/redesign/<label>-<theme>/`.
 
 ## Exact next commands
 ```
