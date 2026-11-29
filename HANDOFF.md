@@ -20,14 +20,20 @@
   - Phase 4, commit `4113ece`: plain `RelicCard` (sample A); Home carousel uses the compact card, about 12% smaller.
     - Gate: e2e 35/36 + 35/35. The one failure was the streak countdown, which passed 2/2 on rerun (timing flake).
     - Scanner 12/15 = baseline.
-- **Next: Phase 5**, the remaining dark screens, one commit each. Replace `COLORS.*` with `THEME.*` (`src/utils/designTokens.ts`), and remove gradients, glows, blur and drop shadows. In order:
-  1. `GarageScreen.tsx` (header, filter chips);
-  2. `DiscoveryReveal.tsx` and `UnboxingReveal.tsx` (reveal screen; the card itself is done);
-  3. `Card3DDetail.tsx` (detail screen, gold "Close card" button);
-  4. `SocialScreen` / `FeedScrollList`;
-  5. `MapScreen`;
-  6. `OnboardingModal`, `HomeHeader` (old header), `ConfettiCelebration`;
-  7. the old modals.
+  - Phase 5a, commit `c1cdcae`: Garage, reveal (`DiscoveryReveal`), card detail (`Card3DDetail`) and the old `HeaderBar`, light and plain.
+- **Next: Phase 5b**, the remaining dark screens, one commit each.
+  - **How:**
+    1. Run `node scripts/ui-migration/redesign-theme-convert.cjs <file>` (`COLORS.*` → `THEME.*`).
+    2. Run `node scripts/ui-migration/redesign-class-convert.cjs <file>` (dark Tailwind classes → `var(--apex-*)`; removes blur, shadows and gradients).
+    3. Fix leftover hex colours by hand.
+    4. Screenshot with `redesign-shots.mjs`.
+  - **Screens, in order:**
+    1. `UnboxingReveal.tsx`;
+    2. `SocialScreen` / `FeedScrollList`;
+    3. `MapScreen`;
+    4. `OnboardingModal`, `HomeHeader` (old header), `ConfettiCelebration`;
+    5. the old modals (`MasteryTierModal`, `TimedQuestConfirmModal`, coin shop and so on).
+  - **Known flaky e2e tests** (pass on rerun): the streak countdown tick, the composer draft restore.
 
   Grep list: `gradient|glow|blur|drop-shadow|sparkle|italic|#F2C14E|#E8B84B|COLORS\.`. After that, remove the alias faces in `src/ui/fonts.css` once no component names an old font.
 - **Screenshots:** `node scripts/ui-migration/redesign-shots.mjs <label> [light|dark]`, saved to `docs/ui-migration/visual-diff/redesign/<label>-<theme>/`.
