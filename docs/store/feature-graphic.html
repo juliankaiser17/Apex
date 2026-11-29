@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Apex feature graphic</title>
+<!-- Google Play feature graphic, 1024×500, plain light redesign (D49). Rendered by scripts/ui-migration/store-shots.mjs. -->
+<style>
+@font-face { font-family: 'M'; font-weight: 400 500; src: url('/src/ui/fonts/manrope-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'M'; font-weight: 600 900; src: url('/src/ui/fonts/manrope-latin-600-normal.woff2') format('woff2'); }
+html, body { margin: 0; }
+.fg { width: 1024px; height: 500px; background: #ffffff; position: relative; overflow: hidden; font-family: 'M', sans-serif; color: #111; }
+.copy { position: absolute; left: 72px; top: 0; bottom: 0; width: 470px; display: flex; flex-direction: column; justify-content: center; }
+.brand { font-size: 18px; font-weight: 700; letter-spacing: .42em; }
+h1 { font-size: 58px; line-height: 1.04; margin: 22px 0 18px; font-weight: 800; letter-spacing: -.02em; }
+h1 span { display: block; }
+.sub { font-size: 21px; color: #5c5c5a; font-weight: 500; line-height: 1.4; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #ffd23f; margin-left: 6px; vertical-align: .15em; }
+.cards { position: absolute; right: 64px; top: 50%; transform: translateY(-50%); width: 400px; height: 420px; }
+.card { position: absolute; width: 232px; background: #fff; border: 1.5px solid #d9d9d6; border-radius: 18px; overflow: hidden; }
+.card .ph { height: 176px; background: #ececea center/cover; }
+.card .b { padding: 14px 16px 16px; }
+.mk { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: #5c5c5a; }
+.nm { font-size: 24px; font-weight: 700; margin: 2px 0 10px; }
+.st { display: grid; grid-template-columns: 52px 1fr; gap: 8px; align-items: center; font-size: 12px; color: #5c5c5a; margin: 6px 0; }
+.bar { height: 4px; background: #e6e6e3; border-radius: 2px; } .bar i { display: block; height: 4px; background: #111; border-radius: 2px; }
+.ft { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-top: 12px; }
+.r { display: flex; align-items: center; gap: 6px; } .r i { width: 9px; height: 9px; border-radius: 50%; }
+.c1 { left: 0; top: 36px; transform: rotate(-6deg); }
+.c2 { right: 0; top: 4px; border-color: #ffd23f; transform: rotate(4deg); }
+</style></head>
+<body>
+<div class="fg" id="fg">
+  <div class="copy">
+    <div class="brand">APEX<span class="dot"></span></div>
+    <h1><span>Spot it.</span><span>Scan it.</span><span>Collect it.</span></h1>
+    <div class="sub">Turn the cars you see on the street into collectible cards.</div>
+  </div>
+  <div class="cards">
+    <div class="card c1">
+      <div class="ph" style="background-image:url('/spot_ferrari458.jpg');background-position:center 45%"></div>
+      <div class="b"><div class="mk">FERRARI</div><div class="nm">458 Spider</div>
+        <div class="st">Speed<span class="bar"><i style="width:60%"></i></span></div>
+        <div class="st">Power<span class="bar"><i style="width:35%"></i></span></div>
+        <div class="ft"><span class="r"><i style="background:#c8a97a"></i>Legendary</span><span>+420 XP</span></div></div>
+    </div>
+    <div class="card c2">
+      <div class="ph" style="background-image:url('/bugatti-chiron.png');background-position:center 70%"></div>
+      <div class="b"><div class="mk">BUGATTI</div><div class="nm">Chiron</div>
+        <div class="st">Speed<span class="bar"><i style="width:80%"></i></span></div>
+        <div class="st">Power<span class="bar"><i style="width:94%"></i></span></div>
+        <div class="ft"><span class="r"><i style="background:#ffd23f"></i>Mythic</span><span>+900 XP</span></div></div>
+    </div>
+  </div>
+</div>
+</body></html>

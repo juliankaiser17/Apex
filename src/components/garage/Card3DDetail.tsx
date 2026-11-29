@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
 import { X, RotateCw, Trash2, Undo2, Clock, ArrowLeft, Edit3, Sparkles, CloudOff } from 'lucide-react';
 import type { CarCard } from '../../types/apex';
-import { RARITY_CONFIG } from '../../utils/rarity';
 import { RelicCard } from '../card/RelicCard';
 import { sounds } from '../../utils/audio';
 import { useApexStore } from '../../store/useApexStore';
@@ -79,7 +78,6 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
 
   if (!card) return null;
 
-  const rarityConf = RARITY_CONFIG[card.rarity] || RARITY_CONFIG.rare;
 
   const valuation = getEstimatedMarketValue({
     make: card.make,
@@ -249,7 +247,7 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
 
         {/* Flip Instruction */}
         <div className="flex items-center gap-1.5 text-xs text-[var(--apex-muted)] bg-[var(--apex-surface)] px-3 py-1 rounded-full border border-[var(--apex-line)]">
-          <RotateCw className="w-3 h-3" style={{ color: rarityConf.color }} />
+          <RotateCw className="w-3 h-3" style={{ color: 'var(--apex-text)' }} />
           <span>Tap card to flip</span>
         </div>
 
@@ -267,9 +265,8 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
                   setActiveTab(tab);
                 }}
                 className={`px-3 py-1 rounded-full text-xs font-label uppercase tracking-wide transition-colors ${
-                  activeTab === tab ? 'text-black' : 'text-[var(--apex-muted)] hover:text-[var(--apex-text)] bg-[var(--apex-surface)]'
+                  activeTab === tab ? 'text-[var(--apex-on-primary)] bg-[var(--apex-primary)]' : 'text-[var(--apex-muted)] hover:text-[var(--apex-text)] bg-[var(--apex-surface)]'
                 }`}
-                style={activeTab === tab ? { backgroundColor: rarityConf.color } : undefined}
               >
                 {tab}
               </button>
@@ -289,7 +286,7 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
                   <span className="text-[var(--apex-muted)]">Horsepower</span>
-                  <span className="font-bold" style={{ color: rarityConf.color }}>{card.horsepower ? `${card.horsepower} hp` : '525 hp'}</span>
+                  <span className="font-bold" style={{ color: 'var(--apex-text)' }}>{card.horsepower ? `${card.horsepower} hp` : '525 hp'}</span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
                   <span className="text-[var(--apex-muted)]">Top Speed</span>
@@ -311,7 +308,7 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
                 {card.modsDetected && card.modsDetected.length > 0 ? (
                   card.modsDetected.map((m, idx) => (
                     <div key={idx} className="p-2.5 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)]">
-                      <strong className="block" style={{ color: rarityConf.color }}>{m.part}</strong>
+                      <strong className="block" style={{ color: 'var(--apex-text)' }}>{m.part}</strong>
                       <span className="text-[var(--apex-muted)] text-[11px]">{m.description}</span>
                     </div>
                   ))
@@ -332,7 +329,7 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
                 </div>
                 <div className="p-3 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-1">
                   <span className="text-[var(--apex-muted)] block text-[10px]">Estimated Market Value</span>
-                  <p className="text-sm font-bold" style={{ color: rarityConf.color }}>${valuation.lowUsd.toLocaleString()} – ${valuation.highUsd.toLocaleString()} USD</p>
+                  <p className="text-sm font-bold" style={{ color: 'var(--apex-text)' }}>${valuation.lowUsd.toLocaleString()} – ${valuation.highUsd.toLocaleString()} USD</p>
                   <span className="text-[10px] text-[var(--apex-muted)] block">Est. Market Value Range</span>
                 </div>
 
@@ -359,7 +356,7 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
                 </div>
                 <div className="flex justify-between py-1.5">
                   <span className="text-[var(--apex-muted)]">Power-to-Weight</span>
-                  <span className="font-bold" style={{ color: rarityConf.color }}>{(525 / 1.45).toFixed(0)} hp / ton</span>
+                  <span className="font-bold" style={{ color: 'var(--apex-text)' }}>{(525 / 1.45).toFixed(0)} hp / ton</span>
                 </div>
               </div>
             )}
