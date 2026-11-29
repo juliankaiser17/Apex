@@ -57,17 +57,19 @@ const QuestTicket: React.FC<{
 }> = ({ title, current, target, xpReward, completed, onClick }) => {
   const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
   return (
-    <article onClick={onClick} className="flex items-center gap-4 py-3.5 cursor-pointer" style={{ borderTop: `1px solid ${THEME.line}` }}>
-      <div className="flex-1 min-w-0 flex flex-col gap-2">
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-[16px] font-semibold truncate" style={{ color: THEME.text }}>{title}</h3>
-          <span className="text-[13px] whitespace-nowrap" style={{ color: THEME.muted }}>{completed ? 'Done' : `${current} of ${target}`}</span>
+    // A row inside a grouped list (D49 follow-up): lighter text than the section headings, the count under the title,
+    // and the XP as a small tag, so headings and rows read as different levels.
+    <article onClick={onClick} className="flex items-center gap-3 px-4 py-3.5 cursor-pointer">
+      <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+        <h3 className="text-[15px] font-medium truncate" style={{ color: THEME.text }}>{title}</h3>
+        <div className="flex items-center gap-2.5">
+          <span className="flex-1 block h-[3px] rounded-full overflow-hidden" style={{ background: THEME.track }}>
+            <span className="block h-full rounded-full" style={{ width: `${completed ? 100 : pct}%`, background: THEME.primary }} />
+          </span>
+          <span className="text-[12px] whitespace-nowrap tabular-nums" style={{ color: THEME.muted }}>{completed ? 'Done' : `${current} of ${target}`}</span>
         </div>
-        <span className="block h-1 rounded-full overflow-hidden" style={{ background: THEME.track }}>
-          <span className="block h-full rounded-full" style={{ width: `${completed ? 100 : pct}%`, background: THEME.primary }} />
-        </span>
       </div>
-      <span className="shrink-0 text-[15px] font-bold" style={{ color: THEME.text }}>+{xpReward} XP</span>
+      <span className="shrink-0 text-[12px] font-semibold px-2.5 py-1 rounded-full tabular-nums" style={{ color: THEME.text, background: THEME.card, border: `1px solid ${THEME.line}` }}>+{xpReward} XP</span>
     </article>
   );
 };
@@ -136,7 +138,7 @@ export const HomeScreen: React.FC = () => {
         />
       )}
 
-      <div className="relative pb-40 px-5 space-y-5" style={{ zIndex: 1 }}>
+      <div className="relative pb-40 px-5 space-y-7" style={{ zIndex: 1 }}>
         {/* ─── LEVEL (D49): a plain row, big text, thin black bar ─── */}
         <section
           aria-label="Your level"
@@ -163,12 +165,12 @@ export const HomeScreen: React.FC = () => {
             type="button"
             data-testid="home-pro-entry"
             onClick={() => { hapticTap(); openProPaywall('home'); }}
-            className="w-full flex items-center gap-3 py-3.5 cursor-pointer text-left"
-            style={{ borderTop: `1px solid ${THEME.line}`, borderBottom: `1px solid ${THEME.line}`, color: THEME.text }}
+            className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl cursor-pointer text-left"
+            style={{ background: THEME.surface, color: THEME.text }}
           >
             <span aria-hidden="true" className="w-2 h-2 rounded-full shrink-0" style={{ background: THEME.highlight }} />
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-              <span className="text-[16px] font-bold">Apex Pro</span>
+              <span className="text-[15px] font-semibold">Apex Pro</span>
               <span className="text-[13px] truncate" style={{ color: THEME.muted }}>30 scans a day instead of 10</span>
             </span>
             <ChevronRight className="w-5 h-5 shrink-0" style={{ color: THEME.muted }} />
@@ -179,7 +181,7 @@ export const HomeScreen: React.FC = () => {
         <HeroCardCarousel infoRowRef={heroInfoRef} onHeroChange={(card) => setPinnedHeroName(card ? `${card.make} ${card.model}` : null)} />
 
         {/* ─── DAILY SPOTLIGHT ─── */}
-        <section aria-label="Daily spotlight" className="flex flex-col gap-2.5 pt-5" style={{ borderTop: `1px solid ${THEME.line}` }}>
+        <section aria-label="Daily spotlight" className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-semibold uppercase" style={{ letterSpacing: '0.08em', color: THEME.muted }}>Daily spotlight</span>
             {activeQuest && (
@@ -188,7 +190,8 @@ export const HomeScreen: React.FC = () => {
               </span>
             )}
           </div>
-          <h2 className="text-[26px] font-bold leading-tight truncate">
+          <div className="flex flex-col gap-3 px-4 py-4 rounded-2xl" style={{ background: THEME.surface }}>
+          <h2 className="text-[20px] font-bold leading-snug line-clamp-2">
             {activeQuest ? activeQuest.title : 'Scan a car'}
           </h2>
           {activeQuest && (
@@ -204,12 +207,13 @@ export const HomeScreen: React.FC = () => {
               </span>
             </div>
           )}
+          </div>
         </section>
 
         {/* ─── QUESTS ─── */}
-        <section aria-label="Quests" className="flex flex-col gap-1 pt-3 pb-2">
-        <div className="flex items-center justify-between pb-2">
-          <h2 className="text-[22px] font-bold">Quests</h2>
+        <section aria-label="Quests" className="flex flex-col gap-3 pb-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[24px] font-bold" style={{ letterSpacing: '-0.01em' }}>Quests</h2>
           <div className="flex gap-4">
             {(['quests', 'missions'] as const).map((s) => (
               <button
@@ -225,7 +229,7 @@ export const HomeScreen: React.FC = () => {
         </div>
 
         {section === 'quests' ? (
-          <div className="flex flex-col">
+          <div className="flex flex-col rounded-2xl overflow-hidden [&>*+*]:border-t [&>*+*]:border-[var(--apex-line)]" style={{ background: THEME.surface }}>
             {listedQuests.map((q) => (
               <QuestTicket
                 key={q.id}
@@ -249,13 +253,13 @@ export const HomeScreen: React.FC = () => {
             )}
           </div>
         ) : (
-          <div className="flex flex-col">
+          <div className="flex flex-col rounded-2xl overflow-hidden [&>*+*]:border-t [&>*+*]:border-[var(--apex-line)]" style={{ background: THEME.surface }}>
             {dailyMissions.map((m) => (
               <div
                 key={m.id}
                 onClick={() => handleMissionClick(m)}
-                className="flex items-center justify-between py-3.5 cursor-pointer"
-                style={{ borderTop: `1px solid ${THEME.line}`, opacity: m.completed ? 0.55 : 1 }}
+                className="flex items-center justify-between px-4 py-3.5 cursor-pointer"
+                style={{ opacity: m.completed ? 0.55 : 1 }}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   {m.completed ? (
@@ -265,17 +269,17 @@ export const HomeScreen: React.FC = () => {
                   ) : (
                     <div className="w-5 h-5 rounded-full shrink-0" style={{ border: `1.5px solid ${THEME.line}` }} />
                   )}
-                  <span className={`text-[16px] truncate ${m.completed ? 'line-through' : 'font-semibold'}`} style={{ color: m.completed ? THEME.muted : THEME.text }}>
+                  <span className={`text-[15px] truncate ${m.completed ? 'line-through' : 'font-medium'}`} style={{ color: m.completed ? THEME.muted : THEME.text }}>
                     {m.title}
                   </span>
                 </div>
-                <span className="text-[15px] font-bold shrink-0 ml-2" style={{ color: THEME.text }}>+{m.xpReward} XP</span>
+                <span className="text-[12px] font-semibold shrink-0 ml-2 px-2.5 py-1 rounded-full tabular-nums" style={{ color: THEME.text, background: THEME.card, border: `1px solid ${THEME.line}` }}>+{m.xpReward} XP</span>
               </div>
             ))}
             {toast && (
               <div
-                className="mt-2 py-2.5 text-[13px] font-medium flex items-center justify-between"
-                style={{ borderTop: `1px solid ${THEME.line}`, color: THEME.text }}
+                className="px-4 py-3 text-[13px] font-medium flex items-center justify-between"
+                style={{ color: THEME.text }}
               >
                 <span>{toast.message}</span>
                 {toast.isError && (

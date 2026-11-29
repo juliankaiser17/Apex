@@ -42,6 +42,11 @@ try {
   await sleep(1500);
   const shot = async name => { await page.screenshot({ path: path.join(out, `${name}.png`) }); console.log(`saved ${out}/${name}.png`); };
   await shot('home');
+  await page.evaluate(() => window.scrollTo(0, 700));
+  await sleep(600);
+  await shot('home-scrolled');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(300);
   await page.click('button[aria-label="Garage"]');
   await sleep(1200);
   await shot('garage');

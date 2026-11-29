@@ -514,6 +514,31 @@ test('notifications (F03): Join closes the drawer and opens the existing hunt fl
   assert(state.read === true, 'hunt notification not marked read on Join');
 });
 
+// owner, 2026-11-29: the notifications drawer (and every sheet) closes with a swipe down anywhere, not only on the handle
+test('notifications: swipe down anywhere on the drawer closes it; a short pull springs back', async ({ page }) => {
+  await bootApp(page);
+  const drawer = page.locator('[role="dialog"][aria-labelledby="ntf-title"]');
+  const swipe = (dy, steps = 6) => page.evaluate(async ([dy, steps]) => {
+    const el = document.querySelector('[role="dialog"][aria-labelledby="ntf-title"]');
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y0 = r.top + 140;
+    const t = y => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+    const fire = (type, y) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [t(y)], changedTouches: [t(y)] }));
+    fire('touchstart', y0);
+    // ~30 ms per step, like a finger (a 1 ms synthetic swipe would count as a fast flick, which also closes)
+    for (let i = 1; i <= steps; i++) { await new Promise(r => setTimeout(r, 30)); fire('touchmove', y0 + (dy * i) / steps); }
+    fire('touchend', y0 + dy);
+  }, [dy, steps]);
+  await page.click('[data-testid="app-header"] button[aria-label^="Notifications"]');
+  await drawer.waitFor({ timeout: 5000 });
+  await page.waitForTimeout(400);
+  await swipe(40);
+  await page.waitForTimeout(500);
+  assert((await drawer.count()) === 1, 'a short pull closed the drawer');
+  await swipe(220);
+  await drawer.waitFor({ state: 'detached', timeout: 3000 });
+}, { context: { hasTouch: true } });
+
 // Legal sprint A4: simulated Hunts are hidden by default: no Hunt cards / tab in the drawer, no Hunt screen, no map rows.
 test('hunts hidden (A4): simulated Hunts never show without VITE_HUNTS', async ({ page }) => {
   await bootApp(page);

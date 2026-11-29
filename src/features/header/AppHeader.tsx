@@ -127,7 +127,8 @@ export function AppHeader({ pinTriggerRef, pinnedTitle, onPinnedTitleClick }: Ap
     <UiRoot style={{ position: 'sticky', top: 0, zIndex: 30 }}>
       <header
         data-testid="app-header"
-        style={{ boxSizing: 'border-box', padding: '48px 12px 8px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', background: `linear-gradient(rgba(10,11,13,${alpha}) 68%, transparent)` }}
+        // D49: solid theme background (from UiRoot), no dark gradient; a hairline appears once the page scrolls
+        style={{ boxSizing: 'border-box', padding: '48px 12px 8px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', background: 'var(--bg)', borderBottom: `1px solid ${alpha > 0.5 ? 'var(--hairline)' : 'transparent'}`, transition: 'border-color 200ms' }}
       >
         <div style={{ position: 'relative', height: 44, flex: 1, minWidth: 0, maxWidth: 200 }}>
           <div aria-hidden={showName} style={{ position: 'absolute', left: 0, top: 0, height: 44, display: 'flex', alignItems: 'center', gap: 10, opacity: showName ? 0 : 1, transition: fade }}>
@@ -143,7 +144,7 @@ export function AppHeader({ pinTriggerRef, pinnedTitle, onPinnedTitleClick }: Ap
               tabIndex={showName ? 0 : -1}
               aria-hidden={!showName}
               aria-label={headerCopy.backToTop(pinnedTitle)}
-              style={{ position: 'absolute', left: 0, top: 0, height: 44, maxWidth: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: 0, background: 'none', border: 0, color: 'var(--rarity-mythic, #efe6da)', cursor: 'pointer', opacity: showName ? 1 : 0, pointerEvents: showName ? 'auto' : 'none', transition: fade }}
+              style={{ position: 'absolute', left: 0, top: 0, height: 44, maxWidth: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: 0, background: 'none', border: 0, color: 'var(--text)', cursor: 'pointer', opacity: showName ? 1 : 0, pointerEvents: showName ? 'auto' : 'none', transition: fade }}
             >
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" style={{ flex: 'none' }}>
                 <path d="M3 10l5-5 5 5" />
