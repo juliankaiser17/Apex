@@ -344,6 +344,7 @@
 /* left 3px -> 22px, as a transform (4A.2: never animate left) */
 .apex-ui .ui-switch[aria-checked='true'] .ui-switch-knob {
   transform: translateX(19px);
+  background: var(--on-accent); /* D49: the track is black (light) / white (dark), so the knob flips */
 }
 .apex-ui .ui-switch[aria-disabled='true'] {
   opacity: 0.4;

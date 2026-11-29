@@ -5,17 +5,51 @@
  * scripts/ui-migration/check-contrast.mjs fails if a value here differs from the CSS.
  */
 
+/** LIGHT theme, the default (DECISIONS D49). */
 export const color = {
-  bg: '#0a0b0d',
-  surface: '#14161a',
-  surfaceGlass: 'rgba(20, 22, 26, 0.78)',
-  surfaceRaised: '#1b1d21',
-  hairline: 'rgba(238, 238, 236, 0.1)',
-  text: '#eeeeec',
-  textMuted: '#8e9199',
-  accent: '#ffd23f',
-  onAccent: '#0a0b0d',
-  accentSoft: 'rgba(255, 210, 63, 0.16)',
+  bg: '#ffffff',
+  surface: '#f3f3f1',
+  surfaceGlass: 'rgba(255, 255, 255, 0.94)',
+  surfaceRaised: '#ffffff',
+  hairline: 'rgba(17, 17, 17, 0.1)',
+  text: '#111111',
+  textMuted: '#5c5c5a',
+  accent: '#111111',
+  onAccent: '#ffffff',
+  accentSoft: 'rgba(17, 17, 17, 0.08)',
+  scrim: 'rgba(0, 0, 0, 0.4)',
+  danger: '#b3261e',
+  success: '#2e7d4f',
+  warn: '#8a5a00',
+  streak: '#c98a00',
+  streakPillBg: 'rgba(255, 210, 63, 0.28)',
+  streakPillBorder: 'rgba(201, 138, 0, 0.45)',
+  streakPillText: '#5c3f00',
+  outlineBorder: 'rgba(17, 17, 17, 0.25)',
+  outlineBorderHover: 'rgba(17, 17, 17, 0.5)',
+  chipBorder: 'rgba(17, 17, 17, 0.2)',
+  radioOff: 'rgba(17, 17, 17, 0.3)',
+  switchOff: '#d6d6d2',
+  segmentedThumb: 'rgba(17, 17, 17, 0.1)',
+  spinnerRing: 'rgba(255, 255, 255, 0.35)',
+  skeletonBase: '#ececea',
+  skeletonHighlight: '#f6f6f4',
+  sheetBorder: 'rgba(17, 17, 17, 0.12)',
+  sheetHandle: 'rgba(17, 17, 17, 0.25)',
+} as const;
+
+/** DARK theme (Settings > Appearance; `:root[data-theme="dark"]`). Same keys. */
+export const colorDark: Record<keyof typeof color, string> = {
+  bg: '#000000',
+  surface: '#111111',
+  surfaceGlass: 'rgba(17, 17, 17, 0.94)',
+  surfaceRaised: '#1a1a1a',
+  hairline: 'rgba(255, 255, 255, 0.12)',
+  text: '#ffffff',
+  textMuted: '#a3a3a0',
+  accent: '#ffffff',
+  onAccent: '#000000',
+  accentSoft: 'rgba(255, 255, 255, 0.12)',
   scrim: 'rgba(0, 0, 0, 0.62)',
   danger: '#e0909e',
   success: '#7fae94',
@@ -24,18 +58,22 @@ export const color = {
   streakPillBg: 'rgba(245, 197, 66, 0.14)',
   streakPillBorder: 'rgba(245, 197, 66, 0.45)',
   streakPillText: '#f8d676',
-  outlineBorder: 'rgba(238, 238, 236, 0.25)',
-  outlineBorderHover: 'rgba(238, 238, 236, 0.5)',
-  chipBorder: 'rgba(238, 238, 236, 0.2)',
-  radioOff: 'rgba(238, 238, 236, 0.3)',
+  outlineBorder: 'rgba(255, 255, 255, 0.25)',
+  outlineBorderHover: 'rgba(255, 255, 255, 0.5)',
+  chipBorder: 'rgba(255, 255, 255, 0.2)',
+  radioOff: 'rgba(255, 255, 255, 0.3)',
   switchOff: '#2a2a2e',
-  segmentedThumb: 'rgba(255, 210, 63, 0.2)',
-  spinnerRing: 'rgba(10, 11, 13, 0.25)',
-  skeletonBase: '#14161a',
-  skeletonHighlight: '#1f2227',
-  sheetBorder: 'rgba(255, 210, 63, 0.35)',
-  sheetHandle: 'rgba(238, 238, 236, 0.25)',
-} as const;
+  segmentedThumb: 'rgba(255, 255, 255, 0.16)',
+  spinnerRing: 'rgba(0, 0, 0, 0.25)',
+  skeletonBase: '#111111',
+  skeletonHighlight: '#1c1c1c',
+  sheetBorder: 'rgba(255, 255, 255, 0.14)',
+  sheetHandle: 'rgba(255, 255, 255, 0.25)',
+};
+
+/** The only yellow (D49): small highlights, the mythic dot and border. The legendary dot uses legendGold. */
+export const highlight = '#ffd23f';
+export const legendGold = '#c8a97a';
 
 /** CSS variable name for each `color` key (same order), used by the drift check. */
 export const colorVar: Record<keyof typeof color, string> = {
@@ -72,20 +110,29 @@ export const colorVar: Record<keyof typeof color, string> = {
 
 /** Rarity colors: functional only, never decoration; unaffected by accent themes. Gold means Legendary only. */
 export const rarity = {
-  common: '#9b978d',
+  common: '#6b6b66',
+  uncommon: '#3f7a5a',
+  rare: '#3d6a91',
+  epic: '#6a4f99',
+  legendary: '#7d5f33',
+  mythic: '#6e5300',
+} as const;
+/** Rarity label colors on the dark theme. */
+export const rarityDark: Record<keyof typeof rarity, string> = {
+  common: '#a3a3a0',
   uncommon: '#7fae94',
   rare: '#7ea6c9',
   epic: '#a48bc9',
   legendary: '#c8a97a',
-  mythic: '#efe6da',
-} as const;
-export const mythicPrism = ['#e9c9d9', '#9fd0e8', '#c9b8f0'] as const;
+  mythic: '#ffd23f',
+};
+export const mythicPrism = ['#ffd23f', '#ffd23f', '#ffd23f'] as const;
 export type RarityTier = keyof typeof rarity;
 
 export const font = {
-  display: "'Apex Barlow Condensed', 'Arial Narrow', sans-serif",
-  body: "'Apex Barlow', system-ui, sans-serif",
-  cardDisplay: "'Apex Cormorant Garamond', Georgia, serif",
+  display: "'Apex Manrope', system-ui, sans-serif",
+  body: "'Apex Manrope', system-ui, sans-serif",
+  cardDisplay: "'Apex Manrope', system-ui, sans-serif",
   cardText: "'Apex Manrope', system-ui, sans-serif",
 } as const;
 

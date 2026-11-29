@@ -9,7 +9,8 @@ import { ChevronRight, ExternalLink } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
 import { useLocalRarity } from '../../hooks/useLocalRarity';
 import { computeAuthoritativeStats } from '../../utils/userStats';
-import { Toggle, toast, tokens } from '../../ui';
+import { Segmented, Toggle, toast, tokens } from '../../ui';
+import { setThemeMode, useThemeMode, type ThemeMode } from '../../ui/themeMode';
 import { openProfileAppearance } from '../profile/appearanceStore';
 import { Row, SectionLabel, rowBtn } from './SettingsSections';
 import { LEGAL_LINKS, settingsCopy as t } from './settingsData';
@@ -27,7 +28,16 @@ const proCopy = {
   free: 'Free',
 };
 
-const valueStyle = { display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 13, flex: 'none' } as const;
+const themeCopy = {
+  title: 'Theme',
+  desc: 'Light or dark, on this device',
+  options: [
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
+  ] as const,
+};
+
+const valueStyle ={ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 13, flex: 'none' } as const;
 
 function NavRow({ title, desc, value, onClick, testId }: { title: string; desc?: string; value?: string; onClick: () => void; testId?: string }) {
   return (
@@ -49,9 +59,16 @@ function NavRow({ title, desc, value, onClick, testId }: { title: string; desc?:
  * not (photo, display name, bio, accent colour, showcase). It opens that window; Settings closes first (D4).
  */
 export function AppearanceSection({ onClose }: { onClose: () => void }) {
+  const mode = useThemeMode();
   return (
     <>
       <SectionLabel>{t.appearance}</SectionLabel>
+      {/* Light / dark (DECISIONS D49): light is the default; saved on this device. */}
+      <Row title={themeCopy.title} desc={themeCopy.desc}>
+        <span data-testid="settings-theme">
+          <Segmented<ThemeMode> aria-label={themeCopy.title} options={themeCopy.options} value={mode} onChange={setThemeMode} />
+        </span>
+      </Row>
       <NavRow
         testId="settings-appearance"
         title={t.appearanceRow}

@@ -529,3 +529,8 @@ Server `claim_mission_reward` treats `profiles.xp` as TOTAL XP and sets `level =
    - Fix in the next protected-store window: merge into the stored `specs` on the server, or retire the action.
 2. **`scheduleCardDeletion` / `cancelCardDeletion`** (`:2785`, `:2820`) save the garage with raw `JSON.stringify` (full photos) to localStorage. That is a quota risk; photos are restored either way since `fix/card-photos`. Fix: use `persistLightweightGarage` (same window).
 3. **Age data (OQ-22)** gates the "Share this photo" option of "Wrong car?" (`apex_is_adult()` returns false, and the app hides the box). Change `apex_is_adult()` and `canOfferPhotoShare()` when the age work lands.
+
+### OQ-30 (owner) Plain light redesign, open points (D49, 2026-11-29)
+1. **Manrope 700 file.** Only 400/500/600 are in the repo (`src/ui/fonts/`); 700–900 use the 600 file (no faux bold). For a true bold, add `manrope-latin-700-normal.woff2` (Fontsource, SIL OFL) to `src/ui/fonts/`. No download was made from here.
+2. **Protected screens keep the old look.** `ScannerModal.tsx` and `AiControlCenterModal.tsx` are protected: their own colours and fonts stay until the owner approves a protected-change window (only the inline font names now render Manrope through the aliases in `src/ui/fonts.css`).
+3. **Android status bar.** `index.html` sets `theme-color` per theme. The native status-bar style (Capacitor config, not touched) may still be "dark"; check on the phone.

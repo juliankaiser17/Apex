@@ -182,9 +182,9 @@ test('drawer and modal close with Escape', async ({ page }) => {
   }
 });
 
-test('fonts: the four self-hosted families load', async ({ page }) => {
+test('fonts (D49): self-hosted Manrope loads at every weight the app uses', async ({ page }) => {
   const res = await page.evaluate(async () => {
-    const faces = ["600 16px 'Apex Barlow Condensed'", "500 14px 'Apex Barlow'", "italic 500 16px 'Apex Cormorant Garamond'", "500 16px 'Apex Manrope'"];
+    const faces = ["400 14px 'Apex Manrope'", "500 16px 'Apex Manrope'", "600 16px 'Apex Manrope'", "700 16px 'Apex Manrope'"];
     await Promise.all(faces.map(f => document.fonts.load(f)));
     return faces.map(f => [f, document.fonts.check(f)]);
   });
@@ -318,6 +318,33 @@ test('card photos (fix/card-photos): survive restarts; a dead saved address is r
   // Allowed: the seeded dead address tried before the restore replaces it (as on an affected phone), and this test's
   // own polling fetches of a not-yet-restored blob: / indexeddb:// address. Nothing else may error.
   assert(errors.filter(e => !/Failed to load resource|ERR_FILE_NOT_FOUND|Not allowed to load local resource: blob:|Fetch API cannot load (blob|indexeddb):/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('theme (D49): light by default; Settings switches to dark, which survives a restart; back to light', async ({ page }) => {
+  await bootApp(page);
+  const state = () => page.evaluate(() => ({
+    attr: document.documentElement.dataset.theme,
+    bg: getComputedStyle(document.body).backgroundColor,
+    ui: getComputedStyle(document.querySelector('.apex-ui')).getPropertyValue('--bg').trim(),
+  }));
+  let s = await state();
+  assert(s.attr === 'light' && s.bg === 'rgb(255, 255, 255)' && s.ui === '#ffffff', `default is not light: ${JSON.stringify(s)}`);
+  await page.click('[data-testid="header-gear"]');
+  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+  const group = page.locator('[role="radiogroup"][aria-label="Theme"]');
+  assert((await group.count()) === 1, 'Settings has no Theme control');
+  await group.locator('[role="radio"]:has-text("Dark")').click();
+  s = await state();
+  assert(s.attr === 'dark' && s.bg === 'rgb(0, 0, 0)' && s.ui === '#000000', `dark not applied: ${JSON.stringify(s)}`);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[data-testid="app-header"]', { timeout: 20000 });
+  s = await state();
+  assert(s.attr === 'dark', `dark not kept after a restart: ${JSON.stringify(s)}`);
+  await page.click('[data-testid="header-gear"]');
+  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+  await page.locator('[role="radiogroup"][aria-label="Theme"] [role="radio"]:has-text("Light")').click();
+  s = await state();
+  assert(s.attr === 'light' && s.ui === '#ffffff', `back to light failed: ${JSON.stringify(s)}`);
 });
 
 test('header (F04): Home gear opens the NEW Settings; the old screen is not reachable', async ({ page, errors }) => {
@@ -1268,7 +1295,8 @@ test('chat (F10, item 6, B-11): Message opens the NEW Chat; initial for no photo
   assert(texts.join('|') === 'Saw your F40 post.|Where was this?|Underground garage near the hotel.', `order: ${texts}`);
   // bubbles: accent for mine (right), surface for theirs (left), Comments radii
   const st = await chat.locator('.ch-bubble').evaluateAll(els => els.map(e => { const s = getComputedStyle(e); return [s.backgroundColor, s.borderBottomLeftRadius, s.borderBottomRightRadius, Math.round(e.getBoundingClientRect().right)]; }));
-  assert(st[2][0] === 'rgb(255, 210, 63)' && st[0][0] === 'rgb(20, 22, 26)', `bubble colours ${st.map(s => s[0])}`);
+  // D49 light theme: mine = accent (black), theirs = surface (light grey)
+  assert(st[2][0] === 'rgb(17, 17, 17)' && st[0][0] === 'rgb(243, 243, 241)', `bubble colours ${st.map(s => s[0])}`);
   assert(st[0][1] === '4px' && st[2][2] === '4px' && st[2][3] > st[0][3], `bubble shape ${JSON.stringify(st)}`);
   assert((await upper(chat.locator('[data-testid="ch-state"]'))).startsWith('SEEN '), `seen: ${await chat.locator('[data-testid="ch-state"]').innerText()}`);
   // send: disabled when empty; shown at once; written with a nonce; "Sent"

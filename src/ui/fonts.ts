@@ -1,14 +1,13 @@
 /**
- * Preloads the critical font weights (brief §4.2) and lets callers wait for them, e.g. before a card-to-image export.
- * The URLs are Vite-hashed bundle assets: offline-safe inside the Capacitor shell, never a CDN.
+ * Preloads the critical font weights and lets callers wait for them, e.g. before a card-to-image export.
+ * Manrope only (DECISIONS D49). The URLs are Vite-hashed bundle assets: offline-safe inside the Capacitor shell,
+ * never a CDN.
  */
-import barlow500 from './fonts/barlow-latin-500-normal.woff2?url';
-import barlow600 from './fonts/barlow-latin-600-normal.woff2?url';
-import barlowCond600 from './fonts/barlow-condensed-latin-600-normal.woff2?url';
-import cormorant500i from './fonts/cormorant-garamond-latin-500-italic.woff2?url';
+import manrope400 from './fonts/manrope-latin-400-normal.woff2?url';
 import manrope500 from './fonts/manrope-latin-500-normal.woff2?url';
+import manrope600 from './fonts/manrope-latin-600-normal.woff2?url';
 
-const CRITICAL = [barlow500, barlow600, barlowCond600, cormorant500i, manrope500];
+const CRITICAL = [manrope400, manrope500, manrope600];
 
 let preloaded = false;
 
@@ -28,7 +27,7 @@ export function preloadCriticalFonts(doc: Document = document): void {
 }
 
 /** The faces a card export needs; resolves when they are loaded (or reports which failed). */
-export const CARD_FONT_FACES = ["italic 500 16px 'Apex Cormorant Garamond'", "500 16px 'Apex Manrope'", "600 16px 'Apex Manrope'"];
+export const CARD_FONT_FACES = ["500 16px 'Apex Manrope'", "600 16px 'Apex Manrope'", "700 16px 'Apex Manrope'"];
 
 export async function fontsReady(faces: string[] = CARD_FONT_FACES): Promise<{ ok: boolean; missing: string[] }> {
   if (typeof document === 'undefined' || !document.fonts) return { ok: false, missing: faces };

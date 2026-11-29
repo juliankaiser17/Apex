@@ -22,6 +22,7 @@
   --color-ui-accent: var(--accent);
   --color-ui-on-accent: var(--on-accent);
   --color-ui-accent-soft: var(--accent-soft);
+  --color-ui-highlight: var(--highlight);
   --color-ui-scrim: var(--scrim);
   --color-ui-danger: var(--danger);
   --color-ui-success: var(--success);
@@ -47,57 +48,60 @@
 }
 
 .apex-ui {
-  /* §4.1 colors */
-  --bg: #0a0b0d;
-  --surface: #14161a;
-  --surface-glass: rgba(20, 22, 26, 0.78);
-  --surface-raised: #1b1d21;
-  --hairline: rgba(238, 238, 236, 0.1);
-  --text: #eeeeec;
-  --text-muted: #8e9199;
-  --accent: #ffd23f;
-  --on-accent: #0a0b0d;
-  --accent-soft: rgba(255, 210, 63, 0.16);
-  --scrim: rgba(0, 0, 0, 0.62);
-  --danger: #e0909e;
-  --success: #7fae94;
-  --warn: #d9a441;
-  --streak: #f5c542;
-  --streak-pill-bg: rgba(245, 197, 66, 0.14);
-  --streak-pill-border: rgba(245, 197, 66, 0.45);
-  --streak-pill-text: #f8d676;
+  /* colors: LIGHT is the default (DECISIONS D49). Black and white carry the UI; --highlight (#ffd23f) is the only
+     yellow and is used for small highlights. Dark values: the [data-theme="dark"] block below. */
+  --bg: #ffffff;
+  --surface: #f3f3f1;
+  --surface-glass: rgba(255, 255, 255, 0.94);
+  --surface-raised: #ffffff;
+  --hairline: rgba(17, 17, 17, 0.1);
+  --text: #111111;
+  --text-muted: #5c5c5a;
+  --accent: #111111;
+  --on-accent: #ffffff;
+  --accent-soft: rgba(17, 17, 17, 0.08);
+  --highlight: #ffd23f;
+  --scrim: rgba(0, 0, 0, 0.4);
+  --danger: #b3261e;
+  --success: #2e7d4f;
+  --warn: #8a5a00;
+  --streak: #c98a00;
+  --streak-pill-bg: rgba(255, 210, 63, 0.28);
+  --streak-pill-border: rgba(201, 138, 0, 0.45);
+  --streak-pill-text: #5c3f00;
 
-  /* rarity: functional colors, never decoration; never change with the accent theme */
-  --rarity-common: #9b978d;
-  --rarity-uncommon: #7fae94;
-  --rarity-rare: #7ea6c9;
-  --rarity-epic: #a48bc9;
-  --rarity-legendary: #c8a97a;
-  --rarity-mythic: #efe6da;
-  --mythic-prism-1: #e9c9d9;
-  --mythic-prism-2: #9fd0e8;
-  --mythic-prism-3: #c9b8f0;
+  /* rarity: functional label colors, never decoration. Dots and borders use --highlight (mythic) / --legend-gold. */
+  --rarity-common: #6b6b66;
+  --rarity-uncommon: #3f7a5a;
+  --rarity-rare: #3d6a91;
+  --rarity-epic: #6a4f99;
+  --rarity-legendary: #7d5f33;
+  --rarity-mythic: #6e5300;
+  --legend-gold: #c8a97a;
+  --mythic-prism-1: #ffd23f;
+  --mythic-prism-2: #ffd23f;
+  --mythic-prism-3: #ffd23f;
 
-  /* control values from the Motion board (Motion.dc.html) */
-  --outline-border: rgba(238, 238, 236, 0.25);
-  --outline-border-hover: rgba(238, 238, 236, 0.5);
-  --chip-border: rgba(238, 238, 236, 0.2);
-  --radio-off: rgba(238, 238, 236, 0.3);
-  --switch-off: #2a2a2e;
-  --segmented-thumb: rgba(255, 210, 63, 0.2);
-  --spinner-ring: rgba(10, 11, 13, 0.25);
-  --skeleton-base: #14161a;
-  --skeleton-highlight: #1f2227;
-  --sheet-border: rgba(255, 210, 63, 0.35);
-  --sheet-handle: rgba(238, 238, 236, 0.25);
-  --scan-glow: 0 0 24px rgba(255, 210, 63, 0.35);
-  --profile-glow: 0 0 22px rgba(255, 210, 63, 0.3);
-  --header-fade: linear-gradient(var(--bg) 66%, transparent);
+  /* control values */
+  --outline-border: rgba(17, 17, 17, 0.25);
+  --outline-border-hover: rgba(17, 17, 17, 0.5);
+  --chip-border: rgba(17, 17, 17, 0.2);
+  --radio-off: rgba(17, 17, 17, 0.3);
+  --switch-off: #d6d6d2;
+  --segmented-thumb: rgba(17, 17, 17, 0.1);
+  --spinner-ring: rgba(255, 255, 255, 0.35);
+  --skeleton-base: #ececea;
+  --skeleton-highlight: #f6f6f4;
+  --sheet-border: rgba(17, 17, 17, 0.12);
+  --sheet-handle: rgba(17, 17, 17, 0.25);
+  --scan-glow: none;
+  --profile-glow: none;
+  --header-fade: var(--bg);
 
-  /* §4.2 type */
-  --font-display: 'Apex Barlow Condensed', 'Arial Narrow', sans-serif;
-  --font-body: 'Apex Barlow', system-ui, sans-serif;
-  --font-card-display: 'Apex Cormorant Garamond', Georgia, serif;
+  /* type (D49): Manrope everywhere */
+  --font-display: 'Apex Manrope', system-ui, sans-serif;
+  --font-body: 'Apex Manrope', system-ui, sans-serif;
+  --font-card-display: 'Apex Manrope', system-ui, sans-serif;
   --font-card-text: 'Apex Manrope', system-ui, sans-serif;
 
   /* §4.3 shape and spacing */
@@ -111,12 +115,52 @@
   --sheet-max-height: 70%;
 }
 
+/* DARK theme (Settings > Appearance). Only colors change: solid black, white as the primary. */
+:root[data-theme="dark"] .apex-ui {
+  --bg: #000000;
+  --surface: #111111;
+  --surface-glass: rgba(17, 17, 17, 0.94);
+  --surface-raised: #1a1a1a;
+  --hairline: rgba(255, 255, 255, 0.12);
+  --text: #ffffff;
+  --text-muted: #a3a3a0;
+  --accent: #ffffff;
+  --on-accent: #000000;
+  --accent-soft: rgba(255, 255, 255, 0.12);
+  --highlight: #ffd23f;
+  --scrim: rgba(0, 0, 0, 0.62);
+  --danger: #e0909e;
+  --success: #7fae94;
+  --warn: #d9a441;
+  --streak: #f5c542;
+  --streak-pill-bg: rgba(245, 197, 66, 0.14);
+  --streak-pill-border: rgba(245, 197, 66, 0.45);
+  --streak-pill-text: #f8d676;
+  --rarity-common: #a3a3a0;
+  --rarity-uncommon: #7fae94;
+  --rarity-rare: #7ea6c9;
+  --rarity-epic: #a48bc9;
+  --rarity-legendary: #c8a97a;
+  --rarity-mythic: #ffd23f;
+  --outline-border: rgba(255, 255, 255, 0.25);
+  --outline-border-hover: rgba(255, 255, 255, 0.5);
+  --chip-border: rgba(255, 255, 255, 0.2);
+  --radio-off: rgba(255, 255, 255, 0.3);
+  --switch-off: #2a2a2e;
+  --segmented-thumb: rgba(255, 255, 255, 0.16);
+  --spinner-ring: rgba(0, 0, 0, 0.25);
+  --skeleton-base: #111111;
+  --skeleton-highlight: #1c1c1c;
+  --sheet-border: rgba(255, 255, 255, 0.14);
+  --sheet-handle: rgba(255, 255, 255, 0.25);
+}
+
 /*
  * Accent themes (brief §4.1): a theme overrides only --accent, --accent-soft and --on-accent.
  * The theme list is OQ-7 (decided in P9); this is the hook it will use, e.g. <div class="apex-ui" data-accent="…">.
  */
 .apex-ui[data-accent] {
-  --accent: var(--theme-accent, #ffd23f);
-  --accent-soft: var(--theme-accent-soft, rgba(255, 210, 63, 0.16));
-  --on-accent: var(--theme-on-accent, #0a0b0d);
+  --accent: var(--theme-accent, #111111);
+  --accent-soft: var(--theme-accent-soft, rgba(17, 17, 17, 0.08));
+  --on-accent: var(--theme-on-accent, #ffffff);
 }

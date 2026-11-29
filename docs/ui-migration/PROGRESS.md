@@ -3,8 +3,8 @@
 ## Plain light redesign (D49, branch `ui/redesign-light` from `2b6a687`; plan `redesign/PLAN.md`)
 | Phase | What | Status |
 |---|---|---|
-| 0 | Records (D49, rules), card sample, before screenshots | In progress |
-| 1 | Theme switch (light default), tokens, Manrope everywhere | Queued |
+| 0 | Records (D49, rules), card sample, before screenshots | **Done** (b7b094d) |
+| 1 | Theme switch (light default), tokens, Manrope everywhere | **Done** (2026-11-29): tsc, lint, build OK; contrast 54/54 (both themes); e2e part 1 35/35, part 2 35/35 after the chat bubble colour assertion was moved to the D49 colours; new theme test PASS; scanner 12/15 = baseline; check:protected OK. Screens: docs/ui-migration/visual-diff/redesign/phase1-light/ |
 | 2 | Home: no glow or aura, fewer boxes, bigger text, carousel lag | Queued |
 | 3 | Camera button and scan overlay simplified | Queued |
 | 4 | Cards (sample A) | Queued |

@@ -1,34 +1,7 @@
 @import "tailwindcss";
 @import "./ui/theme.css"; /* new UI tokens, scoped to .apex-ui (docs/ui-migration, P1) */
 
-/* ═══ APEX REDESIGN — bundled fonts (public/fonts/) ═══ */
-@font-face {
-  font-family: 'Archivo';
-  src: url('/fonts/archivo.woff2') format('woff2');
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Cormorant Garamond';
-  font-style: italic;
-  font-weight: 500;
-  src: url('/fonts/cormorant-500-italic.woff2') format('woff2');
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Cormorant Garamond';
-  font-style: italic;
-  font-weight: 600;
-  src: url('/fonts/cormorant-600-italic.woff2') format('woff2');
-  font-display: swap;
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-weight: 500;
-  src: url('/fonts/plex-mono-500.woff2') format('woff2');
-  font-display: swap;
-}
+@import "./ui/fonts.css"; /* Manrope everywhere (DECISIONS D49); the old family names are aliases to it */
 
 @layer base {
   * {
@@ -37,8 +10,9 @@
   }
   
   html, body {
-    background-color: #0F1012;
-    color: #F4F4F5;
+    background-color: var(--apex-bg);
+    color: var(--apex-text);
+    font-family: 'Apex Manrope', system-ui, sans-serif;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-x pan-y;
   }
@@ -163,16 +137,42 @@
   --rarity-epic: #B084F5;
   --rarity-legendary: #E8B84B;
   --rarity-mythic: #F2EFE6;
+
+  /* App-wide theme (DECISIONS D49), for screens outside .apex-ui. Light is the default; dark below. */
+  --apex-bg: #ffffff;
+  --apex-surface: #f3f3f1;
+  --apex-card: #ffffff;
+  --apex-line: #d9d9d6;
+  --apex-text: #111111;
+  --apex-muted: #5c5c5a;
+  --apex-track: #e6e6e3;
+  --apex-primary: #111111;
+  --apex-on-primary: #ffffff;
+  --apex-highlight: #ffd23f;
+  --apex-legend: #c8a97a;
+  --apex-dot: #bdbdb8;
+  --apex-photo: #ececea;
+}
+:root[data-theme="dark"] {
+  --apex-bg: #000000;
+  --apex-surface: #111111;
+  --apex-card: #111111;
+  --apex-line: #2a2a2a;
+  --apex-text: #ffffff;
+  --apex-muted: #a3a3a0;
+  --apex-track: #2a2a2a;
+  --apex-primary: #ffffff;
+  --apex-on-primary: #000000;
+  --apex-dot: #5a5a5a;
+  --apex-photo: #1c1c1c;
 }
 
-/* ═══ APEX CARD TYPOGRAPHY ═══ */
-.font-display { font-family: 'Playfair Display', Georgia, serif; }
-.font-label { font-family: 'Barlow Condensed', 'Bebas Neue', sans-serif; letter-spacing: 0.16em; }
-.font-data { font-family: 'Barlow Condensed', 'DM Sans', sans-serif; letter-spacing: 0.01em; }
-
-/* ═══ RELIC CARD TYPOGRAPHY (burnt-parchment collectible card) ═══ */
-.font-relic-serif { font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif; font-style: italic; }
-.font-relic-display { font-family: 'Barlow Condensed', 'Oswald', sans-serif; }
+/* ═══ TYPOGRAPHY (D49): Manrope everywhere, no italics ═══ */
+.font-display { font-family: 'Apex Manrope', system-ui, sans-serif; }
+.font-label { font-family: 'Apex Manrope', system-ui, sans-serif; letter-spacing: 0.08em; }
+.font-data { font-family: 'Apex Manrope', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.font-relic-serif { font-family: 'Apex Manrope', system-ui, sans-serif; font-style: normal; }
+.font-relic-display { font-family: 'Apex Manrope', system-ui, sans-serif; }
 
 /* ═══ APEX REDESIGN — card sparkle twinkle ═══ */
 @keyframes apex-twinkle {
@@ -216,10 +216,10 @@
 }
 
 /* ═══ APEX REDESIGN TYPOGRAPHY ═══ */
-.font-apex-ui { font-family: 'Archivo', system-ui, sans-serif; }
-.font-apex-heading { font-family: 'Archivo', system-ui, sans-serif; font-weight: 800; font-stretch: 75%; text-transform: uppercase; }
-.font-apex-serif { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; }
-.font-apex-mono { font-family: 'IBM Plex Mono', monospace; }
+.font-apex-ui { font-family: 'Apex Manrope', system-ui, sans-serif; }
+.font-apex-heading { font-family: 'Apex Manrope', system-ui, sans-serif; font-weight: 700; text-transform: uppercase; }
+.font-apex-serif { font-family: 'Apex Manrope', system-ui, sans-serif; font-style: normal; font-weight: 600; }
+.font-apex-mono { font-family: 'Apex Manrope', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 
 /* ═══ TRADING-CARD SILHOUETTE: ONE SHAPE, ALL RARITIES ═══ */
 /* Chamfered top corners + a shallow pointed banner-tail bottom. Rarity is

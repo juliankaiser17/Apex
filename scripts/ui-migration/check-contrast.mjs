@@ -9,11 +9,16 @@ import { pathToFileURL } from 'node:url';
 import { SCRIPT_REPO_ROOT as REPO } from './protected-lib.mjs';
 
 const css = name => fs.readFileSync(path.join(REPO, 'src', 'ui', name), 'utf8');
-const vars = text => {
-  const block = text.match(/\.apex-ui\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+const vars = (text, re = /\.apex-ui\s*\{([\s\S]*?)\n\}/) => {
+  const block = text.match(re)?.[1] ?? '';
   return Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
 };
-const theme = vars(css('theme.css'));
+// Both themes (DECISIONS D49): light (`.apex-ui`, the default) and dark (`:root[data-theme="dark"] .apex-ui`).
+const light = vars(css('theme.css'));
+const dark = { ...light, ...vars(css('theme.css'), /:root\[data-theme="dark"\]\s*\.apex-ui\s*\{([\s\S]*?)\n\}/) };
+const THEMES = [['light', light, '#ffffff'], ['dark', dark, '#000000']];
+let theme = light;
+let BASE = '#ffffff';
 const motionVars = vars(css('motion.css'));
 const tokens = await import(pathToFileURL(path.join(REPO, 'src', 'ui', 'tokens.ts')).href);
 
@@ -34,7 +39,7 @@ const lum = ([r, g, b]) => {
   const f = v => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
 };
-const ratio = (fgC, bgC, base = '#0a0b0d') => {
+const ratio = (fgC, bgC, base = BASE) => {
   const bg = over(parse(bgC), parse(base));
   const fg = over(parse(fgC), bg);
   const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
@@ -71,24 +76,31 @@ const pairs = [
 ];
 
 let fail = 0;
-console.log('Contrast (WCAG 2.x):');
-for (const [label, fg, bg, min, note] of pairs) {
-  const r = ratio(v(fg), v(bg));
-  const ok = r >= min;
-  if (!ok) fail++;
-  console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${r.toFixed(2).padStart(5)}:1  (min ${min})  ${label}${note ? `  [${note}]` : ''}`);
+for (const [name, t, base] of THEMES) {
+  theme = t;
+  BASE = base;
+  console.log(`Contrast (WCAG 2.x), ${name} theme:`);
+  for (const [label, fg, bg, min, note] of pairs) {
+    const r = ratio(v(fg), v(bg));
+    const ok = r >= min;
+    if (!ok) fail++;
+    console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${r.toFixed(2).padStart(5)}:1  (min ${min})  ${label}${note ? `  [${note}]` : ''}`);
+  }
 }
 
 console.log('\nDrift tokens.ts ↔ CSS:');
 const norm = s => String(s).replace(/\s+/g, '').toLowerCase();
 let drift = 0;
-for (const [key, cssVar] of Object.entries(tokens.colorVar)) {
-  const a = tokens.color[key], b = theme[cssVar];
-  if (norm(a) !== norm(b)) { drift++; console.log(`  FAIL  color.${key} = ${a}  vs  ${cssVar}: ${b}`); }
+for (const [label, colors, rarity, t] of [['color', tokens.color, tokens.rarity, light], ['colorDark', tokens.colorDark, tokens.rarityDark, dark]]) {
+  for (const [key, cssVar] of Object.entries(tokens.colorVar)) {
+    const a = colors[key], b = t[cssVar];
+    if (norm(a) !== norm(b)) { drift++; console.log(`  FAIL  ${label}.${key} = ${a}  vs  ${cssVar}: ${b}`); }
+  }
+  for (const [key, val] of Object.entries(rarity)) {
+    if (norm(val) !== norm(t[`--rarity-${key}`])) { drift++; console.log(`  FAIL  ${label} rarity.${key} = ${val} vs ${t[`--rarity-${key}`]}`); }
+  }
 }
-for (const [key, val] of Object.entries(tokens.rarity)) {
-  if (norm(val) !== norm(theme[`--rarity-${key}`])) { drift++; console.log(`  FAIL  rarity.${key} = ${val} vs ${theme[`--rarity-${key}`]}`); }
-}
+if (norm(tokens.highlight) !== norm(light['--highlight'])) { drift++; console.log('  FAIL  highlight'); }
 for (const [key, cssVar] of Object.entries(tokens.durationVar)) {
   const a = `${tokens.motion.duration[key]}ms`, b = motionVars[cssVar];
   if (norm(a) !== norm(b)) { drift++; console.log(`  FAIL  motion.duration.${key} = ${a}  vs  ${cssVar}: ${b}`); }
@@ -99,5 +111,5 @@ for (const k of ['out', 'spring', 'in']) {
 console.log(drift ? `  ${drift} drifted value(s)` : `  OK: ${Object.keys(tokens.colorVar).length} colors, 6 rarity, ${Object.keys(tokens.durationVar).length} durations, 3 easings match`);
 
 const total = fail + drift;
-console.log(`\n${total ? 'FAIL' : 'OK'}: ${pairs.length - fail}/${pairs.length} contrast pairs pass; ${drift} drift.`);
+console.log(`\n${total ? 'FAIL' : 'OK'}: ${pairs.length * THEMES.length - fail}/${pairs.length * THEMES.length} contrast pairs pass (both themes); ${drift} drift.`);
 process.exit(total ? 1 : 0);

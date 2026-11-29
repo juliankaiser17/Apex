@@ -52,7 +52,7 @@ export function getRarityToken(rarity: RarityTier): RarityToken {
   return RARITY_TOKENS[rarity] || RARITY_TOKENS.rare;
 }
 
-/** Fonts — all bundled locally from public/fonts/. */
-export const FONT_UI = "'Archivo', system-ui, sans-serif";
-export const FONT_SERIF_ITALIC = "'Cormorant Garamond', Georgia, serif";
-export const FONT_MONO = "'IBM Plex Mono', monospace";
+/** Fonts (DECISIONS D49): Manrope everywhere, self-hosted (src/ui/fonts.css). The old names are kept for callers. */
+export const FONT_UI = "'Apex Manrope', system-ui, sans-serif";
+export const FONT_SERIF_ITALIC = "'Apex Manrope', system-ui, sans-serif";
+export const FONT_MONO = "'Apex Manrope', system-ui, sans-serif";

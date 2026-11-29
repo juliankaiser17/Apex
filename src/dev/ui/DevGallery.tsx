@@ -54,9 +54,9 @@ function TokensDemo() {
         ))}
       </div>
       <div className="ui-display" style={{ fontSize: 30, marginTop: 18 }}>Garage</div>
-      <div style={{ fontSize: 14, marginTop: 4 }}>Barlow body 14 · the UI system outside cards.</div>
+      <div style={{ fontSize: 14, marginTop: 4 }}>Manrope body 14 · the UI system outside cards.</div>
       <div className="card-display" style={{ fontSize: 26, marginTop: 12 }}>Jesko Absolut</div>
-      <div className="card-text" style={{ fontSize: 12, marginTop: 2, color: 'var(--text-muted)' }}>Cormorant Garamond italic + Manrope · the card system.</div>
+      <div className="card-text" style={{ fontSize: 12, marginTop: 2, color: 'var(--text-muted)' }}>Manrope · the card system (D49).</div>
     </section>
   );
 }

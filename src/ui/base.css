@@ -16,36 +16,35 @@
   color: inherit;
 }
 
-/* Display: Barlow Condensed 600, uppercase, .02em (page titles 30, section headings 20–26) */
+/* Display (D49): Manrope 700, uppercase, slight tracking (page titles 30, section headings 20–26) */
 .apex-ui .ui-display {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
-  line-height: 1.05;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
 }
-/* Micro-labels ("caps"): Barlow 9–10 px, uppercase, .2em, muted */
+/* Micro-labels ("caps"): Manrope 10 px 600, uppercase, .08em, muted (D49) */
 .apex-ui .ui-caps {
   font-family: var(--font-body);
   font-size: 10px;
-  font-weight: 500;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.08em;
   color: var(--text-muted);
 }
-/* Button labels: Barlow 11–12 px, 600, uppercase, .1–.16em */
+/* Button labels: Manrope 11–12 px, 600, uppercase, .06em (D49) */
 .apex-ui .ui-button-label {
   font-family: var(--font-body);
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.06em;
   font-size: 11px;
 }
 /* Card system: never mixed with the UI system inside one component */
 .apex-ui .card-display {
   font-family: var(--font-card-display);
-  font-style: italic;
-  font-weight: 500;
+  font-weight: 700;
 }
 .apex-ui .card-text {
   font-family: var(--font-card-text);
