@@ -4,7 +4,6 @@ import { Camera, Plus } from 'lucide-react';
 import type { CarCard } from '../../types/apex';
 import { useApexStore } from '../../store/useApexStore';
 import { RelicCard } from '../card/RelicCard';
-import { TornFrame } from '../card/TornFrame';
 import { THEME } from '../../utils/designTokens';
 import { RARITY_CONFIG } from '../../utils/rarity';
 import { sounds } from '../../utils/audio';
@@ -106,8 +105,8 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
   const rarityDot = heroCard.rarity === 'mythic' ? THEME.highlight : heroCard.rarity === 'legendary' ? THEME.legend : THEME.dot;
   const rarityLabel = RARITY_CONFIG[heroCard.rarity]?.label || heroCard.rarity;
 
-  // Active card: clamp(200px, 60vw, 260px) off the viewport, not the (padded) container.
-  const centerWidth = viewportWidth ? Math.round(Math.max(200, Math.min(260, viewportWidth * 0.6))) : null;
+  // Active card: clamp(176px, 53vw, 230px) off the viewport, not the (padded) container (D49: ~12% smaller).
+  const centerWidth = viewportWidth ? Math.round(Math.max(176, Math.min(230, viewportWidth * 0.53))) : null;
   const sideWidth = centerWidth ? Math.round(centerWidth * SIDE_SCALE_RATIO) : null;
   const cardHeight = centerWidth ? Math.round(centerWidth * CARD_ASPECT) : null;
   // Side cards sit mostly past the container's edge — only ~27% of each peeks in.
@@ -158,17 +157,18 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
             {slots.map(({ key, offset, card }) => {
               const isHero = offset === 0;
               const cardNode = card ? (
-                <RelicCard card={card} variant={isHero ? 'full' : 'mini'} intensity={isHero ? 1 : 0.3} />
+                // D49: the compact card at this size (the full card's spec rows need the detail view's width)
+                <RelicCard card={card} variant="mini" />
               ) : (
-                <div aria-label="Scan a car to unlock the next card" style={{ aspectRatio: `${TORN_CARD_W} / ${TORN_CARD_H}` }}>
-                  <TornFrame glowColor="transparent" insetPx={1.5} edgeBackground={THEME.line}>
-                    <div className="w-full h-full flex flex-col items-center justify-center gap-2">
-                      <Plus className="w-[18px] h-[18px]" style={{ color: THEME.muted }} strokeWidth={2} />
-                      <span className="text-[11px] font-semibold text-center px-2" style={{ color: THEME.text }}>
-                        Card #{String(nextSlotNumber).padStart(3, '0')}
-                      </span>
-                    </div>
-                  </TornFrame>
+                <div
+                  aria-label="Scan a car to unlock the next card"
+                  className="w-full flex flex-col items-center justify-center gap-2 rounded-[12px]"
+                  style={{ aspectRatio: `${TORN_CARD_W} / ${TORN_CARD_H}`, border: `1.5px dashed ${THEME.line}`, background: THEME.bg }}
+                >
+                  <Plus className="w-[18px] h-[18px]" style={{ color: THEME.muted }} strokeWidth={2} />
+                  <span className="text-[12px] font-semibold text-center px-2" style={{ color: THEME.text }}>
+                    Card #{String(nextSlotNumber).padStart(3, '0')}
+                  </span>
                 </div>
               );
               return (
