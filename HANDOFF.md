@@ -30,14 +30,22 @@
   - **Done in 5b and 5c** (commits `701be33`, `4d8490d`):
     - 5b: Feed, Map, the Home modals and `UnboxingReveal`;
     - 5c: 20 old modals and sheets (corrections sheet, streak, delete, paywalls, shops, composer, comments, DMs, notifications, vehicle selector, city search, hunts, moderation, old Home header).
-  - **Still dark:**
-    - `ProfileSettingsModal`, `ProfileCustomizationModal`, `BadgesModal`, `PublicProfileModal`;
-    - `OnboardingModal`;
-    - `HuntScreen`, `MediaPostComposerModal`, `SpatialCreationSheet`;
-    - `ImageCropModal` (dark on purpose? decide);
-    - `ConfettiCelebration`.
+  - **Phase 5d**, commit `322ac4e`: old profile modals, onboarding and sign-in, hunts, media composer and confetti.
+  - **Fix**, commit `4011fd5`: inline font names changed to Manrope.
+  - **Redesign phases 0–5 are done.**
+  - **Still dark on purpose:**
+    - `ImageCropModal` (photo editor);
+    - the camera overlays (white on the camera image);
+    - admin and dev panels;
+    - the protected `ScannerModal` and `AiControlCenterModal`.
 
-    Admin and dev panels are left as they are.
+    See OQ-30 in `OPEN_QUESTIONS.md`.
+- **What's left for the owner:**
+  1. Review on a phone (light and dark; Settings → Appearance → Theme).
+  2. Measure Home scrolling on the A54.
+  3. Decide whether to restyle the protected scanner screens (needs a protected window).
+  4. Optionally add the Manrope 700 file.
+  5. Merging and release are the owner's call.
   - **Known flaky e2e tests** (pass on rerun): the streak countdown tick, the composer draft restore, the dev-gallery scan-button page load.
 
   Grep list: `gradient|glow|blur|drop-shadow|sparkle|italic|#F2C14E|#E8B84B|COLORS\.`. After that, remove the alias faces in `src/ui/fonts.css` once no component names an old font.
