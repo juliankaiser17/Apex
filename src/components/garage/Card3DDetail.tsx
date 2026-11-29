@@ -111,7 +111,7 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
 
   return (
     <div 
-      className="fixed inset-0 z-[120] bg-black/95 backdrop-blur-2xl flex flex-col items-center justify-between overflow-y-auto select-none font-sans"
+      className="fixed inset-0 z-[120] bg-[var(--apex-bg)] flex flex-col items-center justify-between overflow-y-auto select-none font-apex-ui"
       style={{
         paddingTop: 'max(env(safe-area-inset-top), 12px)',
         paddingBottom: 'max(env(safe-area-inset-bottom), 12px)'
@@ -121,17 +121,17 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
       }}
     >
       {/* Sticky Top Bar with High-Visibility Back & Close Navigation */}
-      <div className="sticky top-0 z-40 w-full max-w-sm bg-black/90 backdrop-blur-xl px-4 py-2.5 border-b border-white/10 flex items-center justify-between shadow-xl">
+      <div className="sticky top-0 z-40 w-full max-w-sm bg-[var(--apex-bg)] px-4 py-2.5 border-b border-[var(--apex-line)] flex items-center justify-between">
         <button
           onClick={onClose}
-          className="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center gap-1.5 text-white text-xs font-bold active:scale-95 transition-all shadow-md"
+          className="px-3.5 py-1.5 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center gap-1.5 text-[var(--apex-text)] text-xs font-bold active:scale-95 transition-all"
           title="Return to feed"
         >
-          <ArrowLeft className="w-4 h-4 text-white" />
+          <ArrowLeft className="w-4 h-4 text-[var(--apex-text)]" />
           <span>BACK</span>
         </button>
 
-        <span className="text-xs font-semibold text-white/70 tracking-wider uppercase">
+        <span className="text-xs font-semibold text-[var(--apex-muted)] tracking-wider uppercase">
           CARD DETAILS
         </span>
 
@@ -139,7 +139,7 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
           {isCardOwner && (
             <button
               onClick={() => setIsCorrectionOpen(true)}
-              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white/80 hover:text-white transition-colors"
+              className="w-9 h-9 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-muted)] hover:text-[var(--apex-text)] transition-colors"
               title="Suggest Identification Correction"
             >
               <Edit3 className="w-4 h-4" />
@@ -166,7 +166,7 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
           )}
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-95 transition-all shadow-md"
+            className="w-9 h-9 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-text)] active:scale-95 transition-all"
             aria-label="Close vehicle inspection"
           >
             <X className="w-5 h-5" />
@@ -176,21 +176,21 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
 
       {/* Deletion Grace Period Banner */}
       {isPendingDeletion && card.pendingDeletionUntil && (
-        <div className="w-full max-w-sm mt-2 p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-between">
+        <div className="w-full max-w-sm mt-2 p-3 rounded-2xl bg-[#fff1c2] border border-[#e0b84d] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+            <Clock className="w-4 h-4 text-[#8a5a00] shrink-0" />
             <div className="text-left">
-              <span className="text-[11px] font-bold text-amber-300 block leading-tight">
+              <span className="text-[11px] font-bold text-[#8a5a00] block leading-tight">
                 Scheduled for Deletion
               </span>
-              <span className="text-[10px] text-white/70 font-data">
+              <span className="text-[10px] text-[var(--apex-muted)] font-data">
                 {getRemainingTimeStr(card.pendingDeletionUntil)} remaining · Tap Restore to cancel
               </span>
             </div>
           </div>
           <button
             onClick={() => cancelCardDeletion(card.id)}
-            className="px-3 py-1.5 rounded-xl bg-amber-400 text-black font-bold text-xs flex items-center gap-1 hover:bg-amber-300 active:scale-95 transition-all shadow"
+            className="px-3 py-1.5 rounded-xl bg-amber-400 text-black font-bold text-xs flex items-center gap-1 hover:bg-amber-300 active:scale-95 transition-all"
           >
             <Undo2 className="w-3.5 h-3.5" /> Cancel Deletion
           </button>
@@ -199,13 +199,13 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
 
       {/* Unconfirmed Cloud Persistence / Local Cache Warning Banner */}
       {(card.serverRecorded === false || card.cloudSyncError) && (
-        <div className="w-full max-w-sm mt-2 p-3 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center gap-2.5">
-          <CloudOff className="w-4 h-4 text-amber-400 shrink-0" />
+        <div className="w-full max-w-sm mt-2 p-3 rounded-2xl bg-[#fff1c2] border border-[#e0b84d] flex items-center gap-2.5">
+          <CloudOff className="w-4 h-4 text-[#8a5a00] shrink-0" />
           <div className="text-left min-w-0">
-            <span className="text-[11px] font-bold text-amber-300 block leading-tight">
+            <span className="text-[11px] font-bold text-[#8a5a00] block leading-tight">
               Locally Cached · Cloud Persistence Unconfirmed
             </span>
-            <span className="text-[10px] text-white/70 font-data block truncate">
+            <span className="text-[10px] text-[var(--apex-muted)] font-data block truncate">
               {card.cloudSyncError ? `Notice: ${card.cloudSyncError}` : 'Will sync to server when connected'}
             </span>
           </div>
@@ -248,7 +248,7 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
         </motion.div>
 
         {/* Flip Instruction */}
-        <div className="flex items-center gap-1.5 text-xs text-white/50 bg-white/[0.06] px-3 py-1 rounded-full border border-white/[0.08]">
+        <div className="flex items-center gap-1.5 text-xs text-[var(--apex-muted)] bg-[var(--apex-surface)] px-3 py-1 rounded-full border border-[var(--apex-line)]">
           <RotateCw className="w-3 h-3" style={{ color: rarityConf.color }} />
           <span>Tap card to flip</span>
         </div>
@@ -257,8 +257,8 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
         {isCardOwner && <WrongCarButton card={card} />}
 
         {/* Supplementary Data: Mods, History & Foil — kept available below the card */}
-        <div className="w-full max-w-sm rounded-2xl border border-white/[0.08] bg-[#141414] overflow-hidden">
-          <div className="flex gap-1 p-2 border-b border-white/[0.06]">
+        <div className="w-full max-w-sm rounded-2xl border border-[var(--apex-line)] bg-[var(--apex-surface)] overflow-hidden">
+          <div className="flex gap-1 p-2 border-b border-[var(--apex-line)]">
             {(['overview', 'mods', 'history', 'specs'] as const).map((tab) => (
               <button
                 key={tab}
@@ -267,7 +267,7 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
                   setActiveTab(tab);
                 }}
                 className={`px-3 py-1 rounded-full text-xs font-label uppercase tracking-wide transition-colors ${
-                  activeTab === tab ? 'text-black' : 'text-white/50 hover:text-white bg-white/[0.04]'
+                  activeTab === tab ? 'text-black' : 'text-[var(--apex-muted)] hover:text-[var(--apex-text)] bg-[var(--apex-surface)]'
                 }`}
                 style={activeTab === tab ? { backgroundColor: rarityConf.color } : undefined}
               >
@@ -279,29 +279,29 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
           <div className="p-4">
             {activeTab === 'overview' && (
               <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1.5 border-b border-white/[0.04]">
-                  <span className="text-white/50">Production</span>
-                  <span className="text-white font-medium">{card.productionYears || '2022–Present'}</span>
+                <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
+                  <span className="text-[var(--apex-muted)]">Production</span>
+                  <span className="text-[var(--apex-text)] font-medium">{card.productionYears || '2022–Present'}</span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-white/[0.04]">
-                  <span className="text-white/50">Body Style</span>
-                  <span className="text-white font-medium">{card.bodyStyle || 'Coupe'}</span>
+                <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
+                  <span className="text-[var(--apex-muted)]">Body Style</span>
+                  <span className="text-[var(--apex-text)] font-medium">{card.bodyStyle || 'Coupe'}</span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-white/[0.04]">
-                  <span className="text-white/50">Horsepower</span>
+                <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
+                  <span className="text-[var(--apex-muted)]">Horsepower</span>
                   <span className="font-bold" style={{ color: rarityConf.color }}>{card.horsepower ? `${card.horsepower} hp` : '525 hp'}</span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-white/[0.04]">
-                  <span className="text-white/50">Top Speed</span>
-                  <span className="text-white font-medium">{card.topSpeedKmH ? `${card.topSpeedKmH} km/h` : '296 km/h'}</span>
+                <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
+                  <span className="text-[var(--apex-muted)]">Top Speed</span>
+                  <span className="text-[var(--apex-text)] font-medium">{card.topSpeedKmH ? `${card.topSpeedKmH} km/h` : '296 km/h'}</span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-white/[0.04]">
-                  <span className="text-white/50">0–100 km/h</span>
-                  <span className="text-white font-medium">{card.zeroToHundredSec ? `${card.zeroToHundredSec.toFixed(1)} s` : '3.2 s'}</span>
+                <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
+                  <span className="text-[var(--apex-muted)]">0–100 km/h</span>
+                  <span className="text-[var(--apex-text)] font-medium">{card.zeroToHundredSec ? `${card.zeroToHundredSec.toFixed(1)} s` : '3.2 s'}</span>
                 </div>
                 <div className="flex justify-between py-1.5">
-                  <span className="text-white/50">Engine</span>
-                  <span className="text-white font-medium truncate max-w-[170px]">{card.engine || '4.0L Flat-6 NA'}</span>
+                  <span className="text-[var(--apex-muted)]">Engine</span>
+                  <span className="text-[var(--apex-text)] font-medium truncate max-w-[170px]">{card.engine || '4.0L Flat-6 NA'}</span>
                 </div>
               </div>
             )}
@@ -310,15 +310,15 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
               <div className="space-y-2 text-xs">
                 {card.modsDetected && card.modsDetected.length > 0 ? (
                   card.modsDetected.map((m, idx) => (
-                    <div key={idx} className="p-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06]">
+                    <div key={idx} className="p-2.5 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)]">
                       <strong className="block" style={{ color: rarityConf.color }}>{m.part}</strong>
-                      <span className="text-white/60 text-[11px]">{m.description}</span>
+                      <span className="text-[var(--apex-muted)] text-[11px]">{m.description}</span>
                     </div>
                   ))
                 ) : (
-                  <div className="p-4 rounded-xl bg-white/[0.04] border border-white/[0.06] text-center space-y-1">
-                    <span className="text-white font-medium block">Factory OEM Specification</span>
-                    <p className="text-white/40 text-[11px]">Factory aerodynamics, lightweight forged wheels, titanium exhaust.</p>
+                  <div className="p-4 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-center space-y-1">
+                    <span className="text-[var(--apex-text)] font-medium block">Factory OEM Specification</span>
+                    <p className="text-[var(--apex-muted)] text-[11px]">Factory aerodynamics, lightweight forged wheels, titanium exhaust.</p>
                   </div>
                 )}
               </div>
@@ -326,20 +326,20 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
 
             {activeTab === 'history' && (
               <div className="space-y-2 text-xs">
-                <div className="p-3 rounded-xl bg-white/[0.04] border border-white/[0.06] space-y-1">
-                  <span className="text-white/40 block text-[10px]">Origin & Assembly</span>
-                  <p className="text-white text-xs">{card.originCountry || 'Germany'}</p>
+                <div className="p-3 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-1">
+                  <span className="text-[var(--apex-muted)] block text-[10px]">Origin & Assembly</span>
+                  <p className="text-[var(--apex-text)] text-xs">{card.originCountry || 'Germany'}</p>
                 </div>
-                <div className="p-3 rounded-xl bg-white/[0.04] border border-white/[0.06] space-y-1">
-                  <span className="text-white/40 block text-[10px]">Estimated Market Value</span>
+                <div className="p-3 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-1">
+                  <span className="text-[var(--apex-muted)] block text-[10px]">Estimated Market Value</span>
                   <p className="text-sm font-bold" style={{ color: rarityConf.color }}>${valuation.lowUsd.toLocaleString()} – ${valuation.highUsd.toLocaleString()} USD</p>
-                  <span className="text-[10px] text-white/40 block">Est. Market Value Range</span>
+                  <span className="text-[10px] text-[var(--apex-muted)] block">Est. Market Value Range</span>
                 </div>
 
                 <div className="pt-2">
                   <button
                     onClick={() => openSkinShop(card.id)}
-                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 via-amber-400/20 to-yellow-500/20 border border-amber-500/30 text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5 hover:border-amber-400/50 transition-all shadow-md active:scale-98"
+                    className="w-full py-2.5 rounded-xl bg-[var(--apex-surface)] border border-[#e0b84d] text-[#8a5a00] text-xs font-bold flex items-center justify-center gap-1.5 hover:border-[#e0b84d] transition-all active:scale-98"
                   >
                     <Sparkles className="w-3.5 h-3.5" /> Change Card Skin
                   </button>
@@ -349,16 +349,16 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
 
             {activeTab === 'specs' && (
               <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1.5 border-b border-white/[0.04]">
-                  <span className="text-white/50">Kerb Weight</span>
-                  <span className="text-white font-medium">{card.kerbWeightKg || 1450} kg</span>
+                <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
+                  <span className="text-[var(--apex-muted)]">Kerb Weight</span>
+                  <span className="text-[var(--apex-text)] font-medium">{card.kerbWeightKg || 1450} kg</span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-white/[0.04]">
-                  <span className="text-white/50">Torque</span>
-                  <span className="text-white font-medium">{card.torqueNm || 465} Nm</span>
+                <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
+                  <span className="text-[var(--apex-muted)]">Torque</span>
+                  <span className="text-[var(--apex-text)] font-medium">{card.torqueNm || 465} Nm</span>
                 </div>
                 <div className="flex justify-between py-1.5">
-                  <span className="text-white/50">Power-to-Weight</span>
+                  <span className="text-[var(--apex-muted)]">Power-to-Weight</span>
                   <span className="font-bold" style={{ color: rarityConf.color }}>{(525 / 1.45).toFixed(0)} hp / ton</span>
                 </div>
               </div>
@@ -368,10 +368,10 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
       </div>
 
       {/* Sticky Bottom Action */}
-      <div className="sticky bottom-0 z-40 w-full max-w-sm bg-black/90 backdrop-blur-xl px-4 py-3 border-t border-white/10 shadow-2xl">
+      <div className="sticky bottom-0 z-40 w-full max-w-sm bg-[var(--apex-bg)] px-4 py-3 border-t border-[var(--apex-line)]">
         <button
           onClick={onClose}
-          className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#E8B84B] to-[#C9972F] text-black font-bold text-sm tracking-wide shadow-[0_4px_24px_rgba(232,184,75,0.35)] active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+          className="w-full py-3 rounded-2xl bg-[var(--apex-primary)] text-[var(--apex-on-primary)] font-bold text-sm tracking-wide active:scale-[0.98] transition-all flex items-center justify-center gap-2"
         >
           <ArrowLeft className="w-4 h-4" /> CLOSE CARD & RETURN
         </button>

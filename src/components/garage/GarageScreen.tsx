@@ -7,8 +7,7 @@ import { sounds } from '../../utils/audio';
 import { getOptimizedImageUrl } from '../../utils/imageUrl';
 import { hapticTap, hapticImpact } from '../../utils/haptics';
 import { RelicCard } from '../card/RelicCard';
-import { TornFrame } from '../card/TornFrame';
-import { COLORS, getRarityToken } from '../../utils/designTokens';
+import { THEME, getRarityToken } from '../../utils/designTokens';
 
 const INITIAL_RENDER_LIMIT = 24;
 const RARITY_FILTERS: RarityTier[] = ['mythic', 'legendary', 'epic', 'rare', 'uncommon', 'common'];
@@ -24,7 +23,7 @@ const GarageListCard = React.memo<{ card: CarCard; onClick: (card: CarCard) => v
     <div
       onClick={() => onClick(card)}
       className="p-3 rounded-2xl flex items-center justify-between gap-3 cursor-pointer active:scale-[0.98] transition-all"
-      style={{ background: COLORS.surface, border: `1px solid ${card.pendingDeletionUntil ? 'rgba(245,158,11,0.5)' : COLORS.border}` }}
+      style={{ background: THEME.surface, border: `1px solid ${card.pendingDeletionUntil ? 'rgba(245,158,11,0.5)' : THEME.line}` }}
     >
       <div className="flex items-center gap-3.5 min-w-0">
         <img
@@ -33,7 +32,7 @@ const GarageListCard = React.memo<{ card: CarCard; onClick: (card: CarCard) => v
           loading="lazy"
           decoding="async"
           className="w-16 h-16 rounded-xl object-cover shrink-0"
-          style={{ border: `1px solid ${COLORS.border}` }}
+          style={{ border: `1px solid ${THEME.line}` }}
         />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -51,7 +50,7 @@ const GarageListCard = React.memo<{ card: CarCard; onClick: (card: CarCard) => v
               </span>
             )}
           </div>
-          <h3 className="text-sm font-bold truncate mt-1" style={{ color: COLORS.text }}>
+          <h3 className="text-sm font-bold truncate mt-1" style={{ color: THEME.text }}>
             {card.make} {card.model}
           </h3>
         </div>
@@ -103,20 +102,20 @@ export const GarageScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 w-full pb-40 px-5 pt-3 flex flex-col gap-4 font-apex-ui max-w-lg mx-auto" style={{ background: COLORS.background, color: COLORS.text }}>
+    <div className="flex-1 w-full pb-40 px-5 pt-3 flex flex-col gap-4 font-apex-ui max-w-lg mx-auto" style={{ background: THEME.bg, color: THEME.text }}>
 
       {/* ─── TITLE, COUNT + XP ─── */}
       <div className="flex flex-col gap-3">
         <div className="flex items-baseline gap-2.5 min-w-0">
           <h1 className="font-apex-heading text-[32px] leading-none shrink-0">Garage</h1>
-          <span className="text-[13px] truncate" style={{ color: COLORS.textMuted }}>
+          <span className="text-[13px] truncate" style={{ color: THEME.muted }}>
             {garage.length} {garage.length === 1 ? 'card' : 'cards'} · {totalCardXp.toLocaleString()} XP
           </span>
         </div>
 
         {searchOpen && (
           <div className="relative flex items-center">
-            <Search className="absolute left-3.5 w-4 h-4 pointer-events-none" style={{ color: COLORS.textMuted }} />
+            <Search className="absolute left-3.5 w-4 h-4 pointer-events-none" style={{ color: THEME.muted }} />
             <input
               type="text"
               autoFocus
@@ -124,10 +123,10 @@ export const GarageScreen: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-2xl pl-10 pr-9 py-2.5 text-xs focus:outline-none transition-colors"
-              style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, color: COLORS.text }}
+              style={{ background: THEME.surface, border: `1px solid ${THEME.line}`, color: THEME.text }}
             />
             {searchQuery && (
-              <button onClick={() => { hapticTap(); setSearchQuery(''); }} className="absolute right-3 p-1" style={{ color: COLORS.textMuted }}>
+              <button onClick={() => { hapticTap(); setSearchQuery(''); }} className="absolute right-3 p-1" style={{ color: THEME.muted }}>
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
@@ -141,8 +140,8 @@ export const GarageScreen: React.FC = () => {
             aria-pressed={selectedRarity === 'all'}
             className="shrink-0 h-9 px-4 rounded-full text-[14px] font-semibold whitespace-nowrap active:scale-95 cursor-pointer transition-colors"
             style={selectedRarity === 'all'
-              ? { border: `1px solid ${COLORS.text}`, background: COLORS.text, color: COLORS.background }
-              : { border: `1px solid ${COLORS.borderStrong}`, background: 'transparent', color: COLORS.text }}
+              ? { border: `1px solid ${THEME.text}`, background: THEME.text, color: THEME.bg }
+              : { border: `1px solid ${THEME.line}`, background: 'transparent', color: THEME.text }}
           >
             All
           </button>
@@ -156,10 +155,11 @@ export const GarageScreen: React.FC = () => {
                 aria-pressed={isSelected}
                 className="shrink-0 h-9 px-3.5 rounded-full text-[14px] font-medium whitespace-nowrap flex items-center gap-2 active:scale-95 cursor-pointer transition-colors"
                 style={isSelected
-                  ? { border: `1px solid ${COLORS.text}`, background: COLORS.text, color: COLORS.background }
-                  : { border: `1px solid ${COLORS.borderStrong}`, background: 'transparent', color: COLORS.text }}
+                  ? { border: `1px solid ${THEME.text}`, background: THEME.text, color: THEME.bg }
+                  : { border: `1px solid ${THEME.line}`, background: 'transparent', color: THEME.text }}
               >
-                <span className="w-[7px] h-[7px] rotate-45 shrink-0" style={{ background: isSelected ? COLORS.background : token.color }} />
+                {/* D49: rarity is a small round dot; yellow only for mythic */}
+                <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ background: isSelected ? THEME.bg : r === 'mythic' ? THEME.highlight : r === 'legendary' ? THEME.legend : token.color }} />
                 {RARITY_CONFIG[r].label}
               </button>
             );
@@ -178,17 +178,13 @@ export const GarageScreen: React.FC = () => {
               {/* Locked next-slot card */}
               <button
                 onClick={() => { hapticImpact('medium'); sounds.playTargetLock(); setScannerOpen(true); }}
-                className="cursor-pointer"
+                className="cursor-pointer w-full flex flex-col items-center justify-center gap-2.5 rounded-[12px]"
                 aria-label="Scan a car to unlock the next card"
-                style={{ aspectRatio: '300 / 440' }}
+                style={{ aspectRatio: '300 / 465', border: `1.5px dashed ${THEME.line}`, background: THEME.bg }}
               >
-                <TornFrame glowColor="transparent" insetPx={1.5} edgeBackground={COLORS.borderStrong}>
-                  <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 pb-6">
-                    <Plus className="w-[22px] h-[22px]" style={{ color: '#C9CACF' }} strokeWidth={2} />
-                    <span className="text-[15px] font-semibold" style={{ color: COLORS.text }}>Card #{String(garage.length + 1).padStart(3, '0')}</span>
-                    <span className="text-[13px]" style={{ color: COLORS.textMuted }}>Scan a car to unlock</span>
-                  </div>
-                </TornFrame>
+                <Plus className="w-[22px] h-[22px]" style={{ color: THEME.muted }} strokeWidth={2} />
+                <span className="text-[15px] font-semibold" style={{ color: THEME.text }}>Card #{String(garage.length + 1).padStart(3, '0')}</span>
+                <span className="text-[13px]" style={{ color: THEME.muted }}>Scan a car to unlock</span>
               </button>
             </div>
           ) : (
@@ -203,7 +199,7 @@ export const GarageScreen: React.FC = () => {
             <button
               onClick={handleLoadMore}
               className="w-full py-3 rounded-2xl font-medium text-xs flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] cursor-pointer"
-              style={{ border: `1px solid ${COLORS.border}`, color: COLORS.text }}
+              style={{ border: `1px solid ${THEME.line}`, color: THEME.text }}
             >
               <span>Show More Vehicles ({filteredGarage.length - visibleCards.length} remaining)</span>
               <ChevronDown className="w-3.5 h-3.5" />
@@ -211,10 +207,10 @@ export const GarageScreen: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="text-center py-16 flex flex-col gap-4 rounded-3xl p-6" style={{ border: `1px solid ${COLORS.border}` }}>
+        <div className="text-center py-16 flex flex-col gap-4 rounded-3xl p-6" style={{ border: `1px solid ${THEME.line}` }}>
           <div className="flex flex-col gap-1">
             <h3 className="text-base font-bold">{searchQuery ? 'No matching vehicles' : 'Your Garage is Empty'}</h3>
-            <p className="text-xs max-w-xs mx-auto" style={{ color: COLORS.textMuted }}>
+            <p className="text-xs max-w-xs mx-auto" style={{ color: THEME.muted }}>
               {searchQuery
                 ? `No cars found for "${searchQuery}". Try a different search term.`
                 : 'Point your camera at real vehicles on the street to start building your collection.'}
@@ -223,7 +219,7 @@ export const GarageScreen: React.FC = () => {
           <button
             onClick={() => { hapticImpact('medium'); sounds.playTargetLock(); if (searchQuery) setSearchQuery(''); else setScannerOpen(true); }}
             className="px-6 py-3 rounded-2xl font-semibold text-xs transition-all active:scale-95 inline-flex items-center gap-2 justify-center cursor-pointer"
-            style={{ background: COLORS.text, color: COLORS.background }}
+            style={{ background: THEME.text, color: THEME.bg }}
           >
             {searchQuery ? 'Clear Search' : 'Scan Your First Car →'}
           </button>

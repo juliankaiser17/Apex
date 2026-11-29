@@ -8,7 +8,7 @@ import { PostComposer } from './PostComposer';
 import { sounds } from '../../utils/audio';
 import { useApexStore } from '../../store/useApexStore';
 import { featureFlags } from '../../utils/featureFlags';
-import { COLORS, getRarityToken } from '../../utils/designTokens';
+import { THEME, getRarityToken } from '../../utils/designTokens';
 import { WrongCarButton } from '../../features/corrections/WrongCarButton';
 
 interface DiscoveryRevealProps {
@@ -17,20 +17,6 @@ interface DiscoveryRevealProps {
   onContinueHunt: () => void;
   onClose: () => void;
 }
-
-// Fixed scatter of ambient twinkle dots/stars across the reveal screen.
-const PAGE_SPARKLES = [
-  { left: '4%', top: '21%', size: 3, delay: 0 },
-  { left: '8%', top: '37%', size: 2, delay: 1.1 },
-  { left: '2%', top: '52%', size: 3, delay: 2.0 },
-  { left: '7%', top: '72%', size: 2, delay: 0.6 },
-  { left: '92%', top: '20%', size: 2, delay: 1.6 },
-  { left: '94%', top: '34%', size: 3, delay: 0.3 },
-  { left: '90%', top: '51%', size: 2, delay: 2.4 },
-  { left: '93%', top: '68%', size: 3, delay: 1.3 },
-  { left: '31%', top: '17%', size: 2, delay: 2.8 },
-  { left: '69%', top: '17%', size: 2, delay: 0.9 },
-];
 
 export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
   card,
@@ -76,18 +62,9 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
   return (
     <div
       className="absolute inset-0 z-50 overflow-y-auto select-none font-apex-ui"
-      style={{ background: 'radial-gradient(120% 70% at 50% 45%, #1A1712 0%, #0F1012 60%)', color: COLORS.text }}
+      // D49: solid background, no sparkle field
+      style={{ background: THEME.bg, color: THEME.text }}
     >
-      {/* Ambient twinkle field */}
-      <div className="fixed inset-0 pointer-events-none" aria-hidden="true">
-        {PAGE_SPARKLES.map((s, i) => (
-          <span
-            key={i}
-            className="apex-sparkle absolute rounded-full"
-            style={{ left: s.left, top: s.top, width: s.size, height: s.size, background: '#F3E2BC', boxShadow: '0 0 6px 2px rgba(233,211,163,0.75)', animationDelay: `${s.delay}s` }}
-          />
-        ))}
-      </div>
 
       {/* Close button + NEW FIND label */}
       <div className="relative z-10 w-full flex items-center justify-between px-4" style={{ paddingTop: 'calc(var(--sat,28px)+12px)', height: 68 }}>
@@ -95,11 +72,11 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
           onClick={onClose}
           aria-label="Close"
           className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
-          style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}` }}
+          style={{ background: THEME.surface, border: `1px solid ${THEME.line}` }}
         >
-          <X className="w-[18px] h-[18px]" style={{ color: COLORS.text }} />
+          <X className="w-[18px] h-[18px]" style={{ color: THEME.text }} />
         </button>
-        <span className="text-[11px] font-semibold" style={{ letterSpacing: '0.28em', color: COLORS.goldLabel }}>
+        <span className="text-[11px] font-semibold" style={{ letterSpacing: '0.28em', color: THEME.muted }}>
           {revealStep >= 4 ? (isDuplicate ? 'REPEAT FIND' : 'NEW FIND') : ''}
         </span>
         <span className="w-11" />
@@ -110,26 +87,26 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
         <div className="relative z-10 w-full space-y-1">
           <div className="flex items-center justify-center gap-1.5">
             {isUncertain ? (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-400 text-xs font-semibold uppercase tracking-wider">
-                <AlertCircle className="w-3 h-3" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider" style={{ border: `1px solid ${THEME.line}`, color: THEME.text }}>
+                <AlertCircle className="w-3 h-3" style={{ color: '#b37400' }} />
                 <span>UNCERTAIN • VARIANT UNCONFIRMED</span>
               </div>
             ) : isProbable ? (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/25 text-sky-400 text-xs font-semibold uppercase tracking-wider">
-                <div className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider" style={{ border: `1px solid ${THEME.line}`, color: THEME.text }}>
+                <div className="w-1.5 h-1.5 rounded-full" style={{ background: THEME.muted }} />
                 <span>PROBABLE • LIKELY IDENTIFICATION</span>
               </div>
             ) : (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-semibold uppercase tracking-wider">
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider" style={{ border: `1px solid ${THEME.line}`, color: THEME.text }}>
+                <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#2e7d4f' }} />
                 <span>IDENTIFIED • HIGH CONFIDENCE</span>
               </div>
             )}
           </div>
 
           {((card as any).serverRecorded === false || (card as any).cloudSyncError) && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[11px] font-medium mt-1">
-              <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fff1c2] border border-[#e0b84d] text-[#8a5a00] text-[11px] font-medium mt-1">
+              <AlertCircle className="w-3.5 h-3.5 text-[#8a5a00] shrink-0" />
               <span>Locally Cached · Cloud Sync Pending</span>
             </div>
           )}
@@ -144,7 +121,7 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                 className="py-8 space-y-2"
               >
                 {revealStep >= 1 && (
-                  <span className="text-sm font-medium uppercase tracking-wider block" style={{ color: COLORS.textMuted }}>
+                  <span className="text-sm font-medium uppercase tracking-wider block" style={{ color: THEME.muted }}>
                     {card.make} • {card.originCountry || 'Global'}
                   </span>
                 )}
@@ -161,7 +138,7 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                       {rarityConf.label}
                     </span>
                     {isUncertain && (
-                      <p className="text-xs text-amber-400/90 font-semibold">
+                      <p className="text-xs text-[#8a5a00] font-semibold">
                         {card.identificationReason || 'Specific trim unverified from visible angle'}
                       </p>
                     )}
@@ -189,12 +166,12 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                     initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="w-full rounded-2xl p-3 text-left space-y-1.5"
-                    style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}` }}
+                    style={{ background: THEME.surface, border: `1px solid ${THEME.line}` }}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: COLORS.textMuted }}>Local Sighting Rarity</span>
-                        <span className="text-[10px]" style={{ color: COLORS.textMuted }}>•</span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: THEME.muted }}>Local Sighting Rarity</span>
+                        <span className="text-[10px]" style={{ color: THEME.muted }}>•</span>
                         <span className="text-[10px] font-semibold">{card.localRarity.coarseAreaName}</span>
                       </div>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ border: `1px solid ${getRarityToken(card.localRarity.localRarityTier).color}66`, color: getRarityToken(card.localRarity.localRarityTier).textColor }}>
@@ -203,33 +180,33 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                     </div>
 
                     <div className="flex items-center justify-between text-[11px]">
-                      <span style={{ color: COLORS.textMuted }}>
-                        Global Rarity: <span style={{ color: COLORS.text }}>{RARITY_CONFIG[card.rarity]?.label}</span>
+                      <span style={{ color: THEME.muted }}>
+                        Global Rarity: <span style={{ color: THEME.text }}>{RARITY_CONFIG[card.rarity]?.label}</span>
                       </span>
                       {card.localRarity.localXpModifier > 1.0 && (
-                        <span className="font-semibold text-emerald-400">
+                        <span className="font-semibold text-[#2e7d4f]">
                           +{Math.round((card.localRarity.localXpModifier - 1.0) * 100)}% Local Area Bonus
                         </span>
                       )}
                     </div>
 
-                    <p className="text-[10px] leading-tight" style={{ color: COLORS.textMuted }}>
+                    <p className="text-[10px] leading-tight" style={{ color: THEME.muted }}>
                       {card.localRarity.explanation}
                     </p>
                   </motion.div>
                 )}
 
                 {card.localRarity && card.localRarity.confidenceState === 'LOCAL_UNKNOWN' && (
-                  <div className="w-full rounded-2xl p-3 text-left space-y-1" style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}` }}>
+                  <div className="w-full rounded-2xl p-3 text-left space-y-1" style={{ background: THEME.surface, border: `1px solid ${THEME.line}` }}>
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#6FA8FF' }}>
+                      <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: THEME.text }}>
                         ESTABLISHING LOCAL CENSUS • UNIVERSAL RARITY
                       </span>
-                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(111,168,255,0.12)', border: '1px solid rgba(111,168,255,0.3)', color: '#8AB8FF' }}>
+                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full" style={{ border: `1px solid ${THEME.line}`, color: THEME.muted }}>
                         INITIAL CENSUS
                       </span>
                     </div>
-                    <p className="text-[10px] leading-tight" style={{ color: COLORS.textMuted }}>
+                    <p className="text-[10px] leading-tight" style={{ color: THEME.muted }}>
                       First observations in this sector. Baseline anchored to global rarity while establishing local prevalence prior.
                     </p>
                   </div>
@@ -250,9 +227,10 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
               {isUncertain && (
                 <button
                   onClick={onContinueHunt}
-                  className="w-full py-3.5 px-6 rounded-2xl bg-amber-500 hover:bg-amber-600 text-black font-bold text-base tracking-tight flex items-center justify-center gap-2 transition-colors shadow-lg"
+                  className="w-full py-3.5 px-6 rounded-2xl font-bold text-base tracking-tight flex items-center justify-center gap-2"
+                  style={{ background: THEME.primary, color: THEME.onPrimary }}
                 >
-                  <Camera className="w-4 h-4 text-black" />
+                  <Camera className="w-4 h-4" />
                   <span>Try Another Angle for Exact Trim</span>
                 </button>
               )}
@@ -265,7 +243,7 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                     setActiveTab('garage');
                   }}
                   className="flex-1 h-[54px] rounded-[14px] font-bold text-[14px] uppercase cursor-pointer"
-                  style={{ letterSpacing: '0.14em', background: COLORS.text, color: COLORS.background }}
+                  style={{ letterSpacing: '0.14em', background: THEME.text, color: THEME.bg }}
                 >
                   Add to Garage
                 </button>
@@ -273,7 +251,7 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                 <button
                   onClick={() => setShowPostComposer(true)}
                   className="w-[104px] h-[54px] rounded-[14px] font-bold text-[14px] uppercase cursor-pointer"
-                  style={{ letterSpacing: '0.14em', background: 'transparent', border: `1px solid ${COLORS.borderStrong}`, color: COLORS.text }}
+                  style={{ letterSpacing: '0.14em', background: 'transparent', border: `1px solid ${THEME.line}`, color: THEME.text }}
                 >
                   Share
                 </button>
@@ -288,7 +266,7 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                 <button
                   onClick={onContinueHunt}
                   className="text-xs font-medium py-1 transition-colors cursor-pointer"
-                  style={{ color: COLORS.textMuted }}
+                  style={{ color: THEME.muted }}
                 >
                   Continue Scanning →
                 </button>
