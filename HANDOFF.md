@@ -10,13 +10,19 @@
     - light and dark tokens in `src/ui/theme.css` and `tokens.ts`, plus app-wide `--apex-*` variables in `src/index.css`;
     - Manrope everywhere through `src/ui/fonts.css`, where the old family names are aliases;
     - the font CDN removed from `index.html`.
-- **Next: Phase 2, Home** (PLAN.md):
-  - remove `AmbientGlow` and `HeroCardAura` from `HomeScreen.tsx` and `HeroCardCarousel.tsx`;
-  - make `AmbientBackground.tsx` (mounted by the protected `App.tsx`) a solid `var(--apex-bg)`;
-  - Home with plain rows and no boxes, bigger text, `--apex-*` colours;
-  - the carousel without `rotateY`, `filter: brightness` or perspective.
+  - Phase 2, commit `3e82786`: Home plain and light, flat carousel; `THEME` (CSS-variable colours) in `src/utils/designTokens.ts`.
+  - Phase 3, commit `983d0c1`:
+    - solid camera button in `TabBar.tsx`;
+    - plain `ProgressiveAnalysisOverlay`, `ScanningReticle` and `HunterOverlay`;
+    - a dev-only `src/dev/ui/mountScanOverlay.tsx` for screenshots.
 
-  Screens not converted yet stay dark until their phase.
+    Gate: tsc, lint and build OK; e2e 36/36 + 35/35; scanner 12/15 = baseline.
+- **Next: Phase 4, cards** (PLAN.md; reference `docs/ui-migration/redesign/card-samples.html`, sample A):
+  - restyle `src/components/card/RelicCard.tsx` with `THEME` colours, about 12% smaller;
+  - keep every testid, the "Owner-identified" tag, "Est.", "Specs unavailable", "Wrong car?" and "Correction pending";
+  - remove `TornFrame` and `CardSparkles` from the card.
+
+  Then Phase 5: the remaining screens (Garage, Feed, Map, profile and so on still dark).
 - **Screenshots:** `node scripts/ui-migration/redesign-shots.mjs <label> [light|dark]`, saved to `docs/ui-migration/visual-diff/redesign/<label>-<theme>/`.
 
 ## Exact next commands
