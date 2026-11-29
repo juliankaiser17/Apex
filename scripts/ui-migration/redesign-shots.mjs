@@ -62,6 +62,15 @@ try {
   await page.click('[data-testid="header-gear"]');
   await sleep(1200);
   await shot('settings');
+  for (const kind of ['live', 'analysing']) {
+    await page.evaluate(async k => {
+      const { mountScanOverlay } = await import('/src/dev/ui/mountScanOverlay.tsx');
+      window.__closeOverlay = mountScanOverlay(k);
+    }, kind);
+    await sleep(1200);
+    await shot(`scan-${kind}`);
+    await page.evaluate(() => window.__closeOverlay?.());
+  }
   await ctx.close();
 } finally {
   await env.close();

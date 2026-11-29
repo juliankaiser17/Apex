@@ -5,41 +5,29 @@ interface ScanningReticleProps {
   isScanning?: boolean;
 }
 
+/** Four thin white corner marks and, while analysing, one thin moving line. Plain (DECISIONS D49): no glow or trail. */
 export const ScanningReticle: React.FC<ScanningReticleProps> = React.memo(({ isScanning = false }) => {
+  const corner = 'w-7 h-7 border-white/90';
   return (
     <div className="relative my-auto w-[320px] max-w-[85vw] h-[240px] mx-auto pointer-events-none flex flex-col justify-between select-none">
-      
-      {/* 1. TOP CORNER BRACKETS (Apex Red #E8B84B with high-contrast shadow) */}
       <div className="flex justify-between items-start">
-        <div className="w-8 h-8 border-t-[2.5px] border-l-[2.5px] border-[#E8B84B] rounded-tl-lg drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]" />
-        <div className="w-8 h-8 border-t-[2.5px] border-r-[2.5px] border-[#E8B84B] rounded-tr-lg drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]" />
+        <div className={`${corner} border-t-2 border-l-2 rounded-tl-md`} />
+        <div className={`${corner} border-t-2 border-r-2 rounded-tr-md`} />
       </div>
 
-      {/* 2. OPTIONAL VERTICAL LASER SCAN LINE (When analyzing) */}
       {isScanning && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <motion.div
-            animate={{ top: ['4%', '92%', '4%'] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute left-2 right-2"
-          >
-            {/* Crisp 2px Apex Red Laser Line */}
-            <div className="h-[2px] bg-gradient-to-r from-transparent via-[#E8B84B] to-transparent shadow-[0_0_8px_#E8B84B]" />
-            {/* Subtle Gradient Laser Trail */}
-            <div className="h-8 bg-gradient-to-b from-[#E8B84B]/15 to-transparent pointer-events-none" />
-          </motion.div>
+            animate={{ top: ['6%', '92%', '6%'] }}
+            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute left-3 right-3 h-px bg-white/80"
+          />
         </div>
       )}
 
-      {/* 3. CENTER TARGETING RETICLE POINT */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-        <div className="w-1.5 h-1.5 rounded-full bg-[#E8B84B]/60 drop-shadow-[0_0_3px_rgba(0,0,0,0.9)]" />
-      </div>
-
-      {/* 4. BOTTOM CORNER BRACKETS */}
       <div className="flex justify-between items-end">
-        <div className="w-8 h-8 border-b-[2.5px] border-l-[2.5px] border-[#E8B84B] rounded-bl-lg drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]" />
-        <div className="w-8 h-8 border-b-[2.5px] border-r-[2.5px] border-[#E8B84B] rounded-br-lg drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]" />
+        <div className={`${corner} border-b-2 border-l-2 rounded-bl-md`} />
+        <div className={`${corner} border-b-2 border-r-2 rounded-br-md`} />
       </div>
     </div>
   );

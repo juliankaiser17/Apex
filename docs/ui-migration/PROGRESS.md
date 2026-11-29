@@ -5,8 +5,8 @@
 |---|---|---|
 | 0 | Records (D49, rules), card sample, before screenshots | **Done** (b7b094d) |
 | 1 | Theme switch (light default), tokens, Manrope everywhere | **Done** (2026-11-29): tsc, lint, build OK; contrast 54/54 (both themes); e2e part 1 35/35, part 2 35/35 after the chat bubble colour assertion was moved to the D49 colours; new theme test PASS; scanner 12/15 = baseline; check:protected OK. Screens: docs/ui-migration/visual-diff/redesign/phase1-light/ |
-| 2 | Home: no glow or aura, fewer boxes, bigger text, carousel lag | Queued |
-| 3 | Camera button and scan overlay simplified | Queued |
+| 2 | Home: no glow or aura, fewer boxes, bigger text, carousel lag | **Done** (3e82786): AmbientGlow and HeroCardAura no longer rendered; rows instead of boxes; flat carousel (no rotateY, perspective or brightness filter). Frame-time measurement on a phone still to do (owner checklist) |
+| 3 | Camera button and scan overlay simplified | **Done** (2026-11-29): solid camera button; overlay without Target locked, 3/5, part tags; plain reticle and live view. Gate for phases 2-3: tsc, lint, build OK; e2e 36/36 + 35/35; scanner 12/15 = baseline; check:protected OK. Screens: visual-diff/redesign/phase3-light/ |
 | 4 | Cards (sample A) | Queued |
 | 5+ | Remaining screens one by one (grep `gradient\|glow\|blur\|drop-shadow\|sparkle\|italic\|Cormorant\|Barlow`) | Queued |
 

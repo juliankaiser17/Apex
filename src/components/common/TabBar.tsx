@@ -2,7 +2,7 @@ import React from 'react';
 import { useApexStore } from '../../store/useApexStore';
 import { sounds } from '../../utils/audio';
 import { hapticTap, hapticImpact } from '../../utils/haptics';
-import { COLORS } from '../../utils/designTokens';
+import { THEME } from '../../utils/designTokens';
 
 const ICONS: Record<string, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" />,
@@ -51,9 +51,9 @@ export const TabBar: React.FC = React.memo(() => {
       <div
         className="max-w-md mx-auto pointer-events-auto grid grid-cols-5 items-center px-3 py-1.5 rounded-full"
         style={{
-          background: COLORS.surface,
-          border: `1px solid ${COLORS.border}`,
-          boxShadow: '0 12px 32px rgba(0,0,0,0.5)',
+          // D49: a plain bar, no shadow or glow
+          background: THEME.card,
+          border: `1px solid ${THEME.line}`,
         }}
       >
         {tabs.map((tab) => {
@@ -70,12 +70,13 @@ export const TabBar: React.FC = React.memo(() => {
                   }}
                   aria-label="Scan a car"
                   className="relative -mt-6 w-[62px] h-[62px] rounded-full active:scale-[0.92] transition-transform duration-150 cursor-pointer shrink-0 flex items-center justify-center"
+                  // D49: a solid round button, black on light / white on dark; no gradient or glow
                   style={{
-                    backgroundColor: '#F5C542',
-                    boxShadow: `0 0 0 5px ${COLORS.surface}, 0 0 22px 4px rgba(245,197,66,0.5)`,
+                    backgroundColor: THEME.primary,
+                    boxShadow: `0 0 0 5px ${THEME.card}`,
                   }}
                 >
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0A0A0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: THEME.onPrimary }} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
                     <circle cx="12" cy="13" r="3.5" />
                   </svg>
@@ -95,7 +96,7 @@ export const TabBar: React.FC = React.memo(() => {
               aria-label={tab.label}
               aria-selected={isActive}
               className="flex flex-col items-center justify-center gap-1 py-1.5 min-h-[44px] cursor-pointer"
-              style={{ color: isActive ? COLORS.text : COLORS.tabInactive }}
+              style={{ color: isActive ? THEME.text : THEME.muted }}
             >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 {ICONS[tab.id]}
