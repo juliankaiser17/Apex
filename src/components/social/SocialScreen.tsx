@@ -36,7 +36,7 @@ import { BadgesModal } from '../profile/BadgesModal';
 import { sounds } from '../../utils/audio';
 import { hapticImpact, hapticTap } from '../../utils/haptics';
 import { computeAuthoritativeStats } from '../../utils/userStats';
-import { COLORS } from '../../utils/designTokens';
+import { THEME } from '../../utils/designTokens';
 import { onFeedUploadRequest } from '../../features/header/feedUpload';
 import { takePendingSocialSubTab } from '../../features/profile/socialNav';
 import { isNewUiEnabled } from '../../ui/flags';
@@ -192,9 +192,9 @@ export const SocialScreen: React.FC = () => {
   return (
     <>
       {subTab === 'activity' ? (
-        <div className="fixed inset-0 top-[calc(var(--sat,28px)+54px)] bottom-[74px] z-10 w-full bg-black select-none font-sans flex flex-col">
+        <div className="fixed inset-0 top-[calc(var(--sat,28px)+54px)] bottom-[74px] z-10 w-full bg-[var(--apex-bg)] select-none font-apex-ui flex flex-col">
           {/* Top 4-Way Underline Tabs + New Post Button */}
-          <div className="shrink-0 px-5 pt-2.5 flex items-center gap-2 font-apex-ui" style={{ background: COLORS.background, borderBottom: `1px solid #1E1F23` }}>
+          <div className="shrink-0 px-5 pt-2.5 flex items-center gap-2 font-apex-ui" style={{ background: THEME.bg, borderBottom: `1px solid #1E1F23` }}>
             <div role="tablist" aria-label="Feed sections" className="flex-1 flex gap-6 overflow-x-auto no-scrollbar">
               {[
                 { id: 'activity', label: 'Activity', badge: 0 },
@@ -215,15 +215,15 @@ export const SocialScreen: React.FC = () => {
                     }}
                     className="h-12 shrink-0 text-[15px] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     style={{
-                      color: isActive ? COLORS.text : COLORS.textMuted,
+                      color: isActive ? THEME.text : THEME.muted,
                       fontWeight: isActive ? 600 : 500,
-                      borderBottom: isActive ? `2px solid ${COLORS.text}` : '2px solid transparent',
+                      borderBottom: isActive ? `2px solid ${THEME.text}` : '2px solid transparent',
                       marginBottom: -1,
                     }}
                   >
                     {tab.label}
                     {tab.badge > 0 && (
-                      <span className="w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center" style={{ background: COLORS.text, color: COLORS.background }}>
+                      <span className="w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center" style={{ background: THEME.text, color: THEME.bg }}>
                         {tab.badge}
                       </span>
                     )}
@@ -241,7 +241,7 @@ export const SocialScreen: React.FC = () => {
               onPointerDown={isNewUiEnabled() ? preloadComposer : undefined}
               aria-label="Create Post"
               className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition-transform"
-              style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, color: COLORS.text }}
+              style={{ background: THEME.surface, border: `1px solid ${THEME.line}`, color: THEME.text }}
               title="Create Post"
             >
               <Plus className="w-5 h-5" />
@@ -264,7 +264,7 @@ export const SocialScreen: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className={`flex-1 overflow-y-auto px-5 py-4 space-y-4 pb-28 font-apex-ui max-w-md mx-auto${isNewUiEnabled() ? ' w-full' : ''}`} style={{ background: COLORS.background, color: COLORS.text }}>
+        <div className={`flex-1 overflow-y-auto px-5 py-4 space-y-4 pb-28 font-apex-ui max-w-md mx-auto${isNewUiEnabled() ? ' w-full' : ''}`} style={{ background: THEME.bg, color: THEME.text }}>
       {/* NEW_UI: w-full, because mx-auto alone sizes this column to its content (short boards were narrow and centred) */}
       {/* Top 4-Way Underline Tabs + New Post Button */}
       <div className="flex items-center gap-2 -mx-5 px-5" style={{ borderBottom: `1px solid #1E1F23` }}>
@@ -285,15 +285,15 @@ export const SocialScreen: React.FC = () => {
                 onClick={() => setSubTab(tab.id as any)}
                 className="h-12 shrink-0 text-[15px] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 style={{
-                  color: isActive ? COLORS.text : COLORS.textMuted,
+                  color: isActive ? THEME.text : THEME.muted,
                   fontWeight: isActive ? 600 : 500,
-                  borderBottom: isActive ? `2px solid ${COLORS.text}` : '2px solid transparent',
+                  borderBottom: isActive ? `2px solid ${THEME.text}` : '2px solid transparent',
                   marginBottom: -1,
                 }}
               >
                 {tab.label}
                 {tab.badge > 0 && (
-                  <span className="w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center" style={{ background: COLORS.text, color: COLORS.background }}>
+                  <span className="w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center" style={{ background: THEME.text, color: THEME.bg }}>
                     {tab.badge}
                   </span>
                 )}
@@ -311,7 +311,7 @@ export const SocialScreen: React.FC = () => {
           onPointerDown={isNewUiEnabled() ? preloadComposer : undefined}
           aria-label="Create Post"
           className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition-transform"
-          style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, color: COLORS.text }}
+          style={{ background: THEME.surface, border: `1px solid ${THEME.line}`, color: THEME.text }}
           title="Create Post"
         >
           <Plus className="w-5 h-5" />
@@ -339,8 +339,8 @@ export const SocialScreen: React.FC = () => {
                 onClick={() => setLeaderboardFilter(tab.id as any)}
                 className={`py-2 px-1 rounded-lg text-[11px] font-data uppercase border transition-all text-center truncate ${
                   leaderboardFilter === tab.id 
-                    ? 'bg-black/60 text-[#FFA500] border-[#FFA500]/60 font-bold shadow-[0_0_12px_rgba(255,165,0,0.2)]' 
-                    : 'bg-[#111111] text-[#9A9088] border-white/10 hover:border-white/20'
+                    ? 'bg-[var(--apex-bg)] text-[#FFA500] border-[#FFA500]/60 font-bold' 
+                    : 'bg-[var(--apex-surface)] text-[#9A9088] border-[var(--apex-line)] hover:border-[var(--apex-line)]'
                 }`}
               >
                 {tab.label}
@@ -348,7 +348,7 @@ export const SocialScreen: React.FC = () => {
             ))}
           </div>
 
-          <div className="bg-[#111111] border border-white/10 rounded-xl p-3 space-y-2">
+          <div className="bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-xl p-3 space-y-2">
             {filteredLeaderboard.length === 0 ? (
               <div className="text-center py-8 text-[#9A9088] font-data text-xs space-y-2">
                 <p>No spotters in this ranking yet.</p>
@@ -372,8 +372,8 @@ export const SocialScreen: React.FC = () => {
                     }}
                     className={`p-3 rounded-lg flex items-center justify-between border transition-all ${
                       isMe 
-                        ? 'bg-black/60 border-[#E8B84B] glow-accent' 
-                        : 'bg-black/20 border-white/5 hover:border-white/15 cursor-pointer active:scale-[0.99]'
+                        ? 'bg-[var(--apex-bg)] border-[#E8B84B] glow-accent' 
+                        : 'bg-[var(--apex-bg)] border-[var(--apex-line)] hover:border-[var(--apex-line)] cursor-pointer active:scale-[0.99]'
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -436,7 +436,7 @@ export const SocialScreen: React.FC = () => {
                 placeholder="Filter your friends list..."
                 value={friendSearch}
                 onChange={(e) => setFriendSearch(e.target.value)}
-                className="w-full bg-[#111111] border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#F0EBE3] placeholder-[#5A5550] focus:border-[#E8B84B] outline-none font-data"
+                className="w-full bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#F0EBE3] placeholder-[#5A5550] focus:border-[#E8B84B] outline-none font-data"
               />
             </div>
             <button
@@ -444,7 +444,7 @@ export const SocialScreen: React.FC = () => {
                 sounds.playTargetLock();
                 setIsAddFriendModalOpen(true);
               }}
-              className="px-3.5 py-2 rounded-xl bg-[#E8B84B] text-black font-sans text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_12px_rgba(232,184,75,0.3)] hover:bg-[#D1A23F] transition-all active:scale-95 shrink-0"
+              className="px-3.5 py-2 rounded-xl bg-[#E8B84B] text-black font-apex-ui text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 hover:bg-[#D1A23F] transition-all active:scale-95 shrink-0"
             >
               <UserPlus className="w-3.5 h-3.5" /> ADD FRIEND
             </button>
@@ -452,8 +452,8 @@ export const SocialScreen: React.FC = () => {
 
           {/* 1. INCOMING FRIEND REQUESTS SECTION */}
           {incomingRequests.length > 0 && (
-            <div className="p-4 rounded-2xl bg-[#141414] border border-[#E8B84B]/40 space-y-3 shadow-[0_0_20px_rgba(232,184,75,0.15)]">
-              <div className="flex items-center justify-between pb-1 border-b border-white/10">
+            <div className="p-4 rounded-2xl bg-[var(--apex-surface)] border border-[#E8B84B]/40 space-y-3">
+              <div className="flex items-center justify-between pb-1 border-b border-[var(--apex-line)]">
                 <div className="flex items-center gap-2">
                   <div className="w-6 h-6 rounded-full bg-[#E8B84B]/20 flex items-center justify-center text-[#E8B84B]">
                     <Users className="w-3.5 h-3.5" />
@@ -469,7 +469,7 @@ export const SocialScreen: React.FC = () => {
                 {incomingRequests.map((req) => (
                   <div 
                     key={req.id}
-                    className="p-3 rounded-xl bg-[#0D0D0D] border border-white/10 flex items-center justify-between gap-3"
+                    className="p-3 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-between gap-3"
                   >
                     <div 
                       onClick={() => {
@@ -498,7 +498,7 @@ export const SocialScreen: React.FC = () => {
                         onClick={async () => {
                           await acceptFriendRequest(req.id);
                         }}
-                        className="px-3 py-1.5 rounded-xl bg-[#2ECC71] hover:bg-[#27ae60] text-black font-data text-xs font-bold flex items-center gap-1 shadow-md transition-colors"
+                        className="px-3 py-1.5 rounded-xl bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] text-black font-data text-xs font-bold flex items-center gap-1 transition-colors"
                       >
                         <Check className="w-3.5 h-3.5" /> Accept
                       </button>
@@ -507,7 +507,7 @@ export const SocialScreen: React.FC = () => {
                           sounds.playTargetLock();
                           await denyFriendRequest(req.id);
                         }}
-                        className="px-2.5 py-1.5 rounded-xl bg-[#1F1F1F] hover:bg-rose-950/60 border border-white/10 hover:border-rose-600/50 text-[#9A9088] hover:text-rose-300 font-data text-xs transition-colors"
+                        className="px-2.5 py-1.5 rounded-xl bg-[var(--apex-surface)] hover:bg-rose-950/60 border border-[var(--apex-line)] hover:border-rose-600/50 text-[#9A9088] hover:text-rose-300 font-data text-xs transition-colors"
                       >
                         <X className="w-3.5 h-3.5" /> Deny
                       </button>
@@ -520,8 +520,8 @@ export const SocialScreen: React.FC = () => {
 
           {/* 2. PENDING SENT REQUESTS SECTION */}
           {outgoingRequests.length > 0 && (
-            <div className="p-3.5 rounded-2xl bg-[#111111] border border-white/10 space-y-2.5">
-              <div className="flex items-center gap-2 pb-1 border-b border-white/5">
+            <div className="p-3.5 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-2.5">
+              <div className="flex items-center gap-2 pb-1 border-b border-[var(--apex-line)]">
                 <Clock className="w-3.5 h-3.5 text-[#9A9088]" />
                 <h5 className="font-display text-xs text-[#9A9088] tracking-wider uppercase">
                   SENT REQUESTS PENDING ({outgoingRequests.length})
@@ -531,7 +531,7 @@ export const SocialScreen: React.FC = () => {
                 {outgoingRequests.map((req) => (
                   <div
                     key={req.id}
-                    className="p-2.5 rounded-xl bg-black/40 border border-white/5 flex items-center justify-between text-xs"
+                    className="p-2.5 rounded-xl bg-[var(--apex-bg)] border border-[var(--apex-line)] flex items-center justify-between text-xs"
                   >
                     <div>
                       <span className="text-[#F0EBE3] font-semibold">@{req.toUsername}</span>
@@ -567,7 +567,7 @@ export const SocialScreen: React.FC = () => {
                   .map((friend) => (
                     <div
                       key={friend.username}
-                      className="p-3 rounded-2xl bg-[#111111] border border-white/10 flex items-center justify-between shadow-lg"
+                      className="p-3 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-between"
                     >
                       <div 
                         onClick={() => {
@@ -590,7 +590,7 @@ export const SocialScreen: React.FC = () => {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-data text-[#2ECC71] bg-[#2ECC71]/10 px-2 py-0.5 rounded border border-[#2ECC71]/30 font-semibold flex items-center gap-1">
+                        <span className="text-[10px] font-data text-[#2ECC71] bg-[var(--apex-surface)]/10 px-2 py-0.5 rounded border border-[#2ECC71]/30 font-semibold flex items-center gap-1">
                           <Check className="w-3 h-3" /> FRIEND
                         </span>
                         <button
@@ -610,8 +610,8 @@ export const SocialScreen: React.FC = () => {
                   ))}
               </div>
             ) : (
-              <div className="text-center py-12 px-6 space-y-4 bg-[#111111] rounded-2xl border border-white/10 shadow-2xl">
-                <div className="w-14 h-14 rounded-full bg-black/60 border border-[#E8B84B] flex items-center justify-center mx-auto text-[#E8B84B] shadow-[0_0_20px_rgba(232,184,75,0.3)]">
+              <div className="text-center py-12 px-6 space-y-4 bg-[var(--apex-surface)] rounded-2xl border border-[var(--apex-line)]">
+                <div className="w-14 h-14 rounded-full bg-[var(--apex-bg)] border border-[#E8B84B] flex items-center justify-center mx-auto text-[#E8B84B]">
                   <Users className="w-7 h-7" />
                 </div>
                 <div className="space-y-1">
@@ -626,7 +626,7 @@ export const SocialScreen: React.FC = () => {
                     sounds.playTargetLock();
                     setIsAddFriendModalOpen(true);
                   }}
-                  className="px-4 py-2 rounded-xl bg-[#E8B84B] text-black font-sans text-xs font-semibold shadow-md inline-flex items-center gap-1.5 hover:bg-[#D1A23F] active:scale-95 transition-all"
+                  className="px-4 py-2 rounded-xl bg-[#E8B84B] text-black font-apex-ui text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#D1A23F] active:scale-95 transition-all"
                 >
                   <UserPlus className="w-3.5 h-3.5" /> Send Friend Request
                 </button>
@@ -647,7 +647,7 @@ export const SocialScreen: React.FC = () => {
           <div className="space-y-4">
             {/* Main Profile Header Card */}
             <div 
-              className="p-6 rounded-2xl bg-[#111111] border text-center space-y-4 relative overflow-hidden transition-colors"
+              className="p-6 rounded-2xl bg-[var(--apex-surface)] border text-center space-y-4 relative overflow-hidden transition-colors"
               style={{ borderColor: user.cardThemeColor ? `${user.cardThemeColor}40` : 'rgba(255,255,255,0.1)' }}
             >
               {/* Ambient Glow */}
@@ -660,17 +660,17 @@ export const SocialScreen: React.FC = () => {
                 <img 
                   src={avatarSrc(user.avatarUrl)} 
                   alt={user.username} 
-                  className="w-20 h-20 rounded-full border-2 object-cover mx-auto shadow-xl" 
+                  className="w-20 h-20 rounded-full border-2 object-cover mx-auto" 
                   style={{ borderColor: user.cardThemeColor || 'var(--accent-color)', boxShadow: '0 0 16px var(--accent-glow)' }}
                 />
-                <span className={`absolute -bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[9px] font-bold tracking-wider uppercase border shadow-md whitespace-nowrap ${mastery.tierConfig.badgeBg} ${mastery.tierConfig.badgeBorder} ${mastery.tierConfig.textColor}`}>
+                <span className={`absolute -bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[9px] font-bold tracking-wider uppercase border whitespace-nowrap ${mastery.tierConfig.badgeBg} ${mastery.tierConfig.badgeBorder} ${mastery.tierConfig.textColor}`}>
                   {mastery.tierConfig.label}
                 </span>
               </div>
               
               <div className="pt-1 space-y-1">
                 <div className="flex items-center justify-center gap-2">
-                  <h2 className="text-2xl font-bold text-white tracking-tight">{user.displayName || 'Apex Member'}</h2>
+                  <h2 className="text-2xl font-bold text-[var(--apex-text)] tracking-tight">{user.displayName || 'Apex Member'}</h2>
                   {user.driverTitle && (
                     <span 
                       className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
@@ -685,20 +685,20 @@ export const SocialScreen: React.FC = () => {
                   )}
                 </div>
 
-                <p className="text-xs text-white/50 font-data">
+                <p className="text-xs text-[var(--apex-muted)] font-data">
                   @{user.username || 'driver'} · {user.city || 'Global'}
                 </p>
 
                 {user.bio && (
-                  <p className="text-xs text-white/80 italic mt-1 max-w-sm mx-auto">
+                  <p className="text-xs text-[var(--apex-muted)] italic mt-1 max-w-sm mx-auto">
                     "{user.bio}"
                   </p>
                 )}
 
                 {(user.favoriteCar || user.favoriteBrand) && (
-                  <div className="flex items-center justify-center gap-3 pt-1.5 text-[11px] text-white/60">
-                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/[0.04] border border-white/[0.06]">
-                      🏎️ <span className="text-white/40">Dream Machine:</span> <strong className="text-white font-medium">{[user.favoriteBrand, user.favoriteCar].filter(Boolean).join(' ')}</strong>
+                  <div className="flex items-center justify-center gap-3 pt-1.5 text-[11px] text-[var(--apex-muted)]">
+                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)]">
+                      🏎️ <span className="text-[var(--apex-muted)]">Dream Machine:</span> <strong className="text-[var(--apex-text)] font-medium">{[user.favoriteBrand, user.favoriteCar].filter(Boolean).join(' ')}</strong>
                     </span>
                   </div>
                 )}
@@ -712,7 +712,7 @@ export const SocialScreen: React.FC = () => {
                       sounds.playTargetLock();
                       setIsCustomizationOpen(true);
                     }}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-xl active:scale-95 transition-all cursor-pointer border border-white/20 hover:scale-[1.02]"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-[var(--apex-text)] active:scale-95 transition-all cursor-pointer border border-[var(--apex-line)] hover:scale-[1.02]"
                     style={{
                       backgroundColor: user.cardThemeColor || 'var(--accent-color)',
                       boxShadow: '0 4px 16px var(--accent-glow)'
@@ -725,14 +725,14 @@ export const SocialScreen: React.FC = () => {
               </div>
 
               {/* ─── SPOTTER LEVEL & MASTERY PROGRESSION ─── */}
-              <div className="p-4 rounded-xl bg-black/60 border border-white/[0.08] space-y-3 text-left">
+              <div className="p-4 rounded-xl bg-[var(--apex-bg)] border border-[var(--apex-line)] space-y-3 text-left">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] font-bold text-white/40 tracking-[0.2em] uppercase block">
+                    <span className="text-[10px] font-bold text-[var(--apex-muted)] tracking-[0.2em] uppercase block">
                       SPOTTER LEVEL
                     </span>
                     <div className="flex items-baseline gap-2 mt-0.5">
-                      <span className="text-2xl font-black text-white tracking-tight font-display">
+                      <span className="text-2xl font-black text-[var(--apex-text)] tracking-tight font-display">
                         LEVEL {mastery.level}
                       </span>
                       <span className={`text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full border ${mastery.tierConfig.badgeBg} ${mastery.tierConfig.badgeBorder} ${mastery.tierConfig.textColor}`}>
@@ -742,10 +742,10 @@ export const SocialScreen: React.FC = () => {
                   </div>
 
                   <div className="text-right">
-                    <span className="text-xs font-bold text-white font-data">
+                    <span className="text-xs font-bold text-[var(--apex-text)] font-data">
                       {mastery.isMaxLevel ? 'MAX' : `${mastery.percentage}%`}
                     </span>
-                    <span className="text-[10px] text-white/40 block">
+                    <span className="text-[10px] text-[var(--apex-muted)] block">
                       {mastery.isMaxLevel ? 'Level 100 Reached' : `to Level ${mastery.level + 1}`}
                     </span>
                   </div>
@@ -753,9 +753,9 @@ export const SocialScreen: React.FC = () => {
 
                 {/* Progress Bar to Next Level */}
                 <div>
-                  <div className="w-full h-2.5 bg-white/[0.06] rounded-full overflow-hidden p-0.5 border border-white/[0.08]">
+                  <div className="w-full h-2.5 bg-[var(--apex-surface)] rounded-full overflow-hidden p-0.5 border border-[var(--apex-line)]">
                     <div 
-                      className="h-full rounded-full transition-all duration-500 shadow-sm"
+                      className="h-full rounded-full transition-all duration-500"
                       style={{ 
                         width: `${mastery.percentage}%`,
                         backgroundColor: user.cardThemeColor || 'var(--accent-color)',
@@ -763,9 +763,9 @@ export const SocialScreen: React.FC = () => {
                       }}
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[10px] text-white/50 font-data mt-1.5">
+                  <div className="flex items-center justify-between text-[10px] text-[var(--apex-muted)] font-data mt-1.5">
                     <span>Progress to Next Level</span>
-                    <span className="font-semibold text-white/80">
+                    <span className="font-semibold text-[var(--apex-muted)]">
                       {mastery.currentXp.toLocaleString()} / {mastery.requiredXp.toLocaleString()} XP
                     </span>
                   </div>
@@ -774,36 +774,36 @@ export const SocialScreen: React.FC = () => {
 
               {/* ─── 6-METRIC AUTHORITATIVE DISCOVERY STATS GRID ─── */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1 text-left font-data">
-                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-                  <span className="text-white/40 text-[10px] block uppercase font-medium">Cars Spotted</span>
-                  <span className="text-white font-bold text-lg">{authStats.totalCarsSpotted}</span>
+                <div className="p-3 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)]">
+                  <span className="text-[var(--apex-muted)] text-[10px] block uppercase font-medium">Cars Spotted</span>
+                  <span className="text-[var(--apex-text)] font-bold text-lg">{authStats.totalCarsSpotted}</span>
                 </div>
-                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-                  <span className="text-white/40 text-[10px] block uppercase font-medium">Unique Cars</span>
+                <div className="p-3 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)]">
+                  <span className="text-[var(--apex-muted)] text-[10px] block uppercase font-medium">Unique Cars</span>
                   <span className="text-[#E8B84B] font-bold text-lg">{authStats.uniqueFindsCount}</span>
                 </div>
-                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-                  <span className="text-white/40 text-[10px] block uppercase font-medium">Rare Finds</span>
+                <div className="p-3 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)]">
+                  <span className="text-[var(--apex-muted)] text-[10px] block uppercase font-medium">Rare Finds</span>
                   <span className="text-blue-400 font-bold text-lg">{authStats.rareCount}</span>
                 </div>
-                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-                  <span className="text-white/40 text-[10px] block uppercase font-medium">Epic Finds</span>
+                <div className="p-3 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)]">
+                  <span className="text-[var(--apex-muted)] text-[10px] block uppercase font-medium">Epic Finds</span>
                   <span className="text-purple-400 font-bold text-lg">{authStats.epicCount}</span>
                 </div>
-                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-                  <span className="text-white/40 text-[10px] block uppercase font-medium">Legendary Finds</span>
-                  <span className="text-amber-400 font-bold text-lg">{authStats.legendaryCount}</span>
+                <div className="p-3 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)]">
+                  <span className="text-[var(--apex-muted)] text-[10px] block uppercase font-medium">Legendary Finds</span>
+                  <span className="text-[#8a5a00] font-bold text-lg">{authStats.legendaryCount}</span>
                 </div>
-                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-                  <span className="text-white/40 text-[10px] block uppercase font-medium">Badges Unlocked</span>
-                  <span className="text-emerald-400 font-bold text-lg">{authStats.badgesUnlockedCount}</span>
+                <div className="p-3 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)]">
+                  <span className="text-[var(--apex-muted)] text-[10px] block uppercase font-medium">Badges Unlocked</span>
+                  <span className="text-[#2e7d4f] font-bold text-lg">{authStats.badgesUnlockedCount}</span>
                 </div>
               </div>
             </div>
 
             {/* Badges Showcase Section */}
-            <div className="bg-[#111111] border border-white/10 rounded-xl p-5 space-y-4">
-              <div className="flex items-center justify-between pb-1 border-b border-white/10">
+            <div className="bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-xl p-5 space-y-4">
+              <div className="flex items-center justify-between pb-1 border-b border-[var(--apex-line)]">
                 <div className="flex items-center gap-2">
                   <Award className="w-5 h-5 text-[#FFA500]" />
                   <h3 className="font-display text-lg text-[#F0EBE3] tracking-wide">
@@ -817,7 +817,7 @@ export const SocialScreen: React.FC = () => {
                     sounds.playTargetLock();
                     setIsBadgesModalOpen(true);
                   }}
-                  className="text-xs font-bold text-[#FFA500] hover:text-amber-300 transition-colors flex items-center gap-1 cursor-pointer bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20 active:scale-95"
+                  className="text-xs font-bold text-[#FFA500] hover:text-[#8a5a00] transition-colors flex items-center gap-1 cursor-pointer bg-[#fff1c2] px-2.5 py-1 rounded-lg border border-[#e0b84d] active:scale-95"
                 >
                   <span>View All ({badges.length})</span> →
                 </button>
@@ -841,10 +841,10 @@ export const SocialScreen: React.FC = () => {
                         sounds.playTargetLock();
                         setIsBadgesModalOpen(true);
                       }}
-                      className={`p-3 rounded-xl border flex flex-col items-center text-center space-y-1 transition-all cursor-pointer hover:border-amber-500/40 active:scale-95 ${
+                      className={`p-3 rounded-xl border flex flex-col items-center text-center space-y-1 transition-all cursor-pointer hover:border-[#e0b84d] active:scale-95 ${
                         badge.isUnlocked 
-                          ? 'bg-black/60 border-[#FFA500]/40 shadow-sm' 
-                          : 'bg-black/20 border-white/5 opacity-40 grayscale'
+                          ? 'bg-[var(--apex-bg)] border-[#FFA500]/40' 
+                          : 'bg-[var(--apex-bg)] border-[var(--apex-line)] opacity-40 grayscale'
                       }`}
                     >
                       <IconComponent className="w-7 h-7 mb-1 text-[#FFA500]" />
@@ -863,9 +863,9 @@ export const SocialScreen: React.FC = () => {
                   sounds.playTargetLock();
                   setIsBadgesModalOpen(true);
                 }}
-                className="w-full py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white/80 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.99] cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] text-[var(--apex-muted)] hover:text-[var(--apex-text)] text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.99] cursor-pointer"
               >
-                <Award className="w-4 h-4 text-amber-400" />
+                <Award className="w-4 h-4 text-[#8a5a00]" />
                 <span>Open Full 100+ Badge Showcase</span>
               </button>
             </div>
@@ -878,8 +878,8 @@ export const SocialScreen: React.FC = () => {
               );
 
               return (
-                <div className="bg-[#111111] border border-white/10 rounded-xl p-5 space-y-4">
-                  <div className="flex items-center justify-between pb-1 border-b border-white/10">
+                <div className="bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-xl p-5 space-y-4">
+                  <div className="flex items-center justify-between pb-1 border-b border-[var(--apex-line)]">
                     <div className="flex items-center gap-2">
                       <Video className="w-5 h-5 text-[#E8B84B]" />
                       <h3 className="font-display text-lg text-[#F0EBE3] tracking-wide">
@@ -896,9 +896,9 @@ export const SocialScreen: React.FC = () => {
                   </div>
 
                   {myUploads.length === 0 ? (
-                    <div className="text-center py-6 text-white/40 text-xs">
+                    <div className="text-center py-6 text-[var(--apex-muted)] text-xs">
                       <p>No video or photo uploads yet.</p>
-                      <p className="text-[10px] text-white/30 mt-1">Capture videos or pictures of spotted cars to feature them here.</p>
+                      <p className="text-[10px] text-[var(--apex-muted)] mt-1">Capture videos or pictures of spotted cars to feature them here.</p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -909,7 +909,7 @@ export const SocialScreen: React.FC = () => {
                             hapticTap();
                             setSelectedPostForComments(post);
                           }}
-                          className="relative rounded-xl overflow-hidden aspect-[4/3] bg-black/60 border border-white/10 group cursor-pointer hover:border-white/30 transition-all"
+                          className="relative rounded-xl overflow-hidden aspect-[4/3] bg-[var(--apex-bg)] border border-[var(--apex-line)] group cursor-pointer hover:border-[var(--apex-line)] transition-all"
                         >
                           {post.mediaType === 'video' ? (
                             <>
@@ -918,12 +918,12 @@ export const SocialScreen: React.FC = () => {
                                 alt={post.caption || 'Video upload'} 
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
                               />
-                              <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                                <div className="w-8 h-8 rounded-full bg-black/60 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white">
+                              <div className="absolute inset-0 bg-[var(--apex-bg)] flex items-center justify-center">
+                                <div className="w-8 h-8 rounded-full bg-[var(--apex-bg)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-text)]">
                                   <Play className="w-4 h-4 fill-white ml-0.5" />
                                 </div>
                               </div>
-                              <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 backdrop-blur-sm text-[9px] font-bold text-amber-400 border border-white/10 uppercase font-data flex items-center gap-1">
+                              <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[var(--apex-bg)] text-[9px] font-bold text-[#8a5a00] border border-[var(--apex-line)] uppercase font-data flex items-center gap-1">
                                 <Video className="w-2.5 h-2.5" /> Video
                               </span>
                             </>
@@ -935,8 +935,8 @@ export const SocialScreen: React.FC = () => {
                             />
                           )}
                           {post.caption && (
-                            <div className="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/90 via-black/50 to-transparent">
-                              <p className="text-[10px] text-white/90 truncate font-medium">
+                            <div className="absolute inset-x-0 bottom-0 p-2 bg-[var(--apex-surface)]">
+                              <p className="text-[10px] text-[var(--apex-muted)] truncate font-medium">
                                 {post.caption}
                               </p>
                             </div>
@@ -1049,9 +1049,9 @@ export const SocialScreen: React.FC = () => {
 
       {/* ADD NEW FRIEND / SEND FRIEND REQUEST MODAL */}
       {isAddFriendModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#080808]/90 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-[#111111] border border-white/15 rounded-3xl p-6 space-y-4 shadow-2xl relative">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+        <div className="fixed inset-0 z-50 bg-[var(--apex-surface)]/90 flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-3xl p-6 space-y-4 relative">
+            <div className="flex items-center justify-between border-b border-[var(--apex-line)] pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-full bg-[#E8B84B]/10 border border-[#E8B84B]/30 flex items-center justify-center text-[#E8B84B]">
                   <UserPlus className="w-4 h-4" />
@@ -1068,7 +1068,7 @@ export const SocialScreen: React.FC = () => {
                   setIsAddFriendModalOpen(false);
                   setFriendModalFeedback({ type: '', message: '' });
                 }}
-                className="w-8 h-8 rounded-full bg-[#1A1A1A] border border-white/10 flex items-center justify-center text-[#9A9088] hover:text-white"
+                className="w-8 h-8 rounded-full bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[#9A9088] hover:text-[var(--apex-text)]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1088,7 +1088,7 @@ export const SocialScreen: React.FC = () => {
                     value={targetUsernameInput}
                     onChange={(e) => setTargetUsernameInput(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
                     placeholder="e.g. speed_demon"
-                    className="w-full h-11 bg-[#1A1A1A] border border-white/10 rounded-xl pl-8 pr-4 text-xs text-white focus:border-[#E8B84B] outline-none font-data"
+                    className="w-full h-11 bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-xl pl-8 pr-4 text-xs text-[var(--apex-text)] focus:border-[#E8B84B] outline-none font-data"
                   />
                 </div>
                 <p className="text-[10px] text-[#9A9088] mt-1.5">
@@ -1099,7 +1099,7 @@ export const SocialScreen: React.FC = () => {
               {friendModalFeedback.message && (
                 <div className={`p-3 rounded-xl border text-xs flex items-start gap-2.5 ${
                   friendModalFeedback.type === 'success'
-                    ? 'bg-[#2ECC71]/10 border-[#2ECC71]/30 text-[#2ECC71]'
+                    ? 'bg-[var(--apex-surface)]/10 border-[#2ECC71]/30 text-[#2ECC71]'
                     : 'bg-rose-950/40 border-rose-600/40 text-rose-300'
                 }`}>
                   {friendModalFeedback.type === 'success' ? (
@@ -1115,7 +1115,7 @@ export const SocialScreen: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSearchingFriend || !targetUsernameInput.trim()}
-                  className="w-full h-10 rounded-xl bg-[#E8B84B] hover:bg-[#D1A23F] disabled:opacity-40 text-black font-sans font-medium text-xs shadow-md flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
+                  className="w-full h-10 rounded-xl bg-[#E8B84B] hover:bg-[#D1A23F] disabled:opacity-40 text-black font-apex-ui font-medium text-xs flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
                 >
                   <UserCheck className="w-4 h-4" />
                   <span>{isSearchingFriend ? 'Sending Request...' : 'Send Friend Request'}</span>

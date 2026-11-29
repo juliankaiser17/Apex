@@ -170,7 +170,7 @@ export const UnboxingReveal: React.FC<UnboxingRevealProps> = ({ card, onComplete
           }
         }
       }}
-      className="fixed inset-0 z-50 bg-[#080808] flex flex-col items-center justify-center overflow-hidden select-none cursor-pointer"
+      className="fixed inset-0 z-50 bg-[var(--apex-surface)] flex flex-col items-center justify-center overflow-hidden select-none cursor-pointer"
       style={{ fontFamily: 'DM Sans' }}
     >
       {/* SKIP REVEAL BUTTON */}
@@ -181,7 +181,7 @@ export const UnboxingReveal: React.FC<UnboxingRevealProps> = ({ card, onComplete
             timeoutsRef.current.forEach(clearTimeout);
             setPhase(11);
           }}
-          className="absolute top-5 right-5 z-50 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 text-xs font-bold tracking-wider uppercase border border-white/15 transition-all backdrop-blur-md shadow-lg active:scale-95"
+          className="absolute top-5 right-5 z-50 px-3.5 py-1.5 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] text-[var(--apex-muted)] text-xs font-bold tracking-wider uppercase border border-[var(--apex-line)] transition-all active:scale-95"
           aria-label="Skip unboxing animation"
         >
           Skip Reveal ⏭
@@ -220,7 +220,7 @@ export const UnboxingReveal: React.FC<UnboxingRevealProps> = ({ card, onComplete
         <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
           <div
             style={{ borderColor: rarityConf.color }}
-            className="w-[460px] h-[460px] rounded-full border-2 border-dashed opacity-35 animate-[spin_4s_linear_infinite] shadow-[0_0_60px_rgba(255,255,255,0.15)]"
+            className="w-[460px] h-[460px] rounded-full border-2 border-dashed opacity-35 animate-[spin_4s_linear_infinite]"
           />
           {isMythic && (
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150vmax] h-[150vmax] rounded-full bg-[conic-gradient(from_0deg,transparent_0%,rgba(255,34,0,0.4)_30%,rgba(255,165,0,0.5)_50%,rgba(255,34,0,0.4)_70%,transparent_100%)] animate-[spin_2.5s_linear_infinite]" />
@@ -267,7 +267,7 @@ export const UnboxingReveal: React.FC<UnboxingRevealProps> = ({ card, onComplete
                     ? `linear-gradient(90deg, #787878, #3DAA6A, #E8A020, #C85000, #FFA500, #FF2200, transparent)`
                     : `linear-gradient(90deg, ${currentStreak.color}, transparent)`
                 }}
-                className="h-[2px] rounded-full absolute shadow-[0_0_20px_rgba(255,255,255,0.9)]"
+                className="h-[2px] rounded-full absolute"
               />
             );
           })}
@@ -335,7 +335,7 @@ export const UnboxingReveal: React.FC<UnboxingRevealProps> = ({ card, onComplete
                 boxShadow: phase >= 3 ? `0 20px 60px ${rarityConf.color}66` : '0 20px 60px rgba(0,0,0,0.8)'
               }}
               className={`relative w-[320px] h-[448px] rounded-[16px] overflow-hidden flex flex-col items-center justify-center p-6 text-center select-none ${
-                phase >= 5 ? 'bg-transparent border-none' : 'bg-[#111111] border border-[#2C2C2C]'
+                phase >= 5 ? 'bg-transparent border-none' : 'bg-[var(--apex-surface)] border border-[#2C2C2C]'
               }`}
             >
               {/* Rarity Ring overlay (Phase 2+) */}
@@ -358,7 +358,7 @@ export const UnboxingReveal: React.FC<UnboxingRevealProps> = ({ card, onComplete
                     animate={{ rotateX: -90, y: -60, opacity: 0 }}
                     transition={{ duration: 0.8, ease: [0.4, 0, 0, 1] }}
                     style={{ transformOrigin: 'bottom center' }}
-                    className="w-full h-1/2 bg-[#111111] border-b border-white flex items-end justify-center pb-4"
+                    className="w-full h-1/2 bg-[var(--apex-surface)] border-b border-white flex items-end justify-center pb-4"
                   >
                     <span className="font-display text-4xl text-[#9A9088]">APEX</span>
                   </motion.div>
@@ -369,7 +369,7 @@ export const UnboxingReveal: React.FC<UnboxingRevealProps> = ({ card, onComplete
                     animate={{ rotateX: 90, y: 60, opacity: 0 }}
                     transition={{ duration: 0.8, ease: [0.4, 0, 0, 1] }}
                     style={{ transformOrigin: 'top center' }}
-                    className="w-full h-1/2 bg-[#111111] border-t border-white flex items-start justify-center pt-4"
+                    className="w-full h-1/2 bg-[var(--apex-surface)] border-t border-white flex items-start justify-center pt-4"
                   >
                     <span className="font-display text-4xl text-[#9A9088]">APEX</span>
                   </motion.div>
@@ -385,7 +385,7 @@ export const UnboxingReveal: React.FC<UnboxingRevealProps> = ({ card, onComplete
               ) : (
                 /* Carbon Weave Face-Down Backing */
                 <div className="space-y-4">
-                  <div className="w-20 h-20 rounded-2xl bg-[#1A1A1A] border border-[#2C2C2C] flex items-center justify-center font-display text-5xl text-[#F0EBE3] shadow-lg mx-auto">
+                  <div className="w-20 h-20 rounded-2xl bg-[var(--apex-surface)] border border-[#2C2C2C] flex items-center justify-center font-display text-5xl text-[#F0EBE3] mx-auto">
                     A
                   </div>
                   <div>
@@ -410,7 +410,7 @@ export const UnboxingReveal: React.FC<UnboxingRevealProps> = ({ card, onComplete
                 initial={{ x: '100%', opacity: 0 }}
                 animate={{ x: '-100%', opacity: [0, 0.65, 0] }}
                 transition={{ duration: 0.6 }}
-                className="absolute inset-0 pointer-events-none rounded-2xl bg-gradient-to-r from-transparent via-white/40 to-transparent z-30"
+                className="absolute inset-0 pointer-events-none rounded-2xl bg-[var(--apex-surface)] z-30"
               />
 
               {/* Floating "+XP" pill — rises and fades */}
@@ -451,7 +451,7 @@ export const UnboxingReveal: React.FC<UnboxingRevealProps> = ({ card, onComplete
                   {/* Save Privately Ghost Button */}
                   <button
                     onClick={handleSavePrivately}
-                    className="flex-1 h-13 rounded-xl border border-[#2C2C2C] bg-[#111111] hover:bg-[#1A1A1A] text-[#F0EBE3] font-display text-lg tracking-wider transition-all"
+                    className="flex-1 h-13 rounded-xl border border-[#2C2C2C] bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] text-[#F0EBE3] font-display text-lg tracking-wider transition-all"
                   >
                     SAVE PRIVATELY
                   </button>

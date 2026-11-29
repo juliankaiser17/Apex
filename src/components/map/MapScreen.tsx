@@ -11,7 +11,7 @@ import { Gta5SatelliteHud } from './Gta5SatelliteHud';
 import { sounds } from '../../utils/audio';
 import { requestRealLocationPermission, watchUserLocation } from '../../utils/geolocation';
 import { getOptimizedImageUrl } from '../../utils/imageUrl';
-import { COLORS, getRarityToken } from '../../utils/designTokens';
+import { THEME, getRarityToken } from '../../utils/designTokens';
 import { isNewUiEnabled } from '../../ui/flags';
 import { sharingCopy, useLocationSharing } from '../../features/privacy/locationSharing';
 import { useOwnSpots } from '../../features/privacy/ownSpots';
@@ -57,7 +57,6 @@ const getCachedPinIcon = (color: string, imageUrl?: string): L.DivIcon => {
     html: `
       <div style="
         width: 50px; height: 62px; position: relative; cursor: pointer;
-        filter: drop-shadow(0 2px 5px rgba(0,0,0,0.6));
       ">
         <div style="
           width: 50px; height: 46px; border-radius: 9px;
@@ -84,14 +83,14 @@ const getCachedPinIcon = (color: string, imageUrl?: string): L.DivIcon => {
   return icon;
 };
 
-// User Live GPS Icon with glowing beacon (Exact Mode)
+// User Live GPS Icon (Exact Mode); plain, no pulse (D49)
 const userGpsIcon = L.divIcon({
   className: 'custom-user-gps-marker',
   html: `
     <div style="position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">
-      <div style="position: absolute; width: 32px; height: 32px; border-radius: 50%; background: rgba(232,184,75,0.25); animation: mapGlow 2s infinite ease-in-out;"></div>
-      <div style="position: absolute; width: 18px; height: 18px; border-radius: 50%; background: rgba(232,184,75,0.4); border: 1.5px solid rgba(232,184,75,0.8);"></div>
-      <div style="width: 10px; height: 10px; border-radius: 50%; background: #E8B84B; border: 2px solid #FFFFFF; box-shadow: 0 0 10px rgba(232,184,75,0.95); z-index: 2;"></div>
+      <div style="position: absolute; width: 32px; height: 32px; border-radius: 50%; background: rgba(17,17,17,0.12);"></div>
+      <div style="position: absolute; width: 18px; height: 18px; border-radius: 50%; background: rgba(17,17,17,0.18); border: 1.5px solid rgba(17,17,17,0.5);"></div>
+      <div style="width: 10px; height: 10px; border-radius: 50%; background: #111111; border: 2px solid #FFFFFF; z-index: 2;"></div>
     </div>
   `,
   iconSize: [32, 32],
@@ -210,13 +209,13 @@ const ActiveHuntCard: React.FC<{
   const optimizedThumb = hunt.imageUrl ? getOptimizedImageUrl(hunt.imageUrl, 'thumbnail') : '';
 
   return (
-    <div className="absolute bottom-24 left-4 right-4 z-30 max-w-md mx-auto bg-[#111111] border border-[#E8B84B]/40 rounded-2xl p-3 shadow-2xl pointer-events-auto flex items-center gap-3">
-      <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-black/60 border border-white/10">
+    <div className="absolute bottom-24 left-4 right-4 z-30 max-w-md mx-auto bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-2xl p-3 pointer-events-auto flex items-center gap-3">
+      <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-[var(--apex-bg)] border border-[var(--apex-line)]">
         {optimizedThumb ? (
           <img src={optimizedThumb} alt={hunt.carName} className="w-full h-full object-cover" loading="lazy" />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <ShieldAlert className="w-6 h-6 text-[#E8B84B]/60" />
+            <ShieldAlert className="w-6 h-6 text-[var(--apex-muted)]" />
           </div>
         )}
       </div>
@@ -225,15 +224,15 @@ const ActiveHuntCard: React.FC<{
         <span className="text-[10px] font-label font-bold" style={{ color: rConf.color }}>
           {isCreator ? 'YOUR BROADCAST' : 'LAST SPOTTED'} · {rConf.label.toUpperCase()}
         </span>
-        <h4 className="font-display italic text-lg text-[#F0EBE3] leading-tight truncate">{hunt.carName}</h4>
-        <p className="text-[11px] text-[#9A9088] font-data truncate">
+        <h4 className="font-display italic text-lg text-[var(--apex-text)] leading-tight truncate">{hunt.carName}</h4>
+        <p className="text-[11px] text-[var(--apex-muted)] font-data truncate">
           {isCreator ? `Broadcasting to nearby spotters` : `Hunt open. First to verify earns +300 XP.`}
         </p>
       </div>
 
       <button
         onClick={onOpen}
-        className="shrink-0 flex flex-col items-center justify-center px-3.5 py-2 rounded-xl bg-[#E8B84B] text-black font-display text-xs tracking-wider glow-accent"
+        className="shrink-0 flex flex-col items-center justify-center px-3.5 py-2 rounded-xl bg-[var(--apex-primary)] text-[var(--apex-on-primary)] font-display text-xs tracking-wider"
       >
         <span>{isCreator ? 'VIEW' : 'JOIN HUNT'}</span>
         <span className="font-data text-[10px] opacity-80">{countdown}</span>
@@ -462,7 +461,7 @@ export const MapScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-[calc(100dvh-130px)] bg-[#080808] overflow-hidden select-none font-sans">
+    <div className="relative w-full h-[calc(100dvh-130px)] bg-[var(--apex-surface)] overflow-hidden select-none font-apex-ui">
       {/* ─── 1. FULL-VIEWPORT LEAFLET ROADMAP CANVAS ─── */}
       <div className="absolute inset-0 z-0 dark-tiles">
         <MapContainer
@@ -512,8 +511,8 @@ export const MapScreen: React.FC = () => {
                   center={[liveCoords.latitude, liveCoords.longitude]}
                   radius={liveAccuracyMeters}
                   pathOptions={{
-                    color: '#E8B84B',
-                    fillColor: '#E8B84B',
+                    color: '#111111',
+                    fillColor: '#111111',
                     fillOpacity: 0.06,
                     weight: 1,
                     dashArray: '3 3'
@@ -540,7 +539,7 @@ export const MapScreen: React.FC = () => {
               <Circle
                 center={[hunt.latApprox, hunt.lngApprox]}
                 radius={2000}
-                pathOptions={{ color: '#E8B84B', fillColor: '#E8B84B', fillOpacity: 0.08, weight: 1.5, dashArray: '6 4' }}
+                pathOptions={{ color: '#111111', fillColor: '#111111', fillOpacity: 0.08, weight: 1.5, dashArray: '6 4' }}
               />
             </React.Fragment>
           ))}
@@ -585,16 +584,16 @@ export const MapScreen: React.FC = () => {
                   <Popup className="dark-popup">
                     <div
                       onClick={() => handleOpenSpotCard(spot)}
-                      className="p-2.5 text-[#080808] font-sans cursor-pointer hover:bg-[#F0EBE3] rounded-lg transition-colors"
+                      className="p-2.5 text-[#080808] font-apex-ui cursor-pointer hover:bg-[#F0EBE3] rounded-lg transition-colors"
                     >
                       <div className="flex items-center gap-2 mb-1">
                         <span className={`text-[9px] font-data font-semibold px-1.5 py-0.5 rounded border ${conf.badgeBg}`}>
                           {conf.label}
                         </span>
-                        <span className="text-[10px] font-data text-[#5A5550]">TAP TO VIEW CARD →</span>
+                        <span className="text-[10px] font-data text-[var(--apex-muted)]">TAP TO VIEW CARD →</span>
                       </div>
                       <strong className="text-sm block leading-tight text-[#080808] font-display">{spot.make} {spot.model}</strong>
-                      <span className="text-xs text-[#E8B84B] font-semibold">
+                      <span className="text-xs text-[var(--apex-text)] font-semibold">
                         {spot.friendName ? `@${spot.friendName.replace(/^@/, '')} · ` : ''}Spotted in {spot.city} · {spot.isOwn ? 'your spot' : 'approx. area'}
                       </span>
                     </div>
@@ -609,21 +608,21 @@ export const MapScreen: React.FC = () => {
       {/* ─── Location resolving / denied overlay — replaces the old hardcoded
           Kanpur fallback that silently painted the wrong city forever ─── */}
       {locationStatus !== 'ready' && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#050505]/70 backdrop-blur-sm pointer-events-none">
-          <div className="glass-panel rounded-2xl px-6 py-5 max-w-xs text-center pointer-events-auto">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[var(--apex-bg)]/60 pointer-events-none">
+          <div className="rounded-2xl bg-[var(--apex-card)] border border-[var(--apex-line)] px-6 py-5 max-w-xs text-center pointer-events-auto">
             {locationStatus === 'resolving' ? (
               <>
-                <div className="w-8 h-8 mx-auto mb-3 rounded-full border-2 border-accent/30 border-t-accent animate-spin" />
-                <p className="text-[#F0EBE3] font-display text-sm tracking-wide">Finding your location…</p>
+                <div className="w-8 h-8 mx-auto mb-3 rounded-full border-2 border-[var(--apex-line)] border-t-[var(--apex-text)] animate-spin" />
+                <p className="text-[var(--apex-text)] font-display text-sm tracking-wide">Finding your location…</p>
               </>
             ) : (
               <>
-                <MapPin className="w-7 h-7 mx-auto mb-3 text-accent" />
-                <p className="text-[#F0EBE3] font-display text-sm tracking-wide mb-1">Location unavailable</p>
-                <p className="text-white/50 text-xs mb-4">Enable location access to see nearby spots on the map.</p>
+                <MapPin className="w-7 h-7 mx-auto mb-3 text-[var(--apex-text)]" />
+                <p className="text-[var(--apex-text)] font-display text-sm tracking-wide mb-1">Location unavailable</p>
+                <p className="text-[var(--apex-muted)] text-xs mb-4">Enable location access to see nearby spots on the map.</p>
                 <button
                   onClick={handleRecenterGps}
-                  className="px-4 py-2 rounded-lg bg-accent text-white text-xs font-display tracking-wide hover:bg-accent-hover transition-colors"
+                  className="px-4 py-2 rounded-lg bg-[var(--apex-primary)] text-[var(--apex-on-primary)] text-xs font-semibold"
                 >
                   Try Again
                 </button>
@@ -642,7 +641,7 @@ export const MapScreen: React.FC = () => {
               setActiveTab('home');
             }}
             className="h-12 px-3.5 rounded-full flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform cursor-pointer"
-            style={{ background: 'rgba(23,24,27,0.94)', border: `1px solid ${COLORS.border}`, color: COLORS.text }}
+            style={{ background: 'var(--apex-card)', border: `1px solid ${THEME.line}`, color: THEME.text }}
             title="Back to Home"
           >
             <ArrowLeft className="w-[18px] h-[18px]" />
@@ -654,10 +653,10 @@ export const MapScreen: React.FC = () => {
               setSearchModalOpen(true);
             }}
             className="flex-1 h-12 px-4 rounded-full flex items-center gap-2.5 active:scale-95 transition-transform cursor-pointer"
-            style={{ background: 'rgba(23,24,27,0.94)', border: `1px solid ${COLORS.border}`, color: COLORS.text }}
+            style={{ background: 'var(--apex-card)', border: `1px solid ${THEME.line}`, color: THEME.text }}
           >
-            <Search className="w-[18px] h-[18px]" style={{ color: COLORS.textMuted }} />
-            <span className="truncate text-[16px]" style={{ color: COLORS.textMuted }}>
+            <Search className="w-[18px] h-[18px]" style={{ color: THEME.muted }} />
+            <span className="truncate text-[16px]" style={{ color: THEME.muted }}>
               {selectedCity ? selectedCity.name : (user.city || 'Search a place')}
             </span>
           </button>
@@ -672,7 +671,7 @@ export const MapScreen: React.FC = () => {
             role="group"
             aria-label={sharingCopy.title}
             className="self-start flex gap-0.5 rounded-full p-[3px] box-border"
-            style={{ background: 'rgba(23,24,27,0.94)', border: `1px solid ${COLORS.border}` }}
+            style={{ background: 'var(--apex-card)', border: `1px solid ${THEME.line}` }}
           >
             {([
               { id: 'approx' as const, label: sharingCopy.approxShort, describe: `${sharingCopy.approx}. ${sharingCopy.approxDesc}` },
@@ -688,7 +687,7 @@ export const MapScreen: React.FC = () => {
                   title={opt.describe}
                   data-testid={`loc-${opt.id}`}
                   className="h-8 px-3.5 rounded-full text-[13px] cursor-pointer transition-colors"
-                  style={isActive ? { background: COLORS.text, color: COLORS.background, fontWeight: 600 } : { color: '#B3B5BB', fontWeight: 500 }}
+                  style={isActive ? { background: THEME.text, color: THEME.bg, fontWeight: 600 } : { color: 'var(--apex-muted)', fontWeight: 500 }}
                 >
                   {opt.label}
                 </button>
@@ -699,7 +698,7 @@ export const MapScreen: React.FC = () => {
             data-testid="loc-caption"
             role={sharing.error ? 'alert' : undefined}
             className="px-2.5 py-1 rounded-full text-[11px] leading-tight"
-            style={{ background: 'rgba(23,24,27,0.94)', color: sharing.error ? '#ff8a80' : COLORS.textMuted }}
+            style={{ background: 'var(--apex-card)', color: sharing.error ? '#ff8a80' : THEME.muted }}
           >
             {sharing.error ?? (sharing.saving ? sharingCopy.saving : sharing.mode === 'hidden' ? sharingCopy.hiddenDetail : sharingCopy.approxDetail)}
           </span>
@@ -737,23 +736,23 @@ export const MapScreen: React.FC = () => {
           setSearchModalOpen(true);
         }}
         className="absolute z-30 w-12 h-12 rounded-full flex items-center justify-center pointer-events-auto active:scale-90 transition-transform cursor-pointer"
-        style={{ bottom: 272, right: 16, background: 'rgba(23,24,27,0.94)', border: `1px solid ${COLORS.border}` }}
+        style={{ bottom: 272, right: 16, background: 'var(--apex-card)', border: `1px solid ${THEME.line}` }}
         title="Search Global Cities & Radars"
       >
-        <Globe className="w-5 h-5" style={{ color: COLORS.text }} />
+        <Globe className="w-5 h-5" style={{ color: THEME.text }} />
       </button>
 
       {/* BUTTON 2: Recenter GPS Live Location Button */}
       <button
         onClick={handleRecenterGps}
         className="absolute z-30 w-12 h-12 rounded-full flex items-center justify-center pointer-events-auto active:scale-90 transition-transform cursor-pointer"
-        style={{ bottom: 212, right: 16, background: 'rgba(23,24,27,0.94)', border: `1px solid ${COLORS.border}` }}
+        style={{ bottom: 212, right: 16, background: 'var(--apex-card)', border: `1px solid ${THEME.line}` }}
         title="Recenter on Device GPS Location"
       >
         {isLocating ? (
-          <Navigation className="w-5 h-5 animate-spin" style={{ color: COLORS.text }} />
+          <Navigation className="w-5 h-5 animate-spin" style={{ color: THEME.text }} />
         ) : (
-          <Crosshair className="w-5 h-5" style={{ color: COLORS.text }} />
+          <Crosshair className="w-5 h-5" style={{ color: THEME.text }} />
         )}
       </button>
 
@@ -771,7 +770,7 @@ export const MapScreen: React.FC = () => {
 
       {/* Pin Tap Detail Bottom Sheet */}
       {selectedPin && (
-        <div className="absolute bottom-20 left-4 right-4 z-40 max-w-md mx-auto bg-[#111111]/95 backdrop-blur-md border border-[#E8B84B]/50 hover:border-[#E8B84B] rounded-xl p-4 shadow-2xl transition-all pointer-events-auto">
+        <div className="absolute bottom-20 left-4 right-4 z-40 max-w-md mx-auto bg-[var(--apex-surface)]/95 border border-[var(--apex-line)] hover:border-[var(--apex-text)] rounded-xl p-4 transition-all pointer-events-auto">
           <div
             onClick={() => {
               if (!activeMatchingHunt) {
@@ -780,7 +779,7 @@ export const MapScreen: React.FC = () => {
             }}
             className="flex gap-4 cursor-pointer group"
           >
-            <div className="relative overflow-hidden rounded-lg border border-[#2C2C2C] shrink-0 bg-[#080808]">
+            <div className="relative overflow-hidden rounded-lg border border-[var(--apex-line)] shrink-0 bg-[var(--apex-surface)]">
               {selectedPin.imageUrl
                 ? <img src={selectedPin.imageUrl} alt={selectedPin.model} className="w-24 h-24 object-cover group-hover:scale-110 transition-transform duration-300" />
                 : <div aria-hidden="true" className="w-24 h-24" />}
@@ -792,10 +791,10 @@ export const MapScreen: React.FC = () => {
                   <span className={`text-[10px] font-data font-semibold px-2 py-0.5 rounded border ${RARITY_CONFIG[selectedPin.rarity].badgeBg}`}>
                     {RARITY_CONFIG[selectedPin.rarity].label}
                   </span>
-                  <span className="text-[10px] font-data text-[#9A9088]">{selectedPin.distance}</span>
+                  <span className="text-[10px] font-data text-[var(--apex-muted)]">{selectedPin.distance}</span>
                 </div>
-                <h3 className="font-display text-2xl text-[#F0EBE3] mt-1 leading-none group-hover:text-[#E8B84B] transition-colors">{selectedPin.make} {selectedPin.model}</h3>
-                <p className="text-xs text-[#9A9088] font-data mt-0.5">Spotted in {selectedPin.city} · Tap card to view</p>
+                <h3 className="font-display text-2xl text-[var(--apex-text)] mt-1 leading-none transition-colors">{selectedPin.make} {selectedPin.model}</h3>
+                <p className="text-xs text-[var(--apex-muted)] font-data mt-0.5">Spotted in {selectedPin.city} · Tap card to view</p>
               </div>
 
               <div className="flex gap-2 pt-2" onClick={e => e.stopPropagation()}>
@@ -810,7 +809,7 @@ export const MapScreen: React.FC = () => {
                         setSelectedPin(null);
                         openHuntModal(activeMatchingHunt);
                       }}
-                      className="flex-1 py-2.5 rounded-lg bg-[#E8B84B] text-black font-display text-sm tracking-wider flex items-center justify-center gap-1.5 glow-accent"
+                      className="flex-1 py-2.5 rounded-lg bg-[var(--apex-primary)] text-[var(--apex-on-primary)] font-display text-sm tracking-wider flex items-center justify-center gap-1.5"
                     >
                       <Flame className="w-4 h-4 fill-black" /> {isCreatorOfMatch ? 'VIEW YOUR BROADCAST' : 'JOIN HUNT'}
                     </button>
@@ -821,7 +820,7 @@ export const MapScreen: React.FC = () => {
                       handleOpenSpotCard(selectedPin);
                       setSelectedPin(null);
                     }}
-                    className="flex-1 py-2.5 rounded-lg bg-[#E8B84B] text-black font-display text-sm tracking-wider flex items-center justify-center gap-1.5 border border-black/10 glow-accent"
+                    className="flex-1 py-2.5 rounded-lg bg-[var(--apex-primary)] text-[var(--apex-on-primary)] font-display text-sm tracking-wider flex items-center justify-center gap-1.5 border border-black/10"
                   >
                     <Eye className="w-4 h-4 text-black" /> VIEW 3D CARD
                   </button>
@@ -832,14 +831,14 @@ export const MapScreen: React.FC = () => {
                     data-testid="map-report-spot"
                     aria-label="Report this spot"
                     onClick={() => setReportPin(selectedPin)}
-                    className="px-3 py-2 rounded-lg bg-[#1A1A1A] text-[#F0EBE3] font-display text-sm hover:bg-[#2C2C2C] border border-[#2C2C2C]"
+                    className="px-3 py-2 rounded-lg bg-[var(--apex-surface)] text-[var(--apex-text)] font-display text-sm hover:bg-[var(--apex-surface)] border border-[var(--apex-line)]"
                   >
                     <ShieldAlert className="w-4 h-4" />
                   </button>
                 )}
                 <button
                   onClick={() => setSelectedPin(null)}
-                  className="px-3 py-2 rounded-lg bg-[#1A1A1A] text-[#F0EBE3] font-display text-sm hover:bg-[#2C2C2C] border border-[#2C2C2C]"
+                  className="px-3 py-2 rounded-lg bg-[var(--apex-surface)] text-[var(--apex-text)] font-display text-sm hover:bg-[var(--apex-surface)] border border-[var(--apex-line)]"
                 >
                   CLOSE
                 </button>
@@ -884,12 +883,12 @@ export const MapScreen: React.FC = () => {
         <section
           aria-label="Cards found in this area"
           className="absolute left-0 right-0 bottom-0 z-30 flex flex-col gap-3 pointer-events-auto font-apex-ui"
-          style={{ background: COLORS.surface, borderTop: `1px solid ${COLORS.borderStrong}`, borderRadius: '24px 24px 0 0', padding: '10px 20px 14px 20px' }}
+          style={{ background: THEME.surface, borderTop: `1px solid ${THEME.line}`, borderRadius: '24px 24px 0 0', padding: '10px 20px 14px 20px' }}
         >
-          <div className="w-9 h-1 rounded-full self-center" style={{ background: COLORS.borderStrong }} />
+          <div className="w-9 h-1 rounded-full self-center" style={{ background: THEME.line }} />
           <div className="flex items-baseline justify-between">
             <h2 className="font-apex-heading text-[17px]">Found nearby</h2>
-            <span className="text-[13px]" style={{ color: COLORS.textMuted }}>
+            <span className="text-[13px]" style={{ color: THEME.muted }}>
               {mapSpots.length} {mapSpots.length === 1 ? 'card' : 'cards'} nearby
             </span>
           </div>
@@ -901,7 +900,7 @@ export const MapScreen: React.FC = () => {
                   key={spot.id}
                   onClick={() => { sounds.playTargetLock(); handleOpenSpotCard(spot); }}
                   className="flex items-center gap-3 py-2 text-left cursor-pointer"
-                  style={{ borderBottom: i < Math.min(2, mapSpots.length - 1) ? `1px solid ${COLORS.border}` : 'none' }}
+                  style={{ borderBottom: i < Math.min(2, mapSpots.length - 1) ? `1px solid ${THEME.line}` : 'none' }}
                 >
                   {spot.imageUrl ? (
                     <img
@@ -914,8 +913,8 @@ export const MapScreen: React.FC = () => {
                     <span aria-hidden="true" className="w-9 h-12 rounded-md shrink-0" style={{ outline: `1.5px solid ${token.color}` }} />
                   )}
                   <span className="flex-1 flex flex-col gap-0.5 min-w-0">
-                    <span className="text-[15px] font-semibold truncate" style={{ color: COLORS.text }}>{spot.make} {spot.model}</span>
-                    <span className="text-[13px]" style={{ color: COLORS.textMuted }}>{spot.distance}</span>
+                    <span className="text-[15px] font-semibold truncate" style={{ color: THEME.text }}>{spot.make} {spot.model}</span>
+                    <span className="text-[13px]" style={{ color: THEME.muted }}>{spot.distance}</span>
                   </span>
                   <span className="flex items-center gap-1.5 text-[11px] font-bold shrink-0" style={{ letterSpacing: '0.12em', color: token.textColor }}>
                     <span className="w-1.5 h-1.5 rotate-45" style={{ background: token.color }} />

@@ -57,6 +57,11 @@ try {
   await sleep(2500);
   await shot('reveal');
   await page.evaluate(() => window.__closeReveal?.());
+  for (const [tab, name] of [['Feed', 'feed'], ['Map', 'map']]) {
+    await page.click(`button[aria-label="${tab}"]`);
+    await sleep(1500);
+    await shot(name);
+  }
   await page.click('button[aria-label="Home"]');
   await sleep(600);
   await page.click('[data-testid="header-gear"]');

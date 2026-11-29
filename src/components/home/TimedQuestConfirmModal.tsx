@@ -30,12 +30,12 @@ export const TimedQuestConfirmModal: React.FC<TimedQuestConfirmModalProps> = ({
   const tierColors = {
     NORMAL: {
       accent: '#10B981',
-      badge: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+      badge: 'bg-emerald-500/20 text-[#2e7d4f] border-emerald-500/30',
       gradient: 'from-emerald-500/20 to-transparent'
     },
     HARD: {
       accent: '#F59E0B',
-      badge: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
+      badge: 'bg-[#fff1c2] text-[#8a5a00] border-[#e0b84d]',
       gradient: 'from-amber-500/20 to-transparent'
     },
     EXTREME: {
@@ -45,7 +45,7 @@ export const TimedQuestConfirmModal: React.FC<TimedQuestConfirmModalProps> = ({
     }
   }[tier] || {
     accent: '#10B981',
-    badge: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+    badge: 'bg-emerald-500/20 text-[#2e7d4f] border-emerald-500/30',
     gradient: 'from-emerald-500/20 to-transparent'
   };
 
@@ -56,19 +56,19 @@ export const TimedQuestConfirmModal: React.FC<TimedQuestConfirmModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md select-none font-sans">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--apex-bg)] select-none font-apex-ui">
       <div 
-        className="w-full max-w-sm bg-[#111111] border border-white/15 rounded-3xl overflow-hidden shadow-2xl flex flex-col animate-in fade-in zoom-in-95 duration-200"
+        className="w-full max-w-sm bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-3xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200"
         style={{ borderColor: `${tierColors.accent}40` }}
       >
         {/* Header Ribbon */}
-        <div className={`px-5 py-4 border-b border-white/10 bg-gradient-to-r ${tierColors.gradient} flex items-center justify-between`}>
+        <div className={`px-5 py-4 border-b border-[var(--apex-line)] bg-gradient-to-r ${tierColors.gradient} flex items-center justify-between`}>
           <div className="flex items-center gap-2">
             <span className={`text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full border ${tierColors.badge}`}>
               {tier} CHALLENGE
             </span>
             {isTimed && (
-              <span className="text-[10px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full flex items-center gap-1 font-mono">
+              <span className="text-[10px] font-bold text-[#8a5a00] bg-[#fff1c2] border border-[#e0b84d] px-2 py-0.5 rounded-full flex items-center gap-1 font-mono">
                 <Clock className="w-3 h-3" /> {quest.windowMinutes} MINS
               </span>
             )}
@@ -78,7 +78,7 @@ export const TimedQuestConfirmModal: React.FC<TimedQuestConfirmModalProps> = ({
               hapticTap();
               onClose();
             }}
-            className="p-1.5 rounded-xl text-white/50 hover:text-white hover:bg-white/[0.08] transition-colors"
+            className="p-1.5 rounded-xl text-[var(--apex-muted)] hover:text-[var(--apex-text)] hover:bg-[var(--apex-surface)] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -87,46 +87,46 @@ export const TimedQuestConfirmModal: React.FC<TimedQuestConfirmModalProps> = ({
         {/* Content Body */}
         <div className="p-5 space-y-4 text-left">
           <div>
-            <h3 className="text-base font-bold text-white tracking-tight leading-snug">
+            <h3 className="text-base font-bold text-[var(--apex-text)] tracking-tight leading-snug">
               {quest.title}
             </h3>
-            <p className="text-xs text-white/70 mt-1 leading-relaxed">
+            <p className="text-xs text-[var(--apex-muted)] mt-1 leading-relaxed">
               {quest.description}
             </p>
           </div>
 
           {/* Objective Telemetry Box */}
-          <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2">
+          <div className="p-3.5 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-white/50 uppercase font-data text-[10px] tracking-wider">Required Target</span>
-              <span className="font-bold text-white font-data">
+              <span className="text-[var(--apex-muted)] uppercase font-data text-[10px] tracking-wider">Required Target</span>
+              <span className="font-bold text-[var(--apex-text)] font-data">
                 {quest.targetCount} Verified {quest.targetCount === 1 ? 'Scan' : 'Scans'}
               </span>
             </div>
 
             {isTimed && (
-              <div className="flex items-center justify-between text-xs pt-1 border-t border-white/[0.06]">
-                <span className="text-white/50 uppercase font-data text-[10px] tracking-wider">Countdown Window</span>
-                <span className="font-bold text-amber-400 font-mono">
+              <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--apex-line)]">
+                <span className="text-[var(--apex-muted)] uppercase font-data text-[10px] tracking-wider">Countdown Window</span>
+                <span className="font-bold text-[#8a5a00] font-mono">
                   {quest.windowMinutes} Minutes from Start
                 </span>
               </div>
             )}
 
-            <div className="flex items-center justify-between text-xs pt-1 border-t border-white/[0.06]">
-              <span className="text-white/50 uppercase font-data text-[10px] tracking-wider">Completion Reward</span>
+            <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--apex-line)]">
+              <span className="text-[var(--apex-muted)] uppercase font-data text-[10px] tracking-wider">Completion Reward</span>
               <div className="flex items-center gap-2 font-data font-bold">
-                <span className="text-emerald-400">+{quest.xpReward} XP</span>
+                <span className="text-[#2e7d4f]">+{quest.xpReward} XP</span>
                 {quest.coinReward > 0 && (
-                  <span className="text-amber-400">+{quest.coinReward} Coins</span>
+                  <span className="text-[#8a5a00]">+{quest.coinReward} Coins</span>
                 )}
               </div>
             </div>
           </div>
 
           {/* Challenge Advisory */}
-          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200/90 text-[11px] leading-relaxed">
-            <ShieldAlert className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#fff1c2] border border-[#e0b84d] text-amber-200/90 text-[11px] leading-relaxed">
+            <ShieldAlert className="w-4 h-4 shrink-0 text-[#8a5a00] mt-0.5" />
             <span>
               {isTimed
                 ? `Tapping start initiates the ${quest.windowMinutes}-minute countdown and opens the camera. A HUD timer will track your progress live!`
@@ -136,21 +136,21 @@ export const TimedQuestConfirmModal: React.FC<TimedQuestConfirmModalProps> = ({
         </div>
 
         {/* Action Buttons */}
-        <div className="p-4 border-t border-white/10 bg-black/40 flex items-center gap-2.5">
+        <div className="p-4 border-t border-[var(--apex-line)] bg-[var(--apex-bg)] flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => {
               hapticTap();
               onClose();
             }}
-            className="flex-1 py-2.5 rounded-xl border border-white/10 text-xs font-semibold text-white/60 hover:text-white hover:bg-white/[0.04] transition-all"
+            className="flex-1 py-2.5 rounded-xl border border-[var(--apex-line)] text-xs font-semibold text-[var(--apex-muted)] hover:text-[var(--apex-text)] hover:bg-[var(--apex-surface)] transition-all"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleStart}
-            className="flex-[2] py-2.5 rounded-xl text-xs font-bold text-white shadow-xl flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
+            className="flex-[2] py-2.5 rounded-xl text-xs font-bold text-[var(--apex-text)] flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
             style={{ 
               backgroundColor: tierColors.accent, 
               boxShadow: `0 4px 20px ${tierColors.accent}50` 

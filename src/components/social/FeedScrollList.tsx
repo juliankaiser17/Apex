@@ -23,7 +23,7 @@ import { RARITY_CONFIG } from '../../utils/rarity';
 import { sounds } from '../../utils/audio';
 import { getOptimizedImageUrl } from '../../utils/imageUrl';
 import { ModerationModal } from '../moderation/ModerationModal';
-import { COLORS } from '../../utils/designTokens';
+import { THEME } from '../../utils/designTokens';
 import { isNewUiEnabled } from '../../ui/flags';
 import { preloadShareSheet, requestPostShare } from '../../features/share/shareBridge';
 
@@ -61,21 +61,18 @@ export const FeedScrollList: React.FC<FeedScrollListProps> = ({
 
   if (effectivePosts.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-[26px] px-7 pt-10 font-apex-ui" style={{ color: COLORS.text }}>
+      <div className="flex flex-col items-center gap-[26px] px-7 pt-10 font-apex-ui" style={{ color: THEME.text }}>
         {/* Fan of three blank cards */}
         <div aria-hidden="true" className="relative" style={{ width: 200, height: 150 }}>
-          <div className="absolute rounded-xl" style={{ left: 22, top: 18, width: 82, height: 114, background: '#1A1B1F', border: `1px solid ${COLORS.borderStrong}`, transform: 'rotate(-14deg)' }} />
-          <div className="absolute rounded-xl p-[1.5px] box-border" style={{ left: 96, top: 18, width: 82, height: 114, background: 'linear-gradient(140deg, #FFE7A3, #C8912A 35%, #FFF3D1 55%, #B37D1F 80%)', transform: 'rotate(14deg)' }}>
-            <div className="w-full h-full rounded-[11px]" style={{ background: COLORS.surface }} />
-          </div>
-          <div className="absolute rounded-xl p-[1.5px] box-border" style={{ left: 59, top: 4, width: 82, height: 114, background: 'linear-gradient(140deg, #CFE3FF 0%, #4F7FE0 28%, #E8F1FF 50%, #3D69C9 72%, #A9CBFF 100%)', boxShadow: '0 16px 30px rgba(0,0,0,0.5)' }}>
-            <div className="w-full h-full rounded-[11px] flex items-center justify-center font-apex-heading text-[30px]" style={{ background: '#141519', color: '#9EC4FF' }}>?</div>
-          </div>
+          {/* D49: three plain outlined cards, the front one with a small yellow edge */}
+          <div className="absolute rounded-xl" style={{ left: 22, top: 18, width: 82, height: 114, background: THEME.surface, border: `1px solid ${THEME.line}`, transform: 'rotate(-14deg)' }} />
+          <div className="absolute rounded-xl" style={{ left: 96, top: 18, width: 82, height: 114, background: THEME.surface, border: `1px solid ${THEME.line}`, transform: 'rotate(14deg)' }} />
+          <div className="absolute rounded-xl flex items-center justify-center text-[30px] font-bold" style={{ left: 59, top: 4, width: 82, height: 114, background: THEME.card, border: `1.5px solid ${THEME.highlight}`, color: THEME.text }}>?</div>
         </div>
 
         <div className="flex flex-col items-center gap-2.5 text-center">
           <h1 className="font-apex-heading text-[24px] leading-[1.1]">Nothing here yet</h1>
-          <p className="text-[15px] leading-[1.5] max-w-[300px]" style={{ color: '#A6A8AE' }}>
+          <p className="text-[15px] leading-[1.5] max-w-[300px]" style={{ color: THEME.muted }}>
             Cards from friends and drivers near you show up here. Scan a car to post your first one.
           </p>
         </div>
@@ -84,14 +81,14 @@ export const FeedScrollList: React.FC<FeedScrollListProps> = ({
           <button
             onClick={onOpenScanner}
             className="h-[52px] rounded-[26px] text-[16px] font-bold cursor-pointer"
-            style={{ background: COLORS.text, color: COLORS.background }}
+            style={{ background: THEME.text, color: THEME.bg }}
           >
             Scan a car
           </button>
           <button
             onClick={onFindFriends}
             className="h-[52px] rounded-[26px] text-[16px] font-semibold cursor-pointer"
-            style={{ border: `1px solid ${COLORS.borderStrong}`, background: 'transparent', color: COLORS.text }}
+            style={{ border: `1px solid ${THEME.line}`, background: 'transparent', color: THEME.text }}
           >
             Find friends
           </button>
@@ -99,8 +96,8 @@ export const FeedScrollList: React.FC<FeedScrollListProps> = ({
 
         <ol className="grid grid-cols-3 gap-2 w-full list-none m-0 p-0 pb-6">
           {[{ n: '01', label: 'Scan' }, { n: '02', label: 'Collect' }, { n: '03', label: 'Rank up' }].map((step) => (
-            <li key={step.n} className="flex flex-col gap-1 rounded-xl p-3" style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}` }}>
-              <span className="font-apex-mono text-[11px]" style={{ color: COLORS.textMuted }}>{step.n}</span>
+            <li key={step.n} className="flex flex-col gap-1 rounded-xl p-3" style={{ background: THEME.surface, border: `1px solid ${THEME.line}` }}>
+              <span className="font-apex-mono text-[11px]" style={{ color: THEME.muted }}>{step.n}</span>
               <span className="text-[14px] font-semibold">{step.label}</span>
             </li>
           ))}
@@ -110,7 +107,7 @@ export const FeedScrollList: React.FC<FeedScrollListProps> = ({
   }
 
   return (
-    <div className="w-full h-full overflow-y-auto select-none font-sans">
+    <div className="w-full h-full overflow-y-auto select-none font-apex-ui">
       <div className="max-w-md mx-auto divide-y divide-white/[0.06]">
         {effectivePosts.map((post) => (
           <FeedPostCard
@@ -252,22 +249,22 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
             <img
               src={avatarSrc(post.user.avatarUrl)}
               alt={post.user.username}
-              className="w-9 h-9 rounded-full object-cover border border-white/15"
+              className="w-9 h-9 rounded-full object-cover border border-[var(--apex-line)]"
             />
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <button
                 onClick={() => onOpenProfile?.(post.user.id, post.user.username)}
-                className="text-xs font-bold text-white truncate hover:text-[#E8B84B] transition-colors"
+                className="text-xs font-bold text-[var(--apex-text)] truncate hover:text-[#E8B84B] transition-colors"
               >
                 @{post.user.username}
               </button>
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-white/[0.08] text-white/60 border border-white/10 shrink-0">
+              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--apex-surface)] text-[var(--apex-muted)] border border-[var(--apex-line)] shrink-0">
                 Lvl {post.user.level || 1}
               </span>
             </div>
-            <span className="text-[10px] text-white/40 font-data flex items-center gap-1">
+            <span className="text-[10px] text-[var(--apex-muted)] font-data flex items-center gap-1">
               {post.card?.city && (
                 <>
                   <MapPin className="w-2.5 h-2.5" /> {post.card.city} ·
@@ -284,7 +281,7 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
               onClick={handleAddFriend}
               className={`px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition-all active:scale-95 ${
                 friendRequested
-                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                  ? 'bg-emerald-500/15 text-[#2e7d4f] border border-emerald-500/30'
                   : 'bg-[#E8B84B] text-black hover:bg-[#cf9f36]'
               }`}
             >
@@ -294,7 +291,7 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
           {isMe ? (
             <button
               onClick={() => { if (window.confirm('Delete this discovery from feed?')) deletePost(post.id); }}
-              className="w-7 h-7 rounded-full flex items-center justify-center text-white/40 hover:text-red-400 transition-colors"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[var(--apex-muted)] hover:text-red-400 transition-colors"
               title="Delete post"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -302,7 +299,7 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
           ) : (
             <button
               onClick={() => onReportPost(post)}
-              className="w-7 h-7 rounded-full flex items-center justify-center text-white/40 hover:text-amber-400 transition-colors"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[var(--apex-muted)] hover:text-[#8a5a00] transition-colors"
               title="Report or block"
             >
               <Flag className="w-3.5 h-3.5" />
@@ -315,7 +312,7 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
       <div
         ref={mediaRef}
         onClick={handleDoubleTap}
-        className="relative w-full aspect-square bg-black overflow-hidden"
+        className="relative w-full aspect-square bg-[var(--apex-bg)] overflow-hidden"
       >
         {post.mediaType === 'video' && post.mediaUrl ? (
           <video
@@ -339,7 +336,7 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
         )}
 
         {post.card && (
-          <span className={`absolute top-2.5 left-2.5 text-[10px] font-bold tracking-wider px-2.5 py-0.5 rounded-full border shadow-md ${rarityConf.badgeBg}`}>
+          <span className={`absolute top-2.5 left-2.5 text-[10px] font-bold tracking-wider px-2.5 py-0.5 rounded-full border ${rarityConf.badgeBg}`}>
             {rarityConf.label.toUpperCase()}
           </span>
         )}
@@ -351,7 +348,7 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
               animate={{ scale: [0, 1.4, 1.1], opacity: [0, 1, 0] }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.8, ease: 'easeOut' }}
-              className="absolute z-10 pointer-events-none text-[#E8B84B] drop-shadow-[0_0_24px_rgba(232,184,75,0.9)]"
+              className="absolute z-10 pointer-events-none text-[#E8B84B] drop-"
               style={{ left: likeBurst.x - 40, top: likeBurst.y - 40 }}
             >
               <Heart className="w-20 h-20 fill-current" />
@@ -367,13 +364,13 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
             onClick={() => { sounds.playTargetLock(); toggleLikePost(post.id); }}
             className="active:scale-90 transition-transform"
           >
-            <Heart className={`w-6 h-6 ${post.isLiked ? 'fill-[#E8B84B] text-[#E8B84B]' : 'text-white'}`} />
+            <Heart className={`w-6 h-6 ${post.isLiked ? 'fill-[#E8B84B] text-[#E8B84B]' : 'text-[var(--apex-text)]'}`} />
           </button>
           <button
             onClick={() => { sounds.playTargetLock(); onOpenComments(post); }}
             className="active:scale-90 transition-transform"
           >
-            <MessageSquare className="w-6 h-6 text-white" />
+            <MessageSquare className="w-6 h-6 text-[var(--apex-text)]" />
           </button>
           <button
             onClick={handleShare}
@@ -382,7 +379,7 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
             data-testid="feed-share"
             className="active:scale-90 transition-transform"
           >
-            <Share2 className="w-5 h-5 text-white" />
+            <Share2 className="w-5 h-5 text-[var(--apex-text)]" />
           </button>
         </div>
 
@@ -398,15 +395,15 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
       </div>
 
       {/* ─── LIKES COUNT ─── */}
-      <div className="px-3 pt-1.5 text-xs font-bold text-white">
+      <div className="px-3 pt-1.5 text-xs font-bold text-[var(--apex-text)]">
         {post.likesCount.toLocaleString()} {post.likesCount === 1 ? 'like' : 'likes'}
       </div>
 
       {/* ─── CAPTION (CAR TITLE + TEXT) ─── */}
       {(post.card || post.caption) && (
-        <div className="px-3 pt-1 text-xs text-white/85 leading-snug">
+        <div className="px-3 pt-1 text-xs text-[var(--apex-muted)] leading-snug">
           {post.card && (
-            <span className="font-bold text-white mr-1.5">
+            <span className="font-bold text-[var(--apex-text)] mr-1.5">
               {post.card.make} {post.card.model}
             </span>
           )}
@@ -417,16 +414,16 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
       {/* ─── SPEC PILLS FOR CAR POSTS ─── */}
       {post.card && (
         <div className="flex items-center gap-1.5 px-3 pt-2 flex-wrap">
-          <span className="flex items-center gap-1 bg-white/[0.04] border border-white/10 px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80">
+          <span className="flex items-center gap-1 bg-[var(--apex-surface)] border border-[var(--apex-line)] px-2 py-0.5 rounded-lg text-[10px] font-bold text-[var(--apex-muted)]">
             <Zap className="w-3 h-3 text-[#E8B84B]" /> {post.card.horsepower || 500} HP
           </span>
-          <span className="flex items-center gap-1 bg-white/[0.04] border border-white/10 px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80">
+          <span className="flex items-center gap-1 bg-[var(--apex-surface)] border border-[var(--apex-line)] px-2 py-0.5 rounded-lg text-[10px] font-bold text-[var(--apex-muted)]">
             <Gauge className="w-3 h-3 text-[#E8B84B]" /> {post.card.topSpeedKmH || 310} KM/H
           </span>
-          <span className="flex items-center gap-1 bg-white/[0.04] border border-white/10 px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80">
+          <span className="flex items-center gap-1 bg-[var(--apex-surface)] border border-[var(--apex-line)] px-2 py-0.5 rounded-lg text-[10px] font-bold text-[var(--apex-muted)]">
             <Timer className="w-3 h-3 text-[#E8B84B]" /> {post.card.zeroToHundredSec || 3.4}s
           </span>
-          <span className="flex items-center gap-1 bg-white/[0.04] border border-white/10 px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80">
+          <span className="flex items-center gap-1 bg-[var(--apex-surface)] border border-[var(--apex-line)] px-2 py-0.5 rounded-lg text-[10px] font-bold text-[var(--apex-muted)]">
             <Award className="w-3 h-3 text-[#E8B84B]" /> {post.card.rarityScore || 85} PTS
           </span>
         </div>
@@ -436,7 +433,7 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
       {commentsCount > 0 && (
         <button
           onClick={() => onOpenComments(post)}
-          className="block px-3 pt-1.5 text-[11px] text-white/40 hover:text-white/60 transition-colors"
+          className="block px-3 pt-1.5 text-[11px] text-[var(--apex-muted)] hover:text-[var(--apex-muted)] transition-colors"
         >
           View all {commentsCount} comment{commentsCount === 1 ? '' : 's'}
         </button>
