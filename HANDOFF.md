@@ -27,13 +27,18 @@
     2. Run `node scripts/ui-migration/redesign-class-convert.cjs <file>` (dark Tailwind classes → `var(--apex-*)`; removes blur, shadows and gradients).
     3. Fix leftover hex colours by hand.
     4. Screenshot with `redesign-shots.mjs`.
-  - **Screens, in order:**
-    1. `UnboxingReveal.tsx`;
-    2. `SocialScreen` / `FeedScrollList`;
-    3. `MapScreen`;
-    4. `OnboardingModal`, `HomeHeader` (old header), `ConfettiCelebration`;
-    5. the old modals (`MasteryTierModal`, `TimedQuestConfirmModal`, coin shop and so on).
-  - **Known flaky e2e tests** (pass on rerun): the streak countdown tick, the composer draft restore.
+  - **Done in 5b and 5c** (commits `701be33`, `4d8490d`):
+    - 5b: Feed, Map, the Home modals and `UnboxingReveal`;
+    - 5c: 20 old modals and sheets (corrections sheet, streak, delete, paywalls, shops, composer, comments, DMs, notifications, vehicle selector, city search, hunts, moderation, old Home header).
+  - **Still dark:**
+    - `ProfileSettingsModal`, `ProfileCustomizationModal`, `BadgesModal`, `PublicProfileModal`;
+    - `OnboardingModal`;
+    - `HuntScreen`, `MediaPostComposerModal`, `SpatialCreationSheet`;
+    - `ImageCropModal` (dark on purpose? decide);
+    - `ConfettiCelebration`.
+
+    Admin and dev panels are left as they are.
+  - **Known flaky e2e tests** (pass on rerun): the streak countdown tick, the composer draft restore, the dev-gallery scan-button page load.
 
   Grep list: `gradient|glow|blur|drop-shadow|sparkle|italic|#F2C14E|#E8B84B|COLORS\.`. After that, remove the alias faces in `src/ui/fonts.css` once no component names an old font.
 - **Screenshots:** `node scripts/ui-migration/redesign-shots.mjs <label> [light|dark]`, saved to `docs/ui-migration/visual-diff/redesign/<label>-<theme>/`.
