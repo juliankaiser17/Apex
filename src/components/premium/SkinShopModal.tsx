@@ -46,7 +46,7 @@ export const SkinShopModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[var(--apex-surface)]/95 flex flex-col justify-between p-4 overflow-y-auto select-none" style={{ fontFamily: 'DM Sans' }}>
+    <div className="fixed inset-0 z-50 bg-[var(--apex-surface)]/95 flex flex-col justify-between p-4 overflow-y-auto select-none" style={{ fontFamily: "'Apex Manrope', sans-serif" }}>
       <div className="max-w-md mx-auto w-full my-auto space-y-5">
         <div className="flex items-center justify-between">
           <div className="min-w-0">

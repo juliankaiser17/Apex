@@ -23,7 +23,7 @@ export const CoinShopModal: React.FC = () => {
       aria-labelledby="coins-title"
       data-testid="coins-sheet"
       className="fixed inset-0 z-50 bg-[var(--apex-surface)]/95 flex flex-col justify-center p-4 overflow-y-auto select-none"
-      style={{ fontFamily: 'DM Sans' }}
+      style={{ fontFamily: "'Apex Manrope', sans-serif" }}
     >
       <div className="max-w-md mx-auto w-full space-y-6">
         <div className="flex items-center justify-between">

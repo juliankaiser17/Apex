@@ -39,7 +39,7 @@ export const ScanLimitPaywall: React.FC<ScanLimitPaywallProps> = ({ onClose }) =
   }, []);
 
   return (
-    <div className="absolute inset-0 z-50 bg-[var(--apex-surface)]/97 flex flex-col items-center justify-center p-6 select-none text-center" style={{ fontFamily: 'DM Sans' }}>
+    <div className="absolute inset-0 z-50 bg-[var(--apex-surface)]/97 flex flex-col items-center justify-center p-6 select-none text-center" style={{ fontFamily: "'Apex Manrope', sans-serif" }}>
       <button
         onClick={onClose}
         className="absolute top-[calc(var(--sat,28px)+12px)] right-5 w-10 h-10 rounded-full bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-text)] hover:bg-[var(--apex-surface)] transition-colors"

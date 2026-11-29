@@ -324,7 +324,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
     <AnimatePresence>
       <div 
         className="fixed inset-0 z-[100] flex flex-col justify-end select-none pointer-events-auto" 
-        style={{ fontFamily: 'DM Sans' }}
+        style={{ fontFamily: "'Apex Manrope', sans-serif" }}
       >
         {/* Backdrop dismiss */}
         <motion.div

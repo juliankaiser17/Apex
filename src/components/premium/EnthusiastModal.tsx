@@ -24,7 +24,7 @@ export const EnthusiastModal: React.FC = () => {
       aria-labelledby="pro-not-available-title"
       data-testid="pro-not-available"
       className="fixed inset-0 z-50 bg-[var(--apex-surface)]/95 flex flex-col justify-center p-4 overflow-y-auto select-none"
-      style={{ fontFamily: 'DM Sans', contain: 'content' }}
+      style={{ fontFamily: "'Apex Manrope', sans-serif", contain: 'content' }}
     >
       <div className="max-w-md mx-auto w-full space-y-6">
         <div className="flex items-center justify-between">

@@ -24,7 +24,7 @@ export const LevelUpModal: React.FC = () => {
   return (
     <div
       className="fixed inset-0 z-[999] bg-[var(--apex-surface)]/95 flex flex-col items-center justify-center p-6 text-center select-none animate-fadeIn"
-      style={{ fontFamily: 'DM Sans', contain: 'content', willChange: 'opacity' }}
+      style={{ fontFamily: "'Apex Manrope', sans-serif", contain: 'content', willChange: 'opacity' }}
     >
       {/* Ambient Orange Underglow (Clean gradient, zero blur overhead) */}
       <div 

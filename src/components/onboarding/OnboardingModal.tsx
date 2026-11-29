@@ -1213,7 +1213,7 @@ const CelebrationScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
             <motion.div
               key={chip.label}
               className="px-3 py-1.5 rounded-lg text-[12px] font-medium"
-              style={{ background: '#1A1A1A', color: 'var(--apex-text)', fontFamily: "'DM Sans', sans-serif" }}
+              style={{ background: 'var(--apex-surface)', color: 'var(--apex-text)', fontFamily: "'Apex Manrope', sans-serif" }}
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ delay: i * 0.12, ...SPRING_SETTLE }}

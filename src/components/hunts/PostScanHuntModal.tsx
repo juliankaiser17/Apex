@@ -23,7 +23,7 @@ export const PostScanHuntModal: React.FC<PostScanHuntModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--apex-surface)]/90 select-none" style={{ fontFamily: 'DM Sans', contain: 'content' }}>
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--apex-surface)]/90 select-none" style={{ fontFamily: "'Apex Manrope', sans-serif", contain: 'content' }}>
         <motion.div
           initial={{ y: '100%' }}
           animate={{ y: 0 }}

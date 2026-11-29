@@ -171,7 +171,7 @@ export const UnboxingReveal: React.FC<UnboxingRevealProps> = ({ card, onComplete
         }
       }}
       className="fixed inset-0 z-50 bg-[var(--apex-surface)] flex flex-col items-center justify-center overflow-hidden select-none cursor-pointer"
-      style={{ fontFamily: 'DM Sans' }}
+      style={{ fontFamily: "'Apex Manrope', sans-serif" }}
     >
       {/* SKIP REVEAL BUTTON */}
       {phase < 11 && !showPostComposer && (
