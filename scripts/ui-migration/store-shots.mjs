@@ -14,9 +14,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const base = { scanValidated: true, isPublic: false, huntTriggered: false, privacyLevel: 'no_hunt_private', aiConfidence: 0.93, identificationStatus: 'identified', city: 'Hong Kong', country: 'HK', latApprox: 0, lngApprox: 0, originCountry: 'X', interestingFact: 'x', briefHistory: 'x', modsDetected: [], bodyStyle: 'Coupe' };
 const CARDS = [
   { ...base, id: 'st-1', cardNumber: '#APX-0001', make: 'Bugatti', model: 'Chiron', rarity: 'mythic', rarityScore: 99, horsepower: 1500, topSpeedKmH: 420, zeroToHundredSec: 2.4, xpEarned: 900, yearEstimate: '2021', releasedYear: '2016', imageUrl: '/bugatti-chiron.png', marketValueLowUsd: 3000000, marketValueHighUsd: 3600000, createdAt: '2026-11-28T10:00:00Z' },
-  { ...base, id: 'st-2', cardNumber: '#APX-0002', make: 'Ferrari', model: '458 Spider', rarity: 'legendary', rarityScore: 88, horsepower: 562, topSpeedKmH: 320, zeroToHundredSec: 3.0, xpEarned: 420, yearEstimate: '2013', releasedYear: '2011', bodyStyle: 'Convertible', imageUrl: '/spot_ferrari458.jpg', marketValueLowUsd: 220000, marketValueHighUsd: 280000, createdAt: '2026-11-27T10:00:00Z' },
-  { ...base, id: 'st-3', cardNumber: '#APX-0003', make: 'Porsche', model: '911 Carrera S (997)', rarity: 'epic', rarityScore: 70, horsepower: 385, topSpeedKmH: 302, zeroToHundredSec: 4.5, xpEarned: 180, yearEstimate: '2010', releasedYear: '2008', imageUrl: '/spot_porsche997.jpg', marketValueLowUsd: 55000, marketValueHighUsd: 75000, createdAt: '2026-11-26T10:00:00Z' },
-  { ...base, id: 'st-4', cardNumber: '#APX-0004', make: 'Toyota', model: 'GR Supra', rarity: 'rare', rarityScore: 55, horsepower: 382, topSpeedKmH: 250, zeroToHundredSec: 4.1, xpEarned: 90, yearEstimate: '2021', releasedYear: '2019', imageUrl: '/spot_supra.jpg', marketValueLowUsd: 50000, marketValueHighUsd: 60000, createdAt: '2026-11-25T10:00:00Z' },
+  { ...base, id: 'st-2', cardNumber: '#APX-0002', make: 'Ferrari', model: '458 Spider', rarity: 'legendary', rarityScore: 88, horsepower: 562, topSpeedKmH: 320, zeroToHundredSec: 3.0, xpEarned: 420, yearEstimate: '2013', releasedYear: '2011', bodyStyle: 'Convertible', imageUrl: '/docs/store/assets/spot_ferrari458_blurred.jpg', marketValueLowUsd: 220000, marketValueHighUsd: 280000, createdAt: '2026-11-27T10:00:00Z' },
+  { ...base, id: 'st-3', cardNumber: '#APX-0003', make: 'Porsche', model: '911 Carrera S (997)', rarity: 'epic', rarityScore: 70, horsepower: 385, topSpeedKmH: 302, zeroToHundredSec: 4.5, xpEarned: 180, yearEstimate: '2010', releasedYear: '2008', imageUrl: '/docs/store/assets/spot_porsche997_blurred.jpg', marketValueLowUsd: 55000, marketValueHighUsd: 75000, createdAt: '2026-11-26T10:00:00Z' },
+  { ...base, id: 'st-4', cardNumber: '#APX-0004', make: 'Toyota', model: 'GR Supra', rarity: 'rare', rarityScore: 55, horsepower: 382, topSpeedKmH: 250, zeroToHundredSec: 4.1, xpEarned: 90, yearEstimate: '2021', releasedYear: '2019', imageUrl: '/docs/store/assets/spot_supra_blurred.jpg', marketValueLowUsd: 50000, marketValueHighUsd: 60000, createdAt: '2026-11-25T10:00:00Z' },
 ];
 
 async function boot(env, theme) {
@@ -72,7 +72,7 @@ try {
 
   await page.evaluate(async () => {
     const { mountScanOverlay } = await import('/src/dev/ui/mountScanOverlay.tsx');
-    window.__closeOverlay = mountScanOverlay('analysing', '/spot_ferrari458.jpg', { make: 'Ferrari', model: '458 Spider', horsepower: 562, topSpeedKmH: 320 });
+    window.__closeOverlay = mountScanOverlay('analysing', '/docs/store/assets/spot_ferrari458_blurred.jpg', { make: 'Ferrari', model: '458 Spider', horsepower: 562, topSpeedKmH: 320 });
   });
   await sleep(1500);
   await shot(page, '03_scan');
