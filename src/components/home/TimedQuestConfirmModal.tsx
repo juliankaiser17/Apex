@@ -8,6 +8,7 @@ import {
 import type { DailyQuest } from '../../types/apex';
 import { hapticTap, hapticSuccess } from '../../utils/haptics';
 import { sounds } from '../../utils/audio';
+import { isMonetizationEnabled } from '../../ui/flags';
 
 interface TimedQuestConfirmModalProps {
   quest: DailyQuest | null;
@@ -117,7 +118,7 @@ export const TimedQuestConfirmModal: React.FC<TimedQuestConfirmModalProps> = ({
               <span className="text-[var(--apex-muted)] uppercase font-data text-[10px] tracking-wider">Completion Reward</span>
               <div className="flex items-center gap-2 font-data font-bold">
                 <span className="text-[#2e7d4f]">+{quest.xpReward} XP</span>
-                {quest.coinReward > 0 && (
+                {isMonetizationEnabled() && quest.coinReward > 0 && (
                   <span className="text-[#8a5a00]">+{quest.coinReward} Coins</span>
                 )}
               </div>

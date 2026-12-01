@@ -11,6 +11,7 @@ import { CorrectionSheet } from '../../features/corrections/CorrectionSheet';
 import { WrongCarButton } from '../../features/corrections/WrongCarButton';
 import { correctionsEnabled } from '../../features/corrections/flag';
 import { getEstimatedMarketValue } from '../../utils/marketValuation';
+import { isMonetizationEnabled } from '../../ui/flags';
 
 interface Card3DDetailProps {
   card: CarCard | null;
@@ -333,14 +334,16 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
                   <span className="text-[10px] text-[var(--apex-muted)] block">Est. Market Value Range</span>
                 </div>
 
-                <div className="pt-2">
-                  <button
-                    onClick={() => openSkinShop(card.id)}
-                    className="w-full py-2.5 rounded-xl bg-[var(--apex-surface)] border border-[#e0b84d] text-[#8a5a00] text-xs font-bold flex items-center justify-center gap-1.5 hover:border-[#e0b84d] transition-all active:scale-98"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" /> Change Card Skin
-                  </button>
-                </div>
+                {isMonetizationEnabled() && (
+                  <div className="pt-2">
+                    <button
+                      onClick={() => openSkinShop(card.id)}
+                      className="w-full py-2.5 rounded-xl bg-[var(--apex-surface)] border border-[#e0b84d] text-[#8a5a00] text-xs font-bold flex items-center justify-center gap-1.5 hover:border-[#e0b84d] transition-all active:scale-98"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" /> Change Card Skin
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

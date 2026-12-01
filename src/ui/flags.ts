@@ -68,3 +68,24 @@ export function setNewUiEnabled(on: boolean): void {
     /* storage unavailable: the flag stays at its build-time value */
   }
 }
+
+const MONETIZATION_STORAGE_KEY = 'apex.monetization';
+
+/**
+ * Master switch for all user-facing monetisation (Apex Pro paywall/upsells, Coin Shop, Skin Shop, coin reward UI,
+ * and creator referrals). Off by default unless `VITE_MONETIZATION_ENABLED === 'true'` (or in dev builds with
+ * `localStorage['apex.monetization'] === '1'` when `VITE_MONETIZATION_ENABLED !== 'false'`).
+ * Existing subscriber entitlements (`apex_entitlements`) and purchase restoration remain active even when off.
+ */
+export function isMonetizationEnabled(): boolean {
+  if (import.meta.env.VITE_MONETIZATION_ENABLED === 'false') return false;
+  if (import.meta.env.VITE_MONETIZATION_ENABLED === 'true') return true;
+  if (import.meta.env.DEV) {
+    try {
+      return typeof localStorage !== 'undefined' && localStorage.getItem(MONETIZATION_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}

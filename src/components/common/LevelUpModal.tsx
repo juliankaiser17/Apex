@@ -5,6 +5,7 @@ import { GLOW_ORANGE } from '../../utils/animationConfig';
 import { sounds } from '../../utils/audio';
 import { hapticImpact } from '../../utils/haptics';
 import { ConfettiCelebration, type ConfettiCelebrationRef } from './ConfettiCelebration';
+import { isMonetizationEnabled } from '../../ui/flags';
 
 export const LevelUpModal: React.FC = () => {
   const levelUpLevel = useApexStore(s => s.levelUpLevel);
@@ -67,15 +68,17 @@ export const LevelUpModal: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 p-3 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-left">
-          <div className="w-8 h-8 rounded-xl bg-[var(--apex-primary)]/20 flex items-center justify-center text-[#FFA500] shrink-0">
-            <Trophy className="w-4 h-4" />
+        {isMonetizationEnabled() && (
+          <div className="flex items-center gap-3 p-3 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-left">
+            <div className="w-8 h-8 rounded-xl bg-[var(--apex-primary)]/20 flex items-center justify-center text-[#FFA500] shrink-0">
+              <Trophy className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="text-[13px] font-semibold text-[var(--apex-text)]">+100 Coin Reward</div>
+              <div className="text-[11px] text-[var(--apex-muted)] font-data">Added directly to your balance</div>
+            </div>
           </div>
-          <div>
-            <div className="text-[13px] font-semibold text-[var(--apex-text)]">+100 Coin Reward</div>
-            <div className="text-[11px] text-[var(--apex-muted)] font-data">Added directly to your balance</div>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Continue Button */}

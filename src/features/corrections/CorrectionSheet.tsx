@@ -8,6 +8,7 @@ import type { CarCard } from '../../types/apex';
 import { useApexStore } from '../../store/useApexStore';
 import { searchMakes, searchModels, type PickerMake, type PickerModel, type PickerGeneration } from './pickerIndex';
 import { isProfane } from './profanity';
+import { isMonetizationEnabled } from '../../ui/flags';
 import { sendCorrection, type CorrectionPick } from './correctionsApi';
 import { useIdentityStore, fromServer } from './identityStore';
 
@@ -101,7 +102,11 @@ export const CorrectionSheet: React.FC<Props> = ({ card, open, onClose }) => {
             <button type="button" aria-label="Close" className="min-w-[44px] min-h-[44px] text-[var(--apex-muted)]" onClick={onClose}>✕</button>
           </div>
           <p className="text-xs text-[var(--apex-muted)]" data-testid="correction-ai-answer">The AI said: <span className="text-[var(--apex-muted)]">{aiName}</span></p>
-          <p className="text-[11px] text-[var(--apex-muted)] mt-1">Your pick changes the name shown on this card. Rarity, XP and coins stay as the AI scored them.</p>
+          <p className="text-[11px] text-[var(--apex-muted)] mt-1">
+            {isMonetizationEnabled()
+              ? 'Your pick changes the name shown on this card. Rarity, XP and coins stay as the AI scored them.'
+              : 'Your pick changes the name shown on this card. Rarity and XP stay as the AI scored them.'}
+          </p>
           {identity && (
             <button type="button" disabled={busy} onClick={revert} className="mt-2 text-xs underline text-[#ffd23f] min-h-[44px]" data-testid="correction-revert">
               Use the AI’s answer

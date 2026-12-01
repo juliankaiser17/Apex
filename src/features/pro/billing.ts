@@ -12,6 +12,7 @@
  * reads the server's `apex_entitlements`, written only by the webhook (`proStatus.ts`).
  */
 import { Capacitor } from '@capacitor/core';
+import { isMonetizationEnabled } from '../../ui/flags';
 
 export type ProPackage = {
   id: string;
@@ -34,21 +35,34 @@ export const PRO_PRODUCTS = { monthly: 'apex_pro_monthly', annual: 'apex_pro_ann
 const ENTITLEMENT = 'pro';
 
 export function isProBillingEnabled(): boolean {
-  if (import.meta.env.VITE_PRO_BILLING === 'true') return true;
-  try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem('apex.proBilling') === '1';
-  } catch {
-    return false;
+  if (!isMonetizationEnabled()) return false;
+  if (import.meta.env.VITE_PRO_BILLING === 'false') return false;
+  if (import.meta.env.VITE_PRO_BILLING === 'true' || import.meta.env.VITE_MONETIZATION_ENABLED === 'true') return true;
+  if (import.meta.env.DEV) {
+    try {
+      return typeof localStorage !== 'undefined' && (
+        localStorage.getItem('apex.proBilling') === '1' ||
+        localStorage.getItem('apex.monetization') === '1'
+      );
+    } catch {
+      return false;
+    }
   }
+  return false;
 }
 
 function rcKey(): string {
   return String(import.meta.env.VITE_REVENUECAT_ANDROID_KEY || '');
 }
 
-/** RevenueCat is used only in the Android app with a key; everything else gets the mock offering. */
+/** True when RevenueCat SDK is configured on Android (used for entitlement sync and purchase restoration even when purchase UI is hidden). */
+export function hasRevenueCatSdkConfig(): boolean {
+  return Capacitor.getPlatform() === 'android' && rcKey().length > 0;
+}
+
+/** RevenueCat is used for offerings and purchases only when billing is enabled on Android with a key; everything else gets the mock offering. */
 export function usesRevenueCat(): boolean {
-  return isProBillingEnabled() && Capacitor.getPlatform() === 'android' && rcKey().length > 0;
+  return isProBillingEnabled() && hasRevenueCatSdkConfig();
 }
 
 type RcModule = typeof import('@revenuecat/purchases-capacitor');
@@ -76,7 +90,7 @@ function rc(): Promise<RcHandle> {
 
 /** Called when the signed-in Supabase user changes (proStatus.ts). Never with a guest id. */
 export async function billingLogIn(userId: string): Promise<void> {
-  if (!usesRevenueCat() || rcUser === userId) return;
+  if (!hasRevenueCatSdkConfig() || rcUser === userId) return;
   rcUser = userId;
   try {
     const { P: p } = await rc();
@@ -87,7 +101,7 @@ export async function billingLogIn(userId: string): Promise<void> {
 }
 
 export async function billingLogOut(): Promise<void> {
-  if (!usesRevenueCat() || rcUser === null) return;
+  if (!hasRevenueCatSdkConfig() || rcUser === null) return;
   rcUser = null;
   try {
     const { P: p } = await rc();
@@ -127,6 +141,7 @@ export function describeBillingError(err: unknown): string {
 }
 
 export async function loadOffering(): Promise<ProOffering> {
+  if (!isProBillingEnabled()) throw new Error('Purchases are temporarily unavailable.');
   if (!usesRevenueCat()) return MOCK;
   const { P: p } = await withTimeout(rc(), 15000, 'Connecting to the store');
   const { current } = await withTimeout(p.getOfferings(), 15000, 'Loading plans');
@@ -153,6 +168,7 @@ function errorOutcome(err: unknown): PurchaseOutcome {
 }
 
 export async function purchase(pkg: ProPackage): Promise<PurchaseOutcome> {
+  if (!isProBillingEnabled()) return { kind: 'failed', message: 'Purchases are temporarily unavailable.' };
   if (!usesRevenueCat()) return { kind: 'failed', message: 'Purchases aren’t available in this build.' };
   try {
     const { P: p } = await rc();
@@ -167,7 +183,7 @@ export async function purchase(pkg: ProPackage): Promise<PurchaseOutcome> {
 }
 
 export async function restore(): Promise<PurchaseOutcome> {
-  if (!usesRevenueCat()) return { kind: 'failed', message: 'Purchases aren’t available in this build.' };
+  if (!hasRevenueCatSdkConfig()) return { kind: 'failed', message: 'Purchases aren’t available in this build.' };
   try {
     const { P: p } = await rc();
     const { customerInfo } = await p.restorePurchases();

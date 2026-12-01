@@ -4,6 +4,7 @@ import { Flame, X, Check, Sparkles, Gift } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
 import { getAuthoritativeStreak, STREAK_REWARDS } from '../../utils/streak';
 import { ConfettiCelebration, type ConfettiCelebrationRef } from './ConfettiCelebration';
+import { isMonetizationEnabled } from '../../ui/flags';
 
 export const STREAK_DAYS = STREAK_REWARDS;
 
@@ -175,7 +176,7 @@ export const DailyStreakModal: React.FC = () => {
                       className="text-[9px] font-medium"
                       style={isToday ? { color: isClaimed ? '#34D399' : 'var(--accent-color)', fontWeight: 'bold' } : { color: 'rgba(255,255,255,0.4)' }}
                     >
-                      {isToday ? (isClaimed ? 'Claimed' : 'Today') : isPast ? 'Done' : `+${item.coins}c`}
+                      {isToday ? (isClaimed ? 'Claimed' : 'Today') : isPast ? 'Done' : isMonetizationEnabled() ? `+${item.coins}c` : `Day ${item.day}`}
                     </span>
                   )}
                 </div>

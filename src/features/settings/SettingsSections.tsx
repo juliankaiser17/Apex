@@ -9,7 +9,8 @@ import { useApexStore } from '../../store/useApexStore';
 import { sounds } from '../../utils/audio';
 import { isHapticsEnabled } from '../../utils/haptics';
 import { Button, Modal, RadioGroup, Segmented, Sheet, Toggle, toast, useAsyncButton, tokens } from '../../ui';
-import { featureFlags } from '../../ui/flags';
+import { featureFlags, isMonetizationEnabled } from '../../ui/flags';
+import { restoreExistingSubscription } from '../pro/proStatus';
 import { sharingCopy, useLocationSharing } from '../privacy/locationSharing';
 import { DRIVER_TITLES, USERNAME_RE, settingsCopy as t } from './settingsData';
 import { requestAccountDeletion } from './accountDeletion';
@@ -252,6 +253,22 @@ export function AccountSection({ onClose }: { onClose: () => void }) {
   const deleteAccount = useApexStore(s => s.deleteAccount);
   const [confirm, setConfirm] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const monetization = isMonetizationEnabled();
+  const handleRestore = async () => {
+    if (restoring) return;
+    setRestoring(true);
+    try {
+      const r = await restoreExistingSubscription();
+      if (r.kind === 'sign_in') toast(t.restoreSignIn);
+      else if (r.kind === 'restored') toast(r.confirmed ? t.restoreSuccess : t.restorePending, 'success');
+      else if (r.kind === 'none') toast(t.restoreNone);
+      else if (r.kind === 'offline') toast(t.restoreOffline, 'error');
+      else toast(r.message);
+    } finally {
+      setRestoring(false);
+    }
+  };
   // L1 (D30): the server must confirm the deletion before the phone is cleared and the user signed out.
   const [status, run] = useAsyncButton(async () => {
     setDeleteError(null);
@@ -269,6 +286,18 @@ export function AccountSection({ onClose }: { onClose: () => void }) {
     <>
       <SectionLabel>{t.account}</SectionLabel>
       <AccountInfoRows />
+      {!monetization && (
+        <button
+          type="button"
+          data-testid="settings-restore-purchases"
+          className="ui-press"
+          disabled={restoring}
+          style={{ ...accountRow, color: 'var(--text)', opacity: restoring ? 0.6 : 1 }}
+          onClick={() => void handleRestore()}
+        >
+          {restoring ? t.restoringPurchases : t.restorePurchases}
+        </button>
+      )}
       <button
         type="button"
         className="ui-press"

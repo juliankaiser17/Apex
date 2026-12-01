@@ -24,6 +24,9 @@ import { sounds, setSoundEnabled } from '../../utils/audio';
 import { isHapticsEnabled, setHapticsEnabled, hapticTap } from '../../utils/haptics';
 import { computeAuthoritativeStats } from '../../utils/userStats';
 import { useLocalRarity } from '../../hooks/useLocalRarity';
+import { isMonetizationEnabled } from '../../ui/flags';
+import { manageSubscriptionUrl } from '../../features/pro/billing';
+import { restoreExistingSubscription } from '../../features/pro/proStatus';
 
 interface ProfileSettingsModalProps {
   isOpen: boolean;
@@ -67,6 +70,25 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
   const [savedNotice, setSavedNotice] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [restoreStatus, setRestoreStatus] = useState<string | null>(null);
+  const [isRestoring, setIsRestoring] = useState(false);
+  const monetization = isMonetizationEnabled();
+
+  const handleRestorePurchases = async () => {
+    if (isRestoring) return;
+    setIsRestoring(true);
+    setRestoreStatus(null);
+    try {
+      const r = await restoreExistingSubscription();
+      if (r.kind === 'sign_in') setRestoreStatus('Sign in to restore an existing subscription.');
+      else if (r.kind === 'restored') setRestoreStatus(r.confirmed ? 'Apex Pro subscription restored.' : 'Purchase found. It can take a minute to confirm.');
+      else if (r.kind === 'none') setRestoreStatus('No active Apex Pro plan was found for this Google account.');
+      else if (r.kind === 'offline') setRestoreStatus('You’re offline. Try again when connected.');
+      else setRestoreStatus(r.message);
+    } finally {
+      setIsRestoring(false);
+    }
+  };
 
   // Sync state with store on open
   useEffect(() => {
@@ -226,31 +248,54 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
           <div className="flex-1 overflow-y-auto space-y-4 py-4 px-4 max-w-xl mx-auto w-full pb-[calc(var(--sab,16px)+36px)]">
 
             {/* ─── 0. COINS & ENTHUSIAST ─── */}
-            <div className="flex gap-2.5">
-              <button
-                onClick={() => { hapticTap(); sounds.playTargetLock(); toggleCoinShop(true); }}
-                className="flex-1 p-3.5 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center gap-2.5 cursor-pointer active:scale-[0.98] transition-all"
+            {monetization ? (
+              <div className="flex gap-2.5">
+                <button
+                  onClick={() => { hapticTap(); sounds.playTargetLock(); toggleCoinShop(true); }}
+                  className="flex-1 p-3.5 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center gap-2.5 cursor-pointer active:scale-[0.98] transition-all"
+                >
+                  <Coins className="w-5 h-5 text-[var(--apex-text)] shrink-0" />
+                  <div className="text-left min-w-0">
+                    <p className="text-sm font-bold text-[var(--apex-text)]">{(user.coins || 0).toLocaleString()}</p>
+                    <p className="text-[10px] text-[var(--apex-muted)]">How to earn →</p>
+                  </div>
+                </button>
+                <button
+                  onClick={() => { hapticTap(); sounds.playTargetLock(); toggleEnthusiastModal(true); }}
+                  className="flex-1 p-3.5 rounded-2xl border flex items-center gap-2.5 cursor-pointer active:scale-[0.98] transition-all"
+                  style={user.isPremium
+                    ? { background: 'rgba(255,165,0,0.08)', borderColor: 'rgba(255,165,0,0.35)' }
+                    : { background: '#141414', borderColor: 'rgba(255,255,255,0.08)' }}
+                >
+                  <Crown className="w-5 h-5 shrink-0" style={{ color: user.isPremium ? '#FFA500' : '#9A9088' }} />
+                  <div className="text-left min-w-0">
+                    <p className="text-sm font-bold text-[var(--apex-text)]">{user.isPremium ? 'Apex Pro' : 'Free'}</p>
+                    <p className="text-[10px] text-[var(--apex-muted)]">{user.isPremium ? 'Active' : 'Pro not available yet'}</p>
+                  </div>
+                </button>
+              </div>
+            ) : user.isPremium ? (
+              <div
+                className="p-3.5 rounded-2xl border flex items-center justify-between gap-2.5"
+                style={{ background: 'rgba(255,165,0,0.08)', borderColor: 'rgba(255,165,0,0.35)' }}
               >
-                <Coins className="w-5 h-5 text-[var(--apex-text)] shrink-0" />
-                <div className="text-left min-w-0">
-                  <p className="text-sm font-bold text-[var(--apex-text)]">{(user.coins || 0).toLocaleString()}</p>
-                  <p className="text-[10px] text-[var(--apex-muted)]">How to earn →</p>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Crown className="w-5 h-5 shrink-0" style={{ color: '#FFA500' }} />
+                  <div className="text-left min-w-0">
+                    <p className="text-sm font-bold text-[var(--apex-text)]">Apex Pro</p>
+                    <p className="text-[10px] text-[var(--apex-muted)]">Active · 30 scans a day</p>
+                  </div>
                 </div>
-              </button>
-              <button
-                onClick={() => { hapticTap(); sounds.playTargetLock(); toggleEnthusiastModal(true); }}
-                className="flex-1 p-3.5 rounded-2xl border flex items-center gap-2.5 cursor-pointer active:scale-[0.98] transition-all"
-                style={user.isPremium
-                  ? { background: 'rgba(255,165,0,0.08)', borderColor: 'rgba(255,165,0,0.35)' }
-                  : { background: '#141414', borderColor: 'rgba(255,255,255,0.08)' }}
-              >
-                <Crown className="w-5 h-5 shrink-0" style={{ color: user.isPremium ? '#FFA500' : '#9A9088' }} />
-                <div className="text-left min-w-0">
-                  <p className="text-sm font-bold text-[var(--apex-text)]">{user.isPremium ? 'Apex Pro' : 'Free'}</p>
-                  <p className="text-[10px] text-[var(--apex-muted)]">{user.isPremium ? 'Active' : 'Pro not available yet'}</p>
-                </div>
-              </button>
-            </div>
+                <a
+                  href={manageSubscriptionUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-[var(--apex-text)] underline shrink-0"
+                >
+                  Manage
+                </a>
+              </div>
+            ) : null}
 
             {/* ─── 1. AUTHORITATIVE PROGRESSION & STATS SOURCE OF TRUTH ─── */}
             <div className="p-4 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-3">
@@ -550,6 +595,19 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                   {displayAuthStatus}
                 </span>
               </div>
+              {!monetization && (
+                <div className="pt-2 border-t border-[var(--apex-line)] space-y-1.5">
+                  <button
+                    type="button"
+                    disabled={isRestoring}
+                    onClick={() => void handleRestorePurchases()}
+                    className="w-full py-2 px-3 rounded-xl bg-[var(--apex-bg)] border border-[var(--apex-line)] text-[var(--apex-text)] text-xs font-medium cursor-pointer disabled:opacity-60"
+                  >
+                    {isRestoring ? 'Restoring purchases…' : 'Restore purchases'}
+                  </button>
+                  {restoreStatus && <p className="text-[11px] text-[var(--apex-muted)]">{restoreStatus}</p>}
+                </div>
+              )}
             </div>
 
             {/* ─── 6. LEGAL & PRIVACY ─── */}

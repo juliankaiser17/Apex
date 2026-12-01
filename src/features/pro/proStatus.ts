@@ -12,7 +12,7 @@
 import { create } from 'zustand';
 import { isValidUuid, supabase } from '../../lib/supabase';
 import { useApexStore } from '../../store/useApexStore';
-import { billingLogIn, billingLogOut, isProBillingEnabled } from './billing';
+import { billingLogIn, billingLogOut, restore } from './billing';
 
 export type ProState = { userId: string | null; isPro: boolean; expiresAt: string | null; checked: boolean };
 export const useProStatus = create<ProState>(() => ({ userId: null, isPro: false, expiresAt: null, checked: false }));
@@ -57,6 +57,28 @@ export async function waitForServerPro(tries = 6, delayMs = 2000): Promise<boole
   return false;
 }
 
+export type RestoreOutcome =
+  | { kind: 'sign_in' }
+  | { kind: 'restored'; confirmed: boolean }
+  | { kind: 'none' }
+  | { kind: 'offline' }
+  | { kind: 'failed'; message: string };
+
+/** Restores an existing Google Play subscription through RevenueCat and refreshes server entitlement state. */
+export async function restoreExistingSubscription(): Promise<RestoreOutcome> {
+  if (!signedInId()) return { kind: 'sign_in' };
+  const r = await restore();
+  if (r.kind === 'cancelled') return { kind: 'failed', message: 'Restore didn’t finish. Try again.' };
+  if (r.kind === 'offline') return { kind: 'offline' };
+  if (r.kind === 'failed') return { kind: 'failed', message: r.message };
+  if (r.proNow) {
+    const confirmed = await waitForServerPro(5, 1500);
+    return { kind: 'restored', confirmed };
+  }
+  const st = await refreshProStatus();
+  return st.isPro ? { kind: 'restored', confirmed: true } : { kind: 'none' };
+}
+
 /** Keeps `user.isPremium` equal to the server's Pro for the signed-in account (and clears the old mock's date). */
 function syncPremiumFlag(): void {
   const user = useApexStore.getState().user;
@@ -79,7 +101,7 @@ export function startProSync(): void {
     const id = signedInId();
     if (id === lastId) return;
     lastId = id;
-    if (isProBillingEnabled()) void (id ? billingLogIn(id) : billingLogOut());
+    void (id ? billingLogIn(id) : billingLogOut());
     void refreshProStatus().catch(() => {});
   };
   onUser();

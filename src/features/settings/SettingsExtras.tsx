@@ -14,7 +14,8 @@ import { setThemeMode, useThemeMode, type ThemeMode } from '../../ui/themeMode';
 import { openProfileAppearance } from '../profile/appearanceStore';
 import { Row, SectionLabel, rowBtn } from './SettingsSections';
 import { LEGAL_LINKS, settingsCopy as t } from './settingsData';
-import { isProBillingEnabled } from '../pro/billing';
+import { isMonetizationEnabled } from '../../ui/flags';
+import { isProBillingEnabled, manageSubscriptionUrl } from '../pro/billing';
 import { openProPaywall } from '../pro/paywall';
 import { useProStatus } from '../pro/proStatus';
 import { useIsAdmin } from '../admin/adminData';
@@ -109,12 +110,46 @@ export function LocalRaritySection() {
  * body, so they would open underneath it. Close Settings first, then open them (DECISIONS D4).
  */
 export function MembershipSection({ onClose }: { onClose: () => void }) {
+  const monetization = isMonetizationEnabled();
   const coins = useApexStore(s => s.user.coins) || 0;
   const premium = useApexStore(s => s.user.isPremium) === true;
   const toggleCoinShop = useApexStore(s => s.toggleCoinShop);
   const toggleEnthusiastModal = useApexStore(s => s.toggleEnthusiastModal);
   const proBilling = isProBillingEnabled();
   const isPro = useProStatus(s => s.isPro);
+  const expiresAt = useProStatus(s => s.expiresAt);
+
+  if (!monetization) {
+    if (!isPro) return null;
+    const until = expiresAt
+      ? new Date(expiresAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+      : null;
+    return (
+      <>
+        <SectionLabel>{t.subscription}</SectionLabel>
+        <Row
+          title={proCopy.title}
+          desc={until ? t.subscriptionUntil(until) : t.subscriptionActiveDesc}
+        >
+          <span data-testid="settings-pro-active" style={{ fontSize: 13, color: 'var(--text-muted)', flex: 'none' }}>
+            {proCopy.active}
+          </span>
+        </Row>
+        <a
+          data-testid="settings-manage-subscription"
+          className="ui-press"
+          href={manageSubscriptionUrl()}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ ...rowBtn, minHeight: 56, fontSize: 14, textDecoration: 'none' }}
+        >
+          {t.manageSubscription}
+          <ExternalLink size={14} strokeWidth={1.5} color="var(--text-muted)" aria-hidden="true" />
+        </a>
+      </>
+    );
+  }
+
   return (
     <>
       <SectionLabel>{t.coinsMembership}</SectionLabel>

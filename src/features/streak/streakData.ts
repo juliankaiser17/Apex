@@ -7,6 +7,7 @@
  */
 import { APEX_BADGE_DEFINITIONS } from '../../utils/badgeCatalog';
 import { getAuthoritativeStreak, STREAK_REWARDS, type StreakReward } from '../../utils/streak';
+import { isMonetizationEnabled } from '../../ui/flags';
 
 export const streakCopy = {
   title: 'Daily streak',
@@ -16,7 +17,10 @@ export const streakCopy = {
   tomorrowsBonus: "Tomorrow's bonus",
   resetsIn: (t: string) => `Resets in ${t}`,
   availableIn: (t: string) => `Available in ${t}`,
-  reward: (r: StreakReward) => `+${r.xp.toLocaleString('en-US')} XP · ${r.coins.toLocaleString('en-US')} coins`,
+  reward: (r: StreakReward) =>
+    isMonetizationEnabled()
+      ? `+${r.xp.toLocaleString('en-US')} XP · ${r.coins.toLocaleString('en-US')} coins`
+      : `+${r.xp.toLocaleString('en-US')} XP`,
   claim: 'Claim',
   claimed: 'Claimed',
   claimedToday: 'Claimed today',

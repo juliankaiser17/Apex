@@ -349,6 +349,7 @@ test('theme (D49): light by default; Settings switches to dark, which survives a
 
 test('header (F04): Home gear opens the NEW Settings; the old screen is not reachable', async ({ page, errors }) => {
   await bootApp(page);
+  const monetization = await page.evaluate(() => import('/src/ui/flags.ts').then(m => m.isMonetizationEnabled()));
   const header = page.locator('[data-testid="app-header"]');
   for (const sel of ['text=APEX', 'button[aria-label^="Daily streak"]', 'button[aria-label^="Notifications"]', '[data-testid="header-gear"]'])
     assert((await header.locator(sel).count()) === 1, `header missing ${sel}`);
@@ -359,22 +360,31 @@ test('header (F04): Home gear opens the NEW Settings; the old screen is not reac
     assert((await page.locator(sel).count()) === 1, `new Settings missing ${sel}`);
   assert((await page.locator('text=Settings & Preferences').count()) === 0, 'old ProfileSettingsModal rendered');
   // Extra rows for the old screen's functions (D2)
-  // the membership row is the Apex Pro row when billing is on (VITE_PRO_BILLING, D36)
-  for (const sel of ['[data-testid="settings-coins"]', '[data-testid="settings-membership"], [data-testid="settings-pro"]', '[data-testid="settings-stats"]', '[data-testid="settings-email"]', 'a:has-text("Privacy Policy")', 'a:has-text("Terms of Use")', 'button:has-text("Clear cache")', '[role="switch"][aria-label="Local sighting rarity"]'])
+  const expectedRows = monetization
+    ? ['[data-testid="settings-coins"]', '[data-testid="settings-membership"], [data-testid="settings-pro"]', '[data-testid="settings-stats"]', '[data-testid="settings-email"]', 'a:has-text("Privacy Policy")', 'a:has-text("Terms of Use")', 'button:has-text("Clear cache")', '[role="switch"][aria-label="Local sighting rarity"]']
+    : ['[data-testid="settings-restore-purchases"]', '[data-testid="settings-stats"]', '[data-testid="settings-email"]', 'a:has-text("Privacy Policy")', 'a:has-text("Terms of Use")', 'button:has-text("Clear cache")', '[role="switch"][aria-label="Local sighting rarity"]'];
+  for (const sel of expectedRows)
     assert((await page.locator(sel).count()) === 1, `extra row missing ${sel}`);
+  if (!monetization) {
+    for (const hidden of ['[data-testid="settings-coins"]', '[data-testid="settings-membership"]', '[data-testid="settings-pro"]'])
+      assert((await page.locator(hidden).count()) === 0, `monetisation row still shown when OFF: ${hidden}`);
+  }
   const before = await page.evaluate(() => window.useApexStore.getState().localRarityEnabled);
   await page.click('[role="switch"][aria-label="Local sighting rarity"]');
   const after = await page.evaluate(() => window.useApexStore.getState().localRarityEnabled);
   assert(after === !before, `local rarity toggle: ${before} → ${after}`);
-  await page.click('[data-testid="settings-coins"]');
-  await page.waitForSelector('[data-testid="new-settings"]', { state: 'detached', timeout: 3000 });
-  const shop = await page.evaluate(() => window.useApexStore.getState().coinShopOpen);
-  assert(shop === true, `coin shop did not open (coinShopOpen: ${shop})`);
+  if (monetization) {
+    await page.click('[data-testid="settings-coins"]');
+    await page.waitForSelector('[data-testid="new-settings"]', { state: 'detached', timeout: 3000 });
+    const shop = await page.evaluate(() => window.useApexStore.getState().coinShopOpen);
+    assert(shop === true, `coin shop did not open (coinShopOpen: ${shop})`);
+  }
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
 test('no mock purchases (review fix 4): no prices, no trial, no free coins; a saved mock premium is cleared', async ({ page, errors }) => {
   await bootApp(page);
+  const monetization = await page.evaluate(() => import('/src/ui/flags.ts').then(m => m.isMonetizationEnabled()));
   // A premium flag the old mock saved on a phone is cleared as soon as it appears.
   await page.evaluate(() => {
     const s = window.useApexStore;
@@ -382,41 +392,54 @@ test('no mock purchases (review fix 4): no prices, no trial, no free coins; a sa
   });
   await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === false, null, { timeout: 3000 });
   assert((await page.evaluate(() => window.useApexStore.getState().user.premiumUntil)) === undefined, 'premiumUntil kept');
-  // Settings: the membership row says Pro is not available (no "upgrade").
-  await page.click('[data-testid="header-gear"]');
-  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
-  if (await page.locator('[data-testid="settings-membership"]').count()) {
-    const memberRow = await page.locator('[data-testid="settings-membership"]').innerText();
-    assert(/isn't available yet/.test(memberRow) && !/upgrade/i.test(memberRow), `membership row: ${memberRow}`);
-  } else {
-    // billing on (VITE_PRO_BILLING): the real Apex Pro row, no price on it (prices come from the store, in the paywall)
-    const proRow = await page.locator('[data-testid="settings-pro"]').innerText();
-    assert(/Apex Pro/.test(proRow) && !/[₹$€£]\s?\d/.test(proRow), `pro row: ${proRow}`);
-  }
-  // Coins: balance and how to earn; no price, no buy button, no coins added.
   const coinsBefore = await page.evaluate(() => window.useApexStore.getState().user.coins || 0);
-  await page.click('[data-testid="settings-coins"]');
-  const coins = page.locator('[data-testid="coins-sheet"]');
-  await coins.waitFor({ timeout: 5000 });
-  const coinsText = await coins.innerText();
-  assert(!/\$\s?\d/.test(coinsText), `a price is shown: ${coinsText}`);
-  assert(/aren't on sale yet/.test(coinsText) && /daily missions/.test(coinsText), `coins sheet text: ${coinsText}`);
-  assert((await coins.locator('button').count()) === 1, 'the coins sheet has a button other than Close');
-  await coins.locator('button[aria-label="Close"]').click();
-  assert((await page.evaluate(() => window.useApexStore.getState().user.coins || 0)) === coinsBefore, 'coins changed');
   // The old mock itself, called directly, no longer adds coins (no packs exist).
   const mock = await page.evaluate(() => window.useApexStore.getState().purchaseCoinPack('coins_medium'));
   assert(mock.success === false, `the mock coin purchase still succeeds: ${JSON.stringify(mock)}`);
   assert((await page.evaluate(() => window.useApexStore.getState().user.coins || 0)) === coinsBefore, 'the mock added coins');
-  // Apex Pro: "not available yet", no price, no trial, no subscribe; nothing is granted.
-  await page.evaluate(() => window.useApexStore.getState().toggleEnthusiastModal(true));
-  const pro = page.locator('[data-testid="pro-not-available"]');
-  await pro.waitFor({ timeout: 5000 });
-  const proText = await pro.innerText();
-  assert(/isn't available yet/.test(proText), `Pro sheet text: ${proText}`);
-  assert(!/\$\s?\d|trial|month|subscribe/i.test(proText), `price, trial or subscribe wording: ${proText}`);
-  await pro.locator('button:has-text("OK")').click();
-  assert((await page.evaluate(() => window.useApexStore.getState().enthusiastModalOpen)) === false, 'Pro sheet still open');
+  if (monetization) {
+    // Settings: the membership row says Pro is not available (no "upgrade").
+    await page.click('[data-testid="header-gear"]');
+    await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+    if (await page.locator('[data-testid="settings-membership"]').count()) {
+      const memberRow = await page.locator('[data-testid="settings-membership"]').innerText();
+      assert(/isn't available yet/.test(memberRow) && !/upgrade/i.test(memberRow), `membership row: ${memberRow}`);
+    } else {
+      const proRow = await page.locator('[data-testid="settings-pro"]').innerText();
+      assert(/Apex Pro/.test(proRow) && !/[₹$€£]\s?\d/.test(proRow), `pro row: ${proRow}`);
+    }
+    // Coins: balance and how to earn; no price, no buy button, no coins added.
+    await page.click('[data-testid="settings-coins"]');
+    const coins = page.locator('[data-testid="coins-sheet"]');
+    await coins.waitFor({ timeout: 5000 });
+    const coinsText = await coins.innerText();
+    assert(!/\$\s?\d/.test(coinsText), `a price is shown: ${coinsText}`);
+    assert(/aren't on sale yet/.test(coinsText) && /daily missions/.test(coinsText), `coins sheet text: ${coinsText}`);
+    assert((await coins.locator('button').count()) === 1, 'the coins sheet has a button other than Close');
+    await coins.locator('button[aria-label="Close"]').click();
+    assert((await page.evaluate(() => window.useApexStore.getState().user.coins || 0)) === coinsBefore, 'coins changed');
+    // Apex Pro: "not available yet", no price, no trial, no subscribe; nothing is granted.
+    await page.evaluate(() => window.useApexStore.getState().toggleEnthusiastModal(true));
+    const pro = page.locator('[data-testid="pro-not-available"]');
+    await pro.waitFor({ timeout: 5000 });
+    const proText = await pro.innerText();
+    assert(/isn't available yet/.test(proText), `Pro sheet text: ${proText}`);
+    assert(!/\$\s?\d|trial|month|subscribe/i.test(proText), `price, trial or subscribe wording: ${proText}`);
+    await pro.locator('button:has-text("OK")').click();
+    assert((await page.evaluate(() => window.useApexStore.getState().enthusiastModalOpen)) === false, 'Pro sheet still open');
+  } else {
+    // Monetisation OFF: even if store flags are toggled directly, no shop/paywall modals mount.
+    await page.evaluate(() => {
+      const s = window.useApexStore.getState();
+      s.toggleEnthusiastModal(true);
+      s.toggleCoinShop(true);
+    });
+    await sleep(150);
+    assert((await page.locator('[data-testid="pro-not-available"]').count()) === 0, 'EnthusiastModal mounted while OFF');
+    assert((await page.locator('[data-testid="coins-sheet"]').count()) === 0, 'CoinShopModal mounted while OFF');
+    const openedPaywall = await page.evaluate(() => import('/src/features/pro/paywall.ts').then(m => m.openProPaywall('settings')));
+    assert(openedPaywall === false && (await page.locator('[data-testid="pro-paywall"]').count()) === 0, 'paywall opened while OFF');
+  }
   assert((await page.evaluate(() => window.useApexStore.getState().user.isPremium)) === false, 'premium was granted');
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
@@ -590,6 +613,7 @@ const upper = async loc => (await loc.innerText()).trim().toUpperCase();
 
 test('streak (F05): pill opens the new sheet; week strip, bonus, milestones; claim once; Escape closes', async ({ page, errors }) => {
   await bootApp(page);
+  const monetization = await page.evaluate(() => import('/src/ui/flags.ts').then(m => m.isMonetizationEnabled()));
   await seedStreak(page);
   await page.click('[data-testid="app-header"] button[aria-label^="Daily streak"]');
   const sheet = page.locator(STREAK_DIALOG);
@@ -606,7 +630,7 @@ test('streak (F05): pill opens the new sheet; week strip, bonus, milestones; cla
   assert(days.slice(todayIdx + 1).every(d => d.state === 'open'), 'a future day is not open');
   // bonus: the engine's reward for day 13 (track day 6), live reset countdown
   const reward = sheet.locator('[data-testid="stk-reward"]');
-  assert((await upper(reward)) === '+1,000 XP · 200 COINS', `reward: ${await upper(reward)}`);
+  assert((await upper(reward)) === (monetization ? '+1,000 XP · 200 COINS' : '+1,000 XP'), `reward: ${await upper(reward)}`);
   const reset = sheet.locator('[data-testid="stk-reset"]');
   const r1 = await reset.innerText();
   await sleep(1200);
@@ -628,7 +652,7 @@ test('streak (F05): pill opens the new sheet; week strip, bonus, milestones; cla
   assert(st.days === 13 && st.coins === 300, `after claim: ${JSON.stringify(st)}`);
   assert((await sheet.locator('[data-testid="stk-count"]').innerText()) === '13', 'count did not become 13');
   assert((await sheet.locator('[data-testid="stk-day"][aria-current="date"]').getAttribute('data-state')) === 'claimed', 'today is not marked claimed');
-  assert((await upper(reward)) === '+2,500 XP · 500 COINS', `tomorrow's reward (track day 7): ${await upper(reward)}`);
+  assert((await upper(reward)) === (monetization ? '+2,500 XP · 500 COINS' : '+2,500 XP'), `tomorrow's reward (track day 7): ${await upper(reward)}`);
   assert(/^Available in \d\d:\d\d:\d\d$/.test(await reset.innerText()), 'claimed-state countdown');
   // idempotent: after the success hold the button is disabled; a second press and a direct call change nothing
   await sheet.locator('[data-testid="stk-claim"][data-status="idle"][aria-disabled="true"]').waitFor({ timeout: 4000 });
@@ -647,12 +671,13 @@ test('streak (F05): pill opens the new sheet; week strip, bonus, milestones; cla
 // tested in dev: under StrictMode its effect in App.tsx runs twice and cancels its own timer; pre-existing.)
 test('streak (F05): the store flag opens the new sheet, not the old modal; a new user sees 0 and the day-1 bonus; Close closes it', async ({ page }) => {
   await bootApp(page);
+  const monetization = await page.evaluate(() => import('/src/ui/flags.ts').then(m => m.isMonetizationEnabled()));
   await page.evaluate(() => window.useApexStore.getState().setStreakModalOpen(true));
   const sheet = page.locator(STREAK_DIALOG);
   await sheet.waitFor({ timeout: 5000 });
   assert((await page.locator('text=Daily Spotting Streak').count()) === 0, 'old DailyStreakModal rendered');
   assert((await sheet.locator('[data-testid="stk-count"]').innerText()) === '0', 'a user with no streak does not show 0');
-  assert((await upper(sheet.locator('[data-testid="stk-reward"]'))) === '+100 XP · 25 COINS', 'day 1 reward');
+  assert((await upper(sheet.locator('[data-testid="stk-reward"]'))) === (monetization ? '+100 XP · 25 COINS' : '+100 XP'), 'day 1 reward');
   await sheet.locator('button[aria-label="Close"]').click();
   await sheet.waitFor({ state: 'detached', timeout: 3000 });
 });
@@ -2045,11 +2070,15 @@ test('location sharing (A2, B-8): read from the server, saved through the RPC, f
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 }, { context: { geolocation: AT, permissions: ['geolocation'] } });
 
-// Part C core (DECISIONS D28): Apex Pro paywall behind PRO_BILLING, with the mock offering (web build: RevenueCat is
+// Part C core (DECISIONS D28): Apex Pro paywall behind VITE_MONETIZATION_ENABLED, with the mock offering (web build: RevenueCat is
 // never loaded, buying is refused). Pro status read from the server's own entitlement row (REST stubbed).
-test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be bought; annual best value; server Pro / expired / guest', async ({ page, errors }) => {
-  await page.addInitScript(() => localStorage.setItem('apex.proBilling', '1'));
+test('monetisation OFF & ON: OFF hides all purchase/coin/skin UI while preserving entitlements & restore; ON enables Part C paywall', async ({ page, errors }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('apex.proBilling', '1');
+    localStorage.setItem('apex.monetization', '1');
+  });
   await bootApp(page);
+  const monetizationOn = await page.evaluate(() => import('/src/ui/flags.ts').then(m => m.isMonetizationEnabled()));
   let entitlement = [];
   const calls = await stubRest(page, c => {
     if (c.table === 'apex_entitlements') return { body: entitlement };
@@ -2061,9 +2090,84 @@ test('apex pro (Part C): Settings row opens the paywall; mock offering cannot be
   await page.evaluate(me => {
     localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
     const s = window.useApexStore;
-    s.setState({ user: { ...s.getState().user, id: me } });
+    const card = { cardNumber: '#APX-777', rarity: 'rare', rarityScore: 70, horsepower: 400, topSpeedKmH: 280, zeroToHundredSec: 4.1, xpEarned: 100, yearEstimate: '2022', releasedYear: '2022', color: 'Red', bodyStyle: 'Coupe', city: 'T', country: 'T', latApprox: 0, lngApprox: 0, scanValidated: true, isPublic: false, huntTriggered: false, privacyLevel: 'no_hunt_private', aiConfidence: 0.9, createdAt: '2026-11-28T10:00:00Z', originCountry: 'Italy', interestingFact: 'x', briefHistory: 'x', modsDetected: [], marketValueLowUsd: 1, marketValueHighUsd: 2, imageUrl: '', id: 'mon-test-card', make: 'Ferrari', model: 'Roma' };
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    s.setState({ user: { ...s.getState().user, id: me, freeScansUsedToday: 10, freeScansResetDate: today }, garage: [card] });
   }, ME);
-  // Home entry (D34): shown to a free user, opens the paywall
+
+  const checkScanLimitPaywall = async () => {
+    await page.evaluate(async () => {
+      const { mountScanLimitPaywall } = await import('/src/dev/ui/mountScanLimitPaywall.tsx');
+      window.__closeScanLimit = mountScanLimitPaywall();
+    });
+    const root = page.locator('[data-testid="dev-scan-limit-root"]');
+    await root.waitFor({ timeout: 5000 });
+    const text = await root.innerText();
+    const hasProBtn = (await root.locator('[data-testid="scan-cap-pro"]').count()) > 0;
+    await page.evaluate(() => window.__closeScanLimit?.());
+    await root.waitFor({ state: 'detached', timeout: 5000 });
+    return { text, hasProBtn };
+  };
+
+  if (!monetizationOn) {
+    // Hard build-time OFF (VITE_MONETIZATION_ENABLED=false): stale or localStorage flags cannot turn monetisation on.
+    assert((await page.evaluate(() => import('/src/features/pro/billing.ts').then(m => m.isProBillingEnabled()))) === false, 'isProBillingEnabled bypassed VITE_MONETIZATION_ENABLED=false');
+    assert((await page.locator('[data-testid="home-pro-entry"]').count()) === 0, 'Home Pro entry shown when OFF');
+    assert((await page.evaluate(() => window.useApexStore.getState().canStartFreeScan())) === false, '10 daily free scan limit broken for free user when OFF');
+    const slOff = await checkScanLimitPaywall();
+    assert(/10 free scans/i.test(slOff.text) && !slOff.hasProBtn, `ScanLimitPaywall showed Pro CTA when OFF: ${JSON.stringify(slOff)}`);
+    // TimedQuestConfirmModal: coins hidden when OFF
+    await page.locator('article').first().click();
+    await page.waitForSelector('text=Completion Reward', { timeout: 5000 });
+    assert((await page.locator('text=/\\+\\d+ Coins/i').count()) === 0, 'TimedQuestConfirmModal showed coins when OFF');
+    await page.click('button:has-text("Cancel")');
+    // Card Detail: Change Card Skin hidden when OFF
+    await page.evaluate(() => { const s = window.useApexStore.getState(); s.setSelectedCardForDetail(s.garage[0]); });
+    await page.waitForSelector('button:has-text("Overview")', { timeout: 5000 });
+    await page.click('button:has-text("History")');
+    assert((await page.locator('button:has-text("Change Card Skin")').count()) === 0, 'Change Card Skin shown when OFF');
+    await page.locator('button:has-text("CLOSE CARD & RETURN")').click();
+    // LevelUpModal: +100 Coin Reward hidden when OFF
+    await page.evaluate(() => window.useApexStore.setState({ levelUpLevel: 5 }));
+    await page.waitForSelector('text=LEVEL UP!', { timeout: 5000 });
+    assert((await page.locator('text=+100 Coin Reward').count()) === 0, 'LevelUpModal coin reward shown when OFF');
+    await page.click('button:has-text("CONTINUE HUNTING")');
+    // Existing Pro subscriber: entitlement preserved (isPremium=true, scan limit lifted, active status + Manage + Restore in Settings, NO purchase UI)
+    entitlement = [{ is_pro: true, pro_expires_at: '2099-01-31T00:00:00Z' }];
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === true, null, { timeout: 5000 });
+    assert((await page.evaluate(() => window.useApexStore.getState().canStartFreeScan())) === true, 'existing Pro subscriber blocked at 10 scans when OFF');
+    await page.click('[data-testid="header-gear"]');
+    await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+    assert((await page.locator('[data-testid="settings-pro-active"]').innerText()).trim() === 'Active', 'active Pro status missing in Settings when OFF');
+    assert((await page.locator('[data-testid="settings-manage-subscription"]').getAttribute('href')) === 'https://play.google.com/store/account/subscriptions?package=org.juliankaiser.apex', 'Manage subscription link missing when OFF');
+    assert((await page.locator('[data-testid="settings-restore-purchases"]').count()) === 1, 'Restore purchases missing in Settings when OFF');
+    for (const forbidden of ['[data-testid="settings-coins"]', '[data-testid="settings-membership"]', '[data-testid="settings-pro"]'])
+      assert((await page.locator(forbidden).count()) === 0, `purchase UI ${forbidden} shown when OFF`);
+    // Restore purchases invokes safe non-purchase flow
+    await page.click('[data-testid="settings-restore-purchases"]');
+    await page.waitForFunction(() => /available in this build/i.test(document.body.innerText), null, { timeout: 5000 });
+    // Expired row clears isPremium and hides settings-pro-active while keeping restore
+    entitlement = [{ is_pro: true, pro_expires_at: '2020-01-01T00:00:00Z' }];
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === false, null, { timeout: 5000 });
+    await page.waitForFunction(() => !document.querySelector('[data-testid="settings-pro-active"]'), null, { timeout: 5000 });
+    assert((await page.locator('[data-testid="settings-restore-purchases"]').count()) === 1, 'Restore purchases disappeared for non-Pro');
+    assert((await page.evaluate(() => import('/src/features/pro/billing.ts').then(m => m.purchase({ id: '$rc_monthly', kind: 'monthly', priceString: '£3.99', price: 3.99, currency: 'GBP', trial: null })))).kind === 'failed', 'purchase() allowed while OFF');
+    assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+    return;
+  }
+
+  // ON configuration: Home entry (D34), ScanLimitPaywall Pro CTA, Card Skin button, Settings rows, and full Part C paywall
+  const slOn = await checkScanLimitPaywall();
+  assert(slOn.hasProBtn && /GET APEX PRO/i.test(slOn.text), `ScanLimitPaywall missing Pro CTA when ON: ${JSON.stringify(slOn)}`);
+  await page.evaluate(() => { const s = window.useApexStore.getState(); s.setSelectedCardForDetail(s.garage[0]); });
+  await page.waitForSelector('button:has-text("History")', { timeout: 5000 });
+  await page.click('button:has-text("History")');
+  assert((await page.locator('button:has-text("Change Card Skin")').count()) === 1, 'Change Card Skin missing when ON');
+  await page.locator('button:has-text("CLOSE CARD & RETURN")').click();
+
   const homePro = page.locator('[data-testid="home-pro-entry"]');
   await homePro.waitFor({ timeout: 8000 });
   assert(/Apex Pro/i.test(await homePro.innerText()) && /30 scans a day/.test(await homePro.innerText()), `home entry: ${await homePro.innerText()}`);

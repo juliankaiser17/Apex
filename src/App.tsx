@@ -18,7 +18,7 @@ import { SkinShopModal } from './components/premium/SkinShopModal';
 import { HuntScreen } from './components/hunts/HuntScreen';
 import { Card3DDetail } from './components/garage/Card3DDetail';
 import { ProfileSettingsModal } from './components/profile/ProfileSettingsModal';
-import { isNewUiEnabled } from './ui/flags';
+import { isNewUiEnabled, isMonetizationEnabled } from './ui/flags';
 import { LazyNewHeaderBar } from './features/header/lazy';
 // New UI (docs/ui-migration item 1): loaded only when NEW_UI is on
 const NewSettingsScreen = React.lazy(() => import('./features/settings/SettingsScreen'));
@@ -91,9 +91,10 @@ export const App: React.FC = () => {
     startOwnSpotsSync();
     // Part C (D28, D31): Apex Pro from the server's own entitlement row; RevenueCat logIn / logOut with the account;
     // the store's isPremium follows it (this also clears a premium flag the old mock purchase saved, review fix 4).
+    // Kept active even when monetisation UI is hidden so existing subscribers retain their entitlements.
     startProSync();
     // Part C (D29): Play install referrer read once; attached to the account at sign-in (server decides).
-    startReferralSync();
+    if (isMonetizationEnabled()) startReferralSync();
     // D37: Android back steps back through tabs and asks for a second press on Home before leaving the app.
     startBackNavigation();
     // D41: your likes, read back from the server after every feed load
@@ -417,12 +418,20 @@ export const App: React.FC = () => {
       )}
 
       {/* Monetization modals — stacked last so they render above any other open modal (e.g. opened from Profile Settings or Card Details). */}
-      <EnthusiastModal />
-      <ProPaywallHost />
+      {isMonetizationEnabled() && (
+        <>
+          <EnthusiastModal />
+          <ProPaywallHost />
+        </>
+      )}
       <RestrictionNotice />
       <TermsGateHost />
-      <CoinShopModal />
-      <SkinShopModal />
+      {isMonetizationEnabled() && (
+        <>
+          <CoinShopModal />
+          <SkinShopModal />
+        </>
+      )}
     </div>
   );
 };
