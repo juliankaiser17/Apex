@@ -63,6 +63,7 @@ import { startLocationSharingSync } from './features/privacy/locationSharing';
 import { startOwnSpotsSync } from './features/privacy/ownSpots';
 import { startProSync } from './features/pro/proStatus';
 import { startReferralSync } from './features/pro/referral';
+import { startDiscoveryAttributionSync } from './features/onboarding/discoveryAttribution';
 import { startBackNavigation } from './features/nav/backNavigation';
 import { startLikesSync } from './features/feed/likes';
 import { startFeedSync } from './features/feed/feedSync';
@@ -93,6 +94,8 @@ export const App: React.FC = () => {
     // the store's isPremium follows it (this also clears a premium flag the old mock purchase saved, review fix 4).
     // Kept active even when monetisation UI is hidden so existing subscribers retain their entitlements.
     startProSync();
+    // Onboarding acquisition attribution: syncs guest / offline selections once authenticated and cleans interrupted checkpoints on sign-out.
+    startDiscoveryAttributionSync();
     // Part C (D29): Play install referrer read once; attached to the account at sign-in (server decides).
     if (isMonetizationEnabled()) startReferralSync();
     // D37: Android back steps back through tabs and asks for a second press on Home before leaving the app.
@@ -296,7 +299,7 @@ export const App: React.FC = () => {
   // If user has not completed onboarding, display the onboarding experience exclusively
   if (!onboardingCompleted) {
     return (
-      <div className="fixed inset-0 z-50 bg-[#0F1012] overflow-hidden">
+      <div className="fixed inset-0 z-50 bg-[var(--apex-bg)] overflow-hidden">
         <OnboardingModal isOpen={true} onClose={() => {}} />
       </div>
     );

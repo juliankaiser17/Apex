@@ -14,13 +14,20 @@ import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { normalizeEmail, isValidEmail } from '../../utils/emailUtils';
 import { THEME } from '../../utils/designTokens';
+import { DiscoveryScreen } from '../../features/onboarding/DiscoveryScreen';
+import {
+  clearOnboardingCheckpoint,
+  hasHandledDiscovery,
+  loadOnboardingCheckpoint,
+  saveOnboardingCheckpoint,
+} from '../../features/onboarding/discoveryAttribution';
 
 interface OnboardingModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-type OnboardingStep = 'auth' | 'email_otp' | 'profile_setup' | 'cam_perm' | 'loc_perm' | 'notif_perm' | 'celebration';
+type OnboardingStep = 'auth' | 'email_otp' | 'profile_setup' | 'cam_perm' | 'loc_perm' | 'notif_perm' | 'celebration' | 'discovery';
 
 // ─── SVG ICONS ───
 
@@ -106,9 +113,31 @@ const NotificationBell: React.FC = () => (
 );
 
 export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClose }) => {
-  const { user, updateUserProfile, completeOnboarding, setAuthStatus } = useApexStore();
+  const { user, authStatus, updateUserProfile, completeOnboarding, setAuthStatus } = useApexStore();
   const [step, setStep] = useState<OnboardingStep>('auth');
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+
+  const activeUid = authStatus === 'AUTHENTICATED' && isValidUuid(user.id) ? user.id : null;
+  const advanceStep = (next: OnboardingStep, uidOverride?: string | null) => {
+    const uid = uidOverride !== undefined ? uidOverride : activeUid;
+    if (next !== 'auth' && next !== 'email_otp') {
+      saveOnboardingCheckpoint(next, uid);
+    }
+    setStep(next);
+  };
+  const finishOnboarding = () => {
+    clearOnboardingCheckpoint();
+    completeOnboarding();
+    onClose();
+  };
+
+  // Restore interrupted post-auth onboarding progress cleanly (never repeats permissions or auth).
+  useEffect(() => {
+    if (!isOpen || step !== 'auth') return;
+    const saved = loadOnboardingCheckpoint(activeUid);
+    if (!saved) return;
+    setStep(saved === 'celebration' ? 'discovery' : saved);
+  }, [isOpen, activeUid, step]);
 
   // Form states
   const [emailInput, setEmailInput] = useState('');
@@ -221,7 +250,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         setUsernameInput(currentUser.username || '');
         setSelectedCity(currentUser.city || '');
         setSelectedCountry(currentUser.country || '');
-        setStep('profile_setup');
+        advanceStep('profile_setup', u.id);
         setIsAuthLoading(false);
         return;
       }
@@ -283,7 +312,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         await useApexStore.getState().initializeSession(u.id, userEmail, 'email', u.user_metadata);
         setDisplayNameInput(derivedUsername);
         setUsernameInput(derivedUsername);
-        setStep('profile_setup');
+        advanceStep('profile_setup', u.id);
         setIsAuthLoading(false);
         return;
       }
@@ -335,7 +364,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     setDisplayNameInput('');
     setUsernameInput(guestUsername);
     setIsAuthLoading(false);
-    setStep('profile_setup');
+    advanceStep('profile_setup', null);
   };
 
   const handleGoogleSignIn = async () => {
@@ -400,7 +429,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
               setUsernameInput(currentUser.username || uName);
               setSelectedCity(currentUser.city || '');
               setSelectedCountry(currentUser.country || '');
-              setStep('profile_setup');
+              advanceStep('profile_setup', gUser.id);
             } catch (navErr: any) {
               console.error('[AuthDiag:Google] Navigation/profile setup exception:', navErr);
               setAuthDiag({
@@ -481,8 +510,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         type: 'email'
       });
 
+      let nextUid: string | null = null;
       if (!error && data.user) {
         const u = data.user;
+        nextUid = u.id;
         const realEmail = u.email || emailInput.trim();
         const derivedUsername = realEmail.split('@')[0].replace(/[^a-z0-9_]/gi, '').toLowerCase();
         updateUserProfile({
@@ -494,9 +525,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         setDisplayNameInput(user.displayName || derivedUsername);
         setUsernameInput(user.username || derivedUsername);
       }
-      setStep('profile_setup');
-    } catch (e: any) {
-      setStep('profile_setup');
+      advanceStep('profile_setup', nextUid);
+    } catch {
+      advanceStep('profile_setup');
     } finally {
       setIsAuthLoading(false);
     }
@@ -560,7 +591,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             city: geo.city || selectedCity,
             country: geo.country || selectedCountry,
             username: cleanUsername,
-            display_name: cleanDisplayName
+            display_name: cleanDisplayName,
+            ...(!authState.onboardingCompleted ? { onboarding_completed: false } : {})
           }
         });
       }
@@ -569,7 +601,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     }
 
     // Directly progress to Camera Permission (Roles eliminated)
-    setStep('cam_perm');
+    advanceStep('cam_perm');
   };
 
   // ─── PERMISSION HANDLERS ───
@@ -579,7 +611,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     try {
       await CapCamera.requestPermissions();
     } catch {}
-    setStep('loc_perm');
+    advanceStep('loc_perm');
   };
 
   const requestLocation = async (_isPrecise: boolean) => {
@@ -597,7 +629,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         });
       }
     } catch {}
-    setStep('notif_perm');
+    advanceStep('notif_perm');
   };
 
   const requestNotifications = async (enable: boolean) => {
@@ -613,7 +645,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         console.warn('Notification permission request error:', e);
       }
     }
-    setStep('celebration');
+    advanceStep('celebration');
   };
 
   return (
@@ -1030,7 +1062,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                 ENABLE CAMERA
               </motion.button>
               <button
-                onClick={() => setStep('loc_perm')}
+                onClick={() => advanceStep('loc_perm')}
                 className="w-full text-[var(--apex-muted)] text-[13px] underline py-1"
               >
                 Skip for now →
@@ -1132,8 +1164,28 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         {/* ══════════════════════════════════════════════════════ */}
         {step === 'celebration' && (
           <CelebrationScreen
-            onEnter={() => { completeOnboarding(); onClose(); }}
+            onEnter={() => {
+              if (hasHandledDiscovery(activeUid)) {
+                finishOnboarding();
+                return;
+              }
+              advanceStep('discovery');
+            }}
           />
+        )}
+
+        {/* ══════════════════════════════════════════════════════ */}
+        {/* SCREEN 7 — DISCOVERY ("HOW DID YOU HEAR ABOUT APEX?") */}
+        {/* ══════════════════════════════════════════════════════ */}
+        {step === 'discovery' && (
+          <motion.div
+            key="discovery"
+            initial={false}
+            animate={{ opacity: 1 }}
+            className="relative flex flex-col flex-1 min-h-0 h-full w-full"
+          >
+            <DiscoveryScreen onComplete={() => finishOnboarding()} />
+          </motion.div>
         )}
 
       </AnimatePresence>

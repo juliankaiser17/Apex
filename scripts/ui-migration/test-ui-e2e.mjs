@@ -3092,6 +3092,354 @@ test('scan record path (window 1): no position at scan time, Hidden saved withou
   assert(errors.filter(e => !/record_car_scan|FIXTURE/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// ── Discovery ("How did you hear about Apex?") final onboarding step ──
+const DISCOVERY_EXPECTED_LABELS = [
+  'Instagram',
+  'TikTok',
+  'YouTube',
+  'A friend / Family',
+  'Car community / Forum',
+  'Creator / Influencer',
+  'Google / Search',
+  'App Store / Google Play',
+  'Car meet / Automotive event',
+  'Other',
+];
+
+const stubDiscoveryAuth = async (page, initialMeta = {}) => {
+  const exp = Math.floor(Date.now() / 1000) + 3600 * 24;
+  let meta = { ...initialMeta };
+  const makeUser = () => ({
+    id: ME,
+    aud: 'authenticated',
+    role: 'authenticated',
+    email: 'fresh@example.test',
+    app_metadata: { provider: 'email' },
+    user_metadata: { ...meta },
+    identities: [{ id: 'fixture-id-1', provider: 'email' }],
+  });
+  await page.route('**/auth/v1/**', async route => {
+    const req = route.request();
+    const url = req.url();
+    const headers = { 'access-control-allow-origin': '*' };
+    if (url.includes('/auth/v1/signup') || url.includes('/auth/v1/token')) {
+      const user = makeUser();
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers,
+        body: JSON.stringify({
+          access_token: 'fixture-access',
+          refresh_token: 'fixture-refresh',
+          token_type: 'bearer',
+          expires_in: 86400,
+          expires_at: exp,
+          user,
+        }),
+      });
+    }
+    if (url.includes('/auth/v1/user')) {
+      if (req.method() === 'PUT') {
+        const body = JSON.parse(req.postData() || '{}');
+        if (body?.data && typeof body.data === 'object') meta = { ...meta, ...body.data };
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(makeUser()) });
+    }
+    return route.fulfill({ status: 204, headers, body: '' });
+  });
+  return { getMeta: () => ({ ...meta }) };
+};
+
+test('discovery (onboarding): placed strictly after permissions before Home; 10 options, single-select, Continue gated, persists + dedupes RPC, no repeat', async ({ page, errors }) => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('apex.newUi', '1');
+      window.Notification = { permission: 'default', requestPermission: async () => 'granted' };
+    } catch { /* ignore */ }
+  });
+  const authStub = await stubDiscoveryAuth(page);
+  const discoveryRpcs = [];
+  await stubRest(page, c => {
+    if (c.table === 'rpc/record_discovery_source') {
+      const payload = JSON.parse(c.body || '{}');
+      discoveryRpcs.push(payload);
+      return { status: 200, body: { status: discoveryRpcs.length === 1 ? 'recorded' : 'exists', source: payload.p_source } };
+    }
+    if (c.table === 'profiles' && c.method === 'POST') return { status: 201, body: [] };
+  });
+
+  await page.goto(page.url().replace(/\/dev\/ui.*/, '/'), { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !!window.useApexStore, null, { timeout: 30000 });
+  await page.waitForSelector('button:has-text("Create Account")', { timeout: 15000 });
+
+  // 1. Auth -> Profile Setup
+  await page.click('button:has-text("Create Account")');
+  await page.fill('input[type="email"]', 'fresh@example.test');
+  await page.fill('input[type="password"]', 'Secret123!');
+  await page.click('button[type="submit"]:has-text("Create account")');
+  await page.waitForSelector('#profileForm', { timeout: 15000 });
+  assert((await page.locator('[data-testid="discovery-screen"]').count()) === 0, 'discovery shown prematurely before profile');
+
+  await page.fill('#profileForm input[placeholder="e.g. Alex Rivera"]', 'Fresh Driver');
+  await page.fill('#profileForm input[placeholder="hunter_handle"]', 'fresh_driver');
+  await page.fill('#profileForm input[placeholder*="Los Angeles"]', 'Tokyo');
+  await page.click('button[form="profileForm"]:has-text("CONTINUE")');
+
+  // 2. Permissions sequence intact (Camera -> Location -> Notifications)
+  await page.waitForSelector('h2:has-text("Camera Access")', { timeout: 10000 });
+  assert((await page.locator('[data-testid="discovery-screen"]').count()) === 0, 'discovery shown before camera permission');
+  await page.click('button:has-text("ENABLE CAMERA")');
+
+  await page.waitForSelector('h2:has-text("Location Tracking")', { timeout: 10000 });
+  assert((await page.locator('[data-testid="discovery-screen"]').count()) === 0, 'discovery shown before location permission');
+  await page.click('button:has-text("ENABLE LOCATION")');
+
+  await page.waitForSelector('h2:has-text("Hypercar Alerts")', { timeout: 10000 });
+  assert((await page.locator('[data-testid="discovery-screen"]').count()) === 0, 'discovery shown before notification permission');
+  await page.click('button:has-text("ENABLE NOTIFICATIONS")');
+
+  // 3. Celebration -> Discovery (strictly before Home)
+  await page.waitForSelector('h1:has-text("WELCOME")', { timeout: 10000 });
+  assert((await page.evaluate(() => window.useApexStore.getState().onboardingCompleted)) === false, 'onboarding finished before discovery');
+  await page.waitForSelector('button:has-text("START SPOTTING")', { timeout: 6000 });
+  await page.click('button:has-text("START SPOTTING")');
+
+  const ds = page.locator('[data-testid="discovery-screen"]');
+  await ds.waitFor({ timeout: 5000 });
+  assert((await page.evaluate(() => window.useApexStore.getState().onboardingCompleted)) === false, 'home entered before discovery completed');
+
+  // Heading & supporting quote copy
+  assert((await ds.locator('header').innerText()).includes('APEX'), 'missing APEX label');
+  assert((await ds.locator('#discovery-heading').innerText()).trim() === 'How did you hear about Apex?', 'unexpected heading');
+  assert((await ds.locator('header p').innerText()).includes("We’d love to know how you found your way into the automotive world."), 'unexpected quote copy');
+
+  // All 10 options, exact order, none preselected
+  const labels = await ds.locator('[role="radio"] .od-radio-ring').evaluateAll(() =>
+    Array.from(document.querySelectorAll('[data-testid="discovery-options"] [role="radio"] .od-row-label')).map(el => el.textContent?.trim()),
+  );
+  assert(JSON.stringify(labels) === JSON.stringify(DISCOVERY_EXPECTED_LABELS), `options mismatch: ${JSON.stringify(labels)}`);
+  assert((await ds.locator('[role="radio"][aria-checked="true"]').count()) === 0, 'an option was preselected');
+
+  // Continue disabled until selection; Skip always available
+  const cont = ds.locator('[data-testid="discovery-continue"]');
+  const skip = ds.locator('[data-testid="discovery-skip"]');
+  assert((await cont.getAttribute('aria-disabled')) === 'true', 'Continue should be aria-disabled before selecting');
+  assert((await skip.isVisible()) && (await skip.isEnabled()), 'Skip must remain available');
+  await cont.click({ force: true });
+  await sleep(150);
+  assert((await ds.count()) === 1 && discoveryRpcs.length === 0, 'clicking disabled Continue advanced or called RPC');
+
+  // Single-select + keyboard navigation
+  await ds.locator('[data-testid="discovery-option-youtube"]').click();
+  assert((await ds.locator('[data-testid="discovery-option-youtube"]').getAttribute('aria-checked')) === 'true', 'YouTube not checked');
+  await ds.locator('[data-testid="discovery-option-youtube"]').press('ArrowDown');
+  assert((await ds.locator('[data-testid="discovery-option-friend_family"]').getAttribute('aria-checked')) === 'true', 'ArrowDown failed');
+  assert((await ds.locator('[role="radio"][aria-checked="true"]').count()) === 1, 'multiple options checked');
+
+  // Select Creator / Influencer and submit twice rapidly (double-tap protection)
+  await ds.locator('[data-testid="discovery-option-creator_influencer"]').click();
+  assert((await cont.getAttribute('aria-disabled')) === null, 'Continue still disabled after selection');
+  await page.evaluate(() => {
+    const btn = document.querySelector('[data-testid="discovery-continue"]');
+    btn?.click();
+    btn?.click();
+  });
+
+  await ds.waitFor({ state: 'detached', timeout: 6000 });
+  await page.waitForFunction(() => window.useApexStore.getState().onboardingCompleted === true, null, { timeout: 5000 });
+  await page.waitForSelector('[data-testid="app-header"]', { timeout: 10000 });
+
+  assert(discoveryRpcs.length === 1 && discoveryRpcs[0].p_source === 'creator_influencer', `RPCs: ${JSON.stringify(discoveryRpcs)}`);
+  assert(authStub.getMeta().onboarding_completed === true, `auth metadata onboarding_completed=${authStub.getMeta().onboarding_completed}`);
+  const saved = await page.evaluate(() => ({
+    attr: JSON.parse(localStorage.getItem('apex.discovery.attribution') || 'null'),
+    cp: localStorage.getItem('apex.onboarding.checkpoint'),
+  }));
+  assert(saved.cp === null && saved.attr?.syncedByUser?.[ME] === 'creator_influencer', `saved state: ${JSON.stringify(saved)}`);
+
+  // Relaunch never shows Discovery again
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[data-testid="app-header"]', { timeout: 15000 });
+  await sleep(400);
+  assert((await page.locator('[data-testid="discovery-screen"]').count()) === 0, 'Discovery shown again on relaunch');
+  assert(discoveryRpcs.length === 1, `unexpected extra RPCs after relaunch: ${discoveryRpcs.length}`);
+  assert(errors.filter(e => !/ERR_NAME_NOT_RESOLVED|nominatim/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { geolocation: AT, permissions: ['geolocation'] } });
+
+test('discovery (guest, skip, offline recovery, delayed auth sync, monetization off, returning bypass)', async ({ page, errors }) => {
+  const discoveryRpcs = [];
+  await page.addInitScript(() => {
+    try { localStorage.setItem('apex.newUi', '1'); } catch { /* ignore */ }
+  });
+  await stubRest(page, c => {
+    if (c.table === 'rpc/record_discovery_source') {
+      const payload = JSON.parse(c.body || '{}');
+      discoveryRpcs.push(payload);
+      return { status: 200, body: { status: 'recorded', source: payload.p_source } };
+    }
+    if (c.table === 'profiles' && c.method === 'POST') return { status: 201, body: [] };
+  });
+
+  // Part A: Guest Spotter -> interrupted reload mid-permissions -> resumes cleanly -> Skip completes without login
+  await page.goto(page.url().replace(/\/dev\/ui.*/, '/'), { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('button:has-text("Guest Spotter")', { timeout: 15000 });
+  await page.click('button:has-text("Guest Spotter")');
+  await page.waitForSelector('#profileForm', { timeout: 10000 });
+  await page.fill('#profileForm input[placeholder="e.g. Alex Rivera"]', 'Guest Racer');
+  await page.fill('#profileForm input[placeholder="hunter_handle"]', 'guest_racer');
+  await page.fill('#profileForm input[placeholder*="Los Angeles"]', 'London');
+  await page.click('button[form="profileForm"]:has-text("CONTINUE")');
+
+  await page.waitForSelector('h2:has-text("Camera Access")', { timeout: 10000 });
+  await page.click('button:has-text("Skip for now")');
+  await page.waitForSelector('h2:has-text("Location Tracking")', { timeout: 10000 });
+
+  // Simulate closing/reloading mid-permissions -> resumes at Location Tracking (no repeated auth/profile/camera)
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('h2:has-text("Location Tracking")', { timeout: 15000 });
+  assert((await page.locator('h2:has-text("Camera Access")').count()) === 0, 'camera repeated after mid-onboarding reload');
+  await page.click('button:has-text("Use default city")');
+  await page.waitForSelector('h2:has-text("Hypercar Alerts")', { timeout: 10000 });
+  await page.click('button:has-text("Maybe later")');
+  await page.waitForSelector('h1:has-text("WELCOME")', { timeout: 10000 });
+
+  // Reload while checkpointed at celebration/discovery -> lands directly on Discovery without repeating permissions
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const ds = page.locator('[data-testid="discovery-screen"]');
+  await ds.waitFor({ timeout: 15000 });
+  await ds.locator('[data-testid="discovery-skip"]').click();
+  await ds.waitFor({ state: 'detached', timeout: 6000 });
+  await page.waitForSelector('[data-testid="app-header"]', { timeout: 10000 });
+
+  const guestSkipCheck = await page.evaluate(async () => {
+    const { isMonetizationEnabled } = await import('/src/ui/flags.ts');
+    const { FREE_DAILY_SCAN_LIMIT, getFreeScansRemaining } = await import('/src/utils/scanLimit.ts');
+    const st = window.useApexStore.getState();
+    return {
+      authStatus: st.authStatus,
+      onboardingCompleted: st.onboardingCompleted,
+      monetization: isMonetizationEnabled(),
+      maxScans: FREE_DAILY_SCAN_LIMIT,
+      remainingScans: getFreeScansRemaining(st.user),
+      attr: JSON.parse(localStorage.getItem('apex.discovery.attribution') || 'null'),
+    };
+  });
+  assert(guestSkipCheck.authStatus === 'GUEST' && guestSkipCheck.onboardingCompleted === true, `guest state: ${JSON.stringify(guestSkipCheck)}`);
+  assert(guestSkipCheck.attr?.guestHandled === true && guestSkipCheck.attr?.pendingSource === null, `guest skip attr: ${JSON.stringify(guestSkipCheck.attr)}`);
+  assert(guestSkipCheck.monetization === false && guestSkipCheck.maxScans === 10 && guestSkipCheck.remainingScans === 10, `monetization/scans: ${JSON.stringify(guestSkipCheck)}`);
+  assert(discoveryRpcs.length === 0, 'Skip sent an RPC');
+
+  // Part B: Guest selects an option (every option selectable), enters Home, then delayed authentication syncs pending source
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('apex.newUi', '1');
+    localStorage.setItem('apex.onboarding.checkpoint', JSON.stringify({ step: 'discovery', accountKey: 'guest' }));
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await ds.waitFor({ timeout: 15000 });
+  for (const id of ['instagram', 'tiktok', 'youtube', 'friend_family', 'community_forum', 'creator_influencer', 'google_search', 'app_store', 'car_meet_event', 'other']) {
+    await ds.locator(`[data-testid="discovery-option-${id}"]`).click();
+    assert((await ds.locator(`[data-testid="discovery-option-${id}"]`).getAttribute('aria-checked')) === 'true', `option ${id} failed check`);
+  }
+  await ds.locator('[data-testid="discovery-option-instagram"]').click();
+  await ds.locator('[data-testid="discovery-continue"]').click();
+  await ds.waitFor({ state: 'detached', timeout: 6000 });
+  await page.waitForFunction(() => window.useApexStore.getState().onboardingCompleted === true, null, { timeout: 5000 });
+  assert(discoveryRpcs.length === 0, 'guest selection attempted RPC while unauthenticated');
+
+  // Later authentication triggers automatic syncPendingDiscoveryAttribution
+  await page.evaluate(me => {
+    const s = window.useApexStore.getState();
+    window.useApexStore.setState({ authStatus: 'AUTHENTICATED', user: { ...s.user, id: me } });
+  }, ME);
+  for (let i = 0; i < 40 && discoveryRpcs.length < 1; i++) await sleep(100);
+  assert(discoveryRpcs.length === 1 && discoveryRpcs[0].p_source === 'instagram', `delayed guest sync: ${JSON.stringify(discoveryRpcs)}`);
+  await sleep(150);
+  const syncedAttr = await page.evaluate(() => JSON.parse(localStorage.getItem('apex.discovery.attribution') || 'null'));
+  assert(syncedAttr?.pendingSource === null && syncedAttr?.syncedByUser?.[ME] === 'instagram', `synced attr: ${JSON.stringify(syncedAttr)}`);
+
+  // Part C: Returning onboarded user never sees Discovery
+  await bootApp(page);
+  await sleep(300);
+  assert((await page.locator('[data-testid="discovery-screen"]').count()) === 0, 'returning user saw Discovery');
+  assert(errors.filter(e => !/ERR_NAME_NOT_RESOLVED|nominatim/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { geolocation: AT, permissions: ['geolocation'] } });
+
+test('discovery (themes, live system theme, responsive small/large viewports)', async ({ page, errors }) => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('apex.newUi', '1');
+      localStorage.setItem('apex.onboarding.checkpoint', JSON.stringify({ step: 'discovery', accountKey: 'guest' }));
+    } catch { /* ignore */ }
+  });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto(page.url().replace(/\/dev\/ui.*/, '/'), { waitUntil: 'domcontentloaded' });
+  const ds = page.locator('[data-testid="discovery-screen"]');
+  await ds.waitFor({ timeout: 20000 });
+
+  // Light theme styling checks
+  await ds.locator('[data-testid="discovery-option-tiktok"]').click();
+  await page.waitForFunction(
+    () => getComputedStyle(document.querySelector('[data-testid="discovery-option-tiktok"] .od-radio-ring')).borderTopColor === 'rgb(138, 90, 0)',
+    null,
+    { timeout: 3000 },
+  );
+  const readStyle = () => page.evaluate(() => {
+    const root = document.querySelector('[data-testid="discovery-screen"]');
+    const title = document.querySelector('#discovery-heading');
+    const list = document.querySelector('[data-testid="discovery-options"]');
+    const btn = document.querySelector('[data-testid="discovery-continue"]');
+    const ring = document.querySelector('[data-testid="discovery-option-tiktok"] .od-radio-ring');
+    const dot = document.querySelector('[data-testid="discovery-option-tiktok"] .od-radio-dot');
+    const skip = document.querySelector('[data-testid="discovery-skip"]');
+    return {
+      theme: document.documentElement.dataset.theme,
+      rootBg: getComputedStyle(root).backgroundColor,
+      titleColor: getComputedStyle(title).color,
+      listBg: getComputedStyle(list).backgroundColor,
+      btnBg: getComputedStyle(btn).backgroundColor,
+      btnColor: getComputedStyle(btn).color,
+      ringBorder: getComputedStyle(ring).borderTopColor,
+      dotBg: getComputedStyle(dot).backgroundColor,
+      overflowX: document.documentElement.scrollWidth > window.innerWidth,
+      contBox: btn.getBoundingClientRect().toJSON(),
+      skipBox: skip.getBoundingClientRect().toJSON(),
+      vh: window.innerHeight,
+    };
+  });
+
+  const light = await readStyle();
+  assert(light.theme === 'light', `expected light theme: ${light.theme}`);
+  assert(light.rootBg === 'rgb(255, 255, 255)' && light.titleColor === 'rgb(17, 17, 17)', `light bg/title: ${JSON.stringify(light)}`);
+  assert(light.btnBg === 'rgb(17, 17, 17)' && light.btnColor === 'rgb(255, 255, 255)', `light Continue button not black/white: ${JSON.stringify(light)}`);
+  assert(light.ringBorder === 'rgb(138, 90, 0)' && light.dotBg === 'rgb(201, 138, 0)', `light gold indicator: ${light.ringBorder} / ${light.dotBg}`);
+  assert(!light.overflowX, 'horizontal overflow on 320x568');
+  assert(light.contBox.y >= 0 && light.skipBox.bottom <= light.vh && light.contBox.bottom <= light.skipBox.y, `small viewport footer layout broken: ${JSON.stringify(light)}`);
+
+  // Live OS switch -> dark theme updates without reload
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 3000 });
+  await page.waitForFunction(
+    () => getComputedStyle(document.querySelector('[data-testid="discovery-option-tiktok"] .od-radio-ring')).borderTopColor === 'rgb(255, 210, 63)',
+    null,
+    { timeout: 3000 },
+  );
+  await ds.locator('[data-testid="discovery-option-other"]').scrollIntoViewIfNeeded();
+  const dark = await readStyle();
+  assert(dark.rootBg === 'rgb(0, 0, 0)' && dark.titleColor === 'rgb(255, 255, 255)', `dark bg/title: ${JSON.stringify(dark)}`);
+  assert(dark.btnBg === 'rgb(255, 255, 255)' && dark.btnColor === 'rgb(0, 0, 0)', `dark Continue button not white/black: ${JSON.stringify(dark)}`);
+  assert(dark.ringBorder === 'rgb(255, 210, 63)' && dark.dotBg === 'rgb(255, 210, 63)', `dark gold indicator: ${dark.ringBorder} / ${dark.dotBg}`);
+
+  // Large viewport (430x932) + switch back to light via OS media
+  await page.setViewportSize({ width: 430, height: 932 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 3000 });
+  const large = await readStyle();
+  assert(!large.overflowX && large.skipBox.bottom <= large.vh && large.contBox.bottom <= large.skipBox.y, `large viewport layout broken: ${JSON.stringify(large)}`);
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // ── runner ──
 const env = await startOffline();
 const failDir = path.join(env.repo, 'docs/ui-migration/test-runs', `ui-e2e-${new Date().toISOString().replace(/[:.]/g, '-')}`);

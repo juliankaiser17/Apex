@@ -10,6 +10,15 @@ export type ThemeMode = 'light' | 'dark';
 const KEY = 'apex.theme';
 const listeners = new Set<() => void>();
 
+function hasSavedPreference(): boolean {
+  try {
+    const v = localStorage.getItem(KEY);
+    return v === 'light' || v === 'dark';
+  } catch {
+    return false;
+  }
+}
+
 function read(): ThemeMode {
   try {
     return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light';
@@ -38,6 +47,20 @@ export function setThemeMode(mode: ThemeMode): void {
   }
   applyThemeMode(mode);
   listeners.forEach(l => l());
+}
+
+if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+  try {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onSystemChange = (e: MediaQueryListEvent) => {
+      if (hasSavedPreference()) return;
+      applyThemeMode(e.matches ? 'dark' : 'light');
+      listeners.forEach(l => l());
+    };
+    mq.addEventListener?.('change', onSystemChange);
+  } catch {
+    /* matchMedia listener unsupported */
+  }
 }
 
 export function useThemeMode(): ThemeMode {
