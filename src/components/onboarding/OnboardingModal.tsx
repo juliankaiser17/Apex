@@ -316,7 +316,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     return false;
   };
 
-  const handleSignIn = async (cleanEmail: string, enteredAge: number) => {
+  const handleSignIn = async (cleanEmail: string) => {
     try {
       const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
         email: cleanEmail,
@@ -344,7 +344,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         await useApexStore.getState().initializeSession(u.id, userEmail, 'email', u.user_metadata);
 
         if (await isReturningAccount(u, true)) {
-          completeExistingUserLogin(u.id, enteredAge);
+          completeExistingUserLogin(u.id);
           return;
         }
 
@@ -354,7 +354,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         setUsernameInput(currentUser.username || '');
         setSelectedCity(currentUser.city || '');
         setSelectedCountry(currentUser.country || '');
-        advanceStep('profile_setup', u.id, { discoveryEligible: true, verifiedAge: enteredAge });
+        advanceStep('profile_setup', u.id, { discoveryEligible: true });
         setIsAuthLoading(false);
         return;
       }
@@ -367,15 +367,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     }
   };
 
-  const handleSignUp = async (cleanEmail: string, enteredAge: number) => {
+  const handleSignUp = async (cleanEmail: string) => {
     try {
       const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
         email: cleanEmail,
         password: passwordInput,
         options: {
           data: {
-            age: enteredAge,
-            age_verified_13_plus: true,
             onboarding_completed: false,
           },
         },
@@ -423,7 +421,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         await useApexStore.getState().initializeSession(u.id, userEmail, 'email', u.user_metadata);
         setDisplayNameInput(derivedUsername);
         setUsernameInput(derivedUsername);
-        advanceStep('profile_setup', u.id, { discoveryEligible: true, verifiedAge: enteredAge });
+        advanceStep('profile_setup', u.id, { discoveryEligible: true });
         setIsAuthLoading(false);
         return;
       }
@@ -451,33 +449,19 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
       return;
     }
 
-    const ageCheck = validateUserAge(ageInput);
-    if (!ageCheck.ok) {
-      setAgeError(ageCheck.message);
-      setAuthError('');
-      return;
-    }
-
     setAgeError('');
     setAuthError('');
     setIsAuthLoading(true);
     sounds.playTargetLock();
 
     if (authMode === 'signin') {
-      await handleSignIn(cleanEmail, ageCheck.age);
+      await handleSignIn(cleanEmail);
     } else {
-      await handleSignUp(cleanEmail, ageCheck.age);
+      await handleSignUp(cleanEmail);
     }
   };
 
   const handleGuestSignIn = () => {
-    if (ageInput.trim()) {
-      const ageCheck = validateUserAge(ageInput);
-      if (!ageCheck.ok) {
-        setAgeError(ageCheck.message);
-        return;
-      }
-    }
     setAgeError('');
     setAuthError('');
     sounds.playTargetLock();
@@ -492,20 +476,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     setDisplayNameInput('');
     setUsernameInput(guestUsername);
     setIsAuthLoading(false);
-    const ageCheck = validateUserAge(ageInput);
-    advanceStep('profile_setup', null, {
-      discoveryEligible: true,
-      verifiedAge: ageCheck.ok ? ageCheck.age : null,
-    });
+    advanceStep('profile_setup', null, { discoveryEligible: true });
   };
 
   const handleGoogleSignIn = async () => {
-    const ageCheck = validateUserAge(ageInput);
-    if (!ageCheck.ok) {
-      setAgeError(ageCheck.message);
-      return;
-    }
-    const enteredAge = ageCheck.age;
     setAgeError('');
     sounds.playTargetLock();
     setIsAuthLoading(true);
@@ -548,7 +522,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
               );
               if (returning) {
                 console.log('[AuthDiag:Google] 9a. Existing account detected. Dismissing onboarding...');
-                completeExistingUserLogin(gUser.id, enteredAge);
+                completeExistingUserLogin(gUser.id);
                 return;
               }
 
@@ -559,7 +533,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
               setUsernameInput(currentUser.username || uName);
               setSelectedCity(currentUser.city || '');
               setSelectedCountry(currentUser.country || '');
-              advanceStep('profile_setup', gUser.id, { discoveryEligible: true, verifiedAge: enteredAge });
+              advanceStep('profile_setup', gUser.id, { discoveryEligible: true });
             } catch (navErr: any) {
               console.error('[AuthDiag:Google] Navigation/profile setup exception:', navErr);
               setAuthDiag({
@@ -640,25 +614,22 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         type: 'email'
       });
 
-      const ageCheck = validateUserAge(ageInput);
-      const verifiedAge = ageCheck.ok ? ageCheck.age : undefined;
-
       if (!error && data.user) {
         const u = data.user;
         const realEmail = u.email || emailInput.trim();
         await useApexStore.getState().initializeSession(u.id, realEmail, 'email', u.user_metadata);
         if (await isReturningAccount(u, true)) {
-          completeExistingUserLogin(u.id, verifiedAge);
+          completeExistingUserLogin(u.id);
           return;
         }
         const derivedUsername = realEmail.split('@')[0].replace(/[^a-z0-9_]/gi, '').toLowerCase();
         const currentUser = useApexStore.getState().user;
         setDisplayNameInput(currentUser.displayName || derivedUsername);
         setUsernameInput(currentUser.username || derivedUsername);
-        advanceStep('profile_setup', u.id, { discoveryEligible: true, verifiedAge });
+        advanceStep('profile_setup', u.id, { discoveryEligible: true });
         return;
       }
-      advanceStep('profile_setup', null, { discoveryEligible: true, verifiedAge });
+      advanceStep('profile_setup', null, { discoveryEligible: true });
     } catch {
       advanceStep('profile_setup', null, { discoveryEligible: true });
     } finally {
@@ -836,7 +807,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   sounds.playTargetLock();
                   setAuthMode('signin');
                   setAuthError('');
-                  setAgeError('');
                 }}
                 className="flex-1 py-2 text-xs font-apex-ui font-semibold rounded-lg transition-all"
                 style={authMode === 'signin' ? { background: THEME.primary, color: THEME.onPrimary } : { color: THEME.muted }}
@@ -849,7 +819,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   sounds.playTargetLock();
                   setAuthMode('signup');
                   setAuthError('');
-                  setAgeError('');
                 }}
                 className="flex-1 py-2 text-xs font-apex-ui font-semibold rounded-lg transition-all"
                 style={authMode === 'signup' ? { background: THEME.primary, color: THEME.onPrimary } : { color: THEME.muted }}
@@ -859,7 +828,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             </div>
 
             {/* INPUT FORM */}
-            <form onSubmit={handleEnterTheSpace} className="relative z-10 space-y-4">
+            <form onSubmit={handleEnterTheSpace} className="relative z-10 space-y-5">
               <div>
                 <label className="font-apex-ui text-[10px] font-semibold uppercase tracking-[0.2em] block mb-1" style={{ color: THEME.muted }}>
                   EMAIL
@@ -896,50 +865,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   onFocus={e => { e.currentTarget.style.borderColor = THEME.text; }}
                   onBlur={e => { e.currentTarget.style.borderColor = THEME.line; }}
                 />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label
-                    htmlFor="onboarding-auth-age"
-                    className="font-apex-ui text-[10px] font-semibold uppercase tracking-[0.2em]"
-                    style={{ color: THEME.muted }}
-                  >
-                    AGE
-                  </label>
-                  <span className="font-apex-ui text-[11px]" style={{ color: THEME.muted }}>
-                    13+ required
-                  </span>
-                </div>
-                <input
-                  id="onboarding-auth-age"
-                  data-testid="auth-age-input"
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={3}
-                  value={ageInput}
-                  onChange={e => {
-                    setAgeInput(sanitizeAgeInput(e.target.value));
-                    if (ageError) setAgeError('');
-                    if (authError) setAuthError('');
-                  }}
-                  placeholder="e.g. 18"
-                  className="w-full h-11 bg-transparent border-b placeholder-[var(--apex-muted)] outline-none text-[15px] font-apex-ui transition-colors"
-                  style={{ borderColor: ageError ? errorColor : THEME.line, color: THEME.text }}
-                  onFocus={e => { e.currentTarget.style.borderColor = ageError ? errorColor : THEME.text; }}
-                  onBlur={e => { e.currentTarget.style.borderColor = ageError ? errorColor : THEME.line; }}
-                />
-                {ageError && (
-                  <p
-                    data-testid="auth-age-error"
-                    role="alert"
-                    className="font-apex-ui text-xs mt-1.5"
-                    style={{ color: errorColor }}
-                  >
-                    {ageError}
-                  </p>
-                )}
               </div>
 
               {authError && (

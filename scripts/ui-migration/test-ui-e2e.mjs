@@ -2724,7 +2724,7 @@ test('back button (D37): previous tab, Home from a deep tab, "press again" on Ho
   await page.click('button[aria-label^="Daily streak"]');
   await page.locator('[role="dialog"]').first().waitFor({ timeout: 5000 });
   await back();
-  await page.locator('[role="dialog"]').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+  await page.locator('[role="dialog"]').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => { });
   assert((await tab()) === 'home', `a sheet's back changed the tab: ${await tab()}`);
   // the headless browser has no camera: the scanner's own "not supported" line is expected here
   const errs = errors.filter(e => !/NativeCamera|NotSupportedError|getUserMedia/.test(e));
@@ -2738,20 +2738,28 @@ test('map (D36): a friend\'s public spot shows with their name; their Hidden spo
   const STRANGER = '00000000-0000-4000-8000-0000000000f2';
   const CARD = '00000000-0000-4000-8000-00000000ca01';
   const calls = await stubRest(page, c => {
-    if (c.table === 'friend_requests') return { body: [
-      { id: 'fr1', sender_id: ME, receiver_id: FRIEND, status: 'accepted' },
-      { id: 'fr2', sender_id: STRANGER, receiver_id: ME, status: 'pending' },
-    ] };
-    if (c.table === 'profiles' && c.query.includes('id=in.')) return { body: [
-      { id: FRIEND, username: 'fast_friend', avatar_url: null, level: 4, city: 'London' },
-      { id: STRANGER, username: 'stranger', avatar_url: null, level: 2, city: 'London' },
-    ] };
-    if (c.table === 'garage' && c.query.includes('user_id=in.')) return { body: [
-      { id: CARD, user_id: FRIEND, card_number: '#F-1', make: 'Fixture', model: 'Friend GT', rarity: 'epic', city: 'London', country: 'United Kingdom', scanned_at: new Date().toISOString(), latitude: AT.latitude + 0.01, longitude: AT.longitude + 0.01, xp_earned: 100 },
-    ] };
-    if (c.table === 'garage' && c.query.includes(`id=eq.${CARD}`)) return { body: [
-      { id: CARD, user_id: FRIEND, make: 'Fixture', model: 'Friend GT', rarity: 'epic', image_url: '/__fixture__/friend.jpg', city: 'London', country: 'United Kingdom', scanned_at: new Date().toISOString(), latitude: AT.latitude + 0.01, longitude: AT.longitude + 0.01 },
-    ] };
+    if (c.table === 'friend_requests') return {
+      body: [
+        { id: 'fr1', sender_id: ME, receiver_id: FRIEND, status: 'accepted' },
+        { id: 'fr2', sender_id: STRANGER, receiver_id: ME, status: 'pending' },
+      ]
+    };
+    if (c.table === 'profiles' && c.query.includes('id=in.')) return {
+      body: [
+        { id: FRIEND, username: 'fast_friend', avatar_url: null, level: 4, city: 'London' },
+        { id: STRANGER, username: 'stranger', avatar_url: null, level: 2, city: 'London' },
+      ]
+    };
+    if (c.table === 'garage' && c.query.includes('user_id=in.')) return {
+      body: [
+        { id: CARD, user_id: FRIEND, card_number: '#F-1', make: 'Fixture', model: 'Friend GT', rarity: 'epic', city: 'London', country: 'United Kingdom', scanned_at: new Date().toISOString(), latitude: AT.latitude + 0.01, longitude: AT.longitude + 0.01, xp_earned: 100 },
+      ]
+    };
+    if (c.table === 'garage' && c.query.includes(`id=eq.${CARD}`)) return {
+      body: [
+        { id: CARD, user_id: FRIEND, make: 'Fixture', model: 'Friend GT', rarity: 'epic', image_url: '/__fixture__/friend.jpg', city: 'London', country: 'United Kingdom', scanned_at: new Date().toISOString(), latitude: AT.latitude + 0.01, longitude: AT.longitude + 0.01 },
+      ]
+    };
   });
   await page.evaluate(([me, at]) => {
     localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
@@ -3179,21 +3187,15 @@ test('discovery (onboarding): placed strictly after permissions before Home; 10 
   await page.waitForFunction(() => !!window.useApexStore, null, { timeout: 30000 });
   await page.waitForSelector('button:has-text("Create Account")', { timeout: 15000 });
 
-  // 1. Auth -> Age 13+ check + Profile Setup (pre-fills age from Screen 1)
+  // 1. Auth -> Create Account (no age prompt on Screen 1) -> Profile Setup enforces 13+
+  assert((await page.locator('[data-testid="auth-age-input"]').count()) === 0, 'age input should not appear on Screen 1 Sign In');
   await page.click('button:has-text("Create Account")');
+  assert((await page.locator('[data-testid="auth-age-input"]').count()) === 0, 'age input should not appear on Screen 1 Create Account');
   await page.fill('input[type="email"]', 'fresh@example.test');
   await page.fill('input[type="password"]', 'Secret123!');
-  await page.fill('[data-testid="auth-age-input"]', '12');
-  await page.click('button[type="submit"]:has-text("Create account")');
-  await page.waitForSelector('[data-testid="auth-age-error"]', { timeout: 5000 });
-  assert((await page.locator('[data-testid="auth-age-error"]').innerText()).includes('13'), 'underage 12 error missing');
-  assert(authStub.authCalls.length === 0, 'underage signup called Supabase auth');
-
-  await page.fill('[data-testid="auth-age-input"]', '21');
   await page.click('button[type="submit"]:has-text("Create account")');
   await page.waitForSelector('#profileForm', { timeout: 15000 });
   assert((await page.locator('[data-testid="discovery-screen"]').count()) === 0, 'discovery shown prematurely before profile');
-  assert((await page.locator('[data-testid="profile-age-input"]').inputValue()) === '21', 'Screen 2 age did not pre-fill from Screen 1');
 
   await page.fill('#profileForm input[placeholder="e.g. Alex Rivera"]', 'Fresh Driver');
   await page.fill('#profileForm input[placeholder="hunter_handle"]', 'fresh_driver');
@@ -3301,16 +3303,10 @@ test('discovery (guest, skip, offline recovery, delayed auth sync, monetization 
     if (c.table === 'profiles' && c.method === 'POST') return { status: 201, body: [] };
   });
 
-  // Part A: Guest Spotter -> underage blocked on Screen 1 & Profile Setup, age 13 allowed -> reload mid-permissions -> Skip completes without login
+  // Part A: Guest Spotter -> underage blocked on Profile Setup, age 13 allowed -> reload mid-permissions -> Skip completes without login
   await page.goto(page.url().replace(/\/dev\/ui.*/, '/'), { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('button:has-text("Guest Spotter")', { timeout: 15000 });
-  await page.fill('[data-testid="auth-age-input"]', '10');
-  await page.click('button:has-text("Guest Spotter")');
-  await page.waitForSelector('[data-testid="auth-age-error"]', { timeout: 5000 });
-  assert((await page.locator('[data-testid="auth-age-error"]').innerText()).includes('13'), 'guest underage on Screen 1 not blocked');
-  assert((await page.locator('#profileForm').count()) === 0, 'underage guest entered profile setup');
-
-  await page.fill('[data-testid="auth-age-input"]', '');
+  assert((await page.locator('[data-testid="auth-age-input"]').count()) === 0, 'age input present on Screen 1');
   await page.click('button:has-text("Guest Spotter")');
   await page.waitForSelector('#profileForm', { timeout: 10000 });
   await page.fill('#profileForm input[placeholder="e.g. Alex Rivera"]', 'Guest Racer');
@@ -3480,7 +3476,7 @@ test('discovery (themes, live system theme, responsive small/large viewports)', 
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
-test('discovery + age gate (returning accounts): Sign In enforces 13+ on auth & skips Discovery for existing users', async ({ page, errors }) => {
+test('discovery + age gate (returning accounts): Sign In has no age prompt & skips Hunter Profile/Discovery for existing users', async ({ page, errors }) => {
   await page.addInitScript(() => {
     try { localStorage.setItem('apex.newUi', '1'); } catch { /* ignore */ }
   });
@@ -3499,32 +3495,21 @@ test('discovery + age gate (returning accounts): Sign In enforces 13+ on auth & 
     if (c.table === 'profiles' && c.method === 'POST') return { status: 201, body: [] };
   });
 
-  // Scenario A: Existing older account signing in on a fresh device (Sign In mode, 0 XP / no localStorage)
+  // Scenario A: Existing older account signing in on a fresh device (Sign In mode, no Screen 1 age prompt, no Profile Setup/Discovery)
   await page.goto(page.url().replace(/\/dev\/ui.*/, '/'), { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('button[type="submit"]:has-text("Sign in to Apex")', { timeout: 15000 });
+  assert((await page.locator('[data-testid="auth-age-input"]').count()) === 0, 'age prompt shown on Sign In screen');
   await page.fill('input[type="email"]', 'veteran@example.test');
   await page.fill('input[type="password"]', 'Secret123!');
-
-  // Missing / underage (<13) blocked on Sign In and Google Sign In before auth call
-  await page.click('button[type="submit"]:has-text("Sign in to Apex")');
-  await page.waitForSelector('[data-testid="auth-age-error"]', { timeout: 5000 });
-  assert((await page.locator('[data-testid="auth-age-error"]').innerText()).includes('13'), 'missing age not blocked on Sign In');
-  await page.fill('[data-testid="auth-age-input"]', '12');
-  await page.click('button:has-text("Google")');
-  await page.waitForSelector('[data-testid="auth-age-error"]', { timeout: 5000 });
-  assert((await page.locator('[data-testid="auth-age-error"]').innerText()).includes('13'), 'underage 12 not blocked on Google Sign In');
-  assert(authStub.authCalls.length === 0, 'underage sign-in hit Supabase auth');
-
-  // Valid age (>=13) signs in straight to Home; NEVER sees Profile Setup or Discovery
-  await page.fill('[data-testid="auth-age-input"]', '26');
   await page.click('button[type="submit"]:has-text("Sign in to Apex")');
   await page.waitForSelector('[data-testid="app-header"]', { timeout: 15000 });
   await sleep(300);
-  assert((await page.locator('#profileForm').count()) === 0, 'existing user sent to Hunter Profile');
+  assert((await page.locator('#profileForm').count()) === 0, 'existing user sent to Hunter Profile / age prompt');
+  assert((await page.locator('[data-testid="profile-age-input"]').count()) === 0, 'existing user asked for age');
   assert((await page.locator('[data-testid="discovery-screen"]').count()) === 0, 'existing user saw Discovery');
   assert(discoveryRpcs.length === 0, 'existing user called Discovery RPC');
   const metaA = authStub.getMeta();
-  assert(metaA.onboarding_completed === true && metaA.discovery_handled === true && metaA.age === 26 && metaA.age_verified_13_plus === true, `metaA: ${JSON.stringify(metaA)}`);
+  assert(metaA.onboarding_completed === true && metaA.discovery_handled === true, `metaA: ${JSON.stringify(metaA)}`);
 
   // Scenario B: Fresh device whose server user_discovery_sources row already exists -> auto-dismisses Discovery onto Home
   remoteRows = [{ source: 'youtube' }];
@@ -3582,7 +3567,7 @@ try {
         const n = String(tests.indexOf(t) + 1).padStart(2, '0');
         fs.mkdirSync(failDir, { recursive: true });
         fs.writeFileSync(path.join(failDir, `${n}-failure.txt`), [`test: ${t.name}`, `url: ${page.url()}`, `after: ${Date.now() - startedAt} ms`, '', String(e.stack || e.message), '', 'console errors:', ...errors].join('\n'));
-        await page.screenshot({ path: path.join(failDir, `${n}-failure.png`) }).catch(() => {});
+        await page.screenshot({ path: path.join(failDir, `${n}-failure.png`) }).catch(() => { });
         console.log(`      evidence: ${path.relative(env.repo, failDir).replace(/\\/g, '/')}/${n}-failure.txt (+ .png)`);
       } catch { /* evidence is best effort; the FAIL line above stands */ }
     } finally {
