@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-DMJbBD-9.js";import{l as t}from"./index-DeiZlal7.js";import{n}from"./appearanceStore-DPtdaz7U.js";var r=e();function i(){let e=n(e=>e.open),i=n(e=>e.setOpen);return e?(0,r.jsx)(t,{isOpen:!0,onClose:()=>i(!1)}):null}export{i as default};
