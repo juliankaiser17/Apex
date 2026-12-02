@@ -3106,14 +3106,16 @@ const DISCOVERY_EXPECTED_LABELS = [
   'Other',
 ];
 
-const stubDiscoveryAuth = async (page, initialMeta = {}) => {
+const stubDiscoveryAuth = async (page, initialMeta = {}, { createdAt = new Date().toISOString() } = {}) => {
   const exp = Math.floor(Date.now() / 1000) + 3600 * 24;
   let meta = { ...initialMeta };
+  const authCalls = [];
   const makeUser = () => ({
     id: ME,
     aud: 'authenticated',
     role: 'authenticated',
     email: 'fresh@example.test',
+    created_at: createdAt,
     app_metadata: { provider: 'email' },
     user_metadata: { ...meta },
     identities: [{ id: 'fixture-id-1', provider: 'email' }],
@@ -3123,6 +3125,7 @@ const stubDiscoveryAuth = async (page, initialMeta = {}) => {
     const url = req.url();
     const headers = { 'access-control-allow-origin': '*' };
     if (url.includes('/auth/v1/signup') || url.includes('/auth/v1/token')) {
+      authCalls.push(url);
       const user = makeUser();
       return route.fulfill({
         status: 200,
@@ -3147,7 +3150,11 @@ const stubDiscoveryAuth = async (page, initialMeta = {}) => {
     }
     return route.fulfill({ status: 204, headers, body: '' });
   });
-  return { getMeta: () => ({ ...meta }) };
+  return {
+    getMeta: () => ({ ...meta }),
+    setMeta: next => { meta = { ...next }; },
+    authCalls,
+  };
 };
 
 test('discovery (onboarding): placed strictly after permissions before Home; 10 options, single-select, Continue gated, persists + dedupes RPC, no repeat', async ({ page, errors }) => {
@@ -3172,17 +3179,31 @@ test('discovery (onboarding): placed strictly after permissions before Home; 10 
   await page.waitForFunction(() => !!window.useApexStore, null, { timeout: 30000 });
   await page.waitForSelector('button:has-text("Create Account")', { timeout: 15000 });
 
-  // 1. Auth -> Profile Setup
+  // 1. Auth -> Age 13+ check + Profile Setup (pre-fills age from Screen 1)
   await page.click('button:has-text("Create Account")');
   await page.fill('input[type="email"]', 'fresh@example.test');
   await page.fill('input[type="password"]', 'Secret123!');
+  await page.fill('[data-testid="auth-age-input"]', '12');
+  await page.click('button[type="submit"]:has-text("Create account")');
+  await page.waitForSelector('[data-testid="auth-age-error"]', { timeout: 5000 });
+  assert((await page.locator('[data-testid="auth-age-error"]').innerText()).includes('13'), 'underage 12 error missing');
+  assert(authStub.authCalls.length === 0, 'underage signup called Supabase auth');
+
+  await page.fill('[data-testid="auth-age-input"]', '21');
   await page.click('button[type="submit"]:has-text("Create account")');
   await page.waitForSelector('#profileForm', { timeout: 15000 });
   assert((await page.locator('[data-testid="discovery-screen"]').count()) === 0, 'discovery shown prematurely before profile');
+  assert((await page.locator('[data-testid="profile-age-input"]').inputValue()) === '21', 'Screen 2 age did not pre-fill from Screen 1');
 
   await page.fill('#profileForm input[placeholder="e.g. Alex Rivera"]', 'Fresh Driver');
   await page.fill('#profileForm input[placeholder="hunter_handle"]', 'fresh_driver');
   await page.fill('#profileForm input[placeholder*="Los Angeles"]', 'Tokyo');
+  await page.fill('[data-testid="profile-age-input"]', '11');
+  await page.click('button[form="profileForm"]:has-text("CONTINUE")');
+  await page.waitForSelector('[data-testid="profile-age-error"]', { timeout: 5000 });
+  assert((await page.locator('[data-testid="profile-age-error"]').innerText()).includes('13'), 'profile underage error missing');
+
+  await page.fill('[data-testid="profile-age-input"]', '21');
   await page.click('button[form="profileForm"]:has-text("CONTINUE")');
 
   // 2. Permissions sequence intact (Camera -> Location -> Notifications)
@@ -3280,14 +3301,31 @@ test('discovery (guest, skip, offline recovery, delayed auth sync, monetization 
     if (c.table === 'profiles' && c.method === 'POST') return { status: 201, body: [] };
   });
 
-  // Part A: Guest Spotter -> interrupted reload mid-permissions -> resumes cleanly -> Skip completes without login
+  // Part A: Guest Spotter -> underage blocked on Screen 1 & Profile Setup, age 13 allowed -> reload mid-permissions -> Skip completes without login
   await page.goto(page.url().replace(/\/dev\/ui.*/, '/'), { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('button:has-text("Guest Spotter")', { timeout: 15000 });
+  await page.fill('[data-testid="auth-age-input"]', '10');
+  await page.click('button:has-text("Guest Spotter")');
+  await page.waitForSelector('[data-testid="auth-age-error"]', { timeout: 5000 });
+  assert((await page.locator('[data-testid="auth-age-error"]').innerText()).includes('13'), 'guest underage on Screen 1 not blocked');
+  assert((await page.locator('#profileForm').count()) === 0, 'underage guest entered profile setup');
+
+  await page.fill('[data-testid="auth-age-input"]', '');
   await page.click('button:has-text("Guest Spotter")');
   await page.waitForSelector('#profileForm', { timeout: 10000 });
   await page.fill('#profileForm input[placeholder="e.g. Alex Rivera"]', 'Guest Racer');
   await page.fill('#profileForm input[placeholder="hunter_handle"]', 'guest_racer');
   await page.fill('#profileForm input[placeholder*="Los Angeles"]', 'London');
+  await page.click('button[form="profileForm"]:has-text("CONTINUE")');
+  await page.waitForSelector('[data-testid="profile-age-error"]', { timeout: 5000 });
+  assert((await page.locator('[data-testid="profile-age-error"]').innerText()).includes('13'), 'missing guest age allowed');
+
+  await page.fill('[data-testid="profile-age-input"]', '12');
+  await page.click('button[form="profileForm"]:has-text("CONTINUE")');
+  await page.waitForSelector('[data-testid="profile-age-error"]', { timeout: 5000 });
+  assert((await page.locator('#profileForm').count()) === 1, 'underage 12 guest left profile setup');
+
+  await page.fill('[data-testid="profile-age-input"]', '13');
   await page.click('button[form="profileForm"]:has-text("CONTINUE")');
 
   await page.waitForSelector('h2:has-text("Camera Access")', { timeout: 10000 });
@@ -3421,7 +3459,9 @@ test('discovery (themes, live system theme, responsive small/large viewports)', 
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 3000 });
   await page.waitForFunction(
-    () => getComputedStyle(document.querySelector('[data-testid="discovery-option-tiktok"] .od-radio-ring')).borderTopColor === 'rgb(255, 210, 63)',
+    () =>
+      getComputedStyle(document.querySelector('[data-testid="discovery-option-tiktok"] .od-radio-ring')).borderTopColor === 'rgb(255, 210, 63)' &&
+      getComputedStyle(document.querySelector('[data-testid="discovery-continue"]')).backgroundColor === 'rgb(255, 255, 255)',
     null,
     { timeout: 3000 },
   );
@@ -3437,6 +3477,74 @@ test('discovery (themes, live system theme, responsive small/large viewports)', 
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 3000 });
   const large = await readStyle();
   assert(!large.overflowX && large.skipBox.bottom <= large.vh && large.contBox.bottom <= large.skipBox.y, `large viewport layout broken: ${JSON.stringify(large)}`);
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('discovery + age gate (returning accounts): Sign In enforces 13+ on auth & skips Discovery for existing users', async ({ page, errors }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('apex.newUi', '1'); } catch { /* ignore */ }
+  });
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 86400 * 1000).toISOString();
+  const authStub = await stubDiscoveryAuth(page, {}, { createdAt: thirtyDaysAgo });
+  const discoveryRpcs = [];
+  let remoteRows = [];
+  await stubRest(page, c => {
+    if (c.table === 'user_discovery_sources' && c.method === 'GET') {
+      return { status: 200, body: remoteRows };
+    }
+    if (c.table === 'rpc/record_discovery_source') {
+      discoveryRpcs.push(JSON.parse(c.body || '{}'));
+      return { status: 200, body: { status: 'exists', source: 'youtube' } };
+    }
+    if (c.table === 'profiles' && c.method === 'POST') return { status: 201, body: [] };
+  });
+
+  // Scenario A: Existing older account signing in on a fresh device (Sign In mode, 0 XP / no localStorage)
+  await page.goto(page.url().replace(/\/dev\/ui.*/, '/'), { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('button[type="submit"]:has-text("Sign in to Apex")', { timeout: 15000 });
+  await page.fill('input[type="email"]', 'veteran@example.test');
+  await page.fill('input[type="password"]', 'Secret123!');
+
+  // Missing / underage (<13) blocked on Sign In and Google Sign In before auth call
+  await page.click('button[type="submit"]:has-text("Sign in to Apex")');
+  await page.waitForSelector('[data-testid="auth-age-error"]', { timeout: 5000 });
+  assert((await page.locator('[data-testid="auth-age-error"]').innerText()).includes('13'), 'missing age not blocked on Sign In');
+  await page.fill('[data-testid="auth-age-input"]', '12');
+  await page.click('button:has-text("Google")');
+  await page.waitForSelector('[data-testid="auth-age-error"]', { timeout: 5000 });
+  assert((await page.locator('[data-testid="auth-age-error"]').innerText()).includes('13'), 'underage 12 not blocked on Google Sign In');
+  assert(authStub.authCalls.length === 0, 'underage sign-in hit Supabase auth');
+
+  // Valid age (>=13) signs in straight to Home; NEVER sees Profile Setup or Discovery
+  await page.fill('[data-testid="auth-age-input"]', '26');
+  await page.click('button[type="submit"]:has-text("Sign in to Apex")');
+  await page.waitForSelector('[data-testid="app-header"]', { timeout: 15000 });
+  await sleep(300);
+  assert((await page.locator('#profileForm').count()) === 0, 'existing user sent to Hunter Profile');
+  assert((await page.locator('[data-testid="discovery-screen"]').count()) === 0, 'existing user saw Discovery');
+  assert(discoveryRpcs.length === 0, 'existing user called Discovery RPC');
+  const metaA = authStub.getMeta();
+  assert(metaA.onboarding_completed === true && metaA.discovery_handled === true && metaA.age === 26 && metaA.age_verified_13_plus === true, `metaA: ${JSON.stringify(metaA)}`);
+
+  // Scenario B: Fresh device whose server user_discovery_sources row already exists -> auto-dismisses Discovery onto Home
+  remoteRows = [{ source: 'youtube' }];
+  authStub.setMeta({ onboarding_completed: false });
+  await page.evaluate(me => {
+    localStorage.clear();
+    localStorage.setItem('apex.newUi', '1');
+    const exp = Math.floor(Date.now() / 1000) + 86400;
+    const user = { id: me, aud: 'authenticated', role: 'authenticated', email: 'fresh@example.test', created_at: new Date().toISOString(), app_metadata: {}, user_metadata: { onboarding_completed: false } };
+    localStorage.setItem('sb-nxrtnexhyieiszgglhbn-auth-token', JSON.stringify({ access_token: 'fixture-access', refresh_token: 'fixture-refresh', token_type: 'bearer', expires_in: 86400, expires_at: exp, user }));
+    localStorage.setItem('apex.onboarding.checkpoint', JSON.stringify({ step: 'discovery', accountKey: me, discoveryEligible: true, verifiedAge: 20 }));
+  }, ME);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[data-testid="app-header"]', { timeout: 15000 });
+  assert((await page.locator('[data-testid="discovery-screen"]').count()) === 0, 'Discovery stayed open when server row already existed');
+  const localHandled = await page.evaluate(async me => {
+    const { hasHandledDiscovery } = await import('/src/features/onboarding/discoveryAttribution.ts');
+    return hasHandledDiscovery(me);
+  }, ME);
+  assert(localHandled === true, 'remote discovery source was not synced locally');
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 

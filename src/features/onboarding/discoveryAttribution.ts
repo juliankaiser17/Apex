@@ -78,7 +78,15 @@ type StoredAttribution = {
 type StoredCheckpoint = {
   step: ResumableOnboardingStep;
   accountKey: string;
+  discoveryEligible?: boolean;
+  verifiedAge?: number;
 };
+
+export interface OnboardingCheckpointData {
+  step: ResumableOnboardingStep;
+  discoveryEligible: boolean;
+  verifiedAge: number | null;
+}
 
 const ls = {
   get(key: string): string | null {
@@ -156,12 +164,7 @@ export function hasHandledDiscovery(userId?: string | null): boolean {
   return st.guestHandled || st.pendingSource !== null;
 }
 
-export function saveOnboardingCheckpoint(step: ResumableOnboardingStep, userId?: string | null): void {
-  const accountKey = isValidUuid(userId) ? userId : 'guest';
-  ls.set(CHECKPOINT_KEY, JSON.stringify({ step, accountKey } satisfies StoredCheckpoint));
-}
-
-export function loadOnboardingCheckpoint(userId?: string | null): ResumableOnboardingStep | null {
+export function loadOnboardingCheckpointData(userId?: string | null): OnboardingCheckpointData | null {
   const raw = ls.get(CHECKPOINT_KEY);
   if (!raw) return null;
   try {
@@ -169,14 +172,82 @@ export function loadOnboardingCheckpoint(userId?: string | null): ResumableOnboa
     if (!parsed || typeof parsed.step !== 'string' || !RESUMABLE_STEPS.has(parsed.step)) return null;
     const expectedKey = isValidUuid(userId) ? userId : 'guest';
     if (parsed.accountKey !== expectedKey) return null;
-    return parsed.step as ResumableOnboardingStep;
+    return {
+      step: parsed.step as ResumableOnboardingStep,
+      discoveryEligible: parsed.discoveryEligible !== false,
+      verifiedAge:
+        typeof parsed.verifiedAge === 'number' && Number.isInteger(parsed.verifiedAge) && parsed.verifiedAge >= 13
+          ? parsed.verifiedAge
+          : null,
+    };
   } catch {
     return null;
   }
 }
 
+export function saveOnboardingCheckpoint(
+  step: ResumableOnboardingStep,
+  userId?: string | null,
+  extras?: { discoveryEligible?: boolean; verifiedAge?: number | null },
+): void {
+  const accountKey = isValidUuid(userId) ? userId : 'guest';
+  const prev = loadOnboardingCheckpointData(userId);
+  const discoveryEligible =
+    extras?.discoveryEligible !== undefined ? extras.discoveryEligible : (prev?.discoveryEligible ?? true);
+  const verifiedAge =
+    extras?.verifiedAge !== undefined
+      ? (extras.verifiedAge ?? undefined)
+      : (prev?.verifiedAge ?? undefined);
+  const next: StoredCheckpoint = {
+    step,
+    accountKey,
+    discoveryEligible,
+    ...(typeof verifiedAge === 'number' ? { verifiedAge } : {}),
+  };
+  ls.set(CHECKPOINT_KEY, JSON.stringify(next));
+}
+
+export function loadOnboardingCheckpoint(userId?: string | null): ResumableOnboardingStep | null {
+  return loadOnboardingCheckpointData(userId)?.step ?? null;
+}
+
 export function clearOnboardingCheckpoint(): void {
   ls.remove(CHECKPOINT_KEY);
+}
+
+const REMOTE_CHECK_TIMEOUT_MS = 2000;
+
+/**
+ * Checks whether an authenticated user already has a discovery attribution saved on Supabase
+ * (e.g. after reinstalling or signing in on a new device). Fails open (returns false) on network/schema error.
+ */
+export async function hasRemoteDiscoverySource(userId?: string | null): Promise<boolean> {
+  if (!isValidUuid(userId)) return false;
+  if (hasHandledDiscovery(userId)) return true;
+  try {
+    const query = supabase
+      .from('user_discovery_sources')
+      .select('source')
+      .eq('user_id', userId)
+      .maybeSingle();
+    const timeout = new Promise<{ data: null; error: Error }>(resolve =>
+      setTimeout(() => resolve({ data: null, error: new Error('timeout') }), REMOTE_CHECK_TIMEOUT_MS),
+    );
+    const { data, error } = await Promise.race([query, timeout]);
+    if (error || !data) return false;
+    const src = (data as { source?: unknown }).source;
+    if (isValidDiscoverySource(src)) {
+      const latest = readAttribution();
+      writeAttribution({
+        ...latest,
+        pendingSource: latest.pendingSource && !latest.syncedByUser[userId] ? null : latest.pendingSource,
+        syncedByUser: { ...latest.syncedByUser, [userId]: src },
+      });
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const RPC_TIMEOUT_MS = 4000;

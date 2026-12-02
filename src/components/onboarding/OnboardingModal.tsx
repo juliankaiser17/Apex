@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { User, AtSign, ChevronLeft, MapPin, AlertCircle } from 'lucide-react';
+import { User, AtSign, ChevronLeft, MapPin, AlertCircle, Calendar } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
 import { isUsernameTaken } from '../../services/userService';
 import { triggerGoogleSignIn, type AuthDiagnosticInfo } from '../../services/googleAuthService';
@@ -14,11 +14,14 @@ import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { normalizeEmail, isValidEmail } from '../../utils/emailUtils';
 import { THEME } from '../../utils/designTokens';
+import { useThemeMode } from '../../ui/themeMode';
 import { DiscoveryScreen } from '../../features/onboarding/DiscoveryScreen';
+import { sanitizeAgeInput, validateUserAge } from '../../features/onboarding/ageVerification';
 import {
   clearOnboardingCheckpoint,
   hasHandledDiscovery,
-  loadOnboardingCheckpoint,
+  hasRemoteDiscoverySource,
+  loadOnboardingCheckpointData,
   saveOnboardingCheckpoint,
 } from '../../features/onboarding/discoveryAttribution';
 
@@ -114,39 +117,112 @@ const NotificationBell: React.FC = () => (
 
 export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClose }) => {
   const { user, authStatus, updateUserProfile, completeOnboarding, setAuthStatus } = useApexStore();
+  const themeMode = useThemeMode();
+  const errorColor = themeMode === 'dark' ? '#e0909e' : '#b3261e';
   const [step, setStep] = useState<OnboardingStep>('auth');
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
-
-  const activeUid = authStatus === 'AUTHENTICATED' && isValidUuid(user.id) ? user.id : null;
-  const advanceStep = (next: OnboardingStep, uidOverride?: string | null) => {
-    const uid = uidOverride !== undefined ? uidOverride : activeUid;
-    if (next !== 'auth' && next !== 'email_otp') {
-      saveOnboardingCheckpoint(next, uid);
-    }
-    setStep(next);
-  };
-  const finishOnboarding = () => {
-    clearOnboardingCheckpoint();
-    completeOnboarding();
-    onClose();
-  };
-
-  // Restore interrupted post-auth onboarding progress cleanly (never repeats permissions or auth).
-  useEffect(() => {
-    if (!isOpen || step !== 'auth') return;
-    const saved = loadOnboardingCheckpoint(activeUid);
-    if (!saved) return;
-    setStep(saved === 'celebration' ? 'discovery' : saved);
-  }, [isOpen, activeUid, step]);
+  const isNewAccountRef = useRef(false);
+  const celebrationDoneRef = useRef(false);
 
   // Form states
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
+  const [ageInput, setAgeInput] = useState('');
+  const [ageError, setAgeError] = useState('');
   const [isAuthLoading, setIsAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authDiag, setAuthDiag] = useState<AuthDiagnosticInfo | null>(null);
   const [otpCode, setOtpCode] = useState(['', '', '', '', '', '']);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  const activeUid = authStatus === 'AUTHENTICATED' && isValidUuid(user.id) ? user.id : null;
+
+  const setNewAccountEligible = (eligible: boolean) => {
+    isNewAccountRef.current = eligible;
+  };
+
+  const advanceStep = (
+    next: OnboardingStep,
+    uidOverride?: string | null,
+    extras?: { discoveryEligible?: boolean; verifiedAge?: number | null },
+  ) => {
+    const uid = uidOverride !== undefined ? uidOverride : activeUid;
+    const eligible = extras?.discoveryEligible !== undefined ? extras.discoveryEligible : isNewAccountRef.current;
+    if (extras?.discoveryEligible !== undefined) {
+      setNewAccountEligible(extras.discoveryEligible);
+    }
+    const parsedAge = validateUserAge(ageInput);
+    const verifiedAge =
+      extras?.verifiedAge !== undefined ? extras.verifiedAge : (parsedAge.ok ? parsedAge.age : undefined);
+    if (next !== 'auth' && next !== 'email_otp') {
+      saveOnboardingCheckpoint(next, uid, {
+        discoveryEligible: eligible,
+        verifiedAge: verifiedAge ?? null,
+      });
+    }
+    if (next === 'celebration') celebrationDoneRef.current = false;
+    setStep(next);
+  };
+
+  const finishOnboarding = (uidOverride?: string | null, ageOverride?: number | null) => {
+    clearOnboardingCheckpoint();
+    completeOnboarding();
+    const uid = uidOverride !== undefined ? uidOverride : activeUid;
+    if (isValidUuid(uid)) {
+      const parsed = ageOverride !== undefined ? null : validateUserAge(ageInput);
+      const validAge = typeof ageOverride === 'number' ? ageOverride : (parsed?.ok ? parsed.age : undefined);
+      supabase.auth
+        .updateUser({
+          data: {
+            onboarding_completed: true,
+            discovery_handled: true,
+            ...(validAge ? { age: validAge, age_verified_13_plus: true } : {}),
+          },
+        })
+        .catch(() => {});
+    }
+    onClose();
+  };
+
+  const completeExistingUserLogin = (uid: string, ageOverride?: number | null) => {
+    setNewAccountEligible(false);
+    finishOnboarding(uid, ageOverride);
+    setIsAuthLoading(false);
+  };
+
+  // Restore interrupted post-auth onboarding progress cleanly (never repeats permissions or auth).
+  useEffect(() => {
+    if (!isOpen || step !== 'auth') return;
+    const saved = loadOnboardingCheckpointData(activeUid);
+    if (!saved) return;
+    setNewAccountEligible(saved.discoveryEligible);
+    if (saved.verifiedAge !== null && !ageInput) {
+      setAgeInput(String(saved.verifiedAge));
+    }
+    if (saved.step === 'celebration' || saved.step === 'discovery') {
+      if (!saved.discoveryEligible || hasHandledDiscovery(activeUid)) {
+        finishOnboarding(activeUid, saved.verifiedAge);
+        return;
+      }
+      setStep('discovery');
+      return;
+    }
+    setStep(saved.step);
+  }, [isOpen, activeUid, step]);
+
+  // Never keep Discovery open if this account already recorded attribution remotely on another device.
+  useEffect(() => {
+    if (!isOpen || step !== 'discovery' || !activeUid) return;
+    let cancelled = false;
+    hasRemoteDiscoverySource(activeUid)
+      .then(handled => {
+        if (!cancelled && handled) finishOnboarding(activeUid);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, step, activeUid]);
 
   // Profile setup states
   const [displayNameInput, setDisplayNameInput] = useState(user.displayName || '');
@@ -194,7 +270,53 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
 
   // ─── AUTH ACTIONS (Step 1) ───
 
-  const handleSignIn = async (cleanEmail: string) => {
+  const isReturningAccount = async (
+    u: {
+      id: string;
+      created_at?: string;
+      user_metadata?: Record<string, any>;
+    },
+    allowUsernameEstablishCheck = true,
+  ): Promise<boolean> => {
+    const storeState = useApexStore.getState();
+    const currentUser = storeState.user;
+    const hasRemoteDisc = await hasRemoteDiscoverySource(u.id);
+    if (
+      storeState.onboardingCompleted ||
+      u.user_metadata?.onboarding_completed === true ||
+      u.user_metadata?.discovery_handled === true ||
+      hasRemoteDisc ||
+      (currentUser.totalSpots ?? 0) > 0 ||
+      (currentUser.xp ?? 0) > 0 ||
+      (currentUser.level ?? 1) > 1 ||
+      storeState.garage.length > 0
+    ) {
+      return true;
+    }
+
+    if (u.user_metadata?.onboarding_completed === false) {
+      return false;
+    }
+
+    if (allowUsernameEstablishCheck) {
+      const isProfileEstablished = Boolean(
+        currentUser.username &&
+          !currentUser.username.startsWith('hunter_') &&
+          !currentUser.username.startsWith('spotter_') &&
+          !currentUser.username.startsWith('user_'),
+      );
+      if (isProfileEstablished) return true;
+    }
+
+    const createdMs = u.created_at ? Date.parse(u.created_at) : NaN;
+    if (Number.isFinite(createdMs) && Date.now() - createdMs > 5 * 60 * 1000) {
+      return true;
+    }
+
+    return false;
+  };
+
+  const handleSignIn = async (cleanEmail: string, enteredAge: number) => {
     try {
       const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
         email: cleanEmail,
@@ -221,36 +343,18 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         const userEmail = u.email || cleanEmail;
         await useApexStore.getState().initializeSession(u.id, userEmail, 'email', u.user_metadata);
 
-        // Inspect authoritative onboarding state from store or user_metadata
-        if (useApexStore.getState().onboardingCompleted || u.user_metadata?.onboarding_completed === true) {
-          useApexStore.getState().completeOnboarding();
-          onClose();
-          setIsAuthLoading(false);
+        if (await isReturningAccount(u, true)) {
+          completeExistingUserLogin(u.id, enteredAge);
           return;
         }
 
-        // Check if user already has an established profile
+        // Only incomplete/unconfigured brand-new accounts route to profile setup
         const currentUser = useApexStore.getState().user;
-        const isProfileEstablished = Boolean(
-          currentUser.username && 
-          !currentUser.username.startsWith('hunter_') && 
-          !currentUser.username.startsWith('spotter_') &&
-          !currentUser.username.startsWith('user_')
-        );
-
-        if (isProfileEstablished && u.user_metadata?.onboarding_completed !== false) {
-          useApexStore.getState().completeOnboarding();
-          onClose();
-          setIsAuthLoading(false);
-          return;
-        }
-
-        // Only incomplete/unconfigured accounts route to profile setup
         setDisplayNameInput(currentUser.displayName || '');
         setUsernameInput(currentUser.username || '');
         setSelectedCity(currentUser.city || '');
         setSelectedCountry(currentUser.country || '');
-        advanceStep('profile_setup', u.id);
+        advanceStep('profile_setup', u.id, { discoveryEligible: true, verifiedAge: enteredAge });
         setIsAuthLoading(false);
         return;
       }
@@ -263,11 +367,18 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     }
   };
 
-  const handleSignUp = async (cleanEmail: string) => {
+  const handleSignUp = async (cleanEmail: string, enteredAge: number) => {
     try {
       const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
         email: cleanEmail,
         password: passwordInput,
+        options: {
+          data: {
+            age: enteredAge,
+            age_verified_13_plus: true,
+            onboarding_completed: false,
+          },
+        },
       });
 
       if (signUpError) {
@@ -312,7 +423,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         await useApexStore.getState().initializeSession(u.id, userEmail, 'email', u.user_metadata);
         setDisplayNameInput(derivedUsername);
         setUsernameInput(derivedUsername);
-        advanceStep('profile_setup', u.id);
+        advanceStep('profile_setup', u.id, { discoveryEligible: true, verifiedAge: enteredAge });
         setIsAuthLoading(false);
         return;
       }
@@ -340,18 +451,35 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
       return;
     }
 
+    const ageCheck = validateUserAge(ageInput);
+    if (!ageCheck.ok) {
+      setAgeError(ageCheck.message);
+      setAuthError('');
+      return;
+    }
+
+    setAgeError('');
     setAuthError('');
     setIsAuthLoading(true);
     sounds.playTargetLock();
 
     if (authMode === 'signin') {
-      await handleSignIn(cleanEmail);
+      await handleSignIn(cleanEmail, ageCheck.age);
     } else {
-      await handleSignUp(cleanEmail);
+      await handleSignUp(cleanEmail, ageCheck.age);
     }
   };
 
   const handleGuestSignIn = () => {
+    if (ageInput.trim()) {
+      const ageCheck = validateUserAge(ageInput);
+      if (!ageCheck.ok) {
+        setAgeError(ageCheck.message);
+        return;
+      }
+    }
+    setAgeError('');
+    setAuthError('');
     sounds.playTargetLock();
     setIsAuthLoading(true);
     setAuthStatus('GUEST', null);
@@ -364,10 +492,21 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     setDisplayNameInput('');
     setUsernameInput(guestUsername);
     setIsAuthLoading(false);
-    advanceStep('profile_setup', null);
+    const ageCheck = validateUserAge(ageInput);
+    advanceStep('profile_setup', null, {
+      discoveryEligible: true,
+      verifiedAge: ageCheck.ok ? ageCheck.age : null,
+    });
   };
 
   const handleGoogleSignIn = async () => {
+    const ageCheck = validateUserAge(ageInput);
+    if (!ageCheck.ok) {
+      setAgeError(ageCheck.message);
+      return;
+    }
+    const enteredAge = ageCheck.age;
+    setAgeError('');
     sounds.playTargetLock();
     setIsAuthLoading(true);
     setAuthError('');
@@ -391,45 +530,36 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             const uName = (gUser.name || userEmail.split('@')[0]).replace(/[^a-z0-9_]/gi, '').toLowerCase() || '';
 
             try {
+              const sessionRes = await supabase.auth.getSession().catch(() => null);
+              const sessionUser = sessionRes?.data?.session?.user;
               await useApexStore.getState().initializeSession(gUser.id, userEmail, 'google', {
+                ...sessionUser?.user_metadata,
                 full_name: dName,
                 username: uName
               });
 
-              // 1. Authoritative check: if onboarding already completed
-              if (useApexStore.getState().onboardingCompleted) {
-                console.log('[AuthDiag:Google] 9a. Onboarding already completed. Dismissing modal...');
-                useApexStore.getState().completeOnboarding();
-                onClose();
-                setIsAuthLoading(false);
-                return;
-              }
-
-              // 2. Established user profile check (returning user)
-              const currentUser = useApexStore.getState().user;
-              const isProfileEstablished = Boolean(
-                useApexStore.getState().onboardingCompleted ||
-                (currentUser.totalSpots && currentUser.totalSpots > 0) ||
-                (currentUser.xp && currentUser.xp > 0) ||
-                (currentUser.level && currentUser.level > 1) ||
-                (currentUser.username && !currentUser.username.startsWith('spotter_') && !currentUser.username.startsWith('user_'))
+              const returning = await isReturningAccount(
+                {
+                  id: gUser.id,
+                  created_at: sessionUser?.created_at,
+                  user_metadata: sessionUser?.user_metadata,
+                },
+                false,
               );
-
-              if (isProfileEstablished) {
-                console.log('[AuthDiag:Google] 9b. Established profile detected for returning user. Completing onboarding...');
-                useApexStore.getState().completeOnboarding();
-                onClose();
-                setIsAuthLoading(false);
+              if (returning) {
+                console.log('[AuthDiag:Google] 9a. Existing account detected. Dismissing onboarding...');
+                completeExistingUserLogin(gUser.id, enteredAge);
                 return;
               }
 
-              // 3. New account without configured profile: navigate to profile setup
+              // Brand-new Google account without existing profile: navigate to profile setup
+              const currentUser = useApexStore.getState().user;
               console.log('[AuthDiag:Google] 9c. New profile setup required. Routing to profile_setup step...');
               setDisplayNameInput(currentUser.displayName || dName);
               setUsernameInput(currentUser.username || uName);
               setSelectedCity(currentUser.city || '');
               setSelectedCountry(currentUser.country || '');
-              advanceStep('profile_setup', gUser.id);
+              advanceStep('profile_setup', gUser.id, { discoveryEligible: true, verifiedAge: enteredAge });
             } catch (navErr: any) {
               console.error('[AuthDiag:Google] Navigation/profile setup exception:', navErr);
               setAuthDiag({
@@ -510,24 +640,27 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         type: 'email'
       });
 
-      let nextUid: string | null = null;
+      const ageCheck = validateUserAge(ageInput);
+      const verifiedAge = ageCheck.ok ? ageCheck.age : undefined;
+
       if (!error && data.user) {
         const u = data.user;
-        nextUid = u.id;
         const realEmail = u.email || emailInput.trim();
+        await useApexStore.getState().initializeSession(u.id, realEmail, 'email', u.user_metadata);
+        if (await isReturningAccount(u, true)) {
+          completeExistingUserLogin(u.id, verifiedAge);
+          return;
+        }
         const derivedUsername = realEmail.split('@')[0].replace(/[^a-z0-9_]/gi, '').toLowerCase();
-        updateUserProfile({
-          id: u.id,
-          email: realEmail,
-          username: user.username || derivedUsername,
-          displayName: user.displayName || derivedUsername
-        });
-        setDisplayNameInput(user.displayName || derivedUsername);
-        setUsernameInput(user.username || derivedUsername);
+        const currentUser = useApexStore.getState().user;
+        setDisplayNameInput(currentUser.displayName || derivedUsername);
+        setUsernameInput(currentUser.username || derivedUsername);
+        advanceStep('profile_setup', u.id, { discoveryEligible: true, verifiedAge });
+        return;
       }
-      advanceStep('profile_setup', nextUid);
+      advanceStep('profile_setup', null, { discoveryEligible: true, verifiedAge });
     } catch {
-      advanceStep('profile_setup');
+      advanceStep('profile_setup', null, { discoveryEligible: true });
     } finally {
       setIsAuthLoading(false);
     }
@@ -544,6 +677,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
       setUsernameError('Username must be at least 3 characters');
       return;
     }
+
+    const ageCheck = validateUserAge(ageInput);
+    if (!ageCheck.ok) {
+      setAgeError(ageCheck.message);
+      return;
+    }
+    setAgeError('');
 
     const taken = await isUsernameTaken(cleanUsername, user.id);
     if (taken) {
@@ -582,7 +722,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
       console.warn('Profile Supabase upsert notice:', dbErr);
     }
 
-    // 2. Update Supabase Auth user_metadata with city, country, and display name
+    // 2. Update Supabase Auth user_metadata with city, country, display name, and verified age (13+)
     try {
       const authState = useApexStore.getState();
       if (authState.authStatus === 'AUTHENTICATED' && isValidUuid(user.id)) {
@@ -592,6 +732,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             country: geo.country || selectedCountry,
             username: cleanUsername,
             display_name: cleanDisplayName,
+            age: ageCheck.age,
+            age_verified_13_plus: true,
             ...(!authState.onboardingCompleted ? { onboarding_completed: false } : {})
           }
         });
@@ -601,7 +743,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     }
 
     // Directly progress to Camera Permission (Roles eliminated)
-    advanceStep('cam_perm');
+    advanceStep('cam_perm', undefined, { verifiedAge: ageCheck.age });
   };
 
   // ─── PERMISSION HANDLERS ───
@@ -694,6 +836,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   sounds.playTargetLock();
                   setAuthMode('signin');
                   setAuthError('');
+                  setAgeError('');
                 }}
                 className="flex-1 py-2 text-xs font-apex-ui font-semibold rounded-lg transition-all"
                 style={authMode === 'signin' ? { background: THEME.primary, color: THEME.onPrimary } : { color: THEME.muted }}
@@ -706,6 +849,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   sounds.playTargetLock();
                   setAuthMode('signup');
                   setAuthError('');
+                  setAgeError('');
                 }}
                 className="flex-1 py-2 text-xs font-apex-ui font-semibold rounded-lg transition-all"
                 style={authMode === 'signup' ? { background: THEME.primary, color: THEME.onPrimary } : { color: THEME.muted }}
@@ -715,7 +859,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             </div>
 
             {/* INPUT FORM */}
-            <form onSubmit={handleEnterTheSpace} className="relative z-10 space-y-5">
+            <form onSubmit={handleEnterTheSpace} className="relative z-10 space-y-4">
               <div>
                 <label className="font-apex-ui text-[10px] font-semibold uppercase tracking-[0.2em] block mb-1" style={{ color: THEME.muted }}>
                   EMAIL
@@ -752,6 +896,50 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   onFocus={e => { e.currentTarget.style.borderColor = THEME.text; }}
                   onBlur={e => { e.currentTarget.style.borderColor = THEME.line; }}
                 />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label
+                    htmlFor="onboarding-auth-age"
+                    className="font-apex-ui text-[10px] font-semibold uppercase tracking-[0.2em]"
+                    style={{ color: THEME.muted }}
+                  >
+                    AGE
+                  </label>
+                  <span className="font-apex-ui text-[11px]" style={{ color: THEME.muted }}>
+                    13+ required
+                  </span>
+                </div>
+                <input
+                  id="onboarding-auth-age"
+                  data-testid="auth-age-input"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={3}
+                  value={ageInput}
+                  onChange={e => {
+                    setAgeInput(sanitizeAgeInput(e.target.value));
+                    if (ageError) setAgeError('');
+                    if (authError) setAuthError('');
+                  }}
+                  placeholder="e.g. 18"
+                  className="w-full h-11 bg-transparent border-b placeholder-[var(--apex-muted)] outline-none text-[15px] font-apex-ui transition-colors"
+                  style={{ borderColor: ageError ? errorColor : THEME.line, color: THEME.text }}
+                  onFocus={e => { e.currentTarget.style.borderColor = ageError ? errorColor : THEME.text; }}
+                  onBlur={e => { e.currentTarget.style.borderColor = ageError ? errorColor : THEME.line; }}
+                />
+                {ageError && (
+                  <p
+                    data-testid="auth-age-error"
+                    role="alert"
+                    className="font-apex-ui text-xs mt-1.5"
+                    style={{ color: errorColor }}
+                  >
+                    {ageError}
+                  </p>
+                )}
               </div>
 
               {authError && (
@@ -922,7 +1110,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                 )}
               </button>
               <button
-                onClick={() => setStep('profile_setup')}
+                onClick={() => advanceStep('profile_setup', null, { discoveryEligible: true })}
                 className="w-full text-center text-xs text-[var(--apex-muted)] hover:text-[var(--apex-muted)] py-1 transition-colors"
               >
                 Skip verification in development
@@ -940,7 +1128,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
-            className="relative flex flex-col justify-between min-h-full w-full max-w-md mx-auto px-6 py-8 select-none"
+            className="relative flex flex-col justify-between min-h-full w-full max-w-md mx-auto px-6 py-8 overflow-y-auto scrollbar-hide select-none"
           >
             <div className="space-y-6 pt-4">
               <div>
@@ -993,6 +1181,47 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                   </div>
                   {usernameError && (
                     <p className="text-[var(--apex-text)] text-[11px] font-data mt-1">{usernameError}</p>
+                  )}
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label
+                      htmlFor="onboarding-profile-age"
+                      className="text-[10px] font-data font-semibold text-[var(--apex-muted)] uppercase tracking-[0.2em]"
+                    >
+                      AGE
+                    </label>
+                    <span className="text-[10px] font-data text-[var(--apex-muted)]">13+ REQUIRED</span>
+                  </div>
+                  <div className="relative flex items-center">
+                    <Calendar className="absolute left-3.5 w-4 h-4 text-[var(--apex-muted)]" />
+                    <input
+                      id="onboarding-profile-age"
+                      data-testid="profile-age-input"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={3}
+                      value={ageInput}
+                      onChange={e => {
+                        setAgeInput(sanitizeAgeInput(e.target.value));
+                        if (ageError) setAgeError('');
+                      }}
+                      placeholder="e.g. 18"
+                      className="w-full h-11 pl-10 pr-4 bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-2xl text-[var(--apex-text)] placeholder-[var(--apex-muted)] focus:border-[var(--apex-line)] outline-none text-[14px] font-data transition-colors"
+                      style={ageError ? { borderColor: errorColor } : undefined}
+                    />
+                  </div>
+                  {ageError && (
+                    <p
+                      data-testid="profile-age-error"
+                      role="alert"
+                      className="text-[11px] font-data mt-1"
+                      style={{ color: errorColor }}
+                    >
+                      {ageError}
+                    </p>
                   )}
                 </div>
 
@@ -1164,8 +1393,14 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         {/* ══════════════════════════════════════════════════════ */}
         {step === 'celebration' && (
           <CelebrationScreen
-            onEnter={() => {
-              if (hasHandledDiscovery(activeUid)) {
+            onEnter={async () => {
+              if (celebrationDoneRef.current) return;
+              celebrationDoneRef.current = true;
+              if (!isNewAccountRef.current || hasHandledDiscovery(activeUid)) {
+                finishOnboarding();
+                return;
+              }
+              if (activeUid && (await hasRemoteDiscoverySource(activeUid))) {
                 finishOnboarding();
                 return;
               }
