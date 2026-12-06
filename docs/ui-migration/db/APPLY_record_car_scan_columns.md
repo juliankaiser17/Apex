@@ -1,5 +1,9 @@
 # Applying the scan RPC fix (B-5; protected-change window 1)
 
+> **Applied live 2026-12-06 08:41 UTC.** B-5 alone is not enough on Supabase: `record_car_scan` also needs
+> `2026-12-06_record_car_scan_uuid_fix.sql` (`uuid_generate_v4()` is not on its search path). See
+> `APPLY_record_car_scan_uuid_fix.md`.
+
 Files: `migrations/2026-11-21_record_car_scan_columns.sql` (apply) and `…_rollback.sql` (undo). Nothing in the app
 applies them. **When** to apply is your decision in `proposals/PROTECTED_WINDOW_1.md` section 3 (recommended: after
 the app release that carries the window's step 2 and the 2b XP fix).

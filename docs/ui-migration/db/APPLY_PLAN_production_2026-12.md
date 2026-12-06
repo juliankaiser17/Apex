@@ -7,6 +7,11 @@
   falls back to a direct garage upsert, so no server XP, no receipt, no server duplicate check.
 - B-5's own precondition block would pass: no missing columns or functions, no blocking NOT NULL garage column,
   `garage.scanned_at` has a default, `spot_locations` exists.
+- **Update 2026-12-06 08:41 UTC: B-5 applied by the owner** (columns, trigger and index checked). The self-test then
+  showed a second bug: `record_car_scan` calls `uuid_generate_v4()`, which lives only in the `extensions` schema, and
+  runs with `search_path = public, pg_temp`, so it still fails ("function uuid_generate_v4() does not exist"). Already
+  noted in PROGRESS on 2026-11-26, but missed in this plan. Fix: row 1b. Until then the app keeps its fallback (direct
+  garage write), so users see no change.
 - L6: step 1 `get_my_profile()` is live; step 2 `profile_columns` is not (anon / authenticated still have table-level
   SELECT on `profiles`). No view depends on `profiles`.
 
@@ -14,6 +19,7 @@
 | # | What | When | Depends on |
 |---|---|---|---|
 | 1 | **B-5** `2026-11-21_record_car_scan_columns.sql` | when most active installs are on **versionCode ≥ 24 (1.0.16)** (window 1: scan-time call without position + no second XP award, "2b"). See "Which builds have windows 1 and 3" | nothing in Update 1 |
+| 1b | **`record_car_scan` uuid fix** `2026-12-06_record_car_scan_uuid_fix.sql` (protected window, owner 2026-12-06) | right after B-5 (now) | B-5. Guide: `APPLY_record_car_scan_uuid_fix.md` |
 | 2 | Update 1: `entitlement_status` → `ranks` → `rank_points` → `profile_settings` → `block_gaps` → `feed_preferences` | whenever you approve | each file's APPLY guide |
 | 3 | **L6 step 2** `2026-11-22_profile_columns.sql` | when **no active installs are below versionCode 24 (1.0.16)**, apart from 8 and 12 (Play Console → Statistics → app versions) | `get_my_profile` (live). Order vs #2 does not matter any more (see below) |
 | 4 | Update 1: `scan_tiers` | **with the Update 1 app release**, and only after the `/api/analyze` build that knows `USER_MONTHLY_LIMIT_EXCEEDED` is deployed on Vercel | `entitlement_status` |

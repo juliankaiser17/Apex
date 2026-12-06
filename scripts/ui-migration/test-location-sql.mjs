@@ -431,6 +431,98 @@ check('the migration applies again after a rollback', err === null, err);
   await live.close();
 }
 
+// 10. record_car_scan uuid fix (2026-12-06, protected window for record_car_scan: one call only). Supabase keeps
+//     uuid_generate_v4() in the `extensions` schema; the RPC's search_path is public, pg_temp, so after B-5 the live
+//     RPC failed with "function uuid_generate_v4() does not exist" (owner's self-test, 2026-12-06).
+{
+  const SUPABASE_UUID = `create schema extensions;
+create function extensions.uuid_generate_v4() returns uuid language sql as 'select gen_random_uuid()';
+set search_path = public, extensions;`;
+  const STUB_LINE = "create function public.uuid_generate_v4() returns uuid language sql as 'select gen_random_uuid()';";
+  if (!STUB.includes(STUB_LINE)) throw new Error('uuid stub line not found');
+  const live = new PGlite();
+  await live.exec(STUB.replace(STUB_LINE, SUPABASE_UUID));
+  await live.exec('alter table public.garage drop column image_hash, drop column xp_awarded, drop column caption, drop column notes');
+  await live.exec(read('record_car_scan.sql'));
+  await live.exec(LEGACY_ROWS);
+  await live.exec(noCron(read('migrations/2026-11-20_location_sharing.sql')));
+  await live.exec(read('migrations/2026-11-21_record_car_scan_columns.sql'));
+  const ex = async sql => {
+    try {
+      await live.exec(sql);
+      return null;
+    } catch (e) {
+      await live.exec('rollback').catch(() => undefined);
+      return String(e.message || e);
+    }
+  };
+  const lone = async (sql, params) => (await live.query(sql, params)).rows[0];
+  const scan = async hash => {
+    await live.query(`select set_config('request.jwt.claims', $1, false), set_config('request.jwt.claim.sub', $2, false)`, [JSON.stringify({ sub: A }), A]);
+    try {
+      return (await lone(`select public.record_car_scan(p_make => 'Ferrari', p_model => 'F40', p_year_estimate => '1990', p_color => 'Red',
+        p_image_url => '', p_image_hash => $1, p_local_rarity_enabled => false) as r`, [hash])).r;
+    } finally {
+      await live.query(`select set_config('request.jwt.claims', '', false), set_config('request.jwt.claim.sub', '', false)`);
+    }
+  };
+  const SIG = 'public.record_car_scan(text,text,text,text,text,text,text,double precision,double precision,integer,integer,text,text,text,text,text,double precision,boolean)';
+  const meta = async () => lone(`select p.proacl::text acl, array_to_string(p.proconfig, ',') cfg, p.prosecdef sd, pg_get_userbyid(p.proowner) own,
+      md5(replace(replace(p.prosrc, E'\\r', ''), 'gen_random_uuid()', 'uuid_generate_v4()')) src_md5,
+      (length(p.prosrc) - length(replace(p.prosrc, 'gen_random_uuid()', ''))) / length('gen_random_uuid()') gen_calls,
+      (length(p.prosrc) - length(replace(p.prosrc, 'uuid_generate_v4()', ''))) / length('uuid_generate_v4()') v4_calls
+    from pg_proc p where p.oid = to_regprocedure('${SIG}')`);
+  const FIX = read('migrations/2026-12-06_record_car_scan_uuid_fix.sql');
+  const FIX_ROLLBACK = read('migrations/2026-12-06_record_car_scan_uuid_fix_rollback.sql');
+  const SELFTEST = read('checks/2026-11-20_location_sharing_selftest.sql');
+
+  let e = await scan('uuid_hash_000000001').then(() => null, err => String(err.message || err));
+  check('uuid fix: with Supabase\'s extensions schema the RPC fails like live (uuid_generate_v4 does not exist)', /function uuid_generate_v4\(\) does not exist/.test(e || ''), e);
+  let msg = await ex(SELFTEST);
+  check('uuid fix: self-test before the fix says exactly what the owner saw', /APEX SELF-TEST PASSED: 11 checks.*scan RPC fails on its own, before the location step \(B-5\): function uuid_generate_v4\(\) does not exist/.test(msg || ''), msg);
+  results.push(`      before the uuid fix the self-test said: ${msg}`);
+  const m0 = await meta();
+  check('uuid fix: the saved copy has one uuid_generate_v4() call, body md5 = live (d298d6eb...)', m0.v4_calls === 1 && m0.gen_calls === 0 && m0.src_md5 === 'd298d6ebc5d57618bab7226875c6f1d8', JSON.stringify(m0));
+
+  // a live body that is not the saved copy: stop, nothing changed
+  await live.exec(read('record_car_scan.sql').replace('Zero XP awarded.', 'Zero XP awarded!'));
+  e = await ex(FIX);
+  check('uuid fix: stops with "nothing changed" when the live body differs from the saved copy', /stopped, nothing changed: the live record_car_scan differs/.test(e || '') && (await meta()).v4_calls === 1, e);
+  await live.exec(read('record_car_scan.sql'));
+
+  e = await ex(FIX);
+  check('uuid fix: migration applies', e === null, e);
+  e = await ex(FIX);
+  check('uuid fix: migration applies a second time without error', e === null, e);
+  const m1 = await meta();
+  check('uuid fix: only the one call changed (body = live copy with gen_random_uuid), one gen_random_uuid, no uuid_generate_v4', m1.src_md5 === m0.src_md5 && m1.gen_calls === 1 && m1.v4_calls === 0, JSON.stringify(m1));
+  check('uuid fix: same grants, search_path, SECURITY DEFINER and owner', m1.acl === m0.acl && m1.cfg === m0.cfg && m1.sd === true && m1.own === m0.own, `${JSON.stringify(m0)} -> ${JSON.stringify(m1)}`);
+
+  const xp0 = (await lone(`select xp from public.profiles where id = $1`, [A])).xp;
+  const r1 = await scan('uuid_hash_000000002');
+  check('uuid fix: the RPC works and returns a card', r1?.success === true && !!r1.card_id, JSON.stringify(r1));
+  const row1 = await lone(`select latitude, xp_awarded from public.garage where id = $1`, [r1.card_id]);
+  check('uuid fix: card has no position, profile XP up once, receipt and ledger written', row1.latitude === null && row1.xp_awarded > 0
+    && (await lone(`select xp from public.profiles where id = $1`, [A])).xp === xp0 + row1.xp_awarded
+    && (await lone(`select count(*)::int n from public.scan_receipts where card_id = $1`, [r1.card_id])).n === 1
+    && (await lone(`select count(*)::int n from public.economy_ledger where reference_id = $1 and reason = 'car_scan'`, [r1.card_id])).n === 1, JSON.stringify(row1));
+  const r2 = await scan('uuid_hash_000000002');
+  check('uuid fix: the same photo within 24 hours is still a duplicate (0 XP)', r2?.success === false && r2?.duplicate === true, JSON.stringify(r2));
+  msg = await ex(SELFTEST);
+  check('uuid fix: self-test passes and reports the RPC working', /APEX SELF-TEST PASSED: 11 checks.*scan RPC works, its card has no coordinates/.test(msg || ''), msg);
+  results.push(`      after the uuid fix the self-test said: ${msg}`);
+
+  e = await ex(FIX_ROLLBACK);
+  check('uuid fix: rollback runs', e === null, e);
+  const m2 = await meta();
+  check('uuid fix: rollback restores the saved copy exactly (one uuid_generate_v4, same grants)', m2.v4_calls === 1 && m2.gen_calls === 0 && m2.src_md5 === m0.src_md5 && m2.acl === m0.acl, JSON.stringify(m2));
+  e = await scan('uuid_hash_000000003').then(() => null, err => String(err.message || err));
+  check('uuid fix: after the rollback the RPC fails as before; the card written meanwhile stays', /uuid_generate_v4\(\) does not exist/.test(e || '') && (await lone(`select count(*)::int n from public.garage where id = $1`, [r1.card_id])).n === 1, e);
+  e = await ex(FIX);
+  check('uuid fix: applies again after the rollback', e === null && (await scan('uuid_hash_000000004'))?.success === true, e);
+  await live.close();
+}
+
 console.log(results.join('\n'));
 console.log(`\n${passed}/${passed + failed} location SQL tests passed (PGlite ${(await one('select version() as v')).v.split(' ').slice(0, 2).join(' ')})`);
 process.exit(failed ? 1 : 0);

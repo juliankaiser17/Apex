@@ -902,3 +902,19 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
   to lock level / XP / spots / rarest find. Not now.
 - **Accepted:** the Rank Points rollback deletes `rank_points` ledger rows.
 - **Tests (second batch):** `test-update1-foundations-sql.mjs` 192/192; `check:protected` and `test:scanner` below.
+
+### B-5 applied; `record_car_scan` uuid fix (2026-12-06)
+- **B-5 applied live by the owner** (08:41 UTC; columns, trigger, index checked read-only). Builds with windows 1 + 3:
+  versionCode >= 24, plus 8 and 12 (`db/APPLY_PLAN_production_2026-12.md`); the owner reports most installs on 1.0.24 (32).
+- The owner's self-test then said "scan RPC fails on its own, before the location step (B-5): function
+  uuid_generate_v4() does not exist" (the bug noted 2026-11-26 above, missed in the apply plan). Read-only checks:
+  `uuid_generate_v4()` only in `extensions`; the RPC has `search_path = public, pg_temp`; one call in its body
+  (`v_card_id := uuid_generate_v4()`); the live body equals `db/record_car_scan.sql` (md5 `d298d6eb…`, LF). No user
+  scan since B-5; the app's fallback (direct garage write) is unchanged.
+- **Protected window (owner, 2026-12-06: "Yes, option 1"): `record_car_scan` ONLY, the one `uuid_generate_v4()` call ->
+  `gen_random_uuid()`.** New `migrations/2026-12-06_record_car_scan_uuid_fix.sql` + `_rollback.sql` +
+  `APPLY_record_car_scan_uuid_fix.md`; the protected copy `db/record_car_scan.sql` is not edited (it stays the live
+  text before the fix). The migration stops with "nothing changed" unless the live body is that copy. **Not applied**:
+  the owner applies it.
+- Tests: `test-location-sql.mjs` 85/85 (new section 10, Supabase-like `extensions` schema: reproduces the owner's
+  message, then the RPC works; grants / owner / search_path unchanged; rollback and re-apply).
