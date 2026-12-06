@@ -717,6 +717,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const limitText: Record<string, string> = {
       USER_DAILY_LIMIT_EXCEEDED: `You have reached your daily scan limit of ${quota?.cap} scans. Limit resets tomorrow.`,
+      USER_MONTHLY_LIMIT_EXCEEDED: `You have reached your monthly scan limit of ${quota?.cap} scans. Limit resets on the 1st.`,
       GUEST_DAILY_LIMIT_EXCEEDED: 'Sign in to keep scanning today.',
       GUEST_BUDGET_EXHAUSTED: 'Sign in to keep scanning today.',
       IP_DAILY_LIMIT_EXCEEDED: 'Too many scans from this network today. Try again tomorrow.'

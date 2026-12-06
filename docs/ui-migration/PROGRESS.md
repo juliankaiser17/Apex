@@ -885,9 +885,14 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
   (`scope: month`, `cap` 300, `resets_at` 1st of next month).
 - **Protected window 7 (owner, 2026-12-06): `/api/analyze` ONLY for the `USER_MONTHLY_LIMIT_EXCEEDED` error-code /
   message mapping** ("You have reached your monthly scan limit of N scans. Limit resets on the 1st."). No other scanner
-  changes. **State: NOT DONE, waiting for the owner to lift the guard** on the two analyze files (source + bundle).
-  Claude cannot loosen its own permissions. Exact one-line diff and steps: `proposals/PROTECTED_WINDOW_7.md`.
-  This build must be on Vercel before `scan_tiers` is applied.
+  changes. Exact diff and steps: `proposals/PROTECTED_WINDOW_7.md`. This build must be on Vercel before `scan_tiers`
+  is applied.
+  **Done 2026-12-06** (owner: "guard lifted"; start commit `404074c`): one line added to `limitText` in
+  `src/api/analyze.ts` and the same hand edit in `api/analyze.js`; nothing else in either file (diff: 2 files, +2 lines).
+  Guard lines restored in `.claude/settings.json` and `PROTECTED_FILES.md` right after. Tests:
+  `test-scan-quota.mjs` 39/39 against the bundle (new: monthly refusal is 429 `USER_MONTHLY_LIMIT_EXCEEDED`, exact
+  text, cap 300, isPro, resetsAt, no AI call); `test-ai-guess.ts` ALL PASSED; `test:scanner` 12/15 = baseline (same 3).
+  Not deployed.
 - **Apply timing (owner):** everything except `scan_tiers` whenever approved; `scan_tiers` with the Update 1 app release
   (Free drops to 5 / day). Written into every Update 1 APPLY guide. The test re-applies in that production order
   (scan_tiers last) and checks the old quota function still sees Pro before it.

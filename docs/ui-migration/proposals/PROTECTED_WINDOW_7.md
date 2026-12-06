@@ -4,7 +4,9 @@
 > message so it says the monthly limit resets on the 1st. I grant a protected window for /api/analyze ONLY for that
 > error-code/message mapping. No other scanner changes."
 >
-> Status: **waiting for the guard to be lifted.** Claude cannot lift it (that would loosen its own permissions).
+> Status: **done 2026-12-06** (owner: "guard lifted"; start commit `404074c`; guard lines restored after the edit).
+> Tests: `test-scan-quota.mjs` 39/39 (monthly scenario added), `test-ai-guess.ts` ALL PASSED, `test:scanner` 12/15 =
+> baseline. Not deployed.
 > Window 6 is the scan-verify window in DECISIONS D46.
 
 ## Why

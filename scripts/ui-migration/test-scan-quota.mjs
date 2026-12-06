@@ -115,6 +115,14 @@ await scenario('Pro over 30', () => json(200, { allowed: false, code: 'USER_DAIL
   check('Pro cap: no AI call', external().length === 0);
 });
 
+// Protected window 7 (Update 1, 2026-12-06): the monthly Pro cap has its own code and message.
+await scenario('Pro over the monthly cap', () => json(200, { allowed: false, code: 'USER_MONTHLY_LIMIT_EXCEEDED', scope: 'month', cap: 300, month_cap: 300, is_pro: true, remaining: 0, remaining_month: 0, resets_at: '2027-01-01T00:00:00Z' }), { token: GOOD }, r => {
+  check('monthly cap: 429 USER_MONTHLY_LIMIT_EXCEEDED (not 503 SCANNER_BUSY)', r.status === 429 && r.body?.code === 'USER_MONTHLY_LIMIT_EXCEEDED', JSON.stringify(r.body));
+  check('monthly cap: exact text "monthly scan limit of 300 scans. Limit resets on the 1st."', r.body?.error === 'You have reached your monthly scan limit of 300 scans. Limit resets on the 1st.', r.body?.error);
+  check('monthly cap: cap 300, isPro true, resetsAt = 1st of next month', r.body?.cap === 300 && r.body?.isPro === true && r.body?.resetsAt === '2027-01-01T00:00:00Z', JSON.stringify(r.body));
+  check('monthly cap: no AI call', external().length === 0, JSON.stringify(external()));
+});
+
 await scenario('guest over the IP cap', () => json(200, { allowed: false, code: 'GUEST_DAILY_LIMIT_EXCEEDED', cap: 3 }), { ip: '198.51.100.9' }, r => {
   check('guest: 429 "Sign in to keep scanning today."', r.status === 429 && r.body?.error === 'Sign in to keep scanning today.', JSON.stringify(r.body));
   const a = quotaCalls()[0]?.body || {};
