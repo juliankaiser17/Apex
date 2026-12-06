@@ -844,3 +844,34 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
   - the photo opt-in stays hidden until there is age data (OQ-22).
 
 - **Full e2e after the corrections commit (`f2fe624`):** part 1 35/35, part 2 35/35. The first part-2 run was cut off mid-run when the session ended and was rerun to completion. Scanner 12/15 = baseline; `check:protected` 747/747 OK.
+
+## Update 1 — database foundations (2026-12-06; branch `update1/db-foundations` from `8646214`; DECISIONS D50)
+- **State:** migrations written and tested offline. **Nothing applied to production.** Not merged.
+- **Protected window (owner, 2026-12-06): `consume_scan_quota` ONLY, limit logic only** (Free 5 / day, Pro 20 / day +
+  300 / calendar month via `is_pro()`; same signature, grants and codes; `/api/analyze`, `useApexStore.ts` and
+  `record_car_scan` unchanged; no device id). Closed with this entry. `check:protected` OK (740/740 checksums).
+- **New files** (`docs/ui-migration/db/`), apply in this order, each with `_rollback.sql` and an `APPLY_*.md`:
+  1. `2026-12-06_entitlement_status.sql`: status columns on `apex_entitlements`, `is_pro()`, RevenueCat mapping;
+  2. `2026-12-06_scan_tiers.sql`: tier caps in `consume_scan_quota`, `get_my_scan_quota()` ("X scans left today");
+  3. `2026-12-06_ranks.sql`: `rank_seasons` (Season 1), `rank_definitions` (placeholders, TODO-tune), profile rank columns;
+  3b. `2026-12-06_rank_points.sql` (owner approved the constraint change after the stop): `rank_points` currency,
+     `economy_ledger.idempotency_key`, `award_rank_points()` (server only). Rollback deletes Rank Points entries;
+  4. `2026-12-06_profile_settings.sql`: `profile_visibility`, `hide_collection_value`, `profile_private`,
+     `complete_onboarding()`, `save_profile_settings()`, `get_public_profile()`, private-collection garage policy;
+  5. `2026-12-06_block_gaps.sql`: profiles / follows / friend requests / conversations hidden across a block, cleanup trigger;
+  6. `2026-12-06_feed_preferences.sql`: owner-only table.
+- **Rank Points:** stopped on the live `economy_ledger_currency_type_check` (xp / coins only), then approved by the owner
+  and written as its own migration (3b). Nothing calls `award_rank_points` yet. Season reset: TODO.
+- **Changed from the owner's wording, to confirm:** visibility is a new column, not `default_privacy_level` (that column
+  is per-card photo privacy and becomes `no_hunt_private` when hunts are off).
+- **Live facts found (read-only catalog queries, 2026-12-06):** `profile_columns.sql` NOT applied (anon / authenticated
+  still have table-level SELECT on profiles); B-5 (`record_car_scan_columns.sql`) NOT applied (garage has no
+  `image_hash` / `xp_awarded` / `caption`, so `record_car_scan` still fails live); cost_guards, apex_pro, moderation
+  applied; live function bodies equal the repo copies (CRLF only).
+- **Tests:** `node scripts/ui-migration/test-update1-foundations-sql.mjs` 179/179 (156 before Rank Points) (PGlite; real cost_guards sections,
+  apex_pro and moderation underneath). Mutation runs: without `block_gaps` 7 checks fail; without `scan_tiers` the tier
+  checks fail; without the Rank Points same-key guard and index 6 fail. Existing SQL suites still pass: apex-pro 49/49, moderation 218/218, cost-guards 145/145,
+  profile-columns 28/28. Scanner 12/15 = baseline (same 3 as 2026-12-02). Types: `src/types/dbUpdate1.ts`, tsc OK.
+- **TODOs carried:** analyze message for the monthly cap (next analyze window); do not count failed / uncertain scans
+  (scanner phase); feed filter value lists; stats columns behind `get_public_profile()` (column-privilege step);
+  confirm `inappropriate` → `sexual_content` report mapping; Play purchase token / offer id are not in RevenueCat's webhook.

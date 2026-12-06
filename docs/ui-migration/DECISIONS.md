@@ -699,6 +699,29 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
 - **Phasing:** light mode arrives screen by screen. Screens not yet converted are listed in PROGRESS.
 - **Protected screens** (`ScannerModal`, `AiControlCenterModal`) are not restyled without separate approval.
 
+### D50 Update 1 database foundations (owner, 2026-12-06; branch `update1/db-foundations` from `8646214`)
+- **Keep RevenueCat.** No separate entitlements table and no Play webhook: `apex_entitlements` gets status / plan /
+  base_plan_id / offer_id / purchase_token / trial_ends_at / current_period_ends_at / auto_renewing / source, written by
+  `apex_apply_revenuecat_event`. `is_pro(uid)` = active / in_trial / grace and not run out; `apex_pro_active()` uses it.
+  Product `apex_pro`, base plan `monthly`, offer `trial-7d`, $8.99 / month (owner's second message; the first said $7.99).
+- **Rank Points:** first held (live `economy_ledger_currency_type_check` allowed only `xp` / `coins`; owner rule: ask
+  first). Owner then approved widening it ("Yes, write it", 2026-12-06): separate migration `2026-12-06_rank_points.sql`
+  adds `rank_points` to the constraint, nullable `idempotency_key` + partial unique index on (user, currency, key), and
+  `award_rank_points` (service role / security-definer functions only; ledger sum is the balance; updates the cached
+  profile rank in the same transaction). Seasons and ladder (placeholder thresholds, TODO-tune) built; no season reset yet.
+- **Reports and blocks:** keep the 11 reason codes, statuses and the spot target; reports stay admin-only; app reasons
+  map onto codes (`fake_spot` → `fake_vehicle`). Block gaps closed: profiles, follows, friend requests, conversation list.
+- **Scan limits in `consume_scan_quota`** (protected window for this one function only; limit logic only; no signature
+  change): Free 5 / day, Pro 20 / day + 300 / calendar month, smaller of env cap and tier setting. `record_car_scan`
+  untouched, no device id. Monthly refusal reuses `USER_DAILY_LIMIT_EXCEEDED` (+ `scope: month`). Not counting failed /
+  uncertain scans is deferred to the scanner phase.
+- **Profile:** `complete_onboarding()` / `save_profile_settings()`; interests, spotting_frequency,
+  onboarding_completed_at private (table `profile_private`). **Changed from the owner's wording:** visibility is a new
+  `profile_visibility` column, not `default_privacy_level`, which is the per-card photo privacy that the store sets to
+  `no_hunt_private` when hunts are off (reuse would make those users private). Flagged for the owner to confirm.
+- **Testing:** PGlite with live-shaped stubs (`test-update1-foundations-sql.mjs`), no CLI / Docker. Types hand-written
+  for new / changed parts only (`src/types/dbUpdate1.ts`). Nothing applied to production.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
