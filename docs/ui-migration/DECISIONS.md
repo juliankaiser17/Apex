@@ -709,12 +709,22 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
   adds `rank_points` to the constraint, nullable `idempotency_key` + partial unique index on (user, currency, key), and
   `award_rank_points` (service role / security-definer functions only; ledger sum is the balance; updates the cached
   profile rank in the same transaction). Seasons and ladder (placeholder thresholds, TODO-tune) built; no season reset yet.
-- **Reports and blocks:** keep the 11 reason codes, statuses and the spot target; reports stay admin-only; app reasons
-  map onto codes (`fake_spot` → `fake_vehicle`). Block gaps closed: profiles, follows, friend requests, conversation list.
+- **Reports and blocks:** keep the 11 reason codes, statuses and the spot target; reports stay admin-only. **No reason
+  mapping** (owner, second message 2026-12-06): the report sheet shows the 11 reasons directly (`REPORT_REASONS` in
+  `src/features/moderation/moderationData.ts`); note for the report UI task. Block gaps closed: profiles, follows,
+  friend requests, conversation list.
 - **Scan limits in `consume_scan_quota`** (protected window for this one function only; limit logic only; no signature
   change): Free 5 / day, Pro 20 / day + 300 / calendar month, smaller of env cap and tier setting. `record_car_scan`
-  untouched, no device id. Monthly refusal reuses `USER_DAILY_LIMIT_EXCEEDED` (+ `scope: month`). Not counting failed /
+  untouched, no device id. Monthly refusal has its own code **`USER_MONTHLY_LIMIT_EXCEEDED`** (owner, second message);
+  `/api/analyze` gets the message "monthly scan limit of N scans. Limit resets on the 1st." in **protected window 7**,
+  granted for that error-code / message mapping only (`proposals/PROTECTED_WINDOW_7.md`). Not counting failed /
   uncertain scans is deferred to the scanner phase.
+- **Production timing** (owner, second message): every Update 1 file except `scan_tiers` can be applied whenever the
+  owner approves; `scan_tiers` waits for the Update 1 app release (it drops Free to 5 / day) and needs the window 7
+  analyze build on Vercel first. Plan: `db/APPLY_PLAN_production_2026-12.md` (also B-5 and L6 `profile_columns`).
+- **Rank Points rollback deletes the `rank_points` ledger rows:** accepted by the owner.
+- **Private profile stats** (level / XP / spots / rarest find): TODO for the Profile tab task: the app switches to
+  `get_public_profile()`, then a column-privilege migration locks them. Not now.
 - **Profile:** `complete_onboarding()` / `save_profile_settings()`; interests, spotting_frequency,
   onboarding_completed_at private (table `profile_private`). **Changed from the owner's wording:** visibility is a new
   `profile_visibility` column, not `default_privacy_level`, which is the per-card photo privacy that the store sets to

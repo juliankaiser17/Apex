@@ -92,5 +92,8 @@ alter table public.profiles add constraint profiles_rank_definition_fkey
   foreign key (rank, rank_tier) references public.rank_definitions (rank, tier);
 alter table public.profiles drop constraint if exists profiles_rank_points_check;
 alter table public.profiles add constraint profiles_rank_points_check check (rank_points >= 0);
+-- Public columns. Explicit, so they stay readable if 2026-11-22_profile_columns.sql (column-level SELECT) was applied
+-- first; with today's table-level SELECT this changes nothing.
+grant select (rank_season_id, rank, rank_tier, rank_points) on public.profiles to anon, authenticated;
 
 commit;

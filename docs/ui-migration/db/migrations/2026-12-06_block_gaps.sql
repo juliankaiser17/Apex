@@ -12,7 +12,8 @@
 --   * friend_requests: same (block_user already deletes them; the trigger now covers direct inserts too).
 --   * conversations / conversation_members: a direct conversation with someone across a block disappears from the
 --     conversation list (its messages were already hidden). Unblocking brings it back.
--- Reports stay admin-only (owner decision 7); the 11 reason codes are unchanged. App mapping: fake_spot -> fake_vehicle.
+-- Reports stay admin-only (owner decision 7); the 11 reason codes are unchanged. No app-side mapping: the report sheet
+-- shows the 11 reasons directly (owner, 2026-12-06; list in src/features/moderation/moderationData.ts).
 begin;
 
 do $$

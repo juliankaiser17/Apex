@@ -1,5 +1,7 @@
 # Apply guide: subscription status on `apex_entitlements` + `is_pro()` (Update 1, step 2 b)
 
+**When to apply (owner, 2026-12-06):** whenever you approve it. Only `scan_tiers` waits for the Update 1 app release (see `APPLY_scan_tiers.md`).
+
 | File | What it does | Needs |
 |---|---|---|
 | `migrations/2026-12-06_entitlement_status.sql` | `apex_entitlements` gets `status`, `plan` (generated), `base_plan_id`, `offer_id`, `purchase_token` (unique when set), `trial_ends_at`, `current_period_ends_at`, `auto_renewing`, `source`; existing rows back-filled; `is_pro(uid)`; `apex_pro_active()` answers through `is_pro()`; `apex_apply_revenuecat_event()` also writes the new columns; setting `pro_trial_offer_id` = `trial-7d` | `2026-11-21_cost_guards.sql`, `2026-11-22_apex_pro.sql` (both live, checked read-only 2026-12-06) |
@@ -7,8 +9,10 @@
 
 Tested offline: `node scripts/ui-migration/test-update1-foundations-sql.mjs` (PGlite; section "Entitlements").
 
-Order for all of Update 1: **entitlement_status → scan_tiers → ranks → rank_points → profile_settings → block_gaps → feed_preferences**.
-Roll back in the reverse order.
+Order for all of Update 1 (production, owner 2026-12-06): **entitlement_status → ranks → rank_points → profile_settings →
+block_gaps → feed_preferences** whenever you approve them; **scan_tiers last, with the Update 1 app release** (it changes
+live limits: Free drops to 5 scans a day) and after the `/api/analyze` build from protected window 7 is on Vercel.
+Roll back in the reverse order (scan_tiers first). Both orders tested offline.
 
 ## Steps (owner)
 1. Supabase → SQL editor → paste the whole file → Run. Expect "Success. No rows returned".

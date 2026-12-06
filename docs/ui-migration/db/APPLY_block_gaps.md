@@ -6,8 +6,10 @@
 | `migrations/2026-12-06_block_gaps_rollback.sql` | undo (removed follows between blocked pairs are not restored) | — |
 
 Already covered by `2026-11-27_moderation.sql`: posts, comments, cards and messages hidden both ways; no new message,
-comment, friend request or follow across a block. Reports stay admin-only; 11 reason codes unchanged
-(app mapping: `fake_spot` → `fake_vehicle`).
+comment, friend request or follow across a block. Reports stay admin-only; 11 reason codes unchanged, and the app's
+report sheet shows those 11 directly (owner, 2026-12-06: no mapping; list in `src/features/moderation/moderationData.ts`).
+
+**When to apply:** whenever you approve it (owner, 2026-12-06). Only `scan_tiers` waits for the Update 1 app release.
 
 Tested offline: `node scripts/ui-migration/test-update1-foundations-sql.mjs` (section "Blocks"). Without this file
 7 of those checks fail (mutation run, 2026-12-06).

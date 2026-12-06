@@ -27,6 +27,8 @@ const COST_PARTS = [
 const APEX_PRO = read('migrations/2026-11-22_apex_pro.sql');
 const MODERATION = read('migrations/2026-11-27_moderation.sql');
 const NEW = ['entitlement_status', 'scan_tiers', 'ranks', 'rank_points', 'profile_settings', 'block_gaps', 'feed_preferences'];
+// Production order (owner, 2026-12-06): scan_tiers waits for the Update 1 app release, so it goes in last.
+const RELEASE = ['entitlement_status', 'ranks', 'rank_points', 'profile_settings', 'block_gaps', 'feed_preferences', 'scan_tiers'];
 const UP = Object.fromEntries(NEW.map(n => [n, read(`migrations/2026-12-06_${n}.sql`)]));
 const DOWN = Object.fromEntries(NEW.map(n => [n, read(`migrations/2026-12-06_${n}_rollback.sql`)]));
 
@@ -289,8 +291,8 @@ await db.exec(`update apex_scan_usage set used = 0, month_used = 298 where user_
 let q1 = await quota(A), q2 = await quota(A), q3 = await quota(A);
 check('pro month: scans 299 and 300 allowed, remaining shows month limit', q1.allowed && q2.allowed && q1.remaining === 1 && q2.remaining === 0 && q2.remaining_month === 0,
   JSON.stringify([q1.remaining, q2.remaining, q2.remaining_month]));
-check('pro month: 301st refused with known code, scope month, cap 300, resets next month',
-  !q3.allowed && q3.code === 'USER_DAILY_LIMIT_EXCEEDED' && q3.scope === 'month' && q3.cap === 300
+check('pro month: 301st refused with USER_MONTHLY_LIMIT_EXCEEDED, scope month, cap 300, resets next month',
+  !q3.allowed && q3.code === 'USER_MONTHLY_LIMIT_EXCEEDED' && q3.scope === 'month' && q3.cap === 300
   && new Date(q3.resets_at).getUTCDate() === 1, JSON.stringify(q3));
 check('refused monthly scan not counted', one(await svc(`select month_used from apex_scan_usage where user_id = '${A}'`)).month_used === 300);
 await db.exec(`update apex_scan_usage set month = month - interval '1 month', day = day - 1 where user_id = '${A}'`);
@@ -496,7 +498,7 @@ for (const n of NEW) {
   const x = await err(() => db.exec(UP[n]));
   check(`re-apply ${n} (idempotent)`, !x, x);
 }
-for (const n of [...NEW].reverse()) {
+for (const n of [...RELEASE].reverse()) {
   const x = await err(() => db.exec(DOWN[n]));
   check(`rollback ${n}`, !x, x);
 }
@@ -508,11 +510,37 @@ check('after rollback: rank_points rows gone, constraint back to xp / coins, no 
   && rows(await db.query(`select 1 from information_schema.columns where table_name = 'economy_ledger' and column_name = 'idempotency_key'`)).length === 0);
 check('after rollback: no is_pro(), no new tables', one(await db.query(`select to_regproc('public.is_pro') is null and to_regproc('public.award_rank_points') is null and to_regclass('public.rank_seasons') is null
   and to_regclass('public.profile_private') is null and to_regclass('public.feed_preferences') is null ok`)).ok);
-for (const n of NEW) {
+// Re-applied in the production order: everything but scan_tiers first, live with today's consume_scan_quota.
+for (const n of RELEASE) {
+  if (n === 'scan_tiers') {
+    const q = await quota(A, null, [7, 30, 100000, 3, 100, 100000]);
+    check('production order, before scan_tiers: old consume_scan_quota still sees Pro (A, env cap 30)', q.cap === 30 && q.is_pro === true, JSON.stringify(q));
+  }
   const x = await err(() => db.exec(UP[n]));
-  check(`apply again after rollback: ${n}`, !x, x);
+  check(`apply again after rollback (production order): ${n}`, !x, x);
 }
 check('after re-apply: Pro rows back-filled from is_pro (A active)', one(await svc(`select status from apex_entitlements where user_id = '${A}'`)).status === 'active');
+
+// ==================================================================================================================
+section('Order: L6 profile_columns (column-level SELECT) applied BEFORE ranks / profile_settings');
+for (const n of ['profile_settings', 'rank_points', 'ranks']) {
+  const x = await err(() => db.exec(DOWN[n]));
+  check(`rollback ${n} (to re-apply after L6)`, !x, x);
+}
+for (const f of ['2026-11-22_get_my_profile.sql', '2026-11-22_profile_columns.sql']) {
+  const x = await err(() => db.exec(read(`migrations/${f}`)));
+  check(`apply ${f}`, !x, x);
+}
+check('L6 active: anon can no longer read coins', !!(await err(() => as(null, `select coins from profiles limit 1`))));
+for (const n of ['ranks', 'rank_points', 'profile_settings']) {
+  const x = await err(() => db.exec(UP[n]));
+  check(`apply ${n} after L6`, !x, x);
+}
+check('after L6: anon and users can read rank + visibility columns', rows(await as(null, `select username, rank, rank_tier, rank_points, rank_season_id, profile_visibility, hide_collection_value from profiles`)).length > 0
+  && rows(await as(B, `select rank, profile_visibility from profiles where id = '${A}'`)).length === 1);
+check('after L6: coins still private', !!(await err(() => as(B, `select coins from profiles`))));
+const awL6 = await award(C, 600, 'after-l6');
+check('after L6: award_rank_points still updates the cache (600 -> Spotter 3)', awL6.rank === 'Spotter' && awL6.rank_tier === 3, JSON.stringify(awL6));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

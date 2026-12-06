@@ -170,14 +170,6 @@ export interface FeedPreferencesRow {
   updated_at: string;
 }
 
-// ---------- reports: the app's 5 reasons mapped onto the 11 live codes (owner decision 7) ----------
-export type ReportReasonCode =
-  | 'privacy_plate_or_face' | 'doxxing_location' | 'harassment' | 'sexual_content' | 'child_safety'
-  | 'dangerous_driving' | 'trespass' | 'spam' | 'ip_trademark' | 'fake_vehicle' | 'other';
-export const REPORT_REASON_FROM_UI: Record<'spam' | 'harassment' | 'inappropriate' | 'fake_spot' | 'other', ReportReasonCode> = {
-  spam: 'spam',
-  harassment: 'harassment',
-  inappropriate: 'sexual_content', // TODO owner: confirm, or show the full 11-reason list
-  fake_spot: 'fake_vehicle',
-  other: 'other',
-};
+// ---------- reports ----------
+// No mapping (owner, 2026-12-06): the report sheet shows the 11 live reason codes directly. The list with labels is
+// REPORT_REASONS / ReasonCode in src/features/moderation/moderationData.ts; submit_report() takes those codes as they are.

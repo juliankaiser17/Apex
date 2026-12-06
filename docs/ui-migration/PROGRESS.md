@@ -872,6 +872,28 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
   apex_pro and moderation underneath). Mutation runs: without `block_gaps` 7 checks fail; without `scan_tiers` the tier
   checks fail; without the Rank Points same-key guard and index 6 fail. Existing SQL suites still pass: apex-pro 49/49, moderation 218/218, cost-guards 145/145,
   profile-columns 28/28. Scanner 12/15 = baseline (same 3 as 2026-12-02). Types: `src/types/dbUpdate1.ts`, tsc OK.
-- **TODOs carried:** analyze message for the monthly cap (next analyze window); do not count failed / uncertain scans
-  (scanner phase); feed filter value lists; stats columns behind `get_public_profile()` (column-privilege step);
-  confirm `inappropriate` → `sexual_content` report mapping; Play purchase token / offer id are not in RevenueCat's webhook.
+- **TODOs carried:** do not count failed / uncertain scans (scanner phase); feed filter value lists; Play purchase
+  token / offer id are not in RevenueCat's webhook. (First batch committed as `610db2f`.)
+
+### Update 1, second batch (2026-12-06, owner's second message)
+- **B-5 checked live (read-only):** `record_car_scan` fails on every call (81 calls in 24 h, all HTTP 400,
+  `column "image_hash" does not exist`); 49 garage cards in 48 h, 0 scan receipts and 0 `car_scan` ledger rows ever.
+  Production plan for B-5, L6 `profile_columns` and Update 1: `docs/ui-migration/db/APPLY_PLAN_production_2026-12.md`.
+- **L6 order fixed:** `ranks.sql` / `profile_settings.sql` grant SELECT on their new public columns explicitly, so they
+  stay readable if `profile_columns` (column-level SELECT) goes in first. Tested both orders.
+- **Monthly cap code:** `scan_tiers` refuses the 301st Pro scan of the month with `USER_MONTHLY_LIMIT_EXCEEDED`
+  (`scope: month`, `cap` 300, `resets_at` 1st of next month).
+- **Protected window 7 (owner, 2026-12-06): `/api/analyze` ONLY for the `USER_MONTHLY_LIMIT_EXCEEDED` error-code /
+  message mapping** ("You have reached your monthly scan limit of N scans. Limit resets on the 1st."). No other scanner
+  changes. **State: NOT DONE, waiting for the owner to lift the guard** on the two analyze files (source + bundle).
+  Claude cannot loosen its own permissions. Exact one-line diff and steps: `proposals/PROTECTED_WINDOW_7.md`.
+  This build must be on Vercel before `scan_tiers` is applied.
+- **Apply timing (owner):** everything except `scan_tiers` whenever approved; `scan_tiers` with the Update 1 app release
+  (Free drops to 5 / day). Written into every Update 1 APPLY guide. The test re-applies in that production order
+  (scan_tiers last) and checks the old quota function still sees Pro before it.
+- **Reports:** no reason mapping; the report sheet shows the 11 reasons directly (`REPORT_REASONS` in
+  `moderationData.ts`). `REPORT_REASON_FROM_UI` removed from `src/types/dbUpdate1.ts`. **Note for the report UI task.**
+- **TODO, Profile tab task:** switch the app to `get_public_profile()` for other users, then a column-privilege migration
+  to lock level / XP / spots / rarest find. Not now.
+- **Accepted:** the Rank Points rollback deletes `rank_points` ledger rows.
+- **Tests (second batch):** `test-update1-foundations-sql.mjs` 192/192; `check:protected` and `test:scanner` below.

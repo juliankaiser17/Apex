@@ -1,5 +1,7 @@
 # Apply guide: rank seasons, rank ladder, cached rank on profiles (Update 1, step 2 c, partial)
 
+**When to apply (owner, 2026-12-06):** whenever you approve it. Only `scan_tiers` waits for the Update 1 app release (see `APPLY_scan_tiers.md`).
+
 | File | What it does | Needs |
 |---|---|---|
 | `migrations/2026-12-06_ranks.sql` | `rank_seasons` (Season 1 = apply time → +3 months, current), `rank_definitions` (8 ranks, tiers 3→2→1, Apex tier 1 only; **placeholder thresholds, TODO-tune**), `apex_rank_for_points()`, profiles `rank_season_id`, `rank`, `rank_tier`, `rank_points` (server-written only) | nothing new |

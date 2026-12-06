@@ -21,9 +21,9 @@
 --     see (so feed posts keep their car). Owner and admins always see it.
 --   * get_public_profile(uid): username, display name, avatar and rank always (unless blocked); level, XP, spots,
 --     rarest find and the collection-value flag only when the collection is visible to the caller.
---     TODO (owner): profiles.level / xp / total_spots / rarest_find stay readable by a direct select on profiles
---     until a column-privilege step like 2026-11-22_profile_columns.sql moves them behind get_public_profile(); the
---     app reads them directly today, so that step changes app code and is not done here.
+--     TODO (Profile tab task, owner 2026-12-06): profiles.level / xp / total_spots / rarest_find stay readable by a
+--     direct select on profiles. First switch the app to get_public_profile() for other users, then a column-privilege
+--     migration (like 2026-11-22_profile_columns.sql) locks those four. Not done here.
 begin;
 
 do $$
@@ -44,6 +44,9 @@ alter table public.profiles
 alter table public.profiles drop constraint if exists profiles_profile_visibility_check;
 alter table public.profiles add constraint profiles_profile_visibility_check
   check (profile_visibility in ('public', 'friends', 'private'));
+-- Public columns. Explicit, so they stay readable if 2026-11-22_profile_columns.sql (column-level SELECT) was applied
+-- first; with today's table-level SELECT this changes nothing.
+grant select (profile_visibility, hide_collection_value) on public.profiles to anon, authenticated;
 
 -- 2. Private answers (own row read; written only by the functions below) ----------------------------------------------
 create table if not exists public.profile_private (

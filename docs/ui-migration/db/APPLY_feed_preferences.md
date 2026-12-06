@@ -1,5 +1,7 @@
 # Apply guide: feed filter preferences (Update 1, step 2 f)
 
+**When to apply (owner, 2026-12-06):** whenever you approve it. Only `scan_tiers` waits for the Update 1 app release (see `APPLY_scan_tiers.md`).
+
 | File | What it does | Needs |
 |---|---|---|
 | `migrations/2026-12-06_feed_preferences.sql` | `feed_preferences` (one row per user: `scope`, `time_window`, `sort`, `verified_only`, `crown_takes_only`, `updated_at`), owner-only RLS for select / insert / update / delete, no anon access, `updated_at` trigger | nothing new |

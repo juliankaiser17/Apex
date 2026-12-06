@@ -1,7 +1,14 @@
 # Apply guide: scan tiers in `consume_scan_quota` (Update 1, step 2 e)
 
-**Protected window (owner, 2026-12-06): `consume_scan_quota` only, limit logic only.** Same name, arguments, grants
-and refusal codes, so `/api/analyze` and `useApexStore.ts` are unchanged. `record_car_scan` is not touched. No device id.
+**Protected window (owner, 2026-12-06): `consume_scan_quota` only, limit logic only.** Same name, arguments and grants.
+One new refusal code, `USER_MONTHLY_LIMIT_EXCEEDED` (owner, 2026-12-06); `/api/analyze` learns it in protected window 7.
+`record_car_scan` is not touched. No device id.
+
+## When to apply (owner, 2026-12-06)
+**Not with the other Update 1 files.** Apply `scan_tiers` **with the Update 1 app release**, because it changes live
+limits: Free drops to **5 scans a day** (today the Vercel env cap `USER_DAILY_SCAN_CAP`, default 10), Pro to 20 a day + 300 a month.
+Also only **after** the `/api/analyze` build from protected window 7 is deployed on Vercel: an older build answers the
+new monthly code with 503 "Scanner busy". Everything else in Update 1 can go in whenever you approve it.
 
 | File | What it does | Needs |
 |---|---|---|
@@ -18,7 +25,7 @@ Tested offline: `node scripts/ui-migration/test-update1-foundations-sql.mjs` (se
 - Change a tier cap without a migration: `update public.apex_settings set value = '6' where key = 'scan_cap_free_daily';`
 
 ## Steps (owner)
-1. Apply `entitlement_status` first. Then SQL editor → paste the whole file → Run.
+1. Apply `entitlement_status` first (it can be live for weeks before this). Then SQL editor → paste the whole file → Run.
 2. Read-only check:
    ```sql
    select key, value from public.apex_settings where key like 'scan_cap_%' order by key;
@@ -28,8 +35,8 @@ Tested offline: `node scripts/ui-migration/test-update1-foundations-sql.mjs` (se
    ```
 
 ## Known limits / TODO
-- Monthly refusal uses the existing code `USER_DAILY_LIMIT_EXCEEDED` (with `scope: "month"`, `resets_at` = 1st of next
-  month), because `/api/analyze` answers 503 "Scanner busy" for any code it does not know. Its message text still says
-  "daily … resets tomorrow" for this case. **TODO** for the next `/api/analyze` protected window: read `scope`.
+- Monthly refusal: code `USER_MONTHLY_LIMIT_EXCEEDED`, `scope: "month"`, `cap` = 300, `resets_at` = 1st of next month
+  (UTC). `/api/analyze` (window 7) answers 429 "You have reached your monthly scan limit of 300 scans. Limit resets on
+  the 1st." The daily refusal keeps `USER_DAILY_LIMIT_EXCEEDED` (`scope: "day"`).
 - **TODO (scanner phase):** do not count failed / uncertain scans. Today a scan counts when the AI call is allowed.
 - `get_my_scan_quota()` uses the tier settings; it cannot see a lower env cap set on Vercel.

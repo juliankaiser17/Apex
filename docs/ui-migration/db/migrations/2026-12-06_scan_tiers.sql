@@ -14,10 +14,10 @@
 --     scan_cap_pro_daily (20).
 --   * Pro also has a calendar-month cap (UTC): scan_cap_pro_monthly (300). Every signed-in scan is counted in the
 --     month (free scans too), only Pro is limited by it.
---     Refused with the EXISTING code USER_DAILY_LIMIT_EXCEEDED plus "scope": "month" and resets_at = the 1st of next
---     month: /api/analyze turns any code it does not know into 503 "Scanner busy", so a new code would break the app.
---     TODO (next /api/analyze protected window): its message says "daily scan limit of <cap> scans. Limit resets
---     tomorrow" for this case too; it should read scope / resets_at.
+--     Refused with its own code USER_MONTHLY_LIMIT_EXCEEDED (owner, 2026-12-06), "scope": "month", cap = the month cap,
+--     resets_at = the 1st of next month (UTC).
+--     APPLY ONLY AFTER the /api/analyze build that knows this code is live (protected window 7): an older build turns
+--     a code it does not know into 503 "Scanner busy".
 --   * The answer also carries scope, used_month, month_cap, remaining_month; "remaining" is what is left today
 --     (for Pro: the smaller of today's and this month's), so the app can show "X scans left today".
 --   * Unchanged: per-IP, guest IP, guest pool and global budget checks; a refused scan counts nowhere.
@@ -115,7 +115,7 @@ begin
                                 'cap', v_cap, 'is_pro', v_pro, 'resets_at', v_resets, 'remaining', 0);
     end if;
     if v_mcap is not null and v_mused >= v_mcap then
-      return jsonb_build_object('allowed', false, 'code', 'USER_DAILY_LIMIT_EXCEEDED', 'scope', 'month',
+      return jsonb_build_object('allowed', false, 'code', 'USER_MONTHLY_LIMIT_EXCEEDED', 'scope', 'month',
                                 'used', v_used, 'used_month', v_mused, 'cap', v_mcap, 'month_cap', v_mcap,
                                 'is_pro', v_pro, 'resets_at', v_mresets, 'remaining', 0, 'remaining_month', 0);
     end if;
