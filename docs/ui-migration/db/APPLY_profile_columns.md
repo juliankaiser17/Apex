@@ -1,3 +1,5 @@
+> **SUPERSEDED 2026-12-08 (L6 step 2):** never apply `2026-11-22_profile_columns.sql` (it now refuses to run). Use `APPLY_profiles_public_columns.md`. The L1 section below still applies.
+
 # Apply guide: L1 account deletion + L6 private profile columns (SECURITY_AUDIT L1, L6; DECISIONS D30)
 
 ## L1 — account deletion (no migration)

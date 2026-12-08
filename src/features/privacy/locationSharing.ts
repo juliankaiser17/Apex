@@ -123,7 +123,8 @@ export async function loadLocationSharing(): Promise<void> {
   useLocationSharing.setState({ mode: local ?? DEFAULT_SHARING, source: local ? 'device' : 'default', ready: !signedIn, saving: false, error: null, signedIn });
   mirror(local ?? DEFAULT_SHARING);
   if (!signedIn) return;
-  const { data, error } = await supabase.from('profiles').select('location_sharing').eq('id', who).maybeSingle();
+  // Own row through get_my_profile(): location_sharing is not a public profile column (2026-12-08 profiles privacy fix).
+  const { data, error } = await supabase.rpc('get_my_profile').select('location_sharing').maybeSingle();
   if (token !== loadToken) return; // another account meanwhile
   const value = (data as { location_sharing?: unknown } | null)?.location_sharing;
   if (!error && isSharing(value)) {
