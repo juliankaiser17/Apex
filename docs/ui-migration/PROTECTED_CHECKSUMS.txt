@@ -1,5 +1,5 @@
 # SHA-256 of every protected file (text files hashed with CRLF->LF normalisation).
-# Generated 2026-12-02T06:50:56.470Z at HEAD b17bc3403805eedbd18b9229422cdd3f562048a7 by scripts/gen-protected-checksums.mjs
+# Generated 2026-12-02T11:27:02.515Z at HEAD 51a28a6cb69d992d921419641423af96da020a4f by scripts/gen-protected-checksums.mjs
 # Files: 740
 4bf827b97ebf056d71ad1705078b95c6a12845eb1adfffaa6bbf5c20b8952a9a  OWNER_DECISIONS.md
 e1ee97424becfd0b5f8e275ac65eb9594e4a87ba09b69e890fdf634cf82ed419  POSTPONED_ISSUES.md
@@ -9,30 +9,30 @@ fb9a3e54f54df1a71760e23d3fc71d8a69956bdc5c42756bb4805da734f71db1  android/app/sr
 838c331de6a74321500faf8c88ac4ff48139b1975783bc39c37e3318e74e4583  android/app/src/main/assets/capacitor.plugins.json
 7b62185905276a0f8c434a47a91e78b80eea4f68db1f476c5b6674bef73b7208  android/app/src/main/assets/public/account-deletion.html
 38ad60c55575e7eca266d04f4a03faf2b59e79444c45588470b88e6488214a20  android/app/src/main/assets/public/apple-touch-icon.png
-4e4e0eb9a1f4bc277b36354bd96eb9d45794709cdcf2d7a9bc63c32f5e4ace62  android/app/src/main/assets/public/assets/AppHeader-Cse2r00Q.js
+ad994ad703e7b17d4a7e56b53b3bc04631e7f124bdfe6019c375f48c5227f021  android/app/src/main/assets/public/assets/AppHeader-DpUodqHt.js
 ca89ce6c2754fa86e6be885d3ed5d42929c4831f06246873b8c3eb3bdff148ac  android/app/src/main/assets/public/assets/ChatScreen-BOqzgJZe.css
-1be7689a9b17ba57e32527b45f6b8b7bb3fbd5d706086a24f3d773ad7962c2e4  android/app/src/main/assets/public/assets/ChatScreen-LT6gxBRH.js
+4133966a53605cac0ee113ad3b799a40ed5e0d5afb08f348b4c8f965355ef3f2  android/app/src/main/assets/public/assets/ChatScreen-DWJCAK7P.js
+8886f33d3969450fbad3d3a271ee51736a896f5856dcd24cc2f18d6f39d8a308  android/app/src/main/assets/public/assets/FriendsBoard-B_s032yb.js
 642b3a1946a8c320454aca435c90595479192c8d3dc71166c287a4d0c38188c5  android/app/src/main/assets/public/assets/FriendsBoard-CbMUwt7P.css
-b628876a555311a7b3ceb2850444fe98609ab37944e65dfb89c9def122397d86  android/app/src/main/assets/public/assets/FriendsBoard-DgxTdsTG.js
-1208703a4a7793625f67d38720f30ee12c1dcfea5054666131b7c780f7279be6  android/app/src/main/assets/public/assets/NearbySheet-BAw4qX7b.js
+8505cefe51548986dce8fa9f8288bdd67dccd82415035e218b35257a1964ecf5  android/app/src/main/assets/public/assets/NearbySheet-Cfcpgu-x.js
 5841efdfb8931260814e1dd66c49eab457744acd74d5ac6eff01ca9dd7261d5c  android/app/src/main/assets/public/assets/NearbySheet-Ct_bwhcu.css
-59c9e439ee7b1c7dca86c2b871b6e8104fdbda1e3e3aeb0d8fc6cc8d5ccf19f5  android/app/src/main/assets/public/assets/NewHeaderBar-Ds5d8U5z.js
+39aa4aa32d815052c5fe802a3ab94b94847cffcc00248a04cad07a4632dc870d  android/app/src/main/assets/public/assets/NewHeaderBar-DXcYsL5w.js
+a767bec7862dfeb129a4b3643863a56f7ef84d6828aed523bac4f72ac5a4c1a0  android/app/src/main/assets/public/assets/NotificationsDrawer-BklnI5KZ.js
 bb3daf67324f1c9a5201d788ed017e5d9a7dc7882fe91bbfd211c2c7ea959c56  android/app/src/main/assets/public/assets/NotificationsDrawer-D2xZ7ySc.css
-52b42b7f17c76fa06a8399f04414a07bdc307d735964cc610427f4633c966585  android/app/src/main/assets/public/assets/NotificationsDrawer-DjLn5Gkw.js
-0c05e7623396099a2fd696c9d8bc432a03dfa8237588f874a692a9ca3b0b6fa6  android/app/src/main/assets/public/assets/PostComposerSheet-B6wtJ7Ge.js
+a04eb480ce3b3fc03a361b39ab46f6147d8ddd99f4b900271953ead03866004f  android/app/src/main/assets/public/assets/PostComposerSheet-ByTp_-Zu.js
 c20136ea8586effffc7c2b38fee346d1e7d806fb336cb8b5bb8f93610ea4f899  android/app/src/main/assets/public/assets/PostComposerSheet-D5fw9KJm.css
-7c2b70e64bf17439dd9e3664d908e09ebfbd42a1a6d01388b141142148ec6db9  android/app/src/main/assets/public/assets/ProPaywallSheet-BH6lfYyV.js
+ce312c7e13bcf0b77e61f6ac2240a54a0be31912f51ac853d8cccfb14ea4cb6a  android/app/src/main/assets/public/assets/ProPaywallSheet-BWGpvQWL.js
 5ba4e31a786e1f0f9da9b99d764900380c3154dc0995b53a37761475ddb3cdfb  android/app/src/main/assets/public/assets/ProPaywallSheet-aCLBUfr4.css
-aa03f65d4031cde0a55eb227165f86c274cd5633fbed2a1485c4540d2dddd667  android/app/src/main/assets/public/assets/ProfileAppearanceHost-Dzc8RkJA.js
-ae139332c2a7a8552a60169b4bc63653bb3c637ec2a5ca38991c236729dabf09  android/app/src/main/assets/public/assets/ProfileScreen-uXJdsnLY.js
-9100b2f57c1c3b57467adce5224498937b3a65a3c2107a8f1aceb32ffe673d60  android/app/src/main/assets/public/assets/PublicProfileScreen-DnPC2wr8.js
-374476d085fbff8ea4f1c4c3cb72f2e2c99bea70548f9bdb1e020295cddffddb  android/app/src/main/assets/public/assets/RankBoard-C_sqRw4z.js
+ebd9808610716bac7695875ab6cba3c6409ffce5040545316a46fad7c9a38b13  android/app/src/main/assets/public/assets/ProfileAppearanceHost-CVEs-RBw.js
+141ff6972c5b62914cb994809446d62aa6ed8e18c7431b7fd031b335d98a4cfc  android/app/src/main/assets/public/assets/ProfileScreen-CX8wUjX-.js
+c82aef4bdc65688d9b1e65be9ccfb1ec0c1204898ace9b4d7578df4169cedc16  android/app/src/main/assets/public/assets/PublicProfileScreen-MRZatxv7.js
+b796c8342fbc3610120a84d059fd7dd71b9c8040763f2b384d26a093380531e6  android/app/src/main/assets/public/assets/RankBoard-Co9Ds_-P.js
 3b38ddeb4f935524280c334e4ac63538e77e567e7650f22e4985906849952812  android/app/src/main/assets/public/assets/RankBoard-CrSP_qWF.css
-c75cdd2cdf8f5ceaf0b5347fda770982e817b48e1bbb6dd55910382c6cd3a653  android/app/src/main/assets/public/assets/SettingsScreen-DnaCtrki.js
+9a8f7f143a79d86983aa9b680ceffe9a6f89ca14907f46b7230bc0931a5e1de6  android/app/src/main/assets/public/assets/SettingsScreen-DviK3PD8.js
+d5d78bd5162561ed9ad1ea89c48ce0a850ebb94a087a5f5fa1d4e19b775b9c06  android/app/src/main/assets/public/assets/ShareSheet-CvuJUQiD.js
 e3f200d6449a2b59bfd3c4660aebcfbbb53fecdfeb4fc00b56df2ab60d6d08a1  android/app/src/main/assets/public/assets/ShareSheet-DK363ToA.css
-0ef212305a6c50a6d8e51d043f2c91ce067205f94fc3a41d7772d4b683c345b8  android/app/src/main/assets/public/assets/ShareSheet-vAfZIDQQ.js
 12664fcd5ee4544e1eaf401ee2ec6a76f7aabe5a4e1c5a95b08aaf20c9955541  android/app/src/main/assets/public/assets/StreakSheet-Bj0tjZVc.css
-fd8e2caaf7994ad853eea64087c7446f15db3f9a609961ed3defc5d193a6611d  android/app/src/main/assets/public/assets/StreakSheet-Cd7CYPNZ.js
+cbf1de7cac12fb58353174f6db478fdf9cb2e9915ab0838443794a6238495539  android/app/src/main/assets/public/assets/StreakSheet-Bmn3dLHU.js
 37c71b627939cacf6a0e83df4993b546c52e7c2c0d83bdf635d1605da132b57f  android/app/src/main/assets/public/assets/apex-logo-7zh93Rl6.png
 c07745e31e5253fb1fe0edb83337cec60384eaf926c8b67b6fc7f36977ecca81  android/app/src/main/assets/public/assets/appearanceStore-DPtdaz7U.js
 1744c5fef09adfa84297f95598b2cce8258d4d53f91e670a18c96689149ebd9f  android/app/src/main/assets/public/assets/createLucideIcon-6lG8Adpf.js
@@ -42,14 +42,14 @@ d4a777b694a6de017ecca454092d58c48cafafe13ad0cf4186e7cc2a21484bef  android/app/sr
 7cf77d556be552d713867548fb1ee9152ffc1f1a5a93d84aeff84612ac31461c  android/app/src/main/assets/public/assets/esm-85Occ8Cm.js
 9273bedf7cfa566c78384b937409cdd3741dd0ec4b91cc2b89a00b604023d9b5  android/app/src/main/assets/public/assets/esm-Dflqewdb.js
 22fd1f5d5010faa3c0c0ea9702ead488421e6250ddbfd43b52ab3eea3936fdc6  android/app/src/main/assets/public/assets/index-B7K531FD.css
-e36dbf3754b3a59b3c92de579c220516b32e4d3e4c6a7846658fd59b30c85414  android/app/src/main/assets/public/assets/index-DeiZlal7.js
+983fe980b9bed678510cd0f6029570de38409e76d645b1f2f53a74f16bb29b30  android/app/src/main/assets/public/assets/index-BzyLB5En.js
 868dc8b61a8b91878dde550d36d1e67aecda691c51f28c27670bc1d6814cdf33  android/app/src/main/assets/public/assets/jsx-runtime-DMJbBD-9.js
 849290ef12a2eeb9af5c11924120d11aa4ae8b435ed3347d7fc8bc240c293ca3  android/app/src/main/assets/public/assets/manrope-latin-400-normal-PaqtzbVb.woff2
 19874318747181a650eda439c37955220b849d9c4797c9e0718ee67d4bf929bc  android/app/src/main/assets/public/assets/manrope-latin-500-normal-BYYD-dBL.woff2
 f7ac6258da20ab7541939b59851155753d1d24f1b30cbcb949077a3faa3d1593  android/app/src/main/assets/public/assets/manrope-latin-600-normal-4f0koTD-.woff2
 aba87f2a53e45ecdc9113fc30387d16e449d1676428cf5f82dd624c1df97d152  android/app/src/main/assets/public/assets/preload-helper-Czpn1I53.js
-13483eeb68f53b4d05e9049e0f473dc059b6332d6f20d95ea3bd75f8909de0e8  android/app/src/main/assets/public/assets/profile-CdS0gwFy.js
 8361c0fa02dbb5cbf8497038543fcbf99e0f0395bdc4b293940c75bcd6a5eef3  android/app/src/main/assets/public/assets/profile-CxC41yXC.css
+b514ba3fd7a10b30b7c490852a12683c76e13486754b23b16cc56391f2b59e8f  android/app/src/main/assets/public/assets/profile-DIK36jzh.js
 bf2bfcb1729387d46ae80ddde39eb1df77084b6261d288af8d2913fddb31ae12  android/app/src/main/assets/public/assets/rankData-DyhU95FM.js
 eb3552c48da7c62d703f8446c09aaa9aa39c43076c086f91b2ac65e826858aea  android/app/src/main/assets/public/assets/settingsData-YPDunVOs.js
 9d6ad4049ce47d1bec7fa0ee72bf30b17351c759e389ccaf7852988fcb5743a2  android/app/src/main/assets/public/assets/totalXp-Bwg24M-5.js
@@ -75,7 +75,7 @@ e3a28eade21a900c7155a247757f4b2834c07bb7ef07ad7efa55cebaac1e8f5e  android/app/sr
 a3f9398fe07216935ff0fb93870e4f22a2989499e665ba2efec7ba3053c168ff  android/app/src/main/assets/public/google296317389459e1cb.html
 e56963d51310c0747c2c843b416ca80f182f19db61135943bbfc43c1aae05030  android/app/src/main/assets/public/hero_auth.png
 b45fa506195cfcdef406ba9f0c77b36ddc1a7c224040926ec70abc2fdea7b93a  android/app/src/main/assets/public/icons.svg
-b759744d240c9c0acae4529b867e158c8cfb10d83c746415891c0cd0190d0c53  android/app/src/main/assets/public/index.html
+31694642159035f532b05f541cc9b5d7dbf08e732030ee10c23b46128d21c632  android/app/src/main/assets/public/index.html
 11dbb723c1e4b2ebdc492f94c42eed1615a05e75b40a751b6c4479a91664d1d7  android/app/src/main/assets/public/leather_dark.png
 54d99e7ed9a104cbe1c5addc57ba0367289daab998447d2d57be52d57c3114d3  android/app/src/main/assets/public/paper_texture.png
 d355cb1f241a6162479218b0ea2cecc0e0526f9a3829e6c852abfe350e6b174f  android/app/src/main/assets/public/privacy.html
