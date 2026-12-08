@@ -1,3 +1,8 @@
+-- !!! SUPERSEDED 2026-12-08: NEVER APPLY THIS FILE. !!!
+-- Replaced by 2026-12-08_profiles_public_columns.sql (an allow-list of 12 public columns, owner-approved). This older
+-- deny-list would re-open every profiles column that is not on its list (location_sharing, allow_hunts, any new
+-- column). It now refuses to run: the first statement inside the transaction raises, so nothing is changed.
+--
 -- Apex: L6 step 2 — private profile columns (SECURITY_AUDIT L6; DECISIONS D30). Owner applies; Claude never does.
 -- Today every signed-in user and anon can read every column of every profile, including last sign-in / last scan
 -- times, coins, the old scan counter and the (zero) coordinates.
@@ -13,6 +18,9 @@
 -- An older build reads its own coins / last scan with a plain select; after this file that select is refused and the
 -- old app treats the user as having no profile.
 begin;
+do $$ begin
+  raise exception 'apex: 2026-11-22_profile_columns.sql is SUPERSEDED by 2026-12-08_profiles_public_columns.sql; never apply it';
+end $$;
 
 do $$
 begin
