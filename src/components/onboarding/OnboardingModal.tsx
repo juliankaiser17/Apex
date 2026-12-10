@@ -159,10 +159,20 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
   const [monetization] = useState(isMonetizationEnabled);
   const pro = useProStatus();
   const isPro = pro.checked && pro.userId === activeUid && pro.isPro;
+  // The trial bought in this onboarding, kept on the phone per account so a restart before the notifications step
+  // still says "we'll remind you" and still schedules the reminder. Cleared when onboarding ends.
   const trialBoughtRef = useRef<{ trial: NonNullable<PurchaseDone['pkg']>['trialPeriod']; at: Date } | null>(null);
+  const trialBoughtKey = (uid: string) => `apex.onboarding.trialBought.${uid}`;
   const purchaseFlow = usePurchaseFlow(isOpen && monetization && activeUid !== null, (d: PurchaseDone) => {
     setTrialStarted(d.trialStarted);
-    if (d.trialStarted && d.pkg?.trialPeriod) trialBoughtRef.current = { trial: d.pkg.trialPeriod, at: new Date() };
+    if (d.trialStarted && d.pkg?.trialPeriod) {
+      trialBoughtRef.current = { trial: d.pkg.trialPeriod, at: new Date() };
+      try {
+        if (activeUid) localStorage.setItem(trialBoughtKey(activeUid), JSON.stringify({ trial: d.pkg.trialPeriod, at: Date.now() }));
+      } catch {
+        /* storage unavailable */
+      }
+    }
     advanceStep('notif_perm');
   });
   const [plansRequested, setPlansRequested] = useState(false);
@@ -177,6 +187,21 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     trialEligible: Boolean(purchaseFlow.offering?.annual?.trialPeriod),
     plansRequested,
   };
+  useEffect(() => {
+    if (!monetization || !activeUid || trialBoughtRef.current) return;
+    try {
+      const raw = localStorage.getItem(trialBoughtKey(activeUid));
+      const p = raw ? (JSON.parse(raw) as { trial?: { value?: unknown; unit?: unknown }; at?: unknown }) : null;
+      const unit = p?.trial?.unit;
+      if (p && typeof p.trial?.value === 'number' && (unit === 'day' || unit === 'week' || unit === 'month' || unit === 'year')) {
+        trialBoughtRef.current = { trial: { value: p.trial.value, unit }, at: new Date(Number(p.at) || Date.now()) };
+        setTrialStarted(true);
+      }
+    } catch {
+      /* unreadable: general wording */
+    }
+  }, [monetization, activeUid]);
+
   const goNext = (from: OnboardingStep, extras?: { verifiedAge?: number | null }) =>
     advanceStep(nextStep(from, flowCtx), undefined, extras);
 
@@ -230,6 +255,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     completeOnboarding();
     const uid = uidOverride !== undefined ? uidOverride : activeUid;
     if (monetization && isValidUuid(uid)) {
+      try {
+        localStorage.removeItem(trialBoughtKey(uid));
+      } catch {
+        /* storage unavailable */
+      }
       // complete_onboarding(): the two answers + completion. Kept on the phone and retried at launch if it fails.
       void retryPendingAnswers(uid, answersRpc, localStorage).catch(() => {});
     }

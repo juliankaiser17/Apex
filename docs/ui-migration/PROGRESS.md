@@ -985,3 +985,11 @@ local trial reminder; behind `VITE_MONETIZATION_ENABLED`). Parts, each committed
 3. Existing-user trial offer host.
 4. `2026-12-10_app_config.sql` (`get_app_config()`: `min_supported_version_code`, `scan_tiers_live`) + update gate.
 5. Trial reminder (`@capacitor/local-notifications`).
+Done 2026-12-10, commits `0f230a8` `43f6f82` `6ab4538` `58662be` `686c0c9` + verification commit. Checks:
+`npm run test:onboarding` 83/83; `test-app-config-sql.mjs` 21/21; build + bundle audit pass; lint clean on the changed
+files; check:protected OK (740/740); test:scanner 12/15 (= baseline); test:ui:e2e 75/76 (the one failure, "location
+sharing (A2, B-8)", fails the same way on the base `af9ca6d`; "discovery (guest…)" flaked once, passed on rerun).
+Screenshots: `docs/ui-migration/visual-diff/onboarding/` (`node scripts/ui-migration/shots-onboarding-pro.mjs`).
+Device steps: `docs/ui-migration/test-runs/2026-12-10_trial-device-test.md`.
+Open: the Android side of `@capacitor/local-notifications` is added by the release script's Capacitor sync (rewrites
+protected generated files, not run here). Existing paywall / Home copy still says 30 / 10 scans (scans-left task).

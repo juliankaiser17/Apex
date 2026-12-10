@@ -48,7 +48,7 @@
   margin-right: 2px;
 }
 .apex-ui .ob-actions { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 8px; }
-.apex-ui .ob-cta { min-height: 56px; font-size: 17px; font-weight: 700; border-radius: 16px; }
+.apex-ui .ob-cta { min-height: 56px; font-size: 17px; font-weight: 700; border-radius: 16px; text-transform: none; letter-spacing: 0; }
 .apex-ui .ob-fine { font-size: 13px; line-height: 1.45; color: var(--apex-muted); margin: 0; text-align: center; }
 .apex-ui .ob-link {
   min-height: 44px;

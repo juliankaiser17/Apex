@@ -58,6 +58,7 @@ check('notification copy: no trial → no trial promise', notifVariant(false) ==
 check('zero price USD', formatZeroPrice('USD', 'en-US') === '$0.00', formatZeroPrice('USD', 'en-US'));
 check('zero price GBP', formatZeroPrice('GBP', 'en-GB') === '£0.00', formatZeroPrice('GBP', 'en-GB'));
 check('zero price INR', formatZeroPrice('INR', 'en-IN') === '₹0.00', formatZeroPrice('INR', 'en-IN'));
+check('zero price USD on a UK phone is "$0.00", not "US$0.00"', formatZeroPrice('USD', 'en-GB') === '$0.00', formatZeroPrice('USD', 'en-GB'));
 check('zero price: unknown currency code does not throw', typeof formatZeroPrice('NOTACODE', 'en-US') === 'string');
 const week = { value: 7, unit: 'day' } as const;
 check('fine print (USD)', trialFinePrint(week, '$59.99') === '7 days free, then $59.99/year. Auto-renews. Cancel anytime in Google Play.', trialFinePrint(week, '$59.99'));

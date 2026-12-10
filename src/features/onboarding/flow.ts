@@ -120,11 +120,15 @@ export function periodText(p: TrialPeriod): string {
 
 /** Zero in the store's currency for the "Try for …" button, e.g. "$0.00", "£0.00", "₹0.00". Never hardcoded. */
 export function formatZeroPrice(currency: string, locale?: string): string {
-  try {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(0);
-  } catch {
-    return `0.00 ${currency}`;
+  // narrowSymbol: "$0.00" for USD on a phone set to any English locale (not "US$0.00"), "£0.00", "₹0.00".
+  for (const currencyDisplay of ['narrowSymbol', 'symbol'] as const) {
+    try {
+      return new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay }).format(0);
+    } catch {
+      /* older engines without narrowSymbol, or an unknown code */
+    }
   }
+  return `0.00 ${currency}`;
 }
 
 /** Under the trial button: "7 days free, then $59.99/year. Auto-renews. Cancel anytime in Google Play." */
