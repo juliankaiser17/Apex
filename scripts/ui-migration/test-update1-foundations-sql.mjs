@@ -26,7 +26,11 @@ const COST_PARTS = [
 ].join('\n');
 const APEX_PRO = read('migrations/2026-11-22_apex_pro.sql');
 const MODERATION = read('migrations/2026-11-27_moderation.sql');
-const NEW = ['entitlement_status', 'scan_tiers', 'ranks', 'rank_points', 'profile_settings', 'block_gaps', 'feed_preferences'];
+// L6 as live in production (applied by the owner between 2026-12-08 and 2026-12-10, catalog read 2026-12-10): the
+// allow-list of 12 public profile columns + get_my_profile() with an empty search_path. Applied in the base build,
+// BEFORE every Update 1 migration, because that is the order production will see.
+const L6_LIVE = read('migrations/2026-12-08_profiles_public_columns.sql');
+const NEW =['entitlement_status', 'scan_tiers', 'ranks', 'rank_points', 'profile_settings', 'block_gaps', 'feed_preferences'];
 // Production order (owner, 2026-12-06): scan_tiers waits for the Update 1 app release, so it goes in last.
 const RELEASE = ['entitlement_status', 'ranks', 'rank_points', 'profile_settings', 'block_gaps', 'feed_preferences', 'scan_tiers'];
 const UP = Object.fromEntries(NEW.map(n => [n, read(`migrations/2026-12-06_${n}.sql`)]));
@@ -183,10 +187,14 @@ const one = r => r.rows[0];
 
 // ---------- build ----------
 await db.exec(STUB);
-for (const [name, sql] of [['cost_guards (sections 1, 3a, 3, 4)', `begin;\n${COST_PARTS}\ncommit;`], ['apex_pro', APEX_PRO], ['moderation', MODERATION]]) {
+for (const [name, sql] of [['cost_guards (sections 1, 3a, 3, 4)', `begin;\n${COST_PARTS}\ncommit;`], ['apex_pro', APEX_PRO], ['moderation', MODERATION],
+  ['L6 allow-list as live (2026-12-08_profiles_public_columns)', L6_LIVE]]) {
   const e = await err(() => db.exec(sql));
   check(`base migration applies: ${name}`, !e, e);
 }
+check('live L6 before Update 1: anon cannot read coins', !!(await err(() => as(null, `select coins from profiles limit 1`))));
+check('live L6 before Update 1: no table-level SELECT for anon / authenticated',
+  one(await db.query(`select not has_table_privilege('anon', 'public.profiles', 'select') and not has_table_privilege('authenticated', 'public.profiles', 'select') ok`)).ok);
 await db.exec(SEED);
 for (const n of NEW) {
   const e = await err(() => db.exec(UP[n]));
@@ -522,25 +530,37 @@ for (const n of RELEASE) {
 check('after re-apply: Pro rows back-filled from is_pro (A active)', one(await svc(`select status from apex_entitlements where user_id = '${A}'`)).status === 'active');
 
 // ==================================================================================================================
-section('Order: L6 profile_columns (column-level SELECT) applied BEFORE ranks / profile_settings');
-for (const n of ['profile_settings', 'rank_points', 'ranks']) {
-  const x = await err(() => db.exec(DOWN[n]));
-  check(`rollback ${n} (to re-apply after L6)`, !x, x);
-}
-for (const f of ['2026-11-22_get_my_profile.sql', '2026-11-22_profile_columns.sql']) {
-  const x = await err(() => db.exec(read(`migrations/${f}`)));
-  check(`apply ${f}`, !x, x);
-}
-check('L6 active: anon can no longer read coins', !!(await err(() => as(null, `select coins from profiles limit 1`))));
-for (const n of ['ranks', 'rank_points', 'profile_settings']) {
-  const x = await err(() => db.exec(UP[n]));
-  check(`apply ${n} after L6`, !x, x);
-}
-check('after L6: anon and users can read rank + visibility columns', rows(await as(null, `select username, rank, rank_tier, rank_points, rank_season_id, profile_visibility, hide_collection_value from profiles`)).length > 0
+// The whole suite above already ran on top of the live allow-list L6 (base build). This section covers the rest.
+section('L6 (live allow-list): Update 1 on top of it, and the allow-list re-applied after Update 1');
+const L6_PUBLIC_U1 = `select username, rank, rank_tier, rank_points, rank_season_id, profile_visibility, hide_collection_value from profiles`;
+check('Update 1 on live L6: anon and users can read rank + visibility columns', rows(await as(null, L6_PUBLIC_U1)).length > 0
   && rows(await as(B, `select rank, profile_visibility from profiles where id = '${A}'`)).length === 1);
-check('after L6: coins still private', !!(await err(() => as(B, `select coins from profiles`))));
+for (const col of ['coins', 'location_sharing', 'allow_hunts', 'daily_scans_count', 'last_scan_at']) {
+  check(`Update 1 on live L6: ${col} still private (anon and another user)`,
+    !!(await err(() => as(null, `select ${col} from profiles limit 1`))) && !!(await err(() => as(B, `select ${col} from profiles where id = '${A}'`))));
+}
+const myRow = one(await as(A, `select id, coins, location_sharing, profile_visibility, rank from get_my_profile()`));
+check('Update 1 on live L6: get_my_profile() returns the own full row, new columns included',
+  !!myRow && myRow.id === A && 'coins' in myRow && myRow.profile_visibility != null, JSON.stringify(myRow));
+check('Update 1 on live L6: anon cannot call get_my_profile()', !!(await err(() => as(null, `select * from get_my_profile()`))));
+const pubB = one(await as(B, `select get_public_profile('${A}') p`)).p;
+check('Update 1 on live L6: get_public_profile works for another user', !!pubB, JSON.stringify(pubB));
+// The allow-list's own self-check and dynamic grant, run after Update 1 (owner re-applies, or a rollback + re-apply)
+{
+  const x = await err(() => db.exec(L6_LIVE));
+  check('allow-list L6 re-applies cleanly after Update 1 (its self-check passes)', !x, x);
+}
+check('after L6 re-apply: Update 1 public columns still readable (dynamic grant)', rows(await as(null, L6_PUBLIC_U1)).length > 0);
+check('after L6 re-apply: coins still private', !!(await err(() => as(B, `select coins from profiles`))));
 const awL6 = await award(C, 600, 'after-l6');
-check('after L6: award_rank_points still updates the cache (600 -> Spotter 3)', awL6.rank === 'Spotter' && awL6.rank_tier === 3, JSON.stringify(awL6));
+check('after L6 re-apply: award_rank_points still updates the cache (600 -> Spotter 3)', awL6.rank === 'Spotter' && awL6.rank_tier === 3, JSON.stringify(awL6));
+// The old deny-list must never run again: it would re-open location_sharing, allow_hunts and every new column.
+{
+  const x = await err(() => db.exec(read('migrations/2026-11-22_profile_columns.sql')));
+  await db.exec('rollback').catch(() => {});
+  check('old 2026-11-22_profile_columns.sql refuses to run (SUPERSEDED guard)', !!x && /SUPERSEDED/.test(x), x || 'it ran');
+  check('after the refused deny-list: location_sharing still private', !!(await err(() => as(null, `select location_sharing from profiles limit 1`))));
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
