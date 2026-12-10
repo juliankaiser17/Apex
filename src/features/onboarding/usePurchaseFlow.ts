@@ -63,6 +63,10 @@ export function usePurchaseFlow(enabled: boolean, onDone: (d: PurchaseDone) => v
     }
     if (r.kind === 'offline') return setMessage(purchaseCopy.offline);
     if (r.kind === 'failed') return setMessage(r.message);
+    const trial = pkg.kind === 'annual' ? pkg.trialPeriod : null;
+    // Reminder first (needs notification permission; onboarding schedules it again once it is granted), then the
+    // server check, so its first "not Pro yet" falls inside the reminder's grace period.
+    if (trial) await import('../pro/trialReminder').then(m => m.scheduleTrialReminder(trial)).catch(() => false);
     void waitForServerPro().catch(() => {});
     doneRef.current({ trialStarted: Boolean(pkg.kind === 'annual' && pkg.trialPeriod), pending: false, pkg });
   }, [busy]);

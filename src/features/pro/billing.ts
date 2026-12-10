@@ -217,6 +217,21 @@ export async function restore(): Promise<PurchaseOutcome> {
   }
 }
 
+/** RevenueCat's view of apex_pro for the trial reminder (will it renew, is it still the trial); null = unknown. */
+export async function getProEntitlementInfo(): Promise<{ active: boolean; willRenew: boolean; periodType: string | null } | null> {
+  if (!usesRevenueCat()) return null;
+  try {
+    const { P: p } = await rc();
+    const { customerInfo } = await withTimeout(p.getCustomerInfo(), 15000, 'Reading your plan');
+    const e = customerInfo.entitlements.active[PRO_ENTITLEMENT_ID];
+    return e
+      ? { active: true, willRenew: Boolean(e.willRenew), periodType: e.periodType ?? null }
+      : { active: false, willRenew: false, periodType: null };
+  } catch {
+    return null;
+  }
+}
+
 /** Google Play's own subscription page (cancel, change plan, payment method). */
 export function manageSubscriptionUrl(): string {
   return `https://play.google.com/store/account/subscriptions?package=${PLAY_PACKAGE}`;

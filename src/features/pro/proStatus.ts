@@ -12,7 +12,14 @@
 import { create } from 'zustand';
 import { isValidUuid, supabase } from '../../lib/supabase';
 import { useApexStore } from '../../store/useApexStore';
+import { isMonetizationEnabled } from '../../ui/flags';
 import { billingLogIn, billingLogOut, restore } from './billing';
+
+/** Trial reminder (Update 1): drop it once the trial is cancelled, converted or Pro ended. Lazy: Android only. */
+const syncReminder = (serverPro: boolean | null) => {
+  if (!isMonetizationEnabled()) return;
+  void import('./trialReminder').then(m => m.syncTrialReminder(serverPro)).catch(() => {});
+};
 
 export type ProState = { userId: string | null; isPro: boolean; expiresAt: string | null; checked: boolean };
 export const useProStatus = create<ProState>(() => ({ userId: null, isPro: false, expiresAt: null, checked: false }));
@@ -37,11 +44,13 @@ export async function refreshProStatus(): Promise<ProState> {
   if (signedInId() !== uid) return useProStatus.getState(); // signed out or switched meanwhile
   if (error) {
     useProStatus.setState(s => ({ ...s, userId: uid, checked: true, isPro: s.userId === uid ? s.isPro : false }));
+    syncReminder(null);
     return useProStatus.getState();
   }
   const exp = data?.pro_expires_at ? String(data.pro_expires_at) : null;
   const isPro = Boolean(data?.is_pro) && !!exp && new Date(exp).getTime() > Date.now();
   useProStatus.setState({ userId: uid, isPro, expiresAt: isPro ? exp : null, checked: true });
+  syncReminder(isPro);
   return useProStatus.getState();
 }
 

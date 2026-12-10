@@ -159,8 +159,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
   const [monetization] = useState(isMonetizationEnabled);
   const pro = useProStatus();
   const isPro = pro.checked && pro.userId === activeUid && pro.isPro;
+  const trialBoughtRef = useRef<{ trial: NonNullable<PurchaseDone['pkg']>['trialPeriod']; at: Date } | null>(null);
   const purchaseFlow = usePurchaseFlow(isOpen && monetization && activeUid !== null, (d: PurchaseDone) => {
     setTrialStarted(d.trialStarted);
+    if (d.trialStarted && d.pkg?.trialPeriod) trialBoughtRef.current = { trial: d.pkg.trialPeriod, at: new Date() };
     advanceStep('notif_perm');
   });
   const [plansRequested, setPlansRequested] = useState(false);
@@ -822,6 +824,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         }
       } catch (e) {
         console.warn('Notification permission request error:', e);
+      }
+      // "We'll remind you before your trial ends": scheduled now that the permission is (probably) granted.
+      const bought = trialBoughtRef.current;
+      if (monetization && bought?.trial) {
+        void import('../../features/pro/trialReminder').then(m => m.scheduleTrialReminder(bought.trial!, bought.at)).catch(() => {});
       }
     }
     goNext('notif_perm');

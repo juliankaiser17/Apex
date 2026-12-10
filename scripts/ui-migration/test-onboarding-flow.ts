@@ -5,6 +5,7 @@ import { normalizeAnswers, pendingKey, retryPendingAnswers, rpcArgs, submitAnswe
 import { CONFIG_CACHE_KEY, needsUpdate, parseConfig, resolveConfig } from '../../src/features/update/appConfig';
 import { NO_PERKS_LINE, PRO_PERKS, SCAN_TIERS, visiblePerks } from '../../src/features/pro/proPerks';
 import { markTrialOfferSeen, offerSeenKey, shouldShowTrialOffer, type OfferCtx } from '../../src/features/pro/trialOffer';
+import { reminderAt, shouldKeepReminder, syncReminder, TRIAL_REMINDER_ID, type EntitlementInfo } from '../../src/features/pro/trialReminderLogic';
 
 let passed = 0;
 let failed = 0;
@@ -151,6 +152,63 @@ check('never for guests', !shouldShowTrialOffer({ ...oc, uid: null }, new MemKV(
 check('never with the flag off', !shouldShowTrialOffer({ ...oc, monetization: false }, new MemKV()));
 check('never during onboarding', !shouldShowTrialOffer({ ...oc, onboardingCompleted: false }, new MemKV()));
 check('no storage: not shown (a dismissal could not be remembered)', !shouldShowTrialOffer(oc, new BrokenKV()));
+
+// ---------- trial reminder ----------
+{
+  const start = new Date('2026-12-10T12:00:00Z');
+  const at7 = reminderAt(start, { value: 7, unit: 'day' });
+  check('reminder: 7-day trial → day 5 (2 days before the end)', at7?.toISOString() === '2026-12-15T12:00:00.000Z', at7?.toISOString());
+  check('reminder: 1-week trial → day 5', reminderAt(start, { value: 1, unit: 'week' })?.toISOString() === '2026-12-15T12:00:00.000Z');
+  check('reminder: 3-day trial → day 1', reminderAt(start, { value: 3, unit: 'day' })?.toISOString() === '2026-12-11T12:00:00.000Z');
+  check('reminder: 2-day trial → none', reminderAt(start, { value: 2, unit: 'day' }) === null);
+
+  const inTrial = { active: true, willRenew: true, periodType: 'TRIAL' };
+  check('keep: in trial and will renew', shouldKeepReminder(inTrial, true));
+  check('remove: trial cancelled (will-renew off)', !shouldKeepReminder({ ...inTrial, willRenew: false }, true));
+  check('remove: trial turned into a paid period', !shouldKeepReminder({ ...inTrial, periodType: 'NORMAL' }, true));
+  check('remove: Pro ended (entitlement inactive)', !shouldKeepReminder({ active: false, willRenew: false, periodType: null }, false));
+  check('store answer wins over a lagging server "not Pro" right after purchase', shouldKeepReminder(inTrial, false, true));
+  check('store unknown, server not Pro, scheduled long ago → remove', !shouldKeepReminder(null, false, false));
+  check('store unknown, server not Pro yet, just scheduled → keep (webhook lag)', shouldKeepReminder(null, false, true));
+  check('store unknown, server unknown → keep', shouldKeepReminder(null, null));
+
+  const fakeNotifier = (info: EntitlementInfo, serverPro: boolean | null, recentlyScheduled = false) => {
+    const pending = new Set([TRIAL_REMINDER_ID]);
+    return {
+      pending,
+      deps: {
+        serverPro,
+        recentlyScheduled,
+        getInfo: async () => info,
+        pendingIds: async () => [...pending],
+        cancel: async (id: number) => { pending.delete(id); },
+      },
+    };
+  };
+  {
+    const n = fakeNotifier({ ...inTrial, willRenew: false }, true);
+    const r = await syncReminder(n.deps);
+    check('trial cancelled → reminder removed', r === 'removed' && !n.pending.has(TRIAL_REMINDER_ID));
+  }
+  {
+    const n = fakeNotifier(inTrial, true);
+    check('still in trial → reminder kept', (await syncReminder(n.deps)) === 'kept' && n.pending.has(TRIAL_REMINDER_ID));
+  }
+  {
+    const n = fakeNotifier({ active: false, willRenew: false, periodType: null }, false);
+    check('Pro ended → reminder removed', (await syncReminder(n.deps)) === 'removed' && n.pending.size === 0);
+  }
+  {
+    const n = fakeNotifier(null, null);
+    n.deps.getInfo = async () => { throw new Error('offline'); };
+    check('store throws (offline) → kept', (await syncReminder(n.deps)) === 'kept');
+  }
+  {
+    const n = fakeNotifier(inTrial, true);
+    n.pending.clear();
+    check('nothing scheduled → nothing to do', (await syncReminder(n.deps)) === 'none');
+  }
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
