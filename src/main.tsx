@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import 'leaflet/dist/leaflet.css';
 import App from './App.tsx';
+import UpdateGate from './features/update/UpdateGate';
 import './index.css';
 import { preloadAuthStorage } from './lib/capacitorStorage';
 import { useApexStore } from './store/useApexStore';
@@ -21,6 +22,7 @@ if (!devGallery) preloadAuthStorage().then(() => {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <App />
+      <UpdateGate />
     </React.StrictMode>,
   );
 }).catch(() => {
@@ -28,6 +30,7 @@ if (!devGallery) preloadAuthStorage().then(() => {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <App />
+      <UpdateGate />
     </React.StrictMode>,
   );
 });

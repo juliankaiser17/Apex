@@ -38,9 +38,10 @@ phone's saved copy. The server still enforces the saved setting. Fixed in the ap
 | 1c | ~~**L6** `2026-12-08_profiles_public_columns.sql` (allow-list)~~ | **DONE** (replaces old row 3; `APPLY_profiles_public_columns.md`) | — |
 | 1d | **`2026-12-08_profiles_clear_coordinates.sql`** | any time: every stored value is `0, 0`, nothing reads them (see "Coordinate clean-up" below) | 1c |
 | 1e | **`2026-12-10_revenuecat_entitlement_id.sql`** (RevenueCat entitlement `apex_pro`, not `pro`) | **before monetization is switched on**, and before `entitlement_status` | `apex_pro` (live). Guide: `APPLY_revenuecat_entitlement_id.md` |
+| 1f | **`2026-12-10_app_config.sql`** (`get_app_config()`: minimum versionCode `32`, `scan_tiers_live` `false`) | before the Update 1 build ships; blocks nobody | 1e; `apex_settings` (cost_guards, live). Guide: `APPLY_app_config.md` |
 | 2 | Update 1: `entitlement_status` → `ranks` → `rank_points` → `profile_settings` → `block_gaps` → `feed_preferences` | whenever you approve | each file's APPLY guide; `entitlement_status` after 1e |
 | ~~3~~ | ~~**L6 step 2** `2026-11-22_profile_columns.sql`~~ | **NEVER**: superseded by 1c, and the file now refuses to run | — |
-| 4 | Update 1: `scan_tiers` | **with the Update 1 app release**, and only after the `/api/analyze` build that knows `USER_MONTHLY_LIMIT_EXCEEDED` is deployed on Vercel | `entitlement_status` |
+| 4 | Update 1: `scan_tiers` | **with the Update 1 app release**, and only after the `/api/analyze` build that knows `USER_MONTHLY_LIMIT_EXCEEDED` is deployed on Vercel; **same step:** `scan_tiers_live = 'true'` (`APPLY_app_config.md`) | `entitlement_status`, 1f |
 
 B-5 and Update 1 do not touch the same objects: B-5 adds garage columns + a trigger; `record_car_scan` then writes
 `'xp'` ledger rows, which the widened currency constraint (`rank_points`) still allows; its rows pass the
