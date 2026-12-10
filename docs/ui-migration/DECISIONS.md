@@ -732,6 +732,22 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
 - **Testing:** PGlite with live-shaped stubs (`test-update1-foundations-sql.mjs`), no CLI / Docker. Types hand-written
   for new / changed parts only (`src/types/dbUpdate1.ts`). Nothing applied to production.
 
+### D51 RevenueCat entitlement id is `apex_pro`, not `pro` (owner, 2026-12-10)
+- Replaces "entitlement `pro`" in D28. RevenueCat: entitlement `apex_pro`; offering `default` with Monthly =
+  `apex_pro_monthly:monthly` and Annual = `apex_pro_annual:annual`, free trial on annual only. (D50's "product
+  `apex_pro`, base plan `monthly`" was test-fixture wording; the real Play ids are the two above.)
+- One constant: `PRO_ENTITLEMENT_ID` in `src/features/pro/proEntitlement.ts`. `billing.ts` checks it after purchase and
+  restore. The unused `PRO_PRODUCTS` is removed: products come only from the offering.
+- Server: Pro is decided only in `apex_apply_revenuecat_event()`. The webhook forwards events unchanged. New migration
+  `2026-12-10_revenuecat_entitlement_id.sql` changes the one live literal (`'pro'` → `'apex_pro'`); Update 1's
+  `entitlement_status.sql` and its rollback use `apex_pro` too. SQL cannot import the constant, so
+  `test-revenuecat-entitlement-sql.mjs` fails if any SQL copy disagrees with it.
+- `proStatus.ts` and the paywall never check the entitlement id: they read the server's `apex_entitlements`
+  (`is_pro`, `pro_expires_at`) and the purchase outcome. No change there.
+- Historical files stay as applied: `2026-11-22_apex_pro.sql` (and `test-apex-pro-sql.mjs`,
+  `test-creator-attribution-sql.mjs`, which test that file alone) keep `pro`; the 2026-12-10 migration is the change
+  on top. Not applied to production; must be live before purchases are switched on.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

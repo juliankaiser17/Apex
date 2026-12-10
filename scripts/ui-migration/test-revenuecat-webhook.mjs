@@ -11,6 +11,9 @@ import handler, { safeEqual, verifySignature } from '../../api/revenuecat-webhoo
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MIGRATION = fs.readFileSync(path.join(repo, 'docs/ui-migration/db/migrations/2026-11-22_apex_pro.sql'), 'utf8');
+// Entitlement id `apex_pro` (2026-12-10): applied on top of the live function, as production will have it.
+const RC_ENTITLEMENT_FIX = fs.readFileSync(path.join(repo, 'docs/ui-migration/db/migrations/2026-12-10_revenuecat_entitlement_id.sql'), 'utf8');
+const { PRO_ENTITLEMENT_ID } = await import('../../src/features/pro/proEntitlement.ts');
 
 let passed = 0;
 let failed = 0;
@@ -20,6 +23,8 @@ const check = (name, ok, detail = '') => {
 };
 
 const U = '00000000-0000-4000-8000-0000000000aa';
+const U_ENT_YES = '00000000-0000-4000-8000-0000000000ab';
+const U_ENT_NO = '00000000-0000-4000-8000-0000000000ac';
 const AUTH = 'Bearer fixture-webhook-auth-7f3a';
 const SIGN = 'fixture-signing-secret-91c2';
 const SERVICE = 'fixture-service-role';
@@ -38,9 +43,10 @@ create table public.apex_settings (key text primary key, value text not null, up
 create table public.apex_entitlements (user_id uuid primary key references public.profiles (id) on delete cascade,
   is_pro boolean not null default false, pro_expires_at timestamptz, product_id text, store text, environment text,
   updated_at timestamptz not null default now());
-insert into public.profiles values ('${U}');
+insert into public.profiles values ('${U}'), ('${U_ENT_YES}'), ('${U_ENT_NO}');
 grant service_role to postgres;`);
 await db.exec(MIGRATION);
+await db.exec(RC_ENTITLEMENT_FIX);
 
 const rpcCalls = [];
 let dbMode = 'ok';
@@ -76,7 +82,7 @@ function event(o = {}) {
     api_version: '1.0',
     event: {
       id: o.id ?? crypto.randomUUID(), type: o.type ?? 'INITIAL_PURCHASE', app_user_id: o.user ?? U,
-      product_id: 'apex_pro_monthly', entitlement_ids: ['pro'], period_type: 'NORMAL', environment: o.env ?? 'PRODUCTION',
+      product_id: 'apex_pro_monthly:monthly', entitlement_ids: o.ents ?? [PRO_ENTITLEMENT_ID], period_type: 'NORMAL', environment: o.env ?? 'PRODUCTION',
       purchased_at_ms: Date.now() - 1000, expiration_at_ms: Date.now() + 30 * 86400000, event_timestamp_ms: o.ts ?? Date.now(),
       store: 'PLAY_STORE', transaction_id: 'GPA.9', original_transaction_id: 'GPA.9', price: o.price ?? 4.99, currency: 'GBP',
       subscriber_attributes: { $email: { value: 'fan@example.com' } },
@@ -113,7 +119,7 @@ function call({ body, headers = {}, method = 'POST', as = 'stream' } = {}) {
     Promise.resolve(handler(req, res, fakeFetch)).catch(e => resolve({ status: 'threw', body: String(e) }));
   });
 }
-const isPro = async () => (await db.query('select coalesce(bool_or(is_pro and pro_expires_at > now()), false) p from public.apex_entitlements where user_id = $1', [U])).rows[0].p;
+const isPro = async (user = U) => (await db.query('select coalesce(bool_or(is_pro and pro_expires_at > now()), false) p from public.apex_entitlements where user_id = $1', [user])).rows[0].p;
 
 const env = (o) => {
   for (const k of ['REVENUECAT_WEBHOOK_AUTH', 'REVENUECAT_WEBHOOK_SIGNING_SECRET', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_URL']) delete process.env[k];
@@ -201,6 +207,21 @@ await quietly(async () => {
   r = await call({ body: event({ id: 'wh-sig3', type: 'TEST' }), as: 'parsed', headers: { 'x-revenuecat-webhook-signature': 't=1,v1=00' } });
   check('signing secret set but raw body unavailable -> 500 (retry), never accepted unchecked', r.status === 500);
   check('verifySignature: rejects garbage headers', !verifySignature('', Buffer.from('x'), SIGN) && !verifySignature('v1=ab', Buffer.from('x'), SIGN) && !verifySignature('t=abc,v1=ab', Buffer.from('x'), SIGN));
+});
+
+// ---- entitlement id (owner, 2026-12-10): RevenueCat's entitlement is `apex_pro` (PRO_ENTITLEMENT_ID) ----
+await quietly(async () => {
+  env(BASE);
+  check(`shared constant is apex_pro`, PRO_ENTITLEMENT_ID === 'apex_pro');
+  let r = await call({ body: event({ id: 'wh-ent-yes', type: 'INITIAL_PURCHASE', user: U_ENT_YES, ents: [PRO_ENTITLEMENT_ID] }) });
+  check(`event with entitlement ${PRO_ENTITLEMENT_ID} -> 200 applied, is_pro = true`,
+    r.status === 200 && r.body.outcome === 'applied' && await isPro(U_ENT_YES), JSON.stringify(r.body));
+  r = await call({ body: event({ id: 'wh-ent-no', type: 'INITIAL_PURCHASE', user: U_ENT_NO, ents: ['pro'] }) });
+  check(`event without ${PRO_ENTITLEMENT_ID} (old id 'pro') -> 200 not_pro, is_pro stays false`,
+    r.status === 200 && r.body.outcome === 'not_pro' && !(await isPro(U_ENT_NO)), JSON.stringify(r.body));
+  r = await call({ body: event({ id: 'wh-ent-other', type: 'INITIAL_PURCHASE', user: U_ENT_NO, ents: ['something_else'] }) });
+  check(`event with another entitlement only -> not_pro, is_pro stays false`,
+    r.status === 200 && r.body.outcome === 'not_pro' && !(await isPro(U_ENT_NO)), JSON.stringify(r.body));
 });
 
 // ---- logs ----

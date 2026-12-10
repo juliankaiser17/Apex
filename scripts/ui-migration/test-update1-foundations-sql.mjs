@@ -30,6 +30,10 @@ const MODERATION = read('migrations/2026-11-27_moderation.sql');
 // allow-list of 12 public profile columns + get_my_profile() with an empty search_path. Applied in the base build,
 // BEFORE every Update 1 migration, because that is the order production will see.
 const L6_LIVE = read('migrations/2026-12-08_profiles_public_columns.sql');
+// RevenueCat entitlement id fix (2026-12-10), applied before entitlement_status as in production. The id comes from
+// the app's one constant.
+const RC_ENTITLEMENT_FIX = read('migrations/2026-12-10_revenuecat_entitlement_id.sql');
+const { PRO_ENTITLEMENT_ID } = await import('../../src/features/pro/proEntitlement.ts');
 const NEW =['entitlement_status', 'scan_tiers', 'ranks', 'rank_points', 'profile_settings', 'block_gaps', 'feed_preferences'];
 // Production order (owner, 2026-12-06): scan_tiers waits for the Update 1 app release, so it goes in last.
 const RELEASE = ['entitlement_status', 'ranks', 'rank_points', 'profile_settings', 'block_gaps', 'feed_preferences', 'scan_tiers'];
@@ -187,7 +191,8 @@ const one = r => r.rows[0];
 
 // ---------- build ----------
 await db.exec(STUB);
-for (const [name, sql] of [['cost_guards (sections 1, 3a, 3, 4)', `begin;\n${COST_PARTS}\ncommit;`], ['apex_pro', APEX_PRO], ['moderation', MODERATION],
+for (const [name, sql] of [['cost_guards (sections 1, 3a, 3, 4)', `begin;\n${COST_PARTS}\ncommit;`], ['apex_pro', APEX_PRO],
+  ['RevenueCat entitlement id fix (2026-12-10)', RC_ENTITLEMENT_FIX], ['moderation', MODERATION],
   ['L6 allow-list as live (2026-12-08_profiles_public_columns)', L6_LIVE]]) {
   const e = await err(() => db.exec(sql));
   check(`base migration applies: ${name}`, !e, e);
@@ -225,18 +230,21 @@ check('plan column follows status', one(await svc(`select plan from apex_entitle
 
 const ms = d => Date.now() + d * 86400000;
 const ev = (o) => svc(`select apex_apply_revenuecat_event($1::jsonb) r`, [JSON.stringify({ environment: 'PRODUCTION', store: 'PLAY_STORE',
-  product_id: 'apex_pro:monthly', entitlement_ids: ['pro'], app_user_id: D, ...o })]).then(r => r.rows[0].r);
+  // the real Play ids (owner, 2026-12-10): the trial is on the annual plan only
+  product_id: 'apex_pro_annual:annual', entitlement_ids: [PRO_ENTITLEMENT_ID], app_user_id: D, ...o })]).then(r => r.rows[0].r);
 const ent = u => svc(`select *, is_pro('${u}') as pro_now from apex_entitlements where user_id = '${u}'`).then(one);
 let t = Date.now() - 60000;
 let r = await ev({ id: 'e1', type: 'INITIAL_PURCHASE', period_type: 'TRIAL', event_timestamp_ms: t++, purchased_at_ms: t, expiration_at_ms: ms(7) });
 let e = await ent(D);
 check('trial purchase -> in_trial, Pro', r.outcome === 'applied' && e.status === 'in_trial' && e.pro_now && e.is_pro && e.plan === 'pro', JSON.stringify({ r, s: e.status }));
-check('product apex_pro / base plan monthly / offer trial-7d / source google_play',
-  e.product_id === 'apex_pro' && e.base_plan_id === 'monthly' && e.offer_id === 'trial-7d' && e.source === 'google_play',
+check('product apex_pro_annual / base plan annual / offer trial-7d / source google_play',
+  e.product_id === 'apex_pro_annual' && e.base_plan_id === 'annual' && e.offer_id === 'trial-7d' && e.source === 'google_play',
   JSON.stringify([e.product_id, e.base_plan_id, e.offer_id, e.source]));
 check('trial_ends_at and current_period_ends_at set, auto_renewing', !!e.trial_ends_at && !!e.current_period_ends_at && e.auto_renewing === true);
 r = await ev({ id: 'e1', type: 'INITIAL_PURCHASE', period_type: 'TRIAL', event_timestamp_ms: t, expiration_at_ms: ms(7) });
 check('same event id twice -> duplicate, nothing changes', r.status === 'duplicate');
+r = await ev({ id: 'e1-old-id', type: 'INITIAL_PURCHASE', app_user_id: E, entitlement_ids: ['pro'], event_timestamp_ms: t++, expiration_at_ms: ms(30) });
+check(`entitlement 'pro' only (not ${PRO_ENTITLEMENT_ID}) -> not_pro, no Pro`, r.outcome === 'not_pro' && one(await svc(`select is_pro('${E}') v`)).v === false, JSON.stringify(r));
 await ev({ id: 'e2', type: 'RENEWAL', period_type: 'NORMAL', event_timestamp_ms: t++, expiration_at_ms: ms(37) });
 e = await ent(D);
 check('renewal after trial -> active, offer kept', e.status === 'active' && e.pro_now && e.offer_id === 'trial-7d');

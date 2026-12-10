@@ -2,6 +2,9 @@
 //
 // Checks that the request is from RevenueCat, then hands the event to apex_apply_revenuecat_event() (service role),
 // which stores it once and is the only writer of apex_entitlements (Pro, the 30-scan cap, badges).
+// Pro or not is decided there, in one place: an event counts for Pro only if its entitlement_ids include `apex_pro`
+// (PRO_ENTITLEMENT_ID, src/features/pro/proEntitlement.ts; migration 2026-12-10_revenuecat_entitlement_id.sql).
+// Other events are stored with outcome `not_pro`. This file forwards the event unchanged and never decides it itself.
 //
 // Env (Vercel, server only; never in the app, never logged):
 //   REVENUECAT_WEBHOOK_AUTH            required. The exact Authorization header value set in RevenueCat's webhook settings.

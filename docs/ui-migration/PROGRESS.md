@@ -951,3 +951,12 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
   - `check:protected` OK (740/740).
   - `test:scanner` 12/15 = baseline (`test-runs/scanner-2026-12-10T02-39-00-875Z`).
 - **Push:** not done from here: the guard hook denies `git push`. Owner pushes.
+- **RevenueCat entitlement `apex_pro` (DECISIONS D51):** the live `apex_apply_revenuecat_event` only grants Pro for
+  `pro`, so real purchases would be `not_pro`. Fix:
+  - `PRO_ENTITLEMENT_ID` (`src/features/pro/proEntitlement.ts`); `billing.ts` uses it; `PRO_PRODUCTS` removed.
+  - New migration `2026-12-10_revenuecat_entitlement_id.sql` + rollback + `APPLY_revenuecat_entitlement_id.md`
+    (**not applied**; apply before purchases are switched on and before `entitlement_status`).
+  - `entitlement_status.sql` + rollback use `apex_pro`.
+  - Tests: new `test-revenuecat-entitlement-sql` 19/19; `test-revenuecat-webhook` 35/35 (an `apex_pro` event sets
+    `is_pro = true`, `pro` / other do not); `test-update1-foundations-sql` 200/200 (fix in the base build; real ids
+    `apex_pro_annual:annual`; a `pro`-only event is `not_pro`).

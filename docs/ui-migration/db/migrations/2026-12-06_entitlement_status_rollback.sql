@@ -1,5 +1,6 @@
 -- Undo 2026-12-06_entitlement_status.sql. Restores apex_pro_active and apex_apply_revenuecat_event exactly as
--- 2026-11-21_cost_guards.sql / 2026-11-22_apex_pro.sql define them, then drops is_pro() and the new columns.
+-- 2026-11-21_cost_guards.sql / 2026-11-22_apex_pro.sql define them, with the one change of
+-- 2026-12-10_revenuecat_entitlement_id.sql (entitlement `apex_pro`), then drops is_pro() and the new columns.
 -- Rows keep is_pro / pro_expires_at (the webhook kept them up to date), so Pro users stay Pro.
 -- Note: anything that calls is_pro() (2026-12-06_scan_tiers.sql) must be rolled back FIRST.
 begin;
@@ -96,7 +97,7 @@ begin
   elsif v_type <> 'TRANSFER' and v_user is null then
     v_outcome := 'unmapped_user';
   elsif v_type <> 'TRANSFER' and jsonb_typeof(v_ents) = 'array' and jsonb_array_length(v_ents) > 0
-        and not (v_ents ? 'pro') then
+        and not (v_ents ? 'apex_pro') then
     v_outcome := 'not_pro';
   elsif v_type not in ('INITIAL_PURCHASE', 'RENEWAL', 'UNCANCELLATION', 'SUBSCRIPTION_EXTENDED',
                        'NON_RENEWING_PURCHASE', 'CANCELLATION', 'EXPIRATION', 'BILLING_ISSUE', 'TRANSFER') then

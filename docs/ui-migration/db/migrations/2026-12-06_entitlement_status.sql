@@ -200,7 +200,7 @@ begin
   elsif v_type <> 'TRANSFER' and v_user is null then
     v_outcome := 'unmapped_user';
   elsif v_type <> 'TRANSFER' and jsonb_typeof(v_ents) = 'array' and jsonb_array_length(v_ents) > 0
-        and not (v_ents ? 'pro') then
+        and not (v_ents ? 'apex_pro') then  -- RevenueCat entitlement id (2026-12-10; PRO_ENTITLEMENT_ID)
     v_outcome := 'not_pro';
   elsif v_type not in ('INITIAL_PURCHASE', 'RENEWAL', 'UNCANCELLATION', 'SUBSCRIPTION_EXTENDED',
                        'NON_RENEWING_PURCHASE', 'CANCELLATION', 'EXPIRATION', 'BILLING_ISSUE', 'TRANSFER') then

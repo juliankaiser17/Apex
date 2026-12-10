@@ -13,6 +13,7 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { isMonetizationEnabled } from '../../ui/flags';
+import { PRO_ENTITLEMENT_ID } from './proEntitlement';
 
 export type ProPackage = {
   id: string;
@@ -31,8 +32,8 @@ export type PurchaseOutcome =
   | { kind: 'failed'; message: string };
 
 export const PLAY_PACKAGE = 'org.juliankaiser.apex';
-export const PRO_PRODUCTS = { monthly: 'apex_pro_monthly', annual: 'apex_pro_annual' } as const;
-const ENTITLEMENT = 'pro';
+// Products are not named here: they come from RevenueCat's "default" offering (Monthly = apex_pro_monthly:monthly,
+// Annual = apex_pro_annual:annual, trial on annual only). See proEntitlement.ts.
 
 export function isProBillingEnabled(): boolean {
   if (!isMonetizationEnabled()) return false;
@@ -176,7 +177,7 @@ export async function purchase(pkg: ProPackage): Promise<PurchaseOutcome> {
     const aPackage = current?.availablePackages.find(x => x.identifier === pkg.id);
     if (!aPackage) return { kind: 'failed', message: 'This plan isn’t available right now.' };
     const { customerInfo } = await p.purchasePackage({ aPackage });
-    return { kind: 'success', proNow: Boolean(customerInfo.entitlements.active[ENTITLEMENT]) };
+    return { kind: 'success', proNow: Boolean(customerInfo.entitlements.active[PRO_ENTITLEMENT_ID]) };
   } catch (err) {
     return errorOutcome(err);
   }
@@ -187,7 +188,7 @@ export async function restore(): Promise<PurchaseOutcome> {
   try {
     const { P: p } = await rc();
     const { customerInfo } = await p.restorePurchases();
-    return { kind: 'success', proNow: Boolean(customerInfo.entitlements.active[ENTITLEMENT]) };
+    return { kind: 'success', proNow: Boolean(customerInfo.entitlements.active[PRO_ENTITLEMENT_ID]) };
   } catch (err) {
     const o = errorOutcome(err);
     return o.kind === 'cancelled' ? { kind: 'failed', message: 'Restore didn’t finish. Try again.' } : o;
