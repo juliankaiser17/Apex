@@ -748,6 +748,22 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
   `test-creator-attribution-sql.mjs`, which test that file alone) keep `pro`; the 2026-12-10 migration is the change
   on top. Not applied to production; must be live before purchases are switched on.
 
+### D52 UI refresh scope, Profile direction, photo licences (owner, 2026-12-10; review page `redesign/refresh/index.html`)
+- **Scope:** level 1 (new Update 1 screens as the showcase, D49 kept) ships with Update 1. Level 2 (tokens, cleanup) only
+  if ahead, else 1.1. Level 3 (real refresh) is Update 2. Plan doc section "UI refresh scope".
+- **Profile in Update 1:** Direction A's rank plate (hexagon badge with tier chevrons, large rank-points number, ladder
+  bar, stats without boxes) plus Direction B's cover (the user's rarest card photo across the top). Black and white.
+- **Rank colours (Direction C) move to Update 2**, together with a D49 amendment (rank colours in the badge, ladder and
+  rank bar only) and one rarity palette replacing today's three (D49 dots, `src/ui/tokens.ts` `rarity`, `RARITY_CONFIG`).
+- **Small fixes added to Update 1:**
+  - Remove the Profile avatar glow (`profile.css` `.pf-glow` and its glow shadow).
+  - Show Daily Spotlight once on Home.
+  - The card view gets one close action.
+  - Garage filter chips use the D49 rarity dots, not `RARITY_CONFIG`.
+- **Photos in shipped screens:** only the owner's own photos, partner photos the owner provides, CC0 images, or users'
+  own scans. No CC BY or CC BY-SA images (CarNET test set, Wikimedia) in the app. Docs and review pages may show them
+  with credits.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

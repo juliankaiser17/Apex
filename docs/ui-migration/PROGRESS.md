@@ -960,3 +960,18 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
   - Tests: new `test-revenuecat-entitlement-sql` 19/19; `test-revenuecat-webhook` 35/35 (an `apex_pro` event sets
     `is_pro = true`, `pro` / other do not); `test-update1-foundations-sql` 200/200 (fix in the base build; real ids
     `apex_pro_annual:annual`; a `pro`-only event is `not_pro`).
+
+### 2026-12-10: UI refresh audit and Profile + rank badge directions (docs only, no app code)
+- **Screens:** 375×812 @2x, light, offline with fixture data, photos from `carnet-test/`: `visual-diff/refresh-audit/`
+  (home, home-full, garage, card-detail, settings, profile, profile-full). The capture script was a scratch file built
+  on `offline-browser.mjs`; the scanner was never opened.
+- **Review page:** `redesign/refresh/index.html` (screens, causes, Directions A rank plate / B showcase / C earned
+  colour, rank-vs-rarity colour rules). Published privately as the "Apex UI refresh" artifact.
+- **Found (not fixed):** D49 leftovers. The Profile avatar still has a yellow glow (`profile.css` `.pf-glow`). There are
+  three rarity palettes at once: the D49 dots, `src/ui/tokens.ts` `rarity` (Profile rarest cards, violet Epic) and
+  `RARITY_CONFIG` (Garage filter chips). Home shows Daily Spotlight twice. The card view has three ways to close it.
+- **Scope:** levels 1–3 added to the Update 1 plan doc ("UI refresh scope", under Build order). Level 1 rides with
+  Update 1, level 2 only if ahead, level 3 = Update 2. Direction C needs a D49 amendment plus a single rarity palette first.
+- **Owner decision (same day, DECISIONS D52):** Profile = A's rank plate + B's rarest-card cover. C's colours go to
+  Update 2 (D49 amendment + one rarity palette). Four small fixes added to Update 1: avatar glow, Daily Spotlight once,
+  one close action on the card view, Garage chips on D49 dots. Photos in shipped screens: own, partner or CC0 only.

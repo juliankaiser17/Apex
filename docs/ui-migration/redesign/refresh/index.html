@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apex UI refresh</title>
+<meta name="claude:search" content="A design review page for a car-spotting app: today's screens at phone width, the specific reasons they feel flat, and three mock-up directions for a Profile screen with a rank badge. Phone-frame mock-ups, a rank ladder in colour beside rarity colours, and a hue map showing which colours belong to which system.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a studio review board, plain and direct, like the app it reviews (D49).
+   IDEA: the page behaves like a pinned design crit: screens up top, findings, then three phones side by side.
+   PICTURE: the three Profile phones, drawn live in HTML/SVG, plus a hue map for the colour rules.
+   COLOUR and TYPE: white and ink, Manrope only, #ffd23f as a tiny marker; rank colours appear only inside Direction C.
+   LAYOUT: one column of bands; screenshots and phones in snap scrollers on narrow screens, side by side on wide ones. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#111111,#f2f2f0);--mut:light-dark(#5c5c5a,#a3a3a0);--line:light-dark(#d9d9d6,#2a2a2a);--sur:light-dark(#f3f3f1,#151515);--hl:#ffd23f;--leg:#c8a97a;--dot:light-dark(#bdbdb8,#5a5a5a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px);max-width:1320px;margin:0 auto}
+.band+.band{border-top:1px solid var(--line)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 14px;font-weight:700;text-wrap:balance;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;text-wrap:balance;letter-spacing:-.01em}
+h3{font-size:19px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:70ch}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.lede{font-size:clamp(17px,2vw,20px);max-width:62ch}
+.nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:15px}
+.nav a{color:var(--ink);text-underline-offset:4px}
+.rail{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px}
+.rail>figure{flex:0 0 auto;scroll-snap-align:start;margin:0;width:min(300px,78vw)}
+.rail img{width:100%;height:560px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:18px;display:block;background:#fff}
+figcaption{font-size:14px;color:var(--mut);margin-top:8px}
+.btns{display:flex;gap:8px;margin:4px 0 8px}
+.btns button{font:600 15px Manrope,sans-serif;min-height:44px;min-width:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.btns button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:12px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mut);font-size:14px}
+td:first-child{font-weight:700;width:24%}
+.lv{display:inline-block;font-weight:700;font-size:13px;border:1px solid var(--line);border-radius:12px;padding:1px 9px;white-space:nowrap}
+.lv.l1{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dirs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:22px}
+.dir h3{font-size:21px}
+.dir ul{padding-left:18px;margin:8px 0 0;font-size:15px}.dir li{margin-bottom:4px}
+.tag{font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}
+/* phone mock: always the app's light theme */
+.ph{--a-bg:#fff;--a-ink:#111;--a-mut:#5c5c5a;--a-line:#d9d9d6;--a-sur:#f3f3f1;width:100%;max-width:340px;aspect-ratio:375/760;border:1px solid var(--line);border-radius:30px;overflow:hidden;background:var(--a-bg);color:var(--a-ink);position:relative;font-size:14px;line-height:1.35;margin-bottom:14px}
+.ph .in{position:absolute;inset:0;overflow:hidden;padding:30px 18px 0}
+.ph .top{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px;color:var(--a-mut)}
+.av{width:44px;height:44px;border-radius:50%;border:2px solid var(--a-ink);display:grid;place-items:center;font-weight:700;font-size:18px;background:#fff;color:#111;flex:none}
+.who{display:flex;gap:10px;align-items:center;margin:14px 0 12px}
+.who b{display:block;font-size:16px}.who span{font-size:12px;color:var(--a-mut)}
+.rp{font-size:46px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.rpu{font-size:13px;font-weight:600;color:var(--a-mut);margin-left:4px;letter-spacing:0}
+.seg{display:flex;gap:4px;margin:10px 0 6px}.seg i{flex:1;height:6px;border-radius:3px;background:#e6e6e3;position:relative}
+.seg i.f{background:var(--a-ink)}.seg i.p{background:linear-gradient(90deg,var(--a-ink) var(--w),#e6e6e3 var(--w))}
+.seg i.p::after{content:"";position:absolute;left:var(--w);top:-3px;width:3px;height:12px;border-radius:2px;background:var(--hl);transform:translateX(-1px);box-shadow:0 0 0 1px #111}
+.next{display:flex;justify-content:space-between;font-size:12px;color:var(--a-mut)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0 14px;border-top:1px solid var(--a-line);border-bottom:1px solid var(--a-line)}
+.stats div{padding:10px 0}.stats b{display:block;font-size:24px;font-weight:700;letter-spacing:-.02em}.stats span{font-size:12px;color:var(--a-mut)}
+.sec{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:15px;margin:4px 0 8px}.sec a{font-weight:600;font-size:12px;color:var(--a-mut);text-decoration:none}
+.tiles{display:grid;grid-template-columns:1.3fr 1fr;grid-template-rows:auto auto;gap:6px}
+.tile{position:relative;border-radius:12px;overflow:hidden;background:#ddd}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile.big{grid-row:span 2}.tile.big img{aspect-ratio:auto;height:100%}.tile:not(.big) img{aspect-ratio:4/3}
+.tile .cap{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;background:rgba(255,255,255,.94);font-size:11px;line-height:1.25}
+.tile .cap b{display:block;font-size:12px}
+.d{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.hero{margin:-30px -18px 0;height:265px;position:relative}
+.hero img{width:100%;height:100%;object-fit:cover;object-position:center 85%;display:block}
+.hero .lbl{position:absolute;top:30px;left:14px;right:14px;display:flex;justify-content:space-between;color:#fff;font-weight:600;font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.hero .src{position:absolute;right:12px;bottom:10px;background:#fff;color:#111;border-radius:10px;padding:5px 8px;font-size:11px;font-weight:600}
+.b-who{display:flex;align-items:flex-end;gap:12px;margin-top:-30px;position:relative}
+.b-who .av{width:70px;height:70px;font-size:28px;border:3px solid #fff;box-shadow:0 0 0 1px #111}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#111;color:#fff;border-radius:16px;padding:4px 10px 4px 5px;font-weight:700;font-size:13px;white-space:nowrap}
+.rail2{display:flex;gap:8px;overflow:hidden;margin-right:-18px}
+.rail2 .tile{flex:0 0 58%}.rail2 .tile img{aspect-ratio:4/3}
+/* Direction C */
+.cbadge{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.ladder{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:12px 0 4px}
+.ladder i{height:6px;border-radius:3px}
+.ladder-l{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;font-size:9px;color:var(--a-mut);text-align:center}
+.lb{border-top:1px solid var(--a-line);margin-top:10px}
+.lb div{display:grid;grid-template-columns:26px 28px 1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--a-line);font-size:12px}
+.lb .me{background:#fafaf7;font-weight:700}
+.lb em{font-style:normal;color:var(--a-mut);font-size:11px}
+/* hue map */
+.hue{position:relative;height:56px;border-radius:10px;background:linear-gradient(90deg,hsl(0 70% 50%),hsl(60 70% 50%),hsl(120 70% 45%),hsl(180 70% 45%),hsl(240 70% 55%),hsl(300 70% 50%),hsl(360 70% 50%));margin:46px 0 54px}
+.hue .warm{position:absolute;top:-8px;bottom:-8px;left:calc(20/360*100%);width:calc(40/360*100%);border:2px solid var(--ink);border-radius:8px;background:rgba(255,255,255,.25)}
+.hue .warm span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:700;margin-bottom:4px;color:var(--ink)}
+.hue .mk{position:absolute;top:100%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;margin-top:6px;font-size:11px;color:var(--mut)}
+.hue .mk i{width:14px;height:14px;border-radius:4px;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line)}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:10px 0}
+.sw div{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;gap:10px;align-items:center;font-size:14px}
+.sw small{display:block;color:var(--mut);font-size:12px}
+.dk{background:#000;color:#fff;border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.dk div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#a3a3a0}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;margin-top:8px}
+.rules p{margin:0}
+.credits{font-size:13px;color:var(--mut)}.credits a{color:var(--mut)}
+@media(max-width:980px){.dirs{grid-template-columns:minmax(0,1fr)}.ph{max-width:360px}.rules{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}td:first-child{width:auto}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0}.stack td[data-l]::before{content:attr(data-l) ": ";font-weight:600;color:var(--mut)}
+ .rail img{height:480px}}
+@media(prefers-reduced-motion:no-preference){.ph{transition:transform .25s ease}.ph:hover{transform:translateY(-3px)}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <h1>Apex looks flat because of structure, not because it is black and white</h1>
+  <p class="lede">At 375 px, every screen uses the same small caps labels and thin boxes. Photos are cropped small and progress is hard to see. Three D49 leftovers also make it look unfinished. Each of these can be fixed without colour. Below: today's screens, the causes, and three directions for the Profile and rank badge screen (an Update 1 item).</p>
+  <p class="sm mut">10 Dec 2026 · branch update1/db-foundations · offline captures with fixture data (XP values, level and the "Auth: guest" dev badge are fixture or dev-only) · no app code changed.</p>
+  <nav class="nav"><a href="#today">Today's screens</a><a href="#causes">Causes</a><a href="#directions">Profile directions</a><a href="#colour">Rank vs rarity colour</a><a href="#levels">Scope levels</a></nav>
+</header>
+
+<section class="band" id="today">
+  <h2>Today at 375 px</h2>
+  <p class="mut">Light theme, the default. Captured with <code>scripts/ui-migration/offline-browser.mjs</code>: no network, never opens the scanner.</p>
+  <div class="btns"><button type="button" id="pv" aria-label="Previous screen">←</button><button type="button" id="nx" aria-label="Next screen">→</button></div>
+  <div class="rail" id="shots" tabindex="0" aria-label="Screenshots"></div>
+</section>
+
+<section class="band" id="causes">
+  <h2>What makes it feel boring, specifically</h2>
+  <p class="mut">Each row says where it shows and which scope level fixes it (see <a href="#levels">levels</a>).</p>
+  <table class="stack"><thead><tr><th>Cause</th><th>Where you can see it</th><th>Fix</th><th>Level</th></tr></thead><tbody id="causeRows"></tbody></table>
+</section>
+
+<section class="band" id="directions">
+  <h2>Profile and rank badge: three directions</h2>
+  <p>All three use the real data Update 1 provides: <code>rank</code>, <code>rank_tier</code>, <code>rank_points</code> and the current season from <code>2026-12-06_ranks.sql</code>, plus the existing stats and garage. The rank shown is Hunter II, 2,640 RP, 360 RP to Hunter I, under the placeholder thresholds. The badge is a hexagon with one chevron for tier III, two for II and three for I. Apex has a solid badge.</p>
+  <p class="sm mut">Sample user and numbers. Car photos are from the CarNET test set (credits at the bottom).</p>
+  <div class="dirs" id="dirs"></div>
+</section>
+
+<section class="band" id="colour">
+  <h2>How rank colours sit beside rarity colours (Direction C)</h2>
+  <p>A bronze, silver and gold ladder would clash with rarity, because legendary is already gold (#c8a97a, hue 36°) and mythic is yellow (#ffd23f, 46°). So ranks take the cool half of the wheel and never enter the warm band. Rookie has no colour: colour is earned from Spotter up, and Apex is the brand itself, in black (white in dark mode).</p>
+  <div class="hue" id="hue" role="img" aria-label="Hue map: rarity owns 20 to 60 degrees; rank colours sit at 167 to 348 degrees"><div class="warm"><span>Rarity only: 20–60°</span></div></div>
+  <div class="sw" id="sw"></div>
+  <h3 style="margin-top:18px">The same badges on the dark theme</h3>
+  <div class="dk" id="dk"></div>
+  <h3 style="margin-top:26px">Rules that keep them apart</h3>
+  <div class="rules">
+    <p><b>Different hues.</b> Rarity is warm metal plus neutral grey. Rank is grey outline, solid grey, teal, blue, indigo, violet, crimson and black. Nothing in rank falls between 20° and 60°, and each coloured rank is at least 23° from its neighbours.</p>
+    <p><b>Different shapes.</b> Rarity is a round 8 px dot, plus the mythic card border. Rank is a hexagon badge, a pill and the ladder bar. A rank is never a dot.</p>
+    <p><b>Different places.</b> Rarity sits on cards (cars). Rank sits on people: Profile, leaderboard rows and names in the Feed. When both appear in one row, the badge comes before the name and the dot comes after the car.</p>
+    <p><b>Never colour alone.</b> Every badge also shows the rank name and the tier chevrons, and every rarity dot has its name. Readable with colour blindness and in grayscale.</p>
+    <p><b>Contrast checked.</b> White on each light-theme fill is 5.7:1 or better (Hunter 5.75, Tracker 5.78, Spotter 6.04, Apex 18.9). The dark-theme fills, with black marks, are 6.5:1 or better. The Rookie outline (#7d8794) is a graphic, at 3.6:1.</p>
+    <p><b>Needs two decisions first.</b> (1) A D49 amendment: rank colours are allowed in the badge, the ladder and the rank progress bar only, and backgrounds stay white or black. (2) One rarity palette. Today the app has three: the D49 grey dots, <code>tokens.rarity</code> (muted green, blue, violet) and the old bright <code>RARITY_CONFIG</code> on the Garage filter chips. The last two would clash with blue and violet ranks.</p>
+  </div>
+</section>
+
+<section class="band" id="levels">
+  <h2>Scope levels (also in the Update 1 plan doc)</h2>
+  <table class="stack"><thead><tr><th>Level</th><th>What</th><th>When</th></tr></thead><tbody>
+    <tr><td><span class="lv l1">1</span> New screens as showcase</td><td>Onboarding, trial paywall, Profile with rank badge, rank ladder, scans left, Please update, and animation polish on scan reveal, XP gained, rank up and trial start. Big numbers, large photos, D49 intact.</td><td>Update 1, no extra time</td></tr>
+    <tr><td><span class="lv">2</span> Token and cleanup pass</td><td>Labels in sentence case, fewer borders and a stronger type scale, made in shared tokens. Remove the D49 leftovers (Profile glow, old rarity palettes) and the duplicates (Daily Spotlight twice, three ways to close a card).</td><td>Update 1 only if ahead of schedule, otherwise 1.1</td></tr>
+    <tr><td><span class="lv">3</span> Real refresh</td><td>Revisit D49 where wanted (rank colour, as in Direction C, or more), new Home, Garage and Feed, built from samples like the card choice.</td><td>Update 2</td></tr>
+  </tbody></table>
+</section>
+
+<footer class="band credits">
+  <p>Photos (Wikimedia Commons, resized): <span id="cr"></span>.</p>
+  <p>Files: <code>docs/ui-migration/redesign/refresh/</code> · screenshots also in <code>docs/ui-migration/visual-diff/refresh-audit/</code>.</p>
+</footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SHOTS=[['home-full','Home (full length)'],['garage','Garage'],['card-detail','Card view'],['settings','Settings'],['profile-full','Profile (today)']];
+const rail=document.getElementById('shots');
+rail.innerHTML=SHOTS.map(([f,c])=>`<figure><img src="shots/${f}.png" alt="${esc(c)} screenshot at 375 px" loading="lazy"><figcaption>${esc(c)}</figcaption></figure>`).join('');
+const step=d=>{const w=rail.querySelector('figure')?.getBoundingClientRect().width||300;rail.scrollBy({left:d*(w+18),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+document.getElementById('pv').addEventListener('click',()=>step(-1));
+document.getElementById('nx').addEventListener('click',()=>step(1));
+rail.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){step(1);e.preventDefault()}if(e.key==='ArrowLeft'){step(-1);e.preventDefault()}});
+
+const CAUSES=[
+ ['Every section looks the same','Small caps, letter-spaced labels and 1 px boxes on every screen ("SPOTS", "RAREST CARDS", "PREFERENCES"). Profile and Settings could be the same screen.','Sentence-case section titles, separation by spacing, one level of emphasis per screen','1 new screens · 2 tokens'],
+ ['Photos are thumbnails','The photo takes about 40% of a card. Profile’s rarest cards show a 95 px strip. Garage is the liveliest screen only because photos fill it.','Photo-first layouts: full-bleed hero, large tiles, text over a plain strip','1 new screens · 2 cards'],
+ ['Progress is invisible','The level is a thin bar and "320 / 700 XP". The Profile’s "Rank" is an empty outlined button that shows no rank. Nothing on screen to chase.','A rank badge, a huge rank-points number and a ladder showing the next step','1'],
+ ['Rarity is barely visible','Common, uncommon, rare and epic share one grey dot (#bdbdb8). A rare M4 and a common Mustang look the same. Only mythic gets a border.','Decide in level 3: keep it quiet, or give rarity a stronger mark (name chip, border weight) without glow','3'],
+ ['D49 leftovers look like mistakes','A yellow radial glow and a glow shadow behind the Profile avatar (profile.css .pf-glow). Violet "Epic" on the Profile rarest cards (tokens.rarity) and on the Garage filter chip (RARITY_CONFIG). These are three rarity palettes at once.','Remove the glow; point both at the D49 dot colours','2 (small, and required before Direction C)'],
+ ['Repeats and extra exits','Home shows Daily Spotlight twice and the rarest find right under the same card. The card view has Back, × and "Close card & return", plus "Tap to flip" twice.','One of each','2'],
+ ['Shouting capitals','SETTINGS, GARAGE, SUPERCAR HUNTER, CARD DETAILS, BACK, CLOSE CARD & RETURN: all caps in a light weight flattens the voice.','Sentence case, with weight (600/700) doing the emphasis','2'],
+ ['Still screens, no reward moments','Not visible in screenshots: scan success, XP and level-up have no distinct beat in the light theme.','Animation polish on four moments: reveal, XP gained, rank up, trial start (reduced motion respected)','1'],
+];
+document.getElementById('causeRows').innerHTML=CAUSES.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+for(const t of document.querySelectorAll('table.stack')){const h=[...t.tHead.rows[0].cells].map(c=>c.textContent);for(const row of t.tBodies[0].rows)[...row.cells].forEach((c,i)=>{if(i)c.dataset.l=h[i]})}
+
+/* rank colours */
+const RANKS=['Rookie','Spotter','Hunter','Tracker','Ace','Elite','Legend','Apex'];
+const RC={Rookie:null,Spotter:'#5f6368',Hunter:'#17735f',Tracker:'#1c68ad',Ace:'#3a4bc0',Elite:'#6a3db3',Legend:'#b0243f',Apex:'#111111'};
+const RCD={Rookie:null,Spotter:'#9aa0a6',Hunter:'#3fb397',Tracker:'#5aa2e6',Ace:'#7f8cf0',Elite:'#a682ea',Legend:'#ec5f7a',Apex:'#ffffff'};
+const HUE={Hunter:167,Tracker:209,Ace:232,Elite:263,Legend:348};
+/* emblem: rounded hexagon; chevrons = 4 - tier; Apex = solid with peak mark */
+function emblem(size,{fill=null,ink='#111',mark=null,tier=2,apex=false}={}){
+  const m=mark||(fill?'#fff':ink);
+  const hex='M32 3 L57 17.5 V46.5 L32 61 L7 46.5 V17.5 Z';
+  const body=fill?`<path d="${hex}" fill="${fill}" stroke="${fill}" stroke-width="4" stroke-linejoin="round"/>`:`<path d="${hex}" fill="none" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>`;
+  let inner='';
+  if(apex){inner=`<path d="M19 42 L32 20 L45 42 M25 35 H39" fill="none" stroke="${m}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`}
+  else{const n=4-tier;for(let i=0;i<n;i++){const y=26+i*8-(n-1)*4;inner+=`<path d="M21 ${y} L32 ${y+7} L43 ${y}" fill="none" stroke="${m}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`}}
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">${body}${inner}</svg>`;
+}
+const P=f=>`photos/${f}.jpg`;
+const dot=c=>`<span class="d" style="background:${c}"></span>`;
+const RAR={mythic:'#ffd23f',legendary:'#c8a97a',epic:'#bdbdb8',rare:'#bdbdb8',common:'#bdbdb8'};
+const seg=`<div class="seg"><i class="f"></i><i class="p" style="--w:49%"></i><i></i></div><div class="next"><span>Hunter III · II · I</span><span><b style="color:#111">360 RP</b> to Hunter I</span></div>`;
+const tiles=`<div class="sec">Rarest finds <a href="#directions">Garage</a></div>
+ <div class="tiles"><div class="tile big"><img src="${P('lamborghini-huracan-01')}" alt="Blue Lamborghini Huracán"><div class="cap">${dot(RAR.mythic)}Mythic<b>Lamborghini Huracán</b></div></div>
+ <div class="tile"><img src="${P('ferrari-458-italia-03')}" alt="Red Ferrari 458 Italia"><div class="cap">${dot(RAR.legendary)}Legendary<b>Ferrari 458</b></div></div>
+ <div class="tile"><img src="${P('mclaren-570s-02')}" alt="Orange McLaren 570S"><div class="cap">${dot(RAR.epic)}Epic<b>McLaren 570S</b></div></div></div>`;
+
+const A=`<div class="ph" role="img" aria-label="Direction A mock-up"><div class="in">
+ <div class="top"><span>Profile</span><span>Settings</span></div>
+ <div class="who"><div class="av">N</div><div><b>@nightshift_spotter</b><span>Supercar hunter · since Oct 2026</span></div></div>
+ <div style="display:flex;gap:12px;align-items:center;margin-top:4px">${emblem(58,{tier:2})}<div><div style="font-size:24px;font-weight:700;letter-spacing:-.02em">Hunter II</div><div style="font-size:12px;color:#5c5c5a">Season 1 · 41 days left</div></div></div>
+ <div style="margin-top:12px"><span class="rp">2,640</span><span class="rpu">rank points</span></div>${seg}
+ <div class="stats"><div><b>48</b><span>Spots</span></div><div><b>31</b><span>Cards</span></div><div><b>6 days</b><span>Streak</span></div></div>
+ ${tiles}</div></div>`;
+
+const B=`<div class="ph" role="img" aria-label="Direction B mock-up"><div class="in">
+ <div class="hero"><img src="${P('lamborghini-huracan-01')}" alt="Rarest find: blue Lamborghini Huracán"><div class="lbl"><span>Profile</span><span>Settings</span></div><div class="src">${dot(RAR.mythic)}Rarest find · Huracán</div></div>
+ <div class="b-who"><div class="av">N</div><div style="padding-bottom:4px"><span class="pill">${emblem(20,{fill:'#fff',mark:'#111',tier:2})}Hunter II</span></div></div>
+ <div style="margin-top:8px"><b style="font-size:20px">@nightshift_spotter</b><div style="font-size:12px;color:#5c5c5a">Supercar hunter</div></div>
+ <div class="stats" style="margin-top:10px"><div><b>2,640</b><span>Rank points</span></div><div><b>48</b><span>Spots</span></div><div><b>6 days</b><span>Streak</span></div></div>
+ <div class="sec">Garage highlights <a href="#directions">All 31</a></div>
+ <div class="rail2"><div class="tile"><img src="${P('ferrari-458-italia-03')}" alt="Ferrari 458 Italia"><div class="cap">${dot(RAR.legendary)}Legendary<b>Ferrari 458</b></div></div><div class="tile"><img src="${P('bmw-m4-01')}" alt="BMW M4"><div class="cap">${dot(RAR.rare)}Rare<b>BMW M4</b></div></div></div>
+ </div></div>`;
+
+const ladder=RANKS.map(r=>`<i style="background:${RC[r]||'#e6e6e3'};${r==='Rookie'?'box-shadow:inset 0 0 0 1px #7d8794':''}${RANKS.indexOf(r)>2?';opacity:.28':''}"></i>`).join('');
+const C=`<div class="ph" role="img" aria-label="Direction C mock-up"><div class="in">
+ <div class="top"><span>Profile</span><span>Settings</span></div>
+ <div class="who"><div class="av">N</div><div><b>@nightshift_spotter</b><span>Supercar hunter</span></div></div>
+ <div class="cbadge">${emblem(62,{fill:RC.Hunter,tier:2})}<div><div style="font-size:24px;font-weight:700;color:${RC.Hunter};letter-spacing:-.02em">Hunter II</div><div><span class="rp" style="font-size:34px">2,640</span><span class="rpu">RP</span></div></div></div>
+ <div class="seg"><i style="background:${RC.Hunter}"></i><i style="background:linear-gradient(90deg,${RC.Hunter} 49%,#e6e6e3 49%)"></i><i></i></div>
+ <div class="next"><span>Season 1 · 41 days left</span><span><b style="color:#111">360 RP</b> to Hunter I</span></div>
+ <div class="ladder">${ladder}</div><div class="ladder-l">${RANKS.map(r=>`<span>${r}</span>`).join('')}</div>
+ <div class="sec" style="margin-top:14px">Friends this season <a href="#colour">Ranks</a></div>
+ <div class="lb">
+  <div><span>#12</span>${emblem(24,{fill:RC.Tracker,tier:3})}<span>m4_mike <em>· rarest ${dot(RAR.legendary)}Legendary</em></span><b>3,910</b></div>
+  <div class="me"><span>#13</span>${emblem(24,{fill:RC.Hunter,tier:2})}<span>You <em>· rarest ${dot(RAR.mythic)}Mythic</em></span><b>2,640</b></div>
+  <div><span>#14</span>${emblem(24,{fill:RC.Spotter,tier:1})}<span>kei_cars <em>· rarest ${dot(RAR.epic)}Epic</em></span><b>1,350</b></div>
+  <div><span>#15</span>${emblem(24,{ink:'#7d8794',tier:3})}<span>new_spotter <em>· rarest ${dot(RAR.common)}Common</em></span><b>60</b></div>
+ </div></div></div>`;
+
+const DIRS=[
+ ['A','Rank plate','Type-led, pure black and white',A,['The rank is the headline: badge, name and a 46 px rank-points number.','The ladder bar shows three tier segments. Yellow is only the "you are here" tick.','Stats without boxes. Rarest finds become large photo tiles.','Within D49 as written. Cheapest: one new badge component.']],
+ ['B','Showcase','Photo-led, your rarest car is the cover',B,['Your rarest car’s photo fills the top as the cover. The avatar overlaps it, and the rank pill sits beside it.','Colour comes from real photos, not the theme. Matches the trial and plans screens (large car photos).','Empty state: a grey cover reading "Your first spot goes here".','Within D49. Needs the rarest card’s imageUrl (already in the garage).']],
+ ['C','Earned colour','Rank tiers in colour, rarity stays warm',C,['Each rank has its own colour: the badge, the name and the progress bar. The full ladder is visible.','The friends board shows rank badges next to rarity dots in the same row without clashing (rules below).','Rookie is an outline, so colour is earned. Apex is black.','Needs a D49 amendment and one rarity palette first (see the next section). Best paired with A’s layout.']],
+];
+document.getElementById('dirs').innerHTML=DIRS.map(([k,n,s,ph,li])=>`<article class="dir"><div class="tag">Direction ${k}</div><h3>${esc(n)}</h3><p class="sm mut">${esc(s)}</p>${ph}<ul>${li.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></article>`).join('');
+
+/* hue map + swatches */
+const hue=document.getElementById('hue');
+const mk=(deg,col,label,i)=>`<div class="mk" style="left:${deg/360*100}%;margin-top:${i%2?24:6}px"><i style="background:${col}"></i>${esc(label)}</div>`;
+hue.insertAdjacentHTML('beforeend',Object.entries(HUE).sort((a,b)=>a[1]-b[1]).map(([r,d],i)=>mk(d,RC[r],r,i)).join(''));
+const sw=document.getElementById('sw');
+sw.innerHTML=RANKS.map((r,i)=>`<div>${emblem(34,RC[r]?{fill:RC[r],tier:r==='Apex'?1:3-(i%3),apex:r==='Apex'}:{ink:'#7d8794',tier:3})}<span><b>${r}</b><small>${RC[r]||'outline #7d8794'}</small></span></div>`).join('')
+ +`<div>${'<span style="font-size:20px">'+dot('#c8a97a')+'</span>'}<span><b>Legendary</b><small>rarity #c8a97a</small></span></div><div><span style="font-size:20px">${dot('#ffd23f')}</span><span><b>Mythic</b><small>rarity #ffd23f</small></span></div><div><span style="font-size:20px">${dot('#bdbdb8')}</span><span><b>Common to epic</b><small>rarity #bdbdb8</small></span></div>`;
+document.getElementById('dk').innerHTML=RANKS.map(r=>`<div>${emblem(38,RCD[r]?{fill:RCD[r],mark:'#000',tier:r==='Apex'?1:2,apex:r==='Apex'}:{ink:'#a3acb7',tier:3})}${r}</div>`).join('')
+ +`<div><span style="display:grid;place-items:center;height:38px">${dot('#c8a97a')}</span>Legendary</div><div><span style="display:grid;place-items:center;height:38px">${dot('#ffd23f')}</span>Mythic</div>`;
+
+const CR=[['Lamborghini Huracán','Retired electrician','CC0','https://commons.wikimedia.org/wiki/File:Moscow,_Lamborghini_Hurac%C3%A1n_blue,_Oct_2026_01.jpg'],['Ferrari 458 Italia','VeyronBuga','CC BY-SA 3.0','https://commons.wikimedia.org/wiki/File:Ferrari_Jam_in_Miami_Beach_02.jpg'],['McLaren 570S','Kam KAWIWIAHN','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:HK_%E9%A6%99%E6%B8%AF_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E6%AD%A3%E8%A1%97_Centre_Street_car_orange_%E9%BA%A5%E6%8B%BF%E4%BE%96_Mclaren_automobile_April_2018_IX2_MyHome_01.jpg'],['BMW M4','Calreyn88','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:2025_BMW_M4_CS.jpg'],['in screenshots: Huracán EVO','Artaxerxes','CC BY 4.0','https://commons.wikimedia.org/wiki/File:Lamborghini_Hurac%C3%A1n_EVO_Summer_Street_Keene_NH_July_2025_02.jpg'],['Ferrari 458','Ank Kumar','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:Friesstrasse,_Oerlikon_06.jpg'],['McLaren 570S Spider','先従隗始','CC0','https://commons.wikimedia.org/wiki/File:McLaren_ABA-P13SP_570S_Spider_(No.52)_(22052909393).jpg'],['Ford Mustang','Crisco 1492','CC BY-SA 4.0','https://commons.wikimedia.org/wiki/File:2024_Ford_Mustang_GT,_Kingsville,_Ontario,_2025-06-29.jpg']];
+document.getElementById('cr').innerHTML=CR.map(([t,a,l,u])=>`<a href="${esc(u)}">${esc(t)}</a> by ${esc(a)} (${esc(l)})`).join('; ');
+}
+</script>
+</body>
+</html>
