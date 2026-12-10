@@ -944,7 +944,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
               <div className="font-apex-ui pt-4 pb-2 text-center text-[11px] leading-relaxed" style={{ color: THEME.muted, opacity: 0.8 }}>
                 By continuing, you agree to Apex&apos;s{' '}
                 <a
-                  href="https://apex-spotter.vercel.app/terms.html"
+                  href="https://apexcars.app/terms.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline underline-offset-2"
@@ -954,7 +954,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                 </a>{' '}
                 and{' '}
                 <a
-                  href="https://apex-spotter.vercel.app/privacy.html"
+                  href="https://apexcars.app/privacy.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline underline-offset-2"

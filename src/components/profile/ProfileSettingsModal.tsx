@@ -617,7 +617,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
               </span>
               <div className="grid grid-cols-2 gap-2">
                 <a
-                  href="https://apex-spotter.vercel.app/privacy.html"
+                  href="https://apexcars.app/privacy.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => sounds.playTargetLock()}
@@ -626,7 +626,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                   Privacy Policy <ExternalLink className="w-3 h-3 text-[var(--apex-muted)]" />
                 </a>
                 <a
-                  href="https://apex-spotter.vercel.app/terms.html"
+                  href="https://apexcars.app/terms.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => sounds.playTargetLock()}

@@ -96,6 +96,7 @@ export const settingsCopy = {
   about: 'About',
   privacyPolicy: 'Privacy Policy',
   terms: 'Terms of Use',
+  poweredBy: 'Car recognition powered by CarNET',
   clearCache: 'Clear cache',
   clearCacheDesc: 'Removes temporary crops and cached map places',
   cacheCleared: 'Cache cleared',
@@ -110,8 +111,10 @@ export const settingsCopy = {
 
 export const USERNAME_RE = /^[a-z0-9_.]{3,24}$/i;
 
-/** Same URLs as the old screen (ProfileSettingsModal). */
+/** Public legal pages on the main site, apexcars.app (same URLs as ProfileSettingsModal and onboarding). */
 export const LEGAL_LINKS = {
-  privacy: 'https://apex-spotter.vercel.app/privacy.html',
-  terms: 'https://apex-spotter.vercel.app/terms.html',
+  privacy: 'https://apexcars.app/privacy.html',
+  terms: 'https://apexcars.app/terms.html',
+  /** Attribution CarNET requires: a tappable link, not plain text. */
+  carnet: 'https://carnet.ai',
 } as const;

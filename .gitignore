@@ -57,3 +57,10 @@ ios/.xcode.env.local
 
 .github/workflows/ci.yml
 .vercel
+
+# CarNET eval test set (local only)
+carnet-test/
+carnet-results/
+carnet-results.csv
+/labels.csv
+scripts/carnet-*.mjs

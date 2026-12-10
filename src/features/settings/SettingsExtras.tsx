@@ -236,6 +236,10 @@ export function AboutSection() {
         {t.terms}
         <ExternalLink size={14} strokeWidth={1.5} color="var(--text-muted)" aria-hidden="true" />
       </a>
+      <a className="ui-press" href={LEGAL_LINKS.carnet} target="_blank" rel="noopener noreferrer" style={link} data-testid="carnet-attribution">
+        {t.poweredBy}
+        <ExternalLink size={14} strokeWidth={1.5} color="var(--text-muted)" aria-hidden="true" />
+      </a>
       <button
         type="button"
         className="ui-press"
