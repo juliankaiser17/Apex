@@ -975,3 +975,13 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
 - **Owner decision (same day, DECISIONS D52):** Profile = A's rank plate + B's rarest-card cover. C's colours go to
   Update 2 (D49 amendment + one rarity palette). Four small fixes added to Update 1: avatar glow, Daily Spotlight once,
   one close action on the card view, Garage chips on D49 dots. Photos in shipped screens: own, partner or CC0 only.
+
+## Update 1 onboarding + trial paywall (branch `update1/onboarding` from `af9ca6d`, 2026-12-10)
+Plan approved by the owner (trial-first onboarding, plans, two questions, existing-user offer, "Please update" gate,
+local trial reminder; behind `VITE_MONETIZATION_ENABLED`). Parts, each committed:
+1. Pure logic + tests: `src/features/onboarding/flow.ts`, `onboardingAnswers.ts`, `src/features/update/appConfig.ts`,
+   `src/features/pro/proPerks.ts`, `trialOffer.ts`; `npm run test:onboarding`.
+2. Trial, plans and question screens in `OnboardingModal`.
+3. Existing-user trial offer host.
+4. `2026-12-10_app_config.sql` (`get_app_config()`: `min_supported_version_code`, `scan_tiers_live`) + update gate.
+5. Trial reminder (`@capacitor/local-notifications`).

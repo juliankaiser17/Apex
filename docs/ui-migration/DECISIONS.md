@@ -763,6 +763,10 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
 - **Photos in shipped screens:** only the owner's own photos, partner photos the owner provides, CC0 images, or users'
   own scans. No CC BY or CC BY-SA images (CarNET test set, Wikimedia) in the app. Docs and review pages may show them
   with credits.
+- **Correction to DESIGN_INDEX (owner, same day):** only `f40_*.jpg` in `design-source/assets/` are the owner's own
+  photos. `jesko_hero.jpg` / `jesko_wide.jpg` were downloaded and are NOT licensed: never in `src/` or any shipped
+  screen. Onboarding photos sit behind one constant (`src/features/onboarding/photos.ts`): trial = `f40_hero`, plans =
+  CC0 `lamborghini-huracan-01` until the owner supplies a photo, CC0 `porsche-911-04` as the backup.
 
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
