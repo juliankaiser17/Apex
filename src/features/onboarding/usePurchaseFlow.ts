@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { describeBillingError, loadOffering, purchase, type ProOffering, type ProPackage } from '../pro/billing';
 import { restoreExistingSubscription, waitForServerPro } from '../pro/proStatus';
+import { loadAppConfig } from '../update/appConfigClient';
 import type { OfferingState } from './flow';
 
 export const purchaseCopy = {
@@ -43,7 +44,9 @@ export function usePurchaseFlow(enabled: boolean, onDone: (d: PurchaseDone) => v
   }, []);
 
   useEffect(() => {
-    if (enabled) void load();
+    if (!enabled) return;
+    void load();
+    void loadAppConfig().catch(() => {}); // scan_tiers_live for the perks list
   }, [enabled, load]);
 
   const buy = useCallback(async (pkg: ProPackage) => {

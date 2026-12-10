@@ -31,6 +31,7 @@ import { nextStep, notifVariant, sellStep, type FlowCtx, type OnboardingStep } f
 import { usePurchaseFlow, type PurchaseDone } from '../../features/onboarding/usePurchaseFlow';
 import { PlansScreen, TrialScreen } from '../../features/onboarding/ProScreens';
 import { QuestionScreen } from '../../features/onboarding/QuestionScreen';
+import { markTrialOfferSeen } from '../../features/pro/trialOffer';
 import {
   FREQUENCY_OPTIONS,
   INTEREST_OPTIONS,
@@ -778,6 +779,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
 
     // Directly progress to Camera Permission (Roles eliminated)
     goNext('profile_setup', { verifiedAge: ageCheck.age });
+    // This account has now been through the trial / plans decision: the existing-user offer never repeats it.
+    if (monetization && activeUid) markTrialOfferSeen(activeUid, localStorage);
   };
 
   // ─── PERMISSION HANDLERS ───

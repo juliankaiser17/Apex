@@ -69,6 +69,7 @@ import { startLikesSync } from './features/feed/likes';
 import { startFeedSync } from './features/feed/feedSync';
 import { startModerationSync } from './features/moderation/moderationData';
 import ProPaywallHost from './features/pro/ProPaywallHost';
+import TrialOfferHost from './features/pro/TrialOfferHost';
 import RestrictionNotice from './features/moderation/RestrictionNotice';
 import TermsGateHost from './features/legal/termsGate';
 import { huntsEnabled } from './features/hunts/huntsFlag';
@@ -425,6 +426,7 @@ export const App: React.FC = () => {
         <>
           <EnthusiastModal />
           <ProPaywallHost />
+          <TrialOfferHost />
         </>
       )}
       <RestrictionNotice />
