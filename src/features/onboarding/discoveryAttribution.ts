@@ -52,6 +52,10 @@ const CHECKPOINT_KEY = 'apex.onboarding.checkpoint';
 
 export type ResumableOnboardingStep =
   | 'profile_setup'
+  | 'trial'
+  | 'plans'
+  | 'interests'
+  | 'frequency'
   | 'cam_perm'
   | 'loc_perm'
   | 'notif_perm'
@@ -60,6 +64,10 @@ export type ResumableOnboardingStep =
 
 const RESUMABLE_STEPS = new Set<string>([
   'profile_setup',
+  'trial',
+  'plans',
+  'interests',
+  'frequency',
   'cam_perm',
   'loc_perm',
   'notif_perm',

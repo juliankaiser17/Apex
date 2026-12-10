@@ -1,0 +1,174 @@
+/* Update 1 onboarding: trial, plans, questions (plan 2026-12-10). D49: tokens only (src/index.css --apex-*), Manrope,
+   black and white, #ffd23f only as a small highlight, no glow / gradient / blur. Energy = big photo + big numbers. */
+.apex-ui .ob {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--apex-bg);
+  color: var(--apex-text);
+  font-family: Manrope, system-ui, sans-serif;
+}
+.apex-ui .ob-photo {
+  position: relative;
+  width: 100%;
+  background: var(--apex-surface);
+  overflow: hidden;
+  flex: none;
+}
+.apex-ui .ob-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.apex-ui .ob-photo--tall { height: clamp(220px, 42dvh, 380px); }
+.apex-ui .ob-photo--band { height: clamp(140px, 22dvh, 200px); }
+.apex-ui .ob-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  flex: 1;
+}
+.apex-ui .ob-kicker { font-size: 13px; font-weight: 600; color: var(--apex-muted); margin: 0; }
+.apex-ui .ob-title { font-size: 28px; line-height: 1.12; font-weight: 700; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+.apex-ui .ob-sub { font-size: 15px; line-height: 1.45; color: var(--apex-muted); margin: 0; }
+.apex-ui .ob-big { display: flex; align-items: baseline; gap: 10px; margin: 2px 0; }
+.apex-ui .ob-big b { font-size: 64px; line-height: 0.95; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.apex-ui .ob-big span { font-size: 20px; font-weight: 600; }
+.apex-ui .ob-hl {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--apex-highlight);
+  margin-right: 2px;
+}
+.apex-ui .ob-actions { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 8px; }
+.apex-ui .ob-cta { min-height: 56px; font-size: 17px; font-weight: 700; border-radius: 16px; }
+.apex-ui .ob-fine { font-size: 13px; line-height: 1.45; color: var(--apex-muted); margin: 0; text-align: center; }
+.apex-ui .ob-link {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--apex-text);
+  font: 600 15px Manrope, system-ui, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.apex-ui .ob-link:disabled { opacity: 0.5; }
+.apex-ui .ob-msg { font-size: 14px; margin: 0; color: var(--apex-text); background: var(--apex-surface); border-radius: 12px; padding: 10px 12px; }
+.apex-ui .ob-mock { font-size: 12px; color: var(--apex-muted); margin: 0; text-align: center; }
+.apex-ui .ob-skel { height: 56px; border-radius: 16px; background: var(--apex-surface); }
+
+/* plans */
+.apex-ui .ob-top {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 10px;
+  z-index: 2;
+}
+.apex-ui .ob-back {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--apex-bg);
+  color: var(--apex-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.apex-ui .ob-plans { display: flex; flex-direction: column; gap: 10px; }
+.apex-ui .ob-plan {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 12px;
+  align-items: start;
+  text-align: left;
+  width: 100%;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--apex-line);
+  background: var(--apex-bg);
+  color: var(--apex-text);
+  font: inherit;
+  cursor: pointer;
+}
+.apex-ui .ob-plan[aria-checked='true'] { border: 2px solid var(--apex-text); padding: 15px; }
+.apex-ui .ob-plan:focus-visible, .apex-ui .ob-q:focus-visible, .apex-ui .ob-back:focus-visible, .apex-ui .ob-link:focus-visible {
+  outline: 2px solid var(--apex-text);
+  outline-offset: 2px;
+}
+.apex-ui .ob-radio {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--apex-line);
+  display: grid;
+  place-items: center;
+  margin-top: 2px;
+}
+.apex-ui .ob-plan[aria-checked='true'] .ob-radio { border-color: var(--apex-text); }
+.apex-ui .ob-radio i { width: 10px; height: 10px; border-radius: 50%; background: var(--apex-text); }
+.apex-ui .ob-plan-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.apex-ui .ob-plan-name { font-size: 16px; font-weight: 700; }
+.apex-ui .ob-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--apex-text);
+  color: var(--apex-bg);
+  white-space: nowrap;
+}
+.apex-ui .ob-price { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.apex-ui .ob-price small { font-size: 14px; font-weight: 600; color: var(--apex-muted); letter-spacing: 0; }
+.apex-ui .ob-plan-note { font-size: 13px; color: var(--apex-muted); margin-top: 2px; }
+.apex-ui .ob-perks { list-style: none; padding: 0; margin: 4px 0 0; border-top: 1px solid var(--apex-line); }
+.apex-ui .ob-perks li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--apex-line); font-size: 15px; font-weight: 600; }
+.apex-ui .ob-perks li span { font-weight: 500; color: var(--apex-muted); font-size: 13px; text-align: right; }
+.apex-ui .ob-legal { display: flex; justify-content: center; gap: 14px; font-size: 13px; }
+.apex-ui .ob-legal a { color: var(--apex-muted); }
+
+/* questions */
+.apex-ui .ob-qs { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.apex-ui .ob-q {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 1px solid var(--apex-line);
+  background: var(--apex-bg);
+  color: var(--apex-text);
+  font: 600 16px Manrope, system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.apex-ui .ob-q[aria-checked='true'], .apex-ui .ob-q[aria-pressed='true'] { border: 2px solid var(--apex-text); padding: 0 15px; }
+.apex-ui .ob-tick {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 2px solid var(--apex-line);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.apex-ui .ob-q[aria-pressed='true'] .ob-tick, .apex-ui .ob-q[aria-checked='true'] .ob-tick { background: var(--apex-text); border-color: var(--apex-text); color: var(--apex-bg); }
+.apex-ui .ob-q-radio .ob-tick { border-radius: 50%; }
+.apex-ui .ob-progress { display: flex; gap: 4px; }
+.apex-ui .ob-progress i { flex: 1; height: 4px; border-radius: 2px; background: var(--apex-track); }
+.apex-ui .ob-progress i.on { background: var(--apex-text); }
+
+/* update screen */
+.apex-ui .ob-update { justify-content: center; text-align: center; padding: 32px 24px; gap: 16px; min-height: 100dvh; }

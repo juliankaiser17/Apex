@@ -71,6 +71,7 @@ export async function restoreExistingSubscription(): Promise<RestoreOutcome> {
   if (r.kind === 'cancelled') return { kind: 'failed', message: 'Restore didn’t finish. Try again.' };
   if (r.kind === 'offline') return { kind: 'offline' };
   if (r.kind === 'failed') return { kind: 'failed', message: r.message };
+  if (r.kind === 'pending') return { kind: 'failed', message: 'A payment is still pending with Google Play. Try again once it’s confirmed.' };
   if (r.proNow) {
     const confirmed = await waitForServerPro(5, 1500);
     return { kind: 'restored', confirmed };

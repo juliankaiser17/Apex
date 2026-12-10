@@ -24,13 +24,30 @@ import {
   loadOnboardingCheckpointData,
   saveOnboardingCheckpoint,
 } from '../../features/onboarding/discoveryAttribution';
+import { isMonetizationEnabled } from '../../ui/flags';
+import { UiRoot } from '../../ui';
+import { useProStatus } from '../../features/pro/proStatus';
+import { nextStep, notifVariant, sellStep, type FlowCtx, type OnboardingStep } from '../../features/onboarding/flow';
+import { usePurchaseFlow, type PurchaseDone } from '../../features/onboarding/usePurchaseFlow';
+import { PlansScreen, TrialScreen } from '../../features/onboarding/ProScreens';
+import { QuestionScreen } from '../../features/onboarding/QuestionScreen';
+import {
+  FREQUENCY_OPTIONS,
+  INTEREST_OPTIONS,
+  normalizeAnswers,
+  pendingKey,
+  retryPendingAnswers,
+  type RpcFn,
+} from '../../features/onboarding/onboardingAnswers';
 
 interface OnboardingModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-type OnboardingStep = 'auth' | 'email_otp' | 'profile_setup' | 'cam_perm' | 'loc_perm' | 'notif_perm' | 'celebration' | 'discovery';
+/** Update 1 steps (trial, plans, interests, frequency) only appear with VITE_MONETIZATION_ENABLED on (flow.ts). */
+const NEW_STEPS = new Set<OnboardingStep>(['trial', 'plans', 'interests', 'frequency']);
+const answersRpc: RpcFn = (name, args) => supabase.rpc(name, args);
 
 // ─── SVG ICONS ───
 
@@ -137,6 +154,47 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
 
   const activeUid = authStatus === 'AUTHENTICATED' && isValidUuid(user.id) ? user.id : null;
 
+  // ─── Update 1: trial, plans and the two questions (all behind the monetization flag) ───
+  const [monetization] = useState(isMonetizationEnabled);
+  const pro = useProStatus();
+  const isPro = pro.checked && pro.userId === activeUid && pro.isPro;
+  const purchaseFlow = usePurchaseFlow(isOpen && monetization && activeUid !== null, (d: PurchaseDone) => {
+    setTrialStarted(d.trialStarted);
+    advanceStep('notif_perm');
+  });
+  const [plansRequested, setPlansRequested] = useState(false);
+  const [trialStarted, setTrialStarted] = useState(false);
+  const [interests, setInterests] = useState<string[]>([]);
+  const [frequency, setFrequency] = useState<string[]>([]);
+  const flowCtx: FlowCtx = {
+    monetization,
+    signedIn: activeUid !== null,
+    isPro,
+    offering: purchaseFlow.state,
+    trialEligible: Boolean(purchaseFlow.offering?.annual?.trialPeriod),
+    plansRequested,
+  };
+  const goNext = (from: OnboardingStep, extras?: { verifiedAge?: number | null }) =>
+    advanceStep(nextStep(from, flowCtx), undefined, extras);
+
+  // The trial screen can open while the offering is still loading: once it is known, move to plans (no trial for this
+  // account) or past both (Pro, failed to load, not configured).
+  useEffect(() => {
+    if (step !== 'trial' || purchaseFlow.state === 'loading' || purchaseFlow.busy || purchaseFlow.pendingDone) return;
+    const s = sellStep(flowCtx);
+    if (s === null) advanceStep('notif_perm');
+    else if (s === 'plans') advanceStep('plans');
+  }, [step, purchaseFlow.state, purchaseFlow.busy, purchaseFlow.pendingDone, isPro, flowCtx.trialEligible]);
+
+  const saveAnswersLocally = () => {
+    if (!activeUid) return;
+    try {
+      localStorage.setItem(pendingKey(activeUid), JSON.stringify(normalizeAnswers({ interests, frequency: frequency[0] ?? null })));
+    } catch {
+      /* storage unavailable: answers are not kept */
+    }
+  };
+
   const setNewAccountEligible = (eligible: boolean) => {
     isNewAccountRef.current = eligible;
   };
@@ -168,6 +226,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     clearOnboardingCheckpoint();
     completeOnboarding();
     const uid = uidOverride !== undefined ? uidOverride : activeUid;
+    if (monetization && isValidUuid(uid)) {
+      // complete_onboarding(): the two answers + completion. Kept on the phone and retried at launch if it fails.
+      void retryPendingAnswers(uid, answersRpc, localStorage).catch(() => {});
+    }
     if (isValidUuid(uid)) {
       const parsed = ageOverride !== undefined ? null : validateUserAge(ageInput);
       const validAge = typeof ageOverride === 'number' ? ageOverride : (parsed?.ok ? parsed.age : undefined);
@@ -207,7 +269,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
       setStep('discovery');
       return;
     }
-    setStep(saved.step);
+    // A checkpoint on a new step from a build with the flag on, opened with it off: carry on with the old order.
+    setStep(!monetization && NEW_STEPS.has(saved.step) ? 'cam_perm' : saved.step);
   }, [isOpen, activeUid, step]);
 
   // Never keep Discovery open if this account already recorded attribution remotely on another device.
@@ -714,7 +777,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     }
 
     // Directly progress to Camera Permission (Roles eliminated)
-    advanceStep('cam_perm', undefined, { verifiedAge: ageCheck.age });
+    goNext('profile_setup', { verifiedAge: ageCheck.age });
   };
 
   // ─── PERMISSION HANDLERS ───
@@ -724,7 +787,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     try {
       await CapCamera.requestPermissions();
     } catch {}
-    advanceStep('loc_perm');
+    goNext('cam_perm');
   };
 
   const requestLocation = async (_isPrecise: boolean) => {
@@ -742,7 +805,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         });
       }
     } catch {}
-    advanceStep('notif_perm');
+    goNext('loc_perm');
   };
 
   const requestNotifications = async (enable: boolean) => {
@@ -758,7 +821,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         console.warn('Notification permission request error:', e);
       }
     }
-    advanceStep('celebration');
+    goNext('notif_perm');
   };
 
   return (
@@ -1182,6 +1245,65 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         )}
 
         {/* ══════════════════════════════════════════════════════ */}
+        {/* UPDATE 1 — TRIAL, PLANS, QUESTIONS (monetization on)   */}
+        {/* ══════════════════════════════════════════════════════ */}
+        {monetization && step === 'trial' && (
+          <UiRoot key="trial" className="flex-1 min-h-0 overflow-y-auto" style={{ background: 'var(--apex-bg)' }}>
+            <TrialScreen
+              flow={purchaseFlow}
+              onSeePlans={() => {
+                setPlansRequested(true);
+                advanceStep('plans');
+              }}
+            />
+          </UiRoot>
+        )}
+        {monetization && step === 'plans' && (
+          <UiRoot key="plans" className="flex-1 min-h-0 overflow-y-auto" style={{ background: 'var(--apex-bg)' }}>
+            {/* Back skips buying and carries on with onboarding */}
+            <PlansScreen flow={purchaseFlow} onBack={() => advanceStep('notif_perm')} />
+          </UiRoot>
+        )}
+        {monetization && step === 'interests' && (
+          <UiRoot key="interests" className="flex-1 min-h-0 overflow-y-auto" style={{ background: 'var(--apex-bg)' }}>
+            <QuestionScreen
+              id="ob-interests"
+              step={1}
+              of={2}
+              title="What excites you most about Apex?"
+              hint="Pick as many as you like."
+              options={INTEREST_OPTIONS}
+              multi
+              selected={interests}
+              onChange={setInterests}
+              onContinue={() => {
+                saveAnswersLocally();
+                goNext('interests');
+              }}
+            />
+          </UiRoot>
+        )}
+        {monetization && step === 'frequency' && (
+          <UiRoot key="frequency" className="flex-1 min-h-0 overflow-y-auto" style={{ background: 'var(--apex-bg)' }}>
+            <QuestionScreen
+              id="ob-frequency"
+              step={2}
+              of={2}
+              title="How often do you go carspotting?"
+              hint="Pick one."
+              options={FREQUENCY_OPTIONS}
+              multi={false}
+              selected={frequency}
+              onChange={setFrequency}
+              onContinue={() => {
+                saveAnswersLocally();
+                goNext('frequency');
+              }}
+            />
+          </UiRoot>
+        )}
+
+        {/* ══════════════════════════════════════════════════════ */}
         {/* SCREEN 3 — CAMERA PERMISSION                          */}
         {/* ══════════════════════════════════════════════════════ */}
         {step === 'cam_perm' && (
@@ -1216,7 +1338,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                 ENABLE CAMERA
               </motion.button>
               <button
-                onClick={() => advanceStep('loc_perm')}
+                onClick={() => goNext('cam_perm')}
                 className="w-full text-[var(--apex-muted)] text-[13px] underline py-1"
               >
                 Skip for now →
@@ -1287,11 +1409,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
               <span className="text-[var(--apex-text)] font-data text-xs tracking-[0.25em] uppercase font-bold block">
                 HUNT RADAR
               </span>
-              <h2 className="text-3xl font-bold text-[var(--apex-text)] tracking-tight">
-                Hypercar Alerts
+              <h2 className="text-3xl font-bold text-[var(--apex-text)] tracking-tight" data-testid="ob-notif-title">
+                {monetization ? notifVariant(trialStarted).title : 'Hypercar Alerts'}
               </h2>
               <p className="text-xs text-[var(--apex-muted)] max-w-xs leading-relaxed">
-                Get real-time beacon pings when rare or exotic vehicles are spotted in your perimeter.
+                {monetization
+                  ? notifVariant(trialStarted).body
+                  : 'Get real-time beacon pings when rare or exotic vehicles are spotted in your perimeter.'}
               </p>
             </div>
 

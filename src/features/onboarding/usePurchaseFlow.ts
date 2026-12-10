@@ -1,0 +1,87 @@
+/**
+ * Offering + purchase state for the onboarding trial / plans screens and the existing-user offer (plan 2026-12-10).
+ * Reuses billing.ts and proStatus.ts as they are: prices only from the store ("default" offering), Pro only from the
+ * server (the webhook), RevenueCat's own answer only to move on. Outcomes:
+ *   success → onDone({ trialStarted }) (the server check runs in the background, onboarding never waits for it)
+ *   cancelled → stay, no error;  pending → message + continue;  offline / failed → message, stay.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { describeBillingError, loadOffering, purchase, type ProOffering, type ProPackage } from '../pro/billing';
+import { restoreExistingSubscription, waitForServerPro } from '../pro/proStatus';
+import type { OfferingState } from './flow';
+
+export const purchaseCopy = {
+  offline: 'You’re offline. Nothing was charged.',
+  pending: 'Payment pending. Pro turns on once Google Play confirms it.',
+  restoredNone: 'No active Apex Pro plan was found for this Google account.',
+  restoreSignIn: 'Sign in to restore a purchase.',
+};
+
+export type PurchaseDone = { trialStarted: boolean; pending: boolean; pkg: ProPackage | null };
+
+export function usePurchaseFlow(enabled: boolean, onDone: (d: PurchaseDone) => void) {
+  const [state, setState] = useState<OfferingState>('loading');
+  const [offering, setOffering] = useState<ProOffering | null>(null);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [pendingDone, setPendingDone] = useState(false);
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+
+  const load = useCallback(async () => {
+    setState('loading');
+    setErrorDetail(null);
+    try {
+      const o = await loadOffering();
+      setOffering(o);
+      setState(o.annual || o.monthly ? 'ready' : 'error');
+    } catch (err) {
+      setErrorDetail(describeBillingError(err));
+      setState('error');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (enabled) void load();
+  }, [enabled, load]);
+
+  const buy = useCallback(async (pkg: ProPackage) => {
+    if (busy) return;
+    setBusy('buy');
+    setMessage(null);
+    const r = await purchase(pkg);
+    setBusy(null);
+    if (r.kind === 'cancelled') return;
+    if (r.kind === 'pending') {
+      setMessage(purchaseCopy.pending);
+      setPendingDone(true);
+      return;
+    }
+    if (r.kind === 'offline') return setMessage(purchaseCopy.offline);
+    if (r.kind === 'failed') return setMessage(r.message);
+    void waitForServerPro().catch(() => {});
+    doneRef.current({ trialStarted: Boolean(pkg.kind === 'annual' && pkg.trialPeriod), pending: false, pkg });
+  }, [busy]);
+
+  const restore = useCallback(async () => {
+    if (busy) return;
+    setBusy('restore');
+    setMessage(null);
+    const r = await restoreExistingSubscription();
+    setBusy(null);
+    if (r.kind === 'restored') return doneRef.current({ trialStarted: false, pending: false, pkg: null });
+    if (r.kind === 'none') return setMessage(purchaseCopy.restoredNone);
+    if (r.kind === 'sign_in') return setMessage(purchaseCopy.restoreSignIn);
+    setMessage(r.kind === 'offline' ? purchaseCopy.offline : r.message);
+  }, [busy]);
+
+  /** After a pending payment the user moves on with the "Continue" button. */
+  const continueAfterPending = useCallback(() => {
+    doneRef.current({ trialStarted: false, pending: true, pkg: null });
+  }, []);
+
+  return { state, offering, errorDetail, busy, message, pendingDone, load, buy, restore, continueAfterPending };
+}
+
+export type PurchaseFlow = ReturnType<typeof usePurchaseFlow>;

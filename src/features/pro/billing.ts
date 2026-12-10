@@ -13,6 +13,7 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { isMonetizationEnabled } from '../../ui/flags';
+import type { TrialPeriod } from '../onboarding/flow';
 import { PRO_ENTITLEMENT_ID } from './proEntitlement';
 
 export type ProPackage = {
@@ -23,11 +24,15 @@ export type ProPackage = {
   currency: string;
   /** e.g. "7-day free trial", when the store offers one for this package */
   trial: string | null;
+  /** The same free phase, structured (onboarding fine print: "7 days free, then …"); null = no trial for this account */
+  trialPeriod: TrialPeriod | null;
 };
 export type ProOffering = { monthly: ProPackage | null; annual: ProPackage | null; mock: boolean };
 export type PurchaseOutcome =
   | { kind: 'success'; proNow: boolean }
   | { kind: 'cancelled' }
+  /** Google Play accepted the order but the payment is not settled yet (e.g. cash / slow methods). Nothing granted yet. */
+  | { kind: 'pending' }
   | { kind: 'offline' }
   | { kind: 'failed'; message: string };
 
@@ -112,18 +117,33 @@ export async function billingLogOut(): Promise<void> {
   }
 }
 
-function trialText(product: { defaultOption?: { freePhase?: { billingPeriod?: { unit?: string; value?: number } | null } | null } | null }): string | null {
+type FreePhaseProduct = { defaultOption?: { freePhase?: { billingPeriod?: { unit?: string; value?: number } | null } | null } | null };
+
+/** The store's free phase of the package's default option (RevenueCat skips offers tagged rc-ignore-offer). */
+function trialPeriodOf(product: FreePhaseProduct): TrialPeriod | null {
   const bp = product?.defaultOption?.freePhase?.billingPeriod;
   if (!bp || !bp.value) return null;
   const unit = String(bp.unit || '').toLowerCase();
-  const word = unit === 'day' ? 'day' : unit === 'week' ? 'week' : unit === 'month' ? 'month' : unit === 'year' ? 'year' : '';
-  return word ? `${bp.value}-${word} free trial` : null;
+  return unit === 'day' || unit === 'week' || unit === 'month' || unit === 'year' ? { value: bp.value, unit } : null;
+}
+
+function trialText(product: FreePhaseProduct): string | null {
+  const p = trialPeriodOf(product);
+  return p ? `${p.value}-${p.unit} free trial` : null;
 }
 
 const MOCK: ProOffering = {
   mock: true,
-  monthly: { id: '$rc_monthly', kind: 'monthly', priceString: 'Test £3.99', price: 3.99, currency: 'GBP', trial: null },
-  annual: { id: '$rc_annual', kind: 'annual', priceString: 'Test £29.99', price: 29.99, currency: 'GBP', trial: '7-day free trial' },
+  monthly: { id: '$rc_monthly', kind: 'monthly', priceString: 'Test £3.99', price: 3.99, currency: 'GBP', trial: null, trialPeriod: null },
+  annual: {
+    id: '$rc_annual',
+    kind: 'annual',
+    priceString: 'Test £29.99',
+    price: 29.99,
+    currency: 'GBP',
+    trial: '7-day free trial',
+    trialPeriod: { value: 7, unit: 'day' },
+  },
 };
 
 /** Rejects after `ms` so a stuck store connection never leaves the paywall spinning (owner report, 2026-11-26). */
@@ -156,6 +176,7 @@ export async function loadOffering(): Promise<ProOffering> {
           price: pkg.product.price,
           currency: pkg.product.currencyCode,
           trial: trialText(pkg.product as never),
+          trialPeriod: trialPeriodOf(pkg.product as never),
         }
       : null;
   return { monthly: map(current.monthly, 'monthly'), annual: map(current.annual, 'annual'), mock: false };
@@ -164,6 +185,7 @@ export async function loadOffering(): Promise<ProOffering> {
 function errorOutcome(err: unknown): PurchaseOutcome {
   const e = err as { code?: string; userCancelled?: boolean | null; message?: string } | null;
   if (e?.userCancelled || e?.code === '1') return { kind: 'cancelled' };
+  if (e?.code === '20') return { kind: 'pending' }; // PAYMENT_PENDING_ERROR
   if (e?.code === '10' || e?.code === '35') return { kind: 'offline' };
   return { kind: 'failed', message: 'The purchase didn’t go through. You were not charged.' };
 }

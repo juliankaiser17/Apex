@@ -50,6 +50,7 @@ export const paywallCopy = {
   privacy: 'Privacy',
   mockNote: 'Test prices: purchases are off in this build.',
   offline: 'You’re offline. Nothing was charged.',
+  pending: 'Payment pending. Pro turns on once Google Play confirms it.',
   successTitle: 'Welcome to Apex Pro',
   confirming: 'Confirming your plan…',
   confirmed: 'Your 30 scans a day are on.',
@@ -179,6 +180,7 @@ export default function ProPaywallSheet() {
     setBusy(null);
     if (r.kind === 'success') return afterSuccess();
     if (r.kind === 'cancelled') return; // not an error
+    if (r.kind === 'pending') return setMessage(t.pending);
     setMessage(r.kind === 'offline' ? t.offline : r.message);
   };
 
@@ -192,6 +194,7 @@ export default function ProPaywallSheet() {
       setMessage(t.restoredNone);
       return;
     }
+    if (r.kind === 'pending') return setMessage(t.pending);
     if (r.kind !== 'cancelled') setMessage(r.kind === 'offline' ? t.offline : r.message);
   };
 
