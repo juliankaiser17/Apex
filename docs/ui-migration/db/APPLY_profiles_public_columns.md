@@ -1,5 +1,9 @@
 # Apply guide: profiles privacy fix (2026-12-08). The owner applies; Claude never does.
 
+> **Status 2026-12-10 (read-only catalog check):** step 1 is **applied** (12 allow-listed columns, no table-level
+> SELECT, `get_my_profile()` with `search_path=""`). Step 2 is **not** applied; the 137 stored coordinates are all
+> `0, 0` (the column default), so it is safe at any time (`APPLY_PLAN_production_2026-12.md`, "Coordinate clean-up").
+
 **Problem (live):** `anon` and `authenticated` hold table-level SELECT on `public.profiles` with a `true` row policy.
 Anyone with the app's public key can read every column of every profile: `latitude` / `longitude` (130 rows set),
 `last_login_at`, `coins`, `daily_scans_count`, `daily_scans_reset_at`, `last_scan_at`, `location_sharing`, ...

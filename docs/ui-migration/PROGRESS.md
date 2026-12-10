@@ -918,3 +918,36 @@ opening the tab. `test:ui:e2e` 58/58, `check:protected` OK. Ships with 1.0.19.
   the owner applies it.
 - Tests: `test-location-sql.mjs` 85/85 (new section 10, Supabase-like `extensions` schema: reproduces the owner's
   message, then the RPC works; grants / owner / search_path unchanged; rollback and re-apply).
+
+### 2026-12-10: production state re-checked; privacy fix merged in; Update 1 tests on the live L6
+- **Production (read-only catalog, 2026-12-10):**
+  - B-5 applied.
+  - uuid fix **applied** (`record_car_scan` uses `gen_random_uuid()`; 78 scan receipts / 78 `car_scan` ledger rows,
+    21 in 48 h = 21 new cards).
+  - L6 **allow-list** `2026-12-08_profiles_public_columns.sql` **applied** (12 public columns, `get_my_profile`
+    `search_path=""`).
+  - `profiles_clear_coordinates` **not applied**: 137 / 137 rows are `0, 0`, the column default; nothing reads them.
+    Safe to apply at any time.
+  - Update 1: nothing applied.
+  - Details: `db/APPLY_PLAN_production_2026-12.md`, "Live state 2026-12-10".
+- **Live build 1.0.24 = `51a28a6`** (AAB `Apex-main/android/app/release/app-release.aab`, 2 Dec 17:02, manifest
+  1.0.24 / 32; 84 of 85 web files byte-identical, `icons.svg` line endings only). It has windows 1 and 3.
+  Known gap after the allow-list: its Settings → Location sharing read is refused (shows the phone's copy); fixed in
+  the app here, ships with the next build.
+- **Commits on `update1/db-foundations`:**
+  - `aecae2e` CarNET attribution link + apexcars.app legal links (were uncommitted). `.gitignore` gains `/labels.csv`
+    and `scripts/carnet-*.mjs`. `ios/App/CapApp-SPM/Package.swift` restored (the Windows `cap sync` had written
+    backslash paths); the 4 `visual-diff/pro/*.png` stay uncommitted.
+  - `292d487` = `fix/profiles-column-privacy` `71d9856`, cherry-picked on the owner's request to bring the branch in
+    (`git merge` is denied by the guard hook; cherry-pick goes through its approval prompt). `9fb4f1f` (guard baseline rebased to `51a28a6`) was **not** brought over:
+    this branch already has a later baseline (`d73408d`). It brings the allow-list migration, its rollback, the
+    coordinate clean-up, `APPLY_profiles_public_columns.md`, the SUPERSEDED guard in `2026-11-22_profile_columns.sql`
+    + its APPLY guide, and `locationSharing.ts` reading through `get_my_profile()`.
+  - `14a66a0` `test-update1-foundations-sql.mjs` applies the allow-list in its base build, before Update 1 (production
+    order), and replaces the old deny-list section.
+- **Tests (2026-12-10):**
+  - `test-update1-foundations-sql` 198/198; `test-profiles-public-columns-sql` 70/70; `test-profile-columns-sql` 2/2.
+  - `test-location-sql` 85/85; `test-apex-pro-sql` 49/49.
+  - `check:protected` OK (740/740).
+  - `test:scanner` 12/15 = baseline (`test-runs/scanner-2026-12-10T02-39-00-875Z`).
+- **Push:** not done from here: the guard hook denies `git push`. Owner pushes.
