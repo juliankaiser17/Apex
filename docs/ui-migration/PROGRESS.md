@@ -1069,7 +1069,27 @@ Commits:
 - (1) **migration, not applied:** `db/migrations/2026-12-12_rank_points_sync.sql` + rollback, guide
   `db/APPLY_rank_points_sync.md` (with the read-only rank-points report), row 4c in
   `APPLY_PLAN_production_2026-12.md`. `test-rank-points-sql.mjs` 47/47 on `rank-base.mjs` (production shape in apply
-  order); foundations 200/200, scan-caps 41/41, app-config 21/21 unchanged. **Owner to apply.**
+  order); foundations 200/200, scan-caps 41/41, app-config 21/21 unchanged. **Owner to apply.** `6e806c1`
+- (2) `ecb069e` rank client (`rankClient.ts`: sync on account change / after a scan / on resume, per-account cache,
+  profile-column fallback), `rankMath.ts` (pure, `test:rank`), the "+RP" toast (held while the scanner is open).
+- (3) `418f329` three Profile tab-bar variants behind `localStorage['apex.navVariant']` (default bar unchanged);
+  screenshots `visual-diff/profile/nav-*` sent to the owner. **Waiting for the owner's pick (1 / 2 / 3).**
+- (4) `ce84573` Profile rebuilt (D52 A + B): rarest-card cover (empty state + Scan), avatar without glow (D52 fix 1),
+  rank plate → ladder screen (`RankLadderScreen.tsx`, "How to earn" from `rank_point_rules`), box-less stats
+  ("Cards"), one big + two small rarest tiles, share (text + Play Store link). The XP "Rank" button is gone.
+- (5) `391da8e` Rank board on rank points (public rank columns only); other users through `get_public_profile()`
+  (old direct read only if the RPC is missing), same cover + read-only plate, private collection line + pill;
+  Settings › Privacy "Who can see your profile" + "Hide collection value" via `save_profile_settings()`.
+- (6) `85bfcbd` D52 fixes 2–4: Daily spotlight once, one close action on the card view, one `rarityDot()` for Garage
+  chips / list rows, Home carousel and RelicCard. Shots `visual-diff/profile/d52/`.
+- (7a) `1f6db5f` e2e updated for the new Profile / public profile / board, plus new tests: rank toast, privacy.
+  Gate on this commit + the fix after it (2026-12-11): `test:ui:e2e` part 1 40/40, part 2 39/39 (79/79);
+  `test:scanner` 12/15 (baseline, unchanged); `test:rank` 30 + 47/47; `build` OK (bundle audit passed);
+  `check:protected` 740/740.
+- (7b) after the owner's nav pick: remove the other variants and the switch, final e2e / shots.
+
+Known, not in this task: Garage list view shows a broken-image icon for a card without a photo (seen in the D52
+shots; was already so).
 
 ### Backlog
 - **Season 1 reset. REMINDER: start by 10 Feb 2027; must be live before ~10 Mar 2027** (Season 1 ends 3 months after
@@ -1077,4 +1097,7 @@ Commits:
   Plan: a server job (or owner-run function) that, at the season's end, writes a negative `season_reset:<season id>`
   entry per user through `award_rank_points()`, opens Season 2 in `rank_seasons`, and keeps a final-standings snapshot.
   Decide first: full reset or soft reset (e.g. keep a share), and whether legacy / first-model keys pay again.
-- Column lock on `profiles.level / xp / total_spots / rarest_find` once nothing reads them from other users.
+- Column lock on `profiles.level / xp / total_spots / rarest_find` once nothing reads them from other users. The
+  Rank board no longer does (D53). Still reading other users' `level`: `friendsData.ts` (Friends board + search),
+  `CommentsModal.tsx`, `MediaPostComposerModal.tsx`, and the feed load in `useApexStore.ts` (**protected**: needs an
+  owner window). `get_public_profile()` returns level / XP / spots itself, so it is not a blocker.

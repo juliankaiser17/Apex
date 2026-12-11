@@ -1334,6 +1334,7 @@ test('friends (F10, item 6): Feed › Friends is the NEW board; server friends a
       return { body: friendGraph() };
     }
     if (c.table === 'friend_requests') return { status: 204 };
+    if (c.table === 'rpc/get_public_profile') return { status: 200, body: themPublic() }; // D53: a row opens the public profile through the RPC
     if (c.table === 'profiles' && c.method === 'GET') {
       if (c.query.includes('username=ilike')) return { body: c.query.includes('riv') ? [THEM_ROW] : [] };
       if (c.query.includes('id=eq.')) return { body: [THEM_ROW] }; // the public profile a row opens

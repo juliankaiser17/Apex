@@ -28,7 +28,7 @@ export const LADDER_FALLBACK: readonly LadderStep[] = (
     ['Legend', 18500, 22000, 26000],
   ] as const
 )
-  .flatMap(([rank, a, b, c]) => [
+  .flatMap(([rank, a, b, c]): LadderStep[] => [
     { rank, tier: 3 as RankTier, minPoints: a },
     { rank, tier: 2 as RankTier, minPoints: b },
     { rank, tier: 1 as RankTier, minPoints: c },
