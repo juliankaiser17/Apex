@@ -1,5 +1,5 @@
 # SHA-256 of every protected file (text files hashed with CRLF->LF normalisation).
-# Generated 2026-12-06T08:16:57.104Z at HEAD d73408d47a4506a1818d3040f9260445a9362fa7 by scripts/gen-protected-checksums.mjs
+# Generated 2026-12-11T13:14:09.536Z at HEAD 3c5eedcc033ae7e4024cdac0312e5339361d26d1 by scripts/gen-protected-checksums.mjs
 # Files: 740
 4bf827b97ebf056d71ad1705078b95c6a12845eb1adfffaa6bbf5c20b8952a9a  OWNER_DECISIONS.md
 e1ee97424becfd0b5f8e275ac65eb9594e4a87ba09b69e890fdf634cf82ed419  POSTPONED_ISSUES.md
@@ -737,7 +737,7 @@ a13bba384b456e7cb095ce955bf281a39aafad8b4bc42240834a5bc0734f7cf2  src/utils/loca
 6e49239a7583e35140fecf66c4ded4e6a9a38546a9edd83de8752819962e6bfc  src/utils/marketValuation.ts
 3d52449caa9a1862d1022f5eeb91907a754cb694d5fd11970f689d28a3f23b4d  src/utils/mastery.ts
 fc005fc1f18f8a8ae2159badfe65fcf01a768580eba100dbe90c9de73025de1d  src/utils/privacyPipeline.ts
-6d0a339893f42a75f0848c360b37acee26496214ae523941b71258db9655ebc9  src/utils/scanLimit.ts
+d02292f96c55f730786a4d70eec725a335a41435a982a980e0e2242b2227a488  src/utils/scanLimit.ts
 dceab5b7bee45c1d5fd0a7e31545e23d253b063c5522307ca40417872b2830e8  src/utils/vehicleSpecs.ts
 3b46f0ca78533c779fc5913328eeb8862f723557b91699a8b744e2c0f483d21b  vercel.json
 414f91c42459903d7ce6399aa5bd9951d44795d3c820b22783b285658c7008fd  vite.config.ts
