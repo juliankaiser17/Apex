@@ -997,6 +997,12 @@ protected generated files, not run here). Existing paywall / Home copy still say
 Follow-ups (owner, 2026-12-11):
 1. "Please update Apex" gate runs in every Android build, not only with `VITE_MONETIZATION_ENABLED`; still fail-open
    (`updateGateActive()` in `appConfig.ts`; `npm run test:onboarding` 86/86).
+2. e2e "location sharing (A2, B-8)": the app was already fixed in `292d487` (reads its own `location_sharing` through
+   `get_my_profile()`), but the test still stubbed and asserted the old direct `profiles?select=location_sharing` read,
+   so it failed on `af9ca6d` too. Test now stubs `rpc/get_my_profile` and also asserts there is no direct `profiles`
+   read of `location_sharing`. Live 1.0.24 still uses the direct read (refused since the allow-list): it shows the
+   phone's saved copy; the server keeps enforcing the saved value. 5 of 142 profiles are `hidden` (read-only, 2026-12-11).
+   `test:ui:e2e` 76/76 (UI_E2E_PART 1: 38/38, 2: 38/38).
 3. Release checklist in `docs/ui-migration/test-runs/2026-12-10_trial-device-test.md`: Capacitor sync through the
    release script, check `@capacitor/local-notifications` is in the three generated Android files before building
    (not there yet), reminder scheduled on the device after a test trial.

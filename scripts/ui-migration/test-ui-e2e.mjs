@@ -2015,7 +2015,8 @@ test('location sharing (A2, B-8): read from the server, saved through the RPC, f
   await bootApp(page);
   let failRpc = true;
   const calls = await stubRest(page, c => {
-    if (c.table === 'profiles' && c.query.includes('select=location_sharing')) return { body: [{ location_sharing: 'hidden' }] };
+    // own row through get_my_profile(): location_sharing is not a public profiles column (allow-list, 2026-12-08)
+    if (c.table === 'rpc/get_my_profile' && c.query.includes('select=location_sharing')) return { body: [{ location_sharing: 'hidden' }] };
     if (c.table === 'spot_locations') return { body: [{ card_id: 'fixture-own-1', lat: AT.latitude + 0.001, lng: AT.longitude + 0.001 }] };
     if (c.table === 'rpc/set_location_sharing') return failRpc ? { status: 500, body: { message: 'FIXTURE failure' } } : { status: 200, body: JSON.parse(c.body).p_mode };
   });
@@ -2036,7 +2037,8 @@ test('location sharing (A2, B-8): read from the server, saved through the RPC, f
   }, [AT, ME]);
   // 1. the server's value is shown, mirrored into the old store field and kept on the phone
   await page.waitForFunction(() => document.querySelector('[data-testid="loc-hidden"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 8000 });
-  assert(calls.some(c => c.table === 'profiles' && c.method === 'GET' && c.query.includes('select=location_sharing') && c.query.includes(`id=eq.${ME}`)), 'the setting was not read from the server');
+  assert(calls.some(c => c.table === 'rpc/get_my_profile' && c.query.includes('select=location_sharing')), 'the setting was not read from the server (get_my_profile)');
+  assert(!calls.some(c => c.table === 'profiles' && c.query.includes('location_sharing')), 'location_sharing read straight from profiles (refused by the allow-list)');
   assert((await page.locator('[data-testid="loc-caption"]').innerText()) === 'never shown to others', 'Hidden caption');
   assert((await page.evaluate(() => window.useApexStore.getState().locationDisplayMode)) === 'hidden', 'store field not mirrored');
   assert((await page.evaluate(me => localStorage.getItem(`apex.locationSharing.${me}`), ME)) === 'hidden', 'phone copy');
