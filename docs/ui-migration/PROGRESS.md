@@ -997,3 +997,6 @@ protected generated files, not run here). Existing paywall / Home copy still say
 Follow-ups (owner, 2026-12-11):
 1. "Please update Apex" gate runs in every Android build, not only with `VITE_MONETIZATION_ENABLED`; still fail-open
    (`updateGateActive()` in `appConfig.ts`; `npm run test:onboarding` 86/86).
+3. Release checklist in `docs/ui-migration/test-runs/2026-12-10_trial-device-test.md`: Capacitor sync through the
+   release script, check `@capacitor/local-notifications` is in the three generated Android files before building
+   (not there yet), reminder scheduled on the device after a test trial.

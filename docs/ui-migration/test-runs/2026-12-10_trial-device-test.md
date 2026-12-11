@@ -64,8 +64,28 @@ account you check that it is **scheduled** and **removed**, not that it fires.
 - **Please update:** `update public.apex_settings set value = '<this versionCode + 1>' where key = 'min_supported_version_code';`
   → reopen the app → blocking "Please update Apex" → the button opens the Play Store page. Set it back to `'32'`.
 - **Flag off build** (`VITE_MONETIZATION_ENABLED` unset): onboarding is exactly the old order, no trial / plans /
-  questions, no offer, no update screen.
+  questions, no offer. The "Please update" screen still works (it runs in every Android build since 2026-12-11).
 
 ## Restore
 Uninstall, reinstall, sign in with the same account → Plans → **Restore purchases** → Pro (while the test
 subscription is still active).
+
+## Release checklist (Update 1)
+1. **versionCode above 32** (live 1.0.24 = 32) in the release build.
+2. **Capacitor sync:** build with `node scripts/build-android-release.mjs`. Its step 2 runs the Capacitor sync for
+   Android, which adds `@capacitor/local-notifications` to the native project. Not run by Claude (it rewrites protected
+   generated files).
+3. **Check the plugin is in `android/` before the Gradle build / upload.** All three must mention it:
+   ```powershell
+   Select-String -Path android\capacitor.settings.gradle, android\app\capacitor.build.gradle, android\app\src\main\assets\capacitor.plugins.json -Pattern 'local-notifications|LocalNotifications'
+   ```
+   Expect a match in each file (`:capacitor-local-notifications` in the two Gradle files, `"pkg":
+   "@capacitor/local-notifications"` in the JSON, next to the existing `@capacitor/push-notifications`). No match = the
+   sync did not run on this checkout: stop, do not upload. On 2026-12-11 none of the three has it yet (checked).
+4. **On the device, after a test trial** (section A, step 6): the reminder is scheduled.
+   `adb shell dumpsys alarm | findstr juliankaiser` lists an alarm from the app. Then section B: cancelling the trial
+   removes it.
+5. **Database on release day:** `scan_tiers` + `scan_tiers_live = 'true'` (`docs/ui-migration/db/APPLY_app_config.md`).
+   Note: both were already applied on 2026-12-10 at 16:12 UTC.
+6. **Later, not on release day:** raise `min_supported_version_code` only after the new build is live and most users
+   have it (Play Console → Statistics → by app version).
