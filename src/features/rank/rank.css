@@ -113,3 +113,221 @@
 .apex-ui .rk-toast {
   font-weight: 700;
 }
+
+/* Rank badge pill (covers, other users' profiles): black pill, white badge (D49) */
+.apex-ui .rk-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 16px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* Rank plate (D52 Direction A) */
+.apex-ui .rk-plate {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 18px 0 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+.apex-ui button.rk-plate {
+  cursor: pointer;
+}
+.apex-ui .rk-plate-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.apex-ui .rk-plate-name {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.apex-ui .rk-plate-season {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.apex-ui .rk-plate-points {
+  margin-top: 12px;
+}
+.apex-ui .rk-plate-rp {
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.apex-ui .rk-plate-rpu {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.apex-ui .rk-seg {
+  display: flex;
+  gap: 4px;
+  margin: 10px 0 6px;
+}
+.apex-ui .rk-seg i {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track, var(--hairline));
+}
+.apex-ui .rk-seg i.full {
+  background: var(--text);
+}
+.apex-ui .rk-seg i.here {
+  background: linear-gradient(90deg, var(--text) var(--w), var(--track, var(--hairline)) var(--w));
+}
+/* the yellow "you are here" tick (accent, small highlight only) */
+.apex-ui .rk-seg i.here::after {
+  content: '';
+  position: absolute;
+  left: var(--w);
+  top: -3px;
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--highlight);
+  transform: translateX(-1px);
+  box-shadow: 0 0 0 1px var(--text);
+}
+.apex-ui .rk-next {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.apex-ui .rk-next b {
+  color: var(--text);
+}
+
+/* Rank ladder (full-screen layer) */
+.apex-ui.rk-ladder-root {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow-y: auto;
+  background: var(--bg);
+}
+.apex-ui .rk-ladder {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 20px calc(40px + env(safe-area-inset-bottom));
+  color: var(--text);
+  font: 400 14px/1.4 var(--font-body);
+}
+.apex-ui .rk-ladder-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 48px 0 8px;
+  margin-left: -12px;
+}
+.apex-ui .rk-back {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+.apex-ui .rk-ladder-top h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.apex-ui .rk-ladder-season {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.apex-ui .rk-ladder-season b {
+  font-size: 15px;
+  color: var(--text);
+}
+.apex-ui .rk-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--hairline);
+}
+.apex-ui .rk-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--hairline);
+}
+.apex-ui .rk-steps li.ahead {
+  color: var(--text-muted);
+}
+.apex-ui .rk-steps li.mine {
+  font-weight: 700;
+}
+.apex-ui .rk-step-name {
+  flex: 1;
+  font-size: 15px;
+}
+.apex-ui .rk-step-you {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--highlight);
+  color: #111111;
+  font-size: 11px;
+  font-weight: 700;
+}
+.apex-ui .rk-step-min {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.apex-ui .rk-ladder-h2 {
+  margin: 24px 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.apex-ui .rk-earn {
+  margin: 0;
+}
+.apex-ui .rk-earn div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.apex-ui .rk-earn dt {
+  font-size: 14px;
+}
+.apex-ui .rk-earn dd {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.apex-ui .rk-ladder-note {
+  margin: 16px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}

@@ -59,6 +59,8 @@ const v = rankView(2140);
 check('2,140 RP: Hunter II, segments III / II reached, I not; 360 RP to Hunter I',
   v.label === 'Hunter II' && eq(v.segments.map(s => s.reached), [true, true, false]) && rankText.toNext(v) === '360 RP to Hunter I', v);
 check('… tick = (2140 − 1400) / (3200 − 1400) along Hunter', Math.abs(v.fraction - 740 / 1800) < 1e-9, v.fraction);
+check('… segments by each tier\'s own range: III full, II at (2140 − 1900) / 600 = 0.4 (current), I empty',
+  eq(v.segments.map(s => [s.minPoints, s.maxPoints, Math.round(s.fill * 1000) / 1000, s.current]), [[1400, 1900, 1, false], [1900, 2500, 0.4, true], [2500, 3200, 0, false]]), v.segments);
 const vTopTier = rankView(5600);
 check('Tracker I: next is the next rank (Ace III)', vTopTier.label === 'Tracker I' && vTopTier.next?.label === 'Ace III' && vTopTier.next.pointsToGo === 600);
 const vApex = rankView(41000);

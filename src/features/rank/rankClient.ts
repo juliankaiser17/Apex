@@ -222,3 +222,8 @@ export function useMyRankView() {
   const ladder = useRank(s => s.ladder);
   return rankView(mine?.points ?? 0, ladder, mine ? { rank: mine.rank, tier: mine.tier } : undefined);
 }
+
+/** A short message in the rank toast (e.g. "Link copied" after Share on the web). */
+export function notifyRank(text: string): void {
+  useRank.setState({ toast: { id: toastSeq++, text } });
+}

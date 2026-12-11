@@ -85,7 +85,7 @@ export interface RankView {
   points: number;
   chevrons: 0 | 1 | 2 | 3;
   /** The current rank's tier steps, lowest first (3 for most ranks, 1 for Apex): the bar's segments. */
-  segments: { tier: RankTier; minPoints: number; reached: boolean }[];
+  segments: { tier: RankTier; minPoints: number; maxPoints: number | null; reached: boolean; fill: number; current: boolean }[];
   /** 0..1 along the current rank (from its first step to the next rank's first step); 1 for Apex. The tick sits here. */
   fraction: number;
   /** The next step (tier or rank), or null at the top. */
@@ -116,7 +116,11 @@ export function rankView(points: number, ladder: readonly LadderStep[] = LADDER_
     label: rankLabel(step.rank, step.tier),
     points: p,
     chevrons: chevrons(step.rank, step.tier),
-    segments: inRank.map(s => ({ tier: s.tier, minPoints: s.minPoints, reached: p >= s.minPoints })),
+    segments: inRank.map(s => {
+      const max = ladder[ladder.indexOf(s) + 1]?.minPoints ?? null;
+      const fill = p >= (max ?? Infinity) ? 1 : p < s.minPoints ? 0 : max === null ? 1 : (p - s.minPoints) / (max - s.minPoints);
+      return { tier: s.tier, minPoints: s.minPoints, maxPoints: max, reached: p >= s.minPoints, fill, current: s === step };
+    }),
     fraction,
     next: nextStep
       ? { rank: nextStep.rank, tier: nextStep.tier, label: rankLabel(nextStep.rank, nextStep.tier), minPoints: nextStep.minPoints, pointsToGo: Math.max(0, nextStep.minPoints - p) }

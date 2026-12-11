@@ -1,32 +1,48 @@
 /**
- * New Profile screen: your own profile (fix brief F10; png/Profile.png, html/Profile.html). Top to bottom: icon row
- * (gear), 88 px avatar with accent ring and glow, @handle, driver title, level bar, stats strip, Edit profile / Rank,
- * rarest cards (sized placeholders until item 9), badges, posts grid (3 columns, 1:1).
- * It is the app's existing `profile` tab: shown instead of the old screen only when NEW_UI is on (App.tsx), and it
- * uses existing store state and actions only (OQ-1). DECISIONS D9.
+ * Your own Profile (Update 1, DECISIONS D52 / D53; review page redesign/refresh/index.html). Top to bottom:
+ * - Direction B's cover: your rarest card's photo across the top (your own scans only), "Rarest find · <model>"; with
+ *   no cards, a grey cover "Your first spot goes here" and a Scan button. Share / Settings on the cover.
+ * - avatar overlapping the cover, no glow (D52); @handle, driver title, what you wrote (D10), level and XP line;
+ * - Direction A's rank plate (badge, rank, season, rank points, ladder bar with the "you are here" tick); it opens the
+ *   rank ladder and replaces the old XP "Rank" button;
+ * - stats without boxes (Spots · Cards · Streak, Followers when known); Edit profile;
+ * - rarest finds as photo tiles; badges; posts.
+ * D49: black and white, Manrope, the yellow only for the tick. Uses store state plus the rank client (rankClient.ts).
  */
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Award, Crown, Flag, Flame, Globe, Target, Zap, type LucideIcon } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
-import type { FeedPost } from '../../types/apex';
-import { Avatar, Button, ProgressBar, Skeleton, UiRoot } from '../../ui';
+import type { CarCard, FeedPost } from '../../types/apex';
+import { Avatar, Button, Skeleton, UiRoot } from '../../ui';
 import { featureFlags } from '../../ui/flags';
-import { MiniCardPlaceholder } from './MiniCardPlaceholder';
 import { PostTile } from './PostTile';
-import { BADGE_PREVIEW, buildProfileView, fetchFollowerCount, profileCopy as t } from './profileData';
-import { fetchMyRank, isUnranked } from '../rank/rankData';
-import { openSocialSubTab } from './socialNav';
+import { BADGE_PREVIEW, buildProfileView, fetchFollowerCount, rarestCards, profileCopy as t } from './profileData';
 import { ProfileAvatarButton } from '../nav/NavShortcuts';
+import { ProfileCover, RareTiles } from './RareTiles';
+import { RankPlate } from '../rank/RankPlate';
+import { notifyRank, useMyRankView, useRank } from '../rank/rankClient';
+import { rankText, seasonLine } from '../rank/rankMath';
+import { shareNative } from '../share/shareData';
+import { STORE_WEB_URL } from '../update/UpdateRequiredScreen';
 import './profile.css';
+import '../rank/rank.css';
 
 // Old overlays that keep their functions until they are rebuilt (badge showcase; post comments). Loaded on first use.
 const BadgesModal = lazy(() => import('../../components/profile/BadgesModal').then(m => ({ default: m.BadgesModal })));
 const CommentsModal = lazy(() => import('../../components/social/CommentsModal').then(m => ({ default: m.CommentsModal })));
+const RankLadderScreen = lazy(() => import('../rank/RankLadderScreen'));
 
 const BADGE_ICONS: Record<string, LucideIcon> = { Target, Zap, Flag, Crown, Flame, Globe };
 
 const stroke = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
+
+/** The cover's card: the rarest card that has a photo, else the rarest card (grey cover with its caption). */
+export function coverCard(garage: CarCard[]): CarCard | null {
+  if (!garage.length) return null;
+  const ordered = rarestCards(garage, garage.length);
+  return ordered.find(c => !!c.imageUrl) ?? ordered[0];
+}
 
 export default function ProfileScreen() {
   const user = useApexStore(s => s.user);
@@ -35,23 +51,14 @@ export default function ProfileScreen() {
   const feedPosts = useApexStore(s => s.feedPosts);
   const authStatus = useApexStore(s => s.authStatus);
   const setActiveTab = useApexStore(s => s.setActiveTab);
+  const setScannerOpen = useApexStore(s => s.setScannerOpen);
   const setSettingsModalOpen = useApexStore(s => s.setSettingsModalOpen);
   const setSelectedCardForDetail = useApexStore(s => s.setSelectedCardForDetail);
 
   const view = useMemo(() => buildProfileView({ user, garage, badges, feedPosts }), [user, garage, badges, feedPosts]);
-
-  // Rank (item 5, D10, D14): Unranked with no XP and no spots; otherwise your global position from the server, or
-  // just "Rank" when it cannot be read (guest, offline). The old number came from a list of accounts on this phone.
-  const unranked = isUnranked({ level: user.level, xp: user.xp, totalSpots: Math.max(user.totalSpots || 0, garage.length) });
-  const [rank, setRank] = useState<number | null>(null);
-  useEffect(() => {
-    let alive = true;
-    setRank(null);
-    void fetchMyRank({ scope: 'global', meId: user.id, level: user.level, xp: user.xp, unranked }).then(n => alive && setRank(n));
-    return () => {
-      alive = false;
-    };
-  }, [user.id, user.level, user.xp, unranked]);
+  const cover = useMemo(() => coverCard(garage), [garage]);
+  const rank = useMyRankView();
+  const season = useRank(s => s.season);
 
   // Followers: only for a signed-in account, and only when the count could be read (profileData.ts).
   const signedIn = authStatus === 'AUTHENTICATED';
@@ -70,43 +77,57 @@ export default function ProfileScreen() {
   }, [signedIn, user.id]);
 
   const [badgesOpen, setBadgesOpen] = useState(false);
+  const [ladderOpen, setLadderOpen] = useState(false);
+  const closeLadder = useCallback(() => setLadderOpen(false), []);
   const [openPost, setOpenPost] = useState<FeedPost | null>(null);
   useEffect(() => {
     window.scrollTo(0, 0); // a tab change keeps the previous screen's scroll position otherwise
   }, []);
 
+  const share = async () => {
+    const res = await shareNative({ title: 'Apex', text: rankText.shareText(view.handle, rank, STORE_WEB_URL), url: STORE_WEB_URL });
+    if (res === 'copied') notifyRank('Link copied');
+    else if (res === 'failed') notifyRank('Could not share');
+  };
+
   const badgeChips = view.unlockedBadges.slice(0, BADGE_PREVIEW);
   const moreBadges = view.unlockedBadges.length - badgeChips.length;
+  const stats = view.stats.map(s => (s.key === 'garage' ? { ...s, label: t.cards } : s));
+
+  const icons = (
+    <>
+      {featureFlags.profileShare && (
+        <button type="button" className="pf-icon pf-icon-solid ui-press" data-testid="pf-share" aria-label={t.share} onClick={() => void share()}>
+          <svg {...stroke}>
+            <path d="M12 3v12M7 8l5-5 5 5" />
+            <path d="M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5" />
+          </svg>
+        </button>
+      )}
+      <button type="button" className="pf-icon pf-icon-solid ui-press" data-testid="pf-gear" aria-label={t.settings} onClick={() => setSettingsModalOpen(true)}>
+        <svg {...stroke} strokeLinecap="butt" strokeLinejoin="miter">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" />
+        </svg>
+      </button>
+      <ProfileAvatarButton />
+    </>
+  );
 
   return (
     <>
     <UiRoot className="pf-screen">
       <motion.div data-testid="new-profile" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.15 } }}>
-        <div className="pf-glow" aria-hidden="true" />
         <div className="pf-col">
-          <div className="pf-top">
-            {featureFlags.profileShare && (
-              <button type="button" className="pf-icon ui-press" aria-label={t.share}>
-                <svg {...stroke}>
-                  <path d="M22 3L11 14M22 3l-7 19-4-8-8-4 19-7z" />
-                </svg>
-              </button>
-            )}
-            <button type="button" className="pf-icon ui-press" data-testid="pf-gear" aria-label={t.settings} onClick={() => setSettingsModalOpen(true)}>
-              <svg {...stroke} strokeLinecap="butt" strokeLinejoin="miter">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" />
-              </svg>
-            </button>
-            <ProfileAvatarButton />
-          </div>
+          <ProfileCover card={cover} icons={icons} onScan={() => setScannerOpen(true)} />
 
-          <div className="pf-pad pf-id">
-            <Avatar name={view.handle || view.initial} src={view.avatarUrl} size={88} className="pf-avatar" decorative />
+          <div className="pf-pad">
+            <div className="pf-who">
+              <Avatar name={view.handle || view.initial} src={view.avatarUrl} size={72} className="pf-avatar" decorative />
+            </div>
             <h1 className="pf-handle" data-testid="pf-handle">@{view.handle}</h1>
-            <div className="ui-display pf-title" data-testid="pf-title">{view.title}</div>
-            {/* D10 (owner): what the user wrote themselves, small, only when set; nothing is rendered otherwise,
-                so a profile without them matches the mockup exactly. Edited in Edit profile. */}
+            <div className="pf-title" data-testid="pf-title">{view.title}</div>
+            {/* D10 (owner): what the user wrote themselves, small, only when set. Edited in Edit profile. */}
             {(view.displayName || view.bio || view.dreamCar) && (
               <div className="pf-about" data-testid="pf-about">
                 {view.displayName && <div className="pf-name" data-testid="pf-name">{view.displayName}</div>}
@@ -118,53 +139,44 @@ export default function ProfileScreen() {
                 )}
               </div>
             )}
-            <div className="pf-level">
-              <span className="pf-level-n" data-testid="pf-level" aria-label={t.level(view.level)}>L{view.level}</span>
-              <ProgressBar className="pf-bar" value={view.progress} aria-label={t.level(view.level)} valueText={view.xpText} />
-              <span className="pf-xp" data-testid="pf-xp">{view.xpText}</span>
+            <div className="pf-level" data-testid="pf-levelline">
+              <span data-testid="pf-level" aria-label={t.level(view.level)}>L{view.level}</span>
+              <span aria-hidden="true">·</span>
+              <span data-testid="pf-xp">{view.xpText}</span>
             </div>
-          </div>
 
-          <div className="pf-pad">
-            <dl className="pf-stats" data-testid="pf-stats" style={{ marginBottom: 0 }}>
-              {view.stats.map(s => (
+            <RankPlate view={rank} seasonLine={seasonLine(season)} onOpen={() => setLadderOpen(true)} testId="pf-plate" />
+
+            <dl className="pf-stats" data-testid="pf-stats">
+              {stats.map(s => (
                 <div key={s.key} className="pf-stat" data-stat={s.key}>
-                  <dd className="pf-stat-v" style={{ margin: 0, color: s.accent ? 'var(--accent)' : undefined }}>{s.value}</dd>
-                  <dt className="pf-cap" style={{ fontSize: 9 }}>{s.label}</dt>
+                  <dd className="pf-stat-v">{s.value}</dd>
+                  <dt className="pf-stat-l">{s.label}</dt>
                 </div>
               ))}
               {followers !== null && (
                 <div className="pf-stat" data-stat="followers">
-                  <dd className="pf-stat-v" style={{ margin: 0 }}>
+                  <dd className="pf-stat-v">
                     {followers === 'loading' ? <Skeleton width={34} height={16} /> : followers.toLocaleString('en-US')}
                   </dd>
-                  <dt className="pf-cap" style={{ fontSize: 9 }}>{t.followers}</dt>
+                  <dt className="pf-stat-l">{t.followers}</dt>
                 </div>
               )}
             </dl>
             <div className="pf-actions">
               <Button variant="outline" data-testid="pf-edit" onClick={() => setSettingsModalOpen(true)}>{t.editProfile}</Button>
-              <Button variant="outline" data-testid="pf-rank" onClick={() => openSocialSubTab('leaderboard')}>{unranked ? t.unranked : t.rank(rank)}</Button>
             </div>
 
             <section className="pf-sec" aria-labelledby="pf-rarest-h">
               <div className="pf-lbl">
-                <h2 id="pf-rarest-h" className="pf-cap" style={{ margin: 0, fontWeight: 400 }}>{t.rarest}</h2>
-                <button type="button" className="pf-cap pf-link ui-press" data-testid="pf-garage" onClick={() => setActiveTab('garage')}>{t.toGarage}</button>
+                <h2 id="pf-rarest-h" className="pf-h2">{t.rarest}</h2>
+                <button type="button" className="pf-link ui-press" data-testid="pf-garage" onClick={() => setActiveTab('garage')}>{t.toGarage}</button>
               </div>
-              {view.rarest.length === 0 ? (
-                <p className="pf-empty">{t.noCards}</p>
-              ) : (
-                <div className="pf-rarest" style={view.rarest.length < 3 ? { justifyContent: 'flex-start' } : undefined}>
-                  {view.rarest.map(card => (
-                    <MiniCardPlaceholder key={card.id} card={card} onOpen={setSelectedCardForDetail} />
-                  ))}
-                </div>
-              )}
+              {view.rarest.length === 0 ? <p className="pf-empty">{t.noCards}</p> : <RareTiles cards={view.rarest} onOpen={setSelectedCardForDetail} />}
             </section>
 
             <section className="pf-sec" aria-labelledby="pf-badges-h">
-              <h2 id="pf-badges-h" className="pf-cap" style={{ margin: '0 0 10px', fontWeight: 400 }}>{t.badges}</h2>
+              <h2 id="pf-badges-h" className="pf-h2" style={{ marginBottom: 10 }}>{t.badges}</h2>
               {badgeChips.length === 0 && <p className="pf-empty" style={{ marginBottom: 10 }}>{t.noBadges}</p>}
               <div className="pf-chips">
                 {badgeChips.map(b => {
@@ -185,7 +197,7 @@ export default function ProfileScreen() {
             </section>
 
             <section className="pf-sec" aria-labelledby="pf-posts-h">
-              <h2 id="pf-posts-h" className="pf-cap" data-testid="pf-posts-h" style={{ margin: '0 0 10px', fontWeight: 400 }}>{t.posts(view.posts.length)}</h2>
+              <h2 id="pf-posts-h" className="pf-h2" data-testid="pf-posts-h" style={{ marginBottom: 10 }}>{t.posts(view.posts.length)}</h2>
               {view.posts.length === 0 ? (
                 <p className="pf-empty">{t.noPosts}</p>
               ) : (
@@ -201,6 +213,11 @@ export default function ProfileScreen() {
         </div>
       </motion.div>
     </UiRoot>
+      {ladderOpen && (
+        <Suspense fallback={null}>
+          <RankLadderScreen view={rank} onClose={closeLadder} />
+        </Suspense>
+      )}
       {/* Old overlays render outside the new UI root, so the new tokens and base styles do not restyle them. */}
       {(badgesOpen || openPost) && (
         <Suspense fallback={null}>

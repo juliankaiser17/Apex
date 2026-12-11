@@ -28,10 +28,10 @@ export const featureFlags = {
    */
   streakFreeze: false,
   /**
-   * Profile header "share" icon: profiles have no link or share target yet. It appears with the share sheet
-   * (work queue item 8).
+   * Profile header "share" icon (D53, owner 2026-12-11): the system share sheet with a text and the Play Store link
+   * (rankText.shareText). On the web: Web Share, else the link is copied.
    */
-  profileShare: false,
+  profileShare: true,
 } as const;
 
 /**
