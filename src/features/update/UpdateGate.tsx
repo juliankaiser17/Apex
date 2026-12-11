@@ -2,12 +2,12 @@
  * "Please update Apex" (plan 2026-12-10). Mounted next to <App /> in main.tsx so it covers every screen, onboarding
  * included. Android only: compares this build's versionCode (App.getInfo().build) with get_app_config()'s
  * min_supported_version_code at launch and whenever the app comes back to the front. Fails open (appConfig.ts):
- * offline, web, a missing function or a bad answer never block. Only with the monetization flag (Update 1 scope).
+ * offline, web, a missing function or a bad answer never block. Active in every build, with or without the
+ * monetization flag (owner, 2026-12-10).
  */
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { isMonetizationEnabled } from '../../ui/flags';
-import { needsUpdate } from './appConfig';
+import { needsUpdate, updateGateActive } from './appConfig';
 import { loadAppConfig } from './appConfigClient';
 
 const UpdateRequiredScreen = lazy(() => import('./UpdateRequiredScreen'));
@@ -26,7 +26,7 @@ async function buildCode(): Promise<number | null> {
 export default function UpdateGate() {
   const [blocked, setBlocked] = useState(false);
   useEffect(() => {
-    if (!isMonetizationEnabled() || Capacitor.getPlatform() !== 'android') return;
+    if (!updateGateActive(Capacitor.getPlatform())) return;
     let alive = true;
     const check = async () => {
       const [build, cfg] = await Promise.all([buildCode(), loadAppConfig()]);

@@ -993,3 +993,7 @@ Screenshots: `docs/ui-migration/visual-diff/onboarding/` (`node scripts/ui-migra
 Device steps: `docs/ui-migration/test-runs/2026-12-10_trial-device-test.md`.
 Open: the Android side of `@capacitor/local-notifications` is added by the release script's Capacitor sync (rewrites
 protected generated files, not run here). Existing paywall / Home copy still says 30 / 10 scans (scans-left task).
+
+Follow-ups (owner, 2026-12-11):
+1. "Please update Apex" gate runs in every Android build, not only with `VITE_MONETIZATION_ENABLED`; still fail-open
+   (`updateGateActive()` in `appConfig.ts`; `npm run test:onboarding` 86/86).

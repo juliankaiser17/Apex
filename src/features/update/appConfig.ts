@@ -58,3 +58,11 @@ export function needsUpdate(build: number | null, result: ConfigResult): boolean
   const min = result.fresh ? result.config.minSupportedVersionCode : null;
   return build !== null && Number.isInteger(build) && build > 0 && min !== null && build < min;
 }
+
+/**
+ * Whether the "Please update Apex" gate runs on this platform: every build, with or without the monetization flag
+ * (owner, 2026-12-10). Only Android has a versionCode to compare. Blocking still needs needsUpdate() (fail-open).
+ */
+export function updateGateActive(platform: string): boolean {
+  return platform === 'android';
+}

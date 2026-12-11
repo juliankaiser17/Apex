@@ -2,7 +2,8 @@
 // Run: npm run test:onboarding   (tsx; no network, no browser, no Supabase)
 import { formatZeroPrice, monthlyLine, nextStep, notifVariant, notifCopy, sellStep, stepsFrom, trialBadge, trialFinePrint, type FlowCtx } from '../../src/features/onboarding/flow';
 import { normalizeAnswers, pendingKey, retryPendingAnswers, rpcArgs, submitAnswers, type RpcFn } from '../../src/features/onboarding/onboardingAnswers';
-import { CONFIG_CACHE_KEY, needsUpdate, parseConfig, resolveConfig } from '../../src/features/update/appConfig';
+import { readFileSync } from 'node:fs';
+import { CONFIG_CACHE_KEY, needsUpdate, parseConfig, resolveConfig, updateGateActive } from '../../src/features/update/appConfig';
 import { NO_PERKS_LINE, PRO_PERKS, SCAN_TIERS, visiblePerks } from '../../src/features/pro/proPerks';
 import { markTrialOfferSeen, offerSeenKey, shouldShowTrialOffer, type OfferCtx } from '../../src/features/pro/trialOffer';
 import { reminderAt, shouldKeepReminder, syncReminder, TRIAL_REMINDER_ID, type EntitlementInfo } from '../../src/features/pro/trialReminderLogic';
@@ -127,6 +128,12 @@ check('config parse: not an object → null', parseConfig(null) === null && pars
 check('offline, nothing cached: scan_tiers_live false', resolveConfig(null, new MemKV()).config.scanTiersLive === false);
 check('no storage: still resolves to defaults', resolveConfig(null, new BrokenKV()).config.scanTiersLive === false);
 check('fresh config with no minimum → never blocked', !needsUpdate(1, resolveConfig({ minSupportedVersionCode: null, scanTiersLive: false }, new MemKV())));
+check('update gate: active on Android in every build (no monetization flag needed)', updateGateActive('android'));
+check('update gate: off on web and iOS (no versionCode)', !updateGateActive('web') && !updateGateActive('ios'));
+{
+  const gateSrc = readFileSync(new URL('../../src/features/update/UpdateGate.tsx', import.meta.url), 'utf8');
+  check('UpdateGate does not read the monetization flag', !/isMonetizationEnabled|VITE_MONETIZATION_ENABLED/.test(gateSrc) && gateSrc.includes('updateGateActive('));
+}
 
 // ---------- perks ----------
 check('SCAN_TIERS = 5 / 20 / 300 (scan_tiers.sql)', eq(SCAN_TIERS, { freeDaily: 5, proDaily: 20, proMonthly: 300 }));
