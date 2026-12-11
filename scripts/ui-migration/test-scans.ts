@@ -1,6 +1,6 @@
 // Scans left (Update 1, plan 2026-12-11): offline unit tests for the pure logic. No network, no browser, no Supabase.
 // Run: npm run test:scans
-import { countdown, localFreeCap, outOfScansCopy, parseQuota, quotaView, scanCopy, scansLeftLine, tierCaps, type ScanQuota } from '../../src/features/scans/scanQuota';
+import { countdown, localFreeCap, outOfScansCopy, parseQuota, quotaView, scanCopy, scanLimitInputs, scansLeftLine, tierCaps, type ScanQuota } from '../../src/features/scans/scanQuota';
 import type { AppConfig } from '../../src/features/update/appConfig';
 
 let passed = 0;
@@ -84,6 +84,14 @@ check('no "30" or "10" in the live copy', !/\b(30|10)\b/.test(JSON.stringify([no
 check('local free cap: tiers live → server free cap (5)', localFreeCap(LIVE) === 5);
 check('local free cap: tiers live, cached caps 6 → 6', localFreeCap({ ...LIVE, scanCaps: { freeDaily: 6, proDaily: 20, proMonthly: 300 } }) === 6);
 check('local free cap: tiers off → null (legacy 10 stays)', localFreeCap(OFF) === null);
+
+// ---------- what scanLimit.ts is told (window 8) ----------
+check('inputs: tiers live + fresh count → server left 3, local cap 5', eq(scanLimitInputs(q(), true, LIVE), { server: { left: 3, resetsAt: RESET }, localCap: 5 }));
+check('inputs: free at 0 → server left 0', scanLimitInputs(q({ used: 5, remaining: 0 }), true, LIVE).server?.left === 0);
+check('inputs: Pro, month tighter → left = month, month reset', eq(scanLimitInputs(q({ is_pro: true, used: 2, cap: 20, remaining: 18, used_month: 296, month_cap: 300, remaining_month: 4 }), true, LIVE).server, { left: 4, resetsAt: MRESET }));
+check('inputs: only the phone copy (not fresh) → no server count, local cap 5 (tiers live + offline at start)', eq(scanLimitInputs(q(), false, LIVE), { server: null, localCap: 5 }));
+check('inputs: RPC failed, no copy → no server count, local cap 5', eq(scanLimitInputs(null, false, LIVE), { server: null, localCap: 5 }));
+check('inputs: tiers off → nothing (legacy 10)', eq(scanLimitInputs(q(), true, OFF), { server: null, localCap: null }));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

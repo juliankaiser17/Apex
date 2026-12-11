@@ -5,9 +5,7 @@
  */
 import { create } from 'zustand';
 import { supabase } from '../../lib/supabase';
-import { parseConfig, resolveConfig, type ConfigResult, DEFAULT_CONFIG } from './appConfig';
-
-export const useAppConfig = create<ConfigResult & { loaded: boolean }>(() => ({ config: DEFAULT_CONFIG, fresh: false, loaded: false }));
+import { parseConfig, resolveConfig, type ConfigResult } from './appConfig';
 
 const storage = (): Storage | { getItem(): null; setItem(): void } => {
   try {
@@ -17,6 +15,10 @@ const storage = (): Storage | { getItem(): null; setItem(): void } => {
   }
   return { getItem: () => null, setItem: () => {} };
 };
+
+// Starts from the phone's last copy (scan_tiers_live and the caps; never the minimum version), so the scan limit and
+// copy are right from the first frame even offline. Not fresh until the server answers.
+export const useAppConfig = create<ConfigResult & { loaded: boolean }>(() => ({ ...resolveConfig(null, storage()), loaded: false }));
 
 let inflight: Promise<ConfigResult> | null = null;
 

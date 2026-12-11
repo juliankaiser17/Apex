@@ -147,3 +147,16 @@ export function scanCopy(c: AppConfig): ScanCopy {
 export function localFreeCap(c: AppConfig): number | null {
   return c.scanTiersLive ? tierCaps(c).freeDaily : null;
 }
+
+/**
+ * What scanLimit.ts (protected, window 8) is told: the server's count while it is fresh (this session, tiers live),
+ * else the cap to count against on the phone. Both null = the legacy behaviour (tiers off, or no config ever loaded).
+ */
+export function scanLimitInputs(
+  quota: ScanQuota | null,
+  fresh: boolean,
+  c: AppConfig,
+): { server: { left: number; resetsAt: string | null } | null; localCap: number | null } {
+  const v = fresh ? quotaView(quota, c) : null;
+  return { server: v ? { left: v.left, resetsAt: v.resetsAt } : null, localCap: localFreeCap(c) };
+}
