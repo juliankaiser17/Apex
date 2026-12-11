@@ -23,6 +23,9 @@ Tested offline: `node scripts/ui-migration/test-update1-foundations-sql.mjs` (se
 - Pro also: 300 per UTC calendar month. Free scans are counted in the month too, only Pro is limited by it.
 - Per-IP, guest per-IP, guest pool and global budget checks are unchanged. A refused scan counts nowhere.
 - Change a tier cap without a migration: `update public.apex_settings set value = '6' where key = 'scan_cap_free_daily';`
+- **Applied 2026-12-10 (16:12 UTC).** Next: `2026-12-11_scan_caps_single_source.sql` (`APPLY_scan_caps_single_source.md`)
+  removes the 5 / 20 / 300 fallbacks from these functions so `apex_settings` is the only source, and `get_app_config()`
+  returns the caps to the app.
 
 ## Steps (owner)
 1. Apply `entitlement_status` first (it can be live for weeks before this). Then SQL editor → paste the whole file → Run.

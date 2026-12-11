@@ -27,6 +27,10 @@ update public.apex_settings set value = 'true', updated_at = now() where key = '
 (Only after the `/api/analyze` build that knows `USER_MONTHLY_LIMIT_EXCEEDED` is on Vercel, as in `APPLY_scan_tiers.md`.)
 Rolling `scan_tiers` back? Set it to `'false'` in the same step.
 
+## Scan caps for the app (2026-12-11)
+`2026-12-11_scan_caps_single_source.sql` (`APPLY_scan_caps_single_source.md`) re-creates `get_app_config()` so it also
+returns `scan_cap_free_daily`, `scan_cap_pro_daily` and `scan_cap_pro_monthly` (the keys `consume_scan_quota` enforces).
+
 ## Raising the minimum version (later)
 Only after the new build is live on Google Play **and most users have it** (Play Console → Statistics → by app version):
 ```sql
