@@ -16,7 +16,7 @@
     "test:guard": "node scripts/ui-migration/test-guard-hook.mjs",
     "test:ui:e2e": "node scripts/ui-migration/test-ui-e2e.mjs",
     "test:onboarding": "tsx scripts/ui-migration/test-onboarding-flow.ts",
-    "test:scans": "tsx scripts/ui-migration/test-scans.ts"
+    "test:scans": "tsx scripts/ui-migration/test-scans.ts && tsx scripts/ui-migration/test-scan-limit.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",

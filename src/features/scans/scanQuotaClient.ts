@@ -11,8 +11,9 @@ import { create } from 'zustand';
 import { isValidUuid, supabase } from '../../lib/supabase';
 import { useApexStore } from '../../store/useApexStore';
 import { useProStatus } from '../pro/proStatus';
-import { loadAppConfig } from '../update/appConfigClient';
-import { parseQuota, type ScanQuota } from './scanQuota';
+import { loadAppConfig, useAppConfig } from '../update/appConfigClient';
+import { setLocalFreeCap, setServerScanQuota } from '../../utils/scanLimit';
+import { parseQuota, scanLimitInputs, type ScanQuota } from './scanQuota';
 
 export type ScanQuotaState = {
   /** the account the quota belongs to */
@@ -90,12 +91,23 @@ function countOneScan(): void {
   });
 }
 
+/** Tells the scanner's limit (src/utils/scanLimit.ts, window 8) the server's count, or the cap to count against. */
+function pushToScanLimit(): void {
+  const { quota, fresh } = useScanQuota.getState();
+  const { server, localCap } = scanLimitInputs(quota, fresh, useAppConfig.getState().config);
+  setServerScanQuota(server);
+  setLocalFreeCap(localCap);
+}
+
 let started = false;
 
 /** Call once at app start (App.tsx). Safe to call twice. */
 export function startScanQuotaSync(): void {
   if (started) return;
   started = true;
+  pushToScanLimit();
+  useScanQuota.subscribe(pushToScanLimit);
+  useAppConfig.subscribe(pushToScanLimit);
   void loadScanQuota();
   // the caps and scan_tiers_live (get_app_config); UpdateGate loads it too, but only on Android
   void loadAppConfig();
