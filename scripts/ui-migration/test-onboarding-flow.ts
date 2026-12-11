@@ -110,8 +110,12 @@ const U = 'uid-1';
 check('no storage: saving still resolves', (await submitAnswers(U, { interests: [], frequency: null }, missing, new BrokenKV())) === 'dropped');
 
 // ---------- app config, minimum version ----------
-check('config parse', eq(parseConfig({ min_supported_version_code: 33, scan_tiers_live: true }), { minSupportedVersionCode: 33, scanTiersLive: true }));
-check('config parse: bad values → absent / false', eq(parseConfig({ min_supported_version_code: 'x', scan_tiers_live: 'true' }), { minSupportedVersionCode: null, scanTiersLive: false }));
+const NOCAPS = { freeDaily: null, proDaily: null, proMonthly: null };
+check('config parse', eq(parseConfig({ min_supported_version_code: 33, scan_tiers_live: true }), { minSupportedVersionCode: 33, scanTiersLive: true, scanCaps: NOCAPS }));
+check('config parse: bad values → absent / false', eq(parseConfig({ min_supported_version_code: 'x', scan_tiers_live: 'true' }), { minSupportedVersionCode: null, scanTiersLive: false, scanCaps: NOCAPS }));
+check('config parse: scan caps (0 is a real cap; text / negative / fraction → null)',
+  eq(parseConfig({ scan_cap_free_daily: 5, scan_cap_pro_daily: 0, scan_cap_pro_monthly: 300 })?.scanCaps, { freeDaily: 5, proDaily: 0, proMonthly: 300 })
+  && eq(parseConfig({ scan_cap_free_daily: '5', scan_cap_pro_daily: -1, scan_cap_pro_monthly: 2.5 })?.scanCaps, NOCAPS));
 check('config parse: not an object → null', parseConfig(null) === null && parseConfig('x') === null);
 {
   const kv = new MemKV();
@@ -123,7 +127,13 @@ check('config parse: not an object → null', parseConfig(null) === null && pars
   const offlineRes = resolveConfig(null, kv);
   check('offline: never blocked, even after a fresh 33 was seen', !needsUpdate(32, offlineRes));
   check('offline: scan_tiers_live falls back to the last known value (true)', offlineRes.config.scanTiersLive === true);
-  check('cache holds only the scan flag', eq(JSON.parse(kv.getItem(CONFIG_CACHE_KEY)!), { scanTiersLive: true }));
+  check('cache holds only the scan flag and caps (never the minimum)', eq(JSON.parse(kv.getItem(CONFIG_CACHE_KEY)!), { scanTiersLive: true, scanCaps: NOCAPS }));
+}
+{
+  const kv = new MemKV();
+  resolveConfig({ minSupportedVersionCode: null, scanTiersLive: true, scanCaps: { freeDaily: 6, proDaily: 25, proMonthly: 400 } }, kv);
+  const off = resolveConfig(null, kv);
+  check('offline: last scan caps come from the cache', !off.fresh && eq(off.config.scanCaps, { freeDaily: 6, proDaily: 25, proMonthly: 400 }));
 }
 check('offline, nothing cached: scan_tiers_live false', resolveConfig(null, new MemKV()).config.scanTiersLive === false);
 check('no storage: still resolves to defaults', resolveConfig(null, new BrokenKV()).config.scanTiersLive === false);
@@ -139,10 +149,11 @@ check('update gate: off on web and iOS (no versionCode)', !updateGateActive('web
 check('SCAN_TIERS = 5 / 20 / 300 (scan_tiers.sql)', eq(SCAN_TIERS, { freeDaily: 5, proDaily: 20, proMonthly: 300 }));
 check('scan_tiers_live false: no perk shown (no limits advertised)', visiblePerks({ minSupportedVersionCode: null, scanTiersLive: false }).length === 0);
 check('scan_tiers_live true: only the scans perk', eq(visiblePerks({ minSupportedVersionCode: null, scanTiersLive: true }).map(p => p.id), ['scans']));
-check('scans perk text: 20 a day, free 5', PRO_PERKS[0].title === '20 scans a day' && PRO_PERKS[0].detail === 'Free: 5 a day');
+check('scans perk text: 20 a day, free 5 (no caps in config → SCAN_TIERS)', eq(visiblePerks({ minSupportedVersionCode: null, scanTiersLive: true })[0], { id: 'scans', title: '20 scans a day', detail: 'Free: 5 a day' }));
+check('scans perk text follows the server caps', eq(visiblePerks({ minSupportedVersionCode: null, scanTiersLive: true, scanCaps: { freeDaily: 3, proDaily: 15, proMonthly: null } })[0], { id: 'scans', title: '15 scans a day', detail: 'Free: 3 a day' }));
 check('perks with ready false stay hidden (scanner, rank cosmetics)',
   !visiblePerks({ minSupportedVersionCode: null, scanTiersLive: true }).some(p => p.id === 'scanner' || p.id === 'rank_cosmetics'));
-check('no "coming soon" anywhere in the perks', !/coming soon/i.test(JSON.stringify(PRO_PERKS.map(p => [p.title, p.detail]))));
+check('no "coming soon" anywhere in the perks', !/coming soon/i.test(JSON.stringify(PRO_PERKS.map(p => [p.title(SCAN_TIERS), p.detail(SCAN_TIERS)]))));
 check('neutral line when nothing is ready', NO_PERKS_LINE === 'Pro unlocks more scans and upcoming perks');
 
 // ---------- existing-user trial offer ----------
