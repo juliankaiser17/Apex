@@ -12,6 +12,8 @@
   /* the app's Manrope is registered as 'Apex Manrope' (src/ui/fonts.css); plain "Manrope" fell back to the system font */
   font-family: var(--font-body);
 }
+/* buttons do not inherit the font by default (links, plan cards, answers, back) */
+.apex-ui .ob button { font-family: inherit; }
 .apex-ui .ob-photo {
   position: relative;
   width: 100%;

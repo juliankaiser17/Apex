@@ -3535,6 +3535,134 @@ test('discovery + age gate (returning accounts): Sign In has no age prompt & ski
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// Scans left (plan 2026-12-11): the server's count (get_my_scan_quota) and caps (get_app_config) on Home, the
+// out-of-scans screen (plans for a free user, none for Pro), the 30/10 copy while scan_tiers_live is off.
+test('scans left (2026-12-11): Home line from the server; 0 → out-of-scans with plans (free) / without (Pro day, month); tiers off unchanged', async ({ page, errors }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('apex.proBilling', '1');
+    localStorage.setItem('apex.monetization', '1');
+  });
+  await bootApp(page);
+  const iso = (d) => d.toISOString();
+  const tomorrow = new Date(); tomorrow.setUTCHours(24, 0, 0, 0);
+  const nextMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1));
+  let cfg = { min_supported_version_code: 32, scan_tiers_live: true, scan_cap_free_daily: 5, scan_cap_pro_daily: 20, scan_cap_pro_monthly: 300 };
+  const free = (used) => ({ is_pro: false, used, cap: 5, remaining: Math.max(0, 5 - used), used_month: 40, month_cap: null, remaining_month: null, resets_at: iso(tomorrow), month_resets_at: iso(nextMonth) });
+  let quota = free(2);
+  const calls = await stubRest(page, c => {
+    if (c.table === 'rpc/get_app_config') return { status: 200, body: cfg };
+    if (c.table === 'rpc/get_my_scan_quota') return { status: 200, body: quota };
+    if (c.table === 'apex_entitlements') return { body: [] };
+  });
+  const reload = () => page.evaluate(async () => {
+    const [{ loadAppConfig }, { loadScanQuota }] = await Promise.all([import('/src/features/update/appConfigClient.ts'), import('/src/features/scans/scanQuotaClient.ts')]);
+    await loadAppConfig();
+    await loadScanQuota();
+  });
+  await page.evaluate(me => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore;
+    s.setState({ user: { ...s.getState().user, id: me } });
+    s.getState().setActiveTab('home');
+  }, ME);
+  await reload();
+  const lineText = () => page.locator('[data-testid="scans-left-text"]').innerText();
+  // 1. free, 2 of 5 used: "3 scans left today"; the Pro row names the server's caps
+  await page.waitForSelector('[data-testid="scans-left"]', { timeout: 8000 });
+  assert((await lineText()) === '3 scans left today', `line: ${await lineText()}`);
+  assert(calls.some(c => c.table === 'rpc/get_my_scan_quota'), 'the count was not read from get_my_scan_quota');
+  const proRow = await page.locator('[data-testid="home-pro-entry"]').innerText();
+  assert(/20 scans a day instead of 5/.test(proRow) && !/30|10/.test(proRow), `home Pro row: ${proRow}`);
+  await page.screenshot({ path: 'docs/ui-migration/visual-diff/scans/home-3-left.png' });
+  // 2. free, all 5 used: the line says when it resets and opens the out-of-scans screen with plans
+  quota = free(5);
+  await reload();
+  await page.waitForFunction(() => document.querySelector('[data-testid="scans-left-text"]')?.textContent?.startsWith('No scans left today · resets in'), null, { timeout: 5000 });
+  await page.screenshot({ path: 'docs/ui-migration/visual-diff/scans/home-0-left.png' });
+  // window 8: the scanner's gate (store → scanLimit.ts) follows the server, not the phone's count (0 used locally)
+  const gate = () => page.evaluate(async () => {
+    const { getFreeScansRemaining } = await import('/src/utils/scanLimit.ts');
+    const s = window.useApexStore.getState();
+    return { can: s.canStartFreeScan(), left: getFreeScansRemaining(s.user), localUsed: s.user.freeScansUsedToday || 0 };
+  });
+  const g0 = await gate();
+  assert(g0.can === false && g0.left === 0, `scanner gate at server 0: ${JSON.stringify(g0)}`);
+  // the shutter's path: ScanLimitPaywall (what ScannerModal opens) shows the out-of-scans screen while tiers are live
+  await page.evaluate(async () => {
+    const { mountScanLimitPaywall } = await import('/src/dev/ui/mountScanLimitPaywall.tsx');
+    window.__closeScanLimit = mountScanLimitPaywall();
+  });
+  await page.waitForSelector('[data-testid="out-of-scans"]', { timeout: 8000 });
+  assert((await page.locator('[data-testid="scan-cap-pro"]').count()) === 0, 'the old 30-a-day button showed with tiers live');
+  // the dev helper's own wrapper (z-index 100) is empty: the layer renders through a portal; let clicks through to it
+  await page.evaluate(() => { document.querySelector('[data-testid="dev-scan-limit-root"]').style.pointerEvents = 'none'; });
+  await page.locator('[data-testid="oos-ok"]').click();
+  await page.waitForSelector('[data-testid="out-of-scans-layer"]', { state: 'detached', timeout: 5000 });
+  assert((await page.locator('[data-testid="dev-scan-limit-root"]').count()) === 0, 'OK did not close ScanLimitPaywall');
+  await page.locator('[data-testid="scans-left"]').click();
+  await page.waitForSelector('[data-testid="out-of-scans"]', { timeout: 8000 });
+  assert((await page.locator('[data-testid="oos-title"]').innerText()) === "You're out of scans for today", 'free title');
+  const freeLine = await page.locator('[data-testid="oos-line"]').innerText();
+  assert(/^Free: 5 a day · resets in \d+(h \d+)?m$/.test(freeLine), `free line: ${freeLine}`);
+  await page.screenshot({ path: 'docs/ui-migration/visual-diff/scans/out-of-scans-free.png' });
+  await page.locator('[data-testid="oos-get-pro"]').click();
+  await page.waitForSelector('[data-testid="ob-plans"]', { timeout: 8000 });
+  await page.screenshot({ path: 'docs/ui-migration/visual-diff/scans/out-of-scans-plans.png' });
+  await page.locator('[data-testid="ob-plans-back"]').click();
+  await page.waitForSelector('[data-testid="out-of-scans"]', { timeout: 5000 });
+  await page.locator('[data-testid="oos-ok"]').click();
+  await page.waitForSelector('[data-testid="out-of-scans-layer"]', { state: 'detached', timeout: 5000 });
+  // 3. Pro at the day cap: when it resets, no upsell
+  quota = { is_pro: true, used: 20, cap: 20, remaining: 0, used_month: 120, month_cap: 300, remaining_month: 180, resets_at: iso(tomorrow), month_resets_at: iso(nextMonth) };
+  await reload();
+  await page.waitForFunction(() => document.querySelector('[data-testid="scans-left-text"]')?.textContent?.startsWith('No scans left today'), null, { timeout: 5000 });
+  await page.locator('[data-testid="scans-left"]').click();
+  await page.waitForSelector('[data-testid="out-of-scans"]', { timeout: 8000 });
+  assert(/^Pro: 20 a day · resets in/.test(await page.locator('[data-testid="oos-line"]').innerText()), 'Pro day line');
+  assert((await page.locator('[data-testid="oos-get-pro"]').count()) === 0, 'Pro was offered Pro');
+  await page.screenshot({ path: 'docs/ui-migration/visual-diff/scans/out-of-scans-pro-day.png' });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="out-of-scans-layer"]', { state: 'detached', timeout: 5000 });
+  // 4. Pro with the month used up: the month is the limit
+  quota = { ...quota, used: 3, remaining: 0, used_month: 300, remaining_month: 0 };
+  await reload();
+  await page.waitForFunction(() => document.querySelector('[data-testid="scans-left-text"]')?.textContent?.startsWith('No scans left this month · resets on'), null, { timeout: 5000 });
+  await page.locator('[data-testid="scans-left"]').click();
+  await page.waitForSelector('[data-testid="out-of-scans"]', { timeout: 8000 });
+  assert((await page.locator('[data-testid="oos-title"]').innerText()) === "You're out of scans this month", 'Pro month title');
+  assert(/^300 scans a month · resets on /.test(await page.locator('[data-testid="oos-line"]').innerText()), 'Pro month line');
+  await page.screenshot({ path: 'docs/ui-migration/visual-diff/scans/out-of-scans-pro-month.png' });
+  await page.keyboard.press('Escape');
+  // 5. Pro with plenty left, month tighter than the day: "12 scans left this month"
+  quota = { ...quota, used: 2, remaining: 12, used_month: 288, remaining_month: 12 };
+  await reload();
+  await page.waitForFunction(() => document.querySelector('[data-testid="scans-left-text"]')?.textContent === '12 scans left this month', null, { timeout: 5000 });
+  const gPro = await gate();
+  assert(gPro.can === true && gPro.left === 12, `scanner gate, Pro 12 left this month: ${JSON.stringify(gPro)}`);
+  // 6. a cap changed on the server: the copy follows it
+  cfg = { ...cfg, scan_cap_free_daily: 3 };
+  quota = { ...free(1), cap: 3, remaining: 2 };
+  await reload();
+  await page.waitForFunction(() => document.querySelector('[data-testid="scans-left-text"]')?.textContent === '2 scans left today', null, { timeout: 5000 });
+  assert(/20 scans a day instead of 3/.test(await page.locator('[data-testid="home-pro-entry"]').innerText()), 'Pro row did not follow the server cap');
+  // 7. tiers off: no line, today's copy (30 / 10)
+  cfg = { ...cfg, scan_tiers_live: false };
+  await reload();
+  await page.waitForSelector('[data-testid="scans-left"]', { state: 'detached', timeout: 5000 });
+  assert(/30 scans a day instead of 10/.test(await page.locator('[data-testid="home-pro-entry"]').innerText()), 'tiers off: old copy not shown');
+  const gOff = await gate();
+  assert(gOff.left === 10 - gOff.localUsed, `tiers off: the scanner did not go back to the local 10: ${JSON.stringify(gOff)}`);
+  // 8. a guest: no count requested, no line
+  const before = calls.filter(c => c.table === 'rpc/get_my_scan_quota').length;
+  cfg = { ...cfg, scan_tiers_live: true };
+  await page.evaluate(() => window.useApexStore.setState({ user: { ...window.useApexStore.getState().user, id: 'fixture-guest' } }));
+  await reload();
+  await sleep(300);
+  assert(calls.filter(c => c.table === 'rpc/get_my_scan_quota').length === before, 'a guest asked for a server count');
+  assert((await page.locator('[data-testid="scans-left"]').count()) === 0, 'a guest sees a server count');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { viewport: { width: 375, height: 812 } } });
+
 // ── runner ──
 const env = await startOffline();
 const failDir = path.join(env.repo, 'docs/ui-migration/test-runs', `ui-e2e-${new Date().toISOString().replace(/[:.]/g, '-')}`);

@@ -9,19 +9,17 @@
 > tiers are off or no config has ever been loaded."
 > "Ask me before any --no-verify commits."
 >
-> Status: **edit made and tested 2026-12-11, then parked as `PROTECTED_WINDOW_8.patch`** (owner: "guard lifted";
-> start commit `48b81c5`; guard lines restored after the edit). Tests with the edit in place: `test-scan-limit.ts`
-> 20/20, `test:scans` 42/42, `test:scanner` 12/15 = baseline (same 3), `test:ui:e2e` 77/77.
-> It could not be committed without `--no-verify`, and the session's stop hook refuses to end with a protected file
-> changed. So the diff was saved to `PROTECTED_WINDOW_8.patch` and the working tree put back:
-> - `scanLimit.ts` and `PROTECTED_CHECKSUMS.txt` to HEAD;
-> - the bridge in `scanQuotaClient.ts` and the `package.json` line too, since they need the new exports.
+> Status: **done 2026-12-11** (owner: "guard lifted", twice; start commit `48b81c5`).
+> - The edit was first made and tested, then parked as a patch: the session's stop hook refuses to end with a
+>   protected file changed, and the commit needed `--no-verify`.
+> - On the owner's OK it was re-applied and landed:
+>   - `3c5eedc` window 8 (`--no-verify`, owner-approved);
+>   - `559d2ff` checksums + BASE_COMMIT (`--no-verify`, owner-approved);
+>   - `d18c8c3` GUARD_COMMIT (normal).
+> - The guard lines were restored before `559d2ff`. Only `scanLimit.ts` got a new checksum.
 >
-> **To land it, on the owner's OK for `--no-verify`:**
-> 1. `git apply docs/ui-migration/proposals/PROTECTED_WINDOW_8.patch`, with the guard lifted again (it writes `scanLimit.ts`).
-> 2. Commit with `--no-verify`.
-> 3. Commit the re-protect (BASE_COMMIT → that commit) with `--no-verify`.
-> 4. Move GUARD_COMMIT.
+> Tests before committing: `test-scan-limit.ts` 20/20, `test:scans` 42/42, `test:scanner` 12/15 = baseline (same 3);
+> earlier with the same edit, `test:ui:e2e` 77/77. Branch `update1/scans-left`, not pushed.
 
 ## Why
 The server enforces 5 free / 20 Pro a day and 300 Pro a month (`consume_scan_quota`, live since 2026-12-10).

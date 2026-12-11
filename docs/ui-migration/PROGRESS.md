@@ -1006,3 +1006,56 @@ Follow-ups (owner, 2026-12-11):
 3. Release checklist in `docs/ui-migration/test-runs/2026-12-10_trial-device-test.md`: Capacitor sync through the
    release script, check `@capacitor/local-notifications` is in the three generated Android files before building
    (not there yet), reminder scheduled on the device after a test trial.
+
+## Update 1 scans left (branch `update1/scans-left` from `f7dbf26`, 2026-12-11)
+Plan approved by the owner: "X scans left today" from `get_my_scan_quota()`, the out-of-scans screen with the Pro
+upsell (the onboarding plans screen), the 30 / 10 copy fixed, all of it only with `scan_tiers_live` on. With it off,
+today's behaviour is unchanged. The server stays the real limit.
+Commits:
+- `7f7a63e` pure logic + tests: `scanQuota.ts` (`quotaView`, copy, `scanCopy`), caps in `get_app_config()`.
+- `223ede2` **migration, not applied:** `db/migrations/2026-12-11_scan_caps_single_source.sql`. The caps live only
+  in `apex_settings` (`scan_cap_free_daily` / `scan_cap_pro_daily` / `scan_cap_pro_monthly`). `consume_scan_quota`,
+  `get_my_scan_quota` and `get_app_config()` read them, with no 5 / 20 / 300 in SQL. A missing key → the env cap, no
+  monthly cap, and `RAISE WARNING`. The migration refuses unless all three keys are numbers. Rollback, guide
+  `db/APPLY_scan_caps_single_source.md`, row 4b in `APPLY_PLAN_production_2026-12.md`; `test-scan-caps-sql.mjs` 41/41.
+  **Owner to apply.**
+- `ebc3b61` UI: Home line, out-of-scans layer, `ScanLimitPaywall` routing, copy through `scanCopy()`,
+  `onboarding-pro.css` now uses `var(--font-body)`. Plain "Manrope" had fallen back to the system font.
+- `48b81c5` `scanLimitInputs()`. The app-config store now starts from the cached copy.
+  `proposals/PROTECTED_WINDOW_8.md`.
+- **Protected window 8 (owner, 2026-12-11): `src/utils/scanLimit.ts` ONLY.**
+  - Same exports and signatures. New `setServerScanQuota()` / `setLocalFreeCap()` (plain module values).
+  - While tiers are live and this session has a server answer, the scanner's count and shutter gate follow the server,
+    for free and Pro (Pro at 20 a day / 300 a month gets the out-of-scans screen).
+  - Tiers live with no answer (offline, RPC failed): local count against the cached free cap (5).
+  - Tiers off or no config ever loaded: the legacy 10.
+  - `ScannerModal.tsx`, `useApexStore.ts` and `aiVisionService.ts` are untouched.
+
+  **Done 2026-12-11** (owner: "guard lifted"; start commit `48b81c5`). The edit was parked once as a patch, because the
+  stop hook refuses to end a session with a protected file changed. It was then landed on the owner's OK:
+  - `3c5eedc` window 8 (`--no-verify`, owner-approved);
+  - `559d2ff` re-protect: new checksum for `scanLimit.ts` only, BASE_COMMIT → `3c5eedc` (`--no-verify`,
+    owner-approved);
+  - `d18c8c3` GUARD_COMMIT → `559d2ff` (normal commit).
+
+  Guard lines restored in `.claude/settings.json` and `PROTECTED_FILES.md` before `559d2ff`.
+  Tests:
+  - `test-scan-limit.ts` 20/20 (in `npm run test:scans`);
+  - `test:scans` 42/42;
+  - `test:scanner` 12/15 = baseline (the same 3, same line counts).
+- **Note for the scanner-rebuild phase:** on a server quota refusal, open ScanLimitPaywall instead of the message
+  (aiVisionService.ts + ScannerModal.tsx).
+
+Checks:
+- `npm run test:onboarding` 89/89; `test-app-config-sql` 21/21; `test-update1-foundations-sql` 200/200;
+  `test-scan-quota` 39/39.
+- `test:ui:e2e` 77/77 (part 1 39/39, part 2 38/38). New test "scans left (2026-12-11)": Home line, 0 → out-of-scans
+  with plans (free), without them (Pro day / month), the scanner gate at the server's 0, the server's cap change
+  followed, tiers off unchanged (local 10), guests get no count.
+- Build passes; lint clean.
+
+Screenshots at 375 px: `docs/ui-migration/visual-diff/scans/`. The onboarding shots in `visual-diff/onboarding/`
+were re-taken after the font fix (`shots-onboarding-pro.mjs`, 10 screens). Since then they also have
+`.ob button { font-family: inherit }`, because buttons don't inherit the font and links like "See all plans" were in
+the system font. That CSS line came after the e2e halves; the scans e2e test and the onboarding shot script passed
+again after it.
