@@ -33,7 +33,7 @@ phone's saved copy. The server still enforces the saved setting. Fixed in the ap
 ## Order (updated 2026-12-11)
 **Applied by the owner on 2026-12-10** (read-only check, 2026-12-11): 1d, 1e, 1f, all of row 2, and row 4 `scan_tiers`
 together with `scan_tiers_live = 'true'` (16:12 UTC; earlier than planned, so free users of the live 1.0.24 are
-limited to 5 a day from then on). Still open: **4b**.
+limited to 5 a day from then on). Still open: **4b**, **4c**.
 
 | # | What | When | Depends on |
 |---|---|---|---|
@@ -47,6 +47,7 @@ limited to 5 a day from then on). Still open: **4b**.
 | ~~3~~ | ~~**L6 step 2** `2026-11-22_profile_columns.sql`~~ | **NEVER**: superseded by 1c, and the file now refuses to run | — |
 | 4 | Update 1: `scan_tiers` | **with the Update 1 app release**, and only after the `/api/analyze` build that knows `USER_MONTHLY_LIMIT_EXCEEDED` is deployed on Vercel; **same step:** `scan_tiers_live = 'true'` (`APPLY_app_config.md`) | `entitlement_status`, 1f |
 | 4b | **`2026-12-11_scan_caps_single_source.sql`** (one source for the caps: `consume_scan_quota`, `get_my_scan_quota` and `get_app_config` read the three `apex_settings` keys, no numbers in SQL) | any time after 4 and 1f; before the Update 1 build ships, so its text shows the server's caps (without it, it falls back to 5 / 20 / 300). Changes no limit today | 4, 1f. Guide: `APPLY_scan_caps_single_source.md` |
+| 4c | **`2026-12-12_rank_points_sync.sql`** (rank points for spots: `sync_my_rank_points()` pays spots / first-of-model / pre-B-5 cards through `award_rank_points`; `rank_point_rules`; real thresholds; `get_public_profile` + `rank_points`). No scan-path change | any time; before the Update 1 build ships (without it the app's sync fails quietly and Profile shows 0 RP) | row 2 (`ranks`, `rank_points`, `profile_settings`). Guide: `APPLY_rank_points_sync.md` |
 
 B-5 and Update 1 do not touch the same objects: B-5 adds garage columns + a trigger; `record_car_scan` then writes
 `'xp'` ledger rows, which the widened currency constraint (`rank_points`) still allows; its rows pass the

@@ -1059,3 +1059,22 @@ were re-taken after the font fix (`shots-onboarding-pro.mjs`, 10 screens). Since
 `.ob button { font-family: inherit }`, because buttons don't inherit the font and links like "See all plans" were in
 the system font. That CSS line came after the e2e halves; the scans e2e test and the onboarding shot script passed
 again after it.
+
+## Update 1 Profile + ranks (branch `update1/profile-ranks` from `d5a4429`, 2026-12-11; DECISIONS D53)
+Plan approved by the owner with three changes (pre-B-5 cards 10 RP flat up to 50; same model same day: 3 score, then
+0; thresholds kept, reviewed after ~3 weeks). Order: migration → rank client → tab bar variants (screenshots to the
+owner) → Profile + badge + ladder → Rank board / public profiles / privacy → D52 fixes → cleanup after the nav pick.
+
+Commits:
+- (1) **migration, not applied:** `db/migrations/2026-12-12_rank_points_sync.sql` + rollback, guide
+  `db/APPLY_rank_points_sync.md` (with the read-only rank-points report), row 4c in
+  `APPLY_PLAN_production_2026-12.md`. `test-rank-points-sql.mjs` 47/47 on `rank-base.mjs` (production shape in apply
+  order); foundations 200/200, scan-caps 41/41, app-config 21/21 unchanged. **Owner to apply.**
+
+### Backlog
+- **Season 1 reset. REMINDER: start by 10 Feb 2027; must be live before ~10 Mar 2027** (Season 1 ends 3 months after
+  `ranks.sql` was applied on 2026-12-10; exact `rank_seasons.ends_at` in the database). Nothing resets points today.
+  Plan: a server job (or owner-run function) that, at the season's end, writes a negative `season_reset:<season id>`
+  entry per user through `award_rank_points()`, opens Season 2 in `rank_seasons`, and keeps a final-standings snapshot.
+  Decide first: full reset or soft reset (e.g. keep a share), and whether legacy / first-model keys pay again.
+- Column lock on `profiles.level / xp / total_spots / rarest_find` once nothing reads them from other users.

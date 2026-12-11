@@ -768,6 +768,24 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
   screen. Onboarding photos sit behind one constant (`src/features/onboarding/photos.ts`): trial = `f40_hero`, plans =
   CC0 `lamborghini-huracan-01` until the owner supplies a photo, CC0 `porsche-911-04` as the backup.
 
+### D53 Profile + ranks: how rank points are paid, thresholds, tab bar (owner, 2026-12-11; branch `update1/profile-ranks`)
+- **Award path:** `sync_my_rank_points()` (migration `2026-12-12_rank_points_sync.sql`, guide
+  `db/APPLY_rank_points_sync.md`). The app calls it; it reads the caller's own receipts and pays through
+  `award_rank_points()`. No change to `record_car_scan` or anything else protected.
+- **Points** (`rank_point_rules`): spot by server rarity 10 / 15 / 25 / 50 / 120 / 300 (`spot:<card id>`); first card
+  of a make + model +20 once ever (`first_model:<slug>`); same make + model on one UTC day: the first 3 score, then 0
+  (order: receipt time, card id).
+- **Old spots count once.** Cards from before ranked scans (no receipt, written before
+  `apex_settings.rank_legacy_before` = the first receipt) pay a flat 10 each, never their client-set rarity, at most 50
+  per user (`legacy:<card id>`). The cut-off is Claude's reading of "minted before B-5 went live": B-5 itself still
+  failed until the uuid fix, so the first receipt marks when ranked scans really began.
+- **Thresholds** Rookie 0 / 100 / 250 … Apex 30,000 (table in the guide). **Tunable via `rank_definitions`; review
+  after about 3 weeks of Season 1 data** with the read-only report in the guide.
+- **Season 1 reset** is not built yet (backlog in PROGRESS: start by 10 Feb 2027, live before ~10 Mar 2027).
+- **Tab bar:** three variants behind a dev switch for screenshots (Profile replaces Map; Profile replaces Feed; bar
+  unchanged + avatar button top right on every screen). The owner picks one; the other two are removed.
+- **Share:** system share sheet, text + Play Store link.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
