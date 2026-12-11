@@ -3,6 +3,7 @@ import { RotateCw } from 'lucide-react';
 import type { CarCard } from '../../types/apex';
 import { THEME } from '../../utils/designTokens';
 import { RARITY_CONFIG } from '../../utils/rarity';
+import { rarityDot } from '../../ui/rarity'; // D52: one shared D49 rarity dot
 import { getOptimizedImageUrl } from '../../utils/imageUrl';
 import { getEstimatedMarketValue } from '../../utils/marketValuation';
 import { useApexStore } from '../../store/useApexStore';
@@ -65,11 +66,6 @@ interface StatSpec {
   unit: string;
   pct: number;
   decimals?: number;
-}
-
-/** D49: rarity is a small dot. Mythic = the yellow highlight, legendary = gold, the rest neutral grey. */
-function rarityDot(rarity: CarCard['rarity']): string {
-  return rarity === 'mythic' ? THEME.highlight : rarity === 'legendary' ? THEME.legend : THEME.dot;
 }
 
 /** Thin plain bar: black (light) / white (dark) fill on a quiet track. */

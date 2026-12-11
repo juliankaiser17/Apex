@@ -2129,7 +2129,7 @@ test('monetisation OFF & ON: OFF hides all purchase/coin/skin UI while preservin
     await page.waitForSelector('button:has-text("Overview")', { timeout: 5000 });
     await page.click('button:has-text("History")');
     assert((await page.locator('button:has-text("Change Card Skin")').count()) === 0, 'Change Card Skin shown when OFF');
-    await page.locator('button:has-text("CLOSE CARD & RETURN")').click();
+    await page.locator('[data-testid="card-close"]').click();
     // LevelUpModal: +100 Coin Reward hidden when OFF
     await page.evaluate(() => window.useApexStore.setState({ levelUpLevel: 5 }));
     await page.waitForSelector('text=LEVEL UP!', { timeout: 5000 });
@@ -2168,7 +2168,7 @@ test('monetisation OFF & ON: OFF hides all purchase/coin/skin UI while preservin
   await page.waitForSelector('button:has-text("History")', { timeout: 5000 });
   await page.click('button:has-text("History")');
   assert((await page.locator('button:has-text("Change Card Skin")').count()) === 1, 'Change Card Skin missing when ON');
-  await page.locator('button:has-text("CLOSE CARD & RETURN")').click();
+  await page.locator('[data-testid="card-close"]').click();
 
   const homePro = page.locator('[data-testid="home-pro-entry"]');
   await homePro.waitFor({ timeout: 8000 });

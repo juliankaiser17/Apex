@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
-import { X, RotateCw, Trash2, Undo2, Clock, ArrowLeft, Edit3, Sparkles, CloudOff } from 'lucide-react';
+import { RotateCw, Trash2, Undo2, Clock, ArrowLeft, Edit3, Sparkles, CloudOff } from 'lucide-react';
 import type { CarCard } from '../../types/apex';
 import { RelicCard } from '../card/RelicCard';
 import { sounds } from '../../utils/audio';
@@ -121,10 +121,12 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
     >
       {/* Sticky Top Bar with High-Visibility Back & Close Navigation */}
       <div className="sticky top-0 z-40 w-full max-w-sm bg-[var(--apex-bg)] px-4 py-2.5 border-b border-[var(--apex-line)] flex items-center justify-between">
+        {/* D52: the card view's one close action (Escape and tapping outside the card still close it too) */}
         <button
           onClick={onClose}
           className="px-3.5 py-1.5 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center gap-1.5 text-[var(--apex-text)] text-xs font-bold active:scale-95 transition-all"
-          title="Return to feed"
+          aria-label="Close card"
+          data-testid="card-close"
         >
           <ArrowLeft className="w-4 h-4 text-[var(--apex-text)]" />
           <span>BACK</span>
@@ -163,13 +165,6 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
               </button>
             )
           )}
-          <button
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-text)] active:scale-95 transition-all"
-            aria-label="Close vehicle inspection"
-          >
-            <X className="w-5 h-5" />
-          </button>
         </div>
       </div>
 
@@ -367,15 +362,8 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
         </div>
       </div>
 
-      {/* Sticky Bottom Action */}
-      <div className="sticky bottom-0 z-40 w-full max-w-sm bg-[var(--apex-bg)] px-4 py-3 border-t border-[var(--apex-line)]">
-        <button
-          onClick={onClose}
-          className="w-full py-3 rounded-2xl bg-[var(--apex-primary)] text-[var(--apex-on-primary)] font-bold text-sm tracking-wide active:scale-[0.98] transition-all flex items-center justify-center gap-2"
-        >
-          <ArrowLeft className="w-4 h-4" /> CLOSE CARD & RETURN
-        </button>
-      </div>
+      {/* D52: no second / third close control (the old ✕ and "CLOSE CARD & RETURN" bar); the top-left Back closes */}
+      <div aria-hidden="true" style={{ height: 12 }} />
 
       {/* 3-Day Delayed Deletion Confirmation Modal */}
       <DeleteCardConfirmModal

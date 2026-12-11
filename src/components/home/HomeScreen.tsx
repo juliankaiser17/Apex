@@ -104,7 +104,8 @@ export const HomeScreen: React.FC = () => {
   );
 
   const activeQuest = dailyQuests[0];
-  const listedQuests = dailyQuests.slice(0, QUEST_ROW_LIMIT);
+  // D52: the spotlight quest is shown once (in Daily spotlight), not again in the Quests list
+  const listedQuests = dailyQuests.filter(q => q.id !== activeQuest?.id).slice(0, QUEST_ROW_LIMIT);
   const [pinnedHeroName, setPinnedHeroName] = useState<string | null>(null);
 
   const handleMissionClick = async (m: Mission) => {
@@ -254,9 +255,9 @@ export const HomeScreen: React.FC = () => {
                 }}
               />
             ))}
-            {dailyQuests.length === 0 && (
+            {listedQuests.length === 0 && (
               <p className="text-[14px] text-center py-4" style={{ color: THEME.muted }}>
-                All daily quests completed — check back after rotation.
+                {dailyQuests.length === 0 ? 'All daily quests completed — check back after rotation.' : "Today's only quest is the Daily spotlight above."}
               </p>
             )}
           </div>

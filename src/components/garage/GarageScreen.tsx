@@ -7,7 +7,8 @@ import { sounds } from '../../utils/audio';
 import { getOptimizedImageUrl } from '../../utils/imageUrl';
 import { hapticTap, hapticImpact } from '../../utils/haptics';
 import { RelicCard } from '../card/RelicCard';
-import { THEME, getRarityToken } from '../../utils/designTokens';
+import { THEME } from '../../utils/designTokens';
+import { rarityDot } from '../../ui/rarity';
 
 const INITIAL_RENDER_LIMIT = 24;
 const RARITY_FILTERS: RarityTier[] = ['mythic', 'legendary', 'epic', 'rare', 'uncommon', 'common'];
@@ -36,7 +37,9 @@ const GarageListCard = React.memo<{ card: CarCard; onClick: (card: CarCard) => v
         />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${rarityConf.badgeBg}`}>
+            {/* D49 / D52: a small dot + the tier name, no coloured badge */}
+            <span className="text-[11px] font-semibold flex items-center gap-1.5" style={{ color: THEME.muted }} data-testid="garage-list-rarity">
+              <span aria-hidden="true" className="w-[7px] h-[7px] rounded-full shrink-0" style={{ background: rarityDot(card.rarity) }} />
               {rarityConf.label}
             </span>
             {card.pendingDeletionUntil && (
@@ -146,7 +149,6 @@ export const GarageScreen: React.FC = () => {
             All
           </button>
           {RARITY_FILTERS.map((r) => {
-            const token = getRarityToken(r);
             const isSelected = selectedRarity === r;
             return (
               <button
@@ -159,7 +161,7 @@ export const GarageScreen: React.FC = () => {
                   : { border: `1px solid ${THEME.line}`, background: 'transparent', color: THEME.text }}
               >
                 {/* D49: rarity is a small round dot; yellow only for mythic */}
-                <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ background: isSelected ? THEME.bg : r === 'mythic' ? THEME.highlight : r === 'legendary' ? THEME.legend : token.color }} />
+                <span className="w-[7px] h-[7px] rounded-full shrink-0" data-dot={r} style={{ background: isSelected ? THEME.bg : rarityDot(r) }} />
                 {RARITY_CONFIG[r].label}
               </button>
             );

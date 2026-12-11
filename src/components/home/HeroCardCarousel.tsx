@@ -6,6 +6,7 @@ import { useApexStore } from '../../store/useApexStore';
 import { RelicCard } from '../card/RelicCard';
 import { THEME } from '../../utils/designTokens';
 import { RARITY_CONFIG } from '../../utils/rarity';
+import { rarityDot } from '../../ui/rarity';
 import { sounds } from '../../utils/audio';
 import { hapticImpact, hapticTap } from '../../utils/haptics';
 import { SPRING_SETTLE } from '../../utils/animationConfig';
@@ -101,8 +102,8 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
     );
   }
 
-  // D49: rarity is a small dot (yellow for mythic, gold for legendary), not a colour wash
-  const rarityDot = heroCard.rarity === 'mythic' ? THEME.highlight : heroCard.rarity === 'legendary' ? THEME.legend : THEME.dot;
+  // D49 / D52: rarity is a small dot from the one shared helper (src/ui/rarity.ts), not a colour wash
+  const heroDot = rarityDot(heroCard.rarity);
   const rarityLabel = RARITY_CONFIG[heroCard.rarity]?.label || heroCard.rarity;
 
   // Active card: clamp(176px, 53vw, 230px) off the viewport, not the (padded) container (D49: ~12% smaller).
@@ -215,7 +216,7 @@ export const HeroCardCarousel: React.FC<HeroCardCarouselProps> = ({ infoRowRef, 
             Your rarest find
           </span>
           <span className="flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: THEME.text }}>
-            <span aria-hidden="true" className="w-2 h-2 rounded-full" style={{ background: rarityDot }} />
+            <span aria-hidden="true" className="w-2 h-2 rounded-full" style={{ background: heroDot }} />
             {rarityLabel}
           </span>
         </div>
