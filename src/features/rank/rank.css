@@ -102,3 +102,14 @@
 .apex-ui .rk-msg p {
   margin: 0 0 12px;
 }
+
+/* Rank toast (RankToast.tsx): the shared toast look, above the tab bar and the pages */
+.apex-ui.rk-toast-root {
+  background: transparent;
+}
+.apex-ui.rk-toast-root .ui-toast-host {
+  z-index: 95;
+}
+.apex-ui .rk-toast {
+  font-weight: 700;
+}

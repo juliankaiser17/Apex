@@ -63,6 +63,8 @@ import { startLocationSharingSync } from './features/privacy/locationSharing';
 import { startOwnSpotsSync } from './features/privacy/ownSpots';
 import { startProSync } from './features/pro/proStatus';
 import { startScanQuotaSync } from './features/scans/scanQuotaClient';
+import { startRankSync } from './features/rank/rankClient';
+import RankToast from './features/rank/RankToast';
 import { startReferralSync } from './features/pro/referral';
 import { startDiscoveryAttributionSync } from './features/onboarding/discoveryAttribution';
 import { startBackNavigation } from './features/nav/backNavigation';
@@ -100,6 +102,9 @@ export const App: React.FC = () => {
     // Scans left (2026-12-11): the server's own count (get_my_scan_quota), shown on Home, the scanner and the
     // out-of-scans screen. Read only: consume_scan_quota enforces.
     startScanQuotaSync();
+    // Ranks (D53): sync_my_rank_points() pays missing spot keys on the server; launch, resume, account change and
+    // after each scan. The app never sends points.
+    startRankSync();
     // Onboarding acquisition attribution: syncs guest / offline selections once authenticated and cleans interrupted checkpoints on sign-out.
     startDiscoveryAttributionSync();
     // Part C (D29): Play install referrer read once; attached to the account at sign-in (server decides).
@@ -375,6 +380,9 @@ export const App: React.FC = () => {
           />
         </ModuleErrorBoundary>
       )}
+
+      {/* "+25 RP" after a scan, once the scanner has closed (D53) */}
+      {isNewUiEnabled() && <RankToast />}
 
       {/* Modals & Overlays */}
       <ModuleErrorBoundary moduleName="Vision Scanner">
