@@ -33,8 +33,10 @@
 .apex-ui .pf-cover-icons {
   position: absolute;
   top: 44px;
+  left: 12px;
   right: 12px;
   display: flex;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
 }
@@ -483,4 +485,25 @@
 }
 .apex-ui .pf-friend:disabled {
   opacity: 0.6;
+}
+
+/* other users: "Friends" / "Private" next to the avatar, and the private-collection line (D53) */
+.apex-ui .pf-vis {
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  margin-bottom: 4px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.apex-ui .pf-private {
+  margin: 16px 0 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  font-size: 13px;
+  color: var(--text-muted);
 }

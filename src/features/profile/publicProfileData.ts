@@ -1,8 +1,10 @@
 /**
- * Data for another user's Profile (work queue item 4b; fix brief F10; DECISIONS D13). Moved out of the old
+ * Data for another user's Profile (work queue item 4b; fix brief F10; DECISIONS D13, D53). Moved out of the old
  * `PublicProfileModal` with the same tables and actions, minus its invented values:
- * - profile: `profiles` by id (uuid) or by username; no row → "not found" (the old modal invented a level-8
- *   spotter from Yokohama); a failed read → "error" with Retry;
+ * - profile: get_public_profile(uid) (D53; the server applies blocks and the owner's privacy: level / XP / spots only
+ *   when the collection is visible; rank and rank points always). The id comes from the uuid or from the username
+ *   (public id / username / created_at columns). null from the server → "not found" (also when blocked); a failed
+ *   read → "error" with Retry. Without the RPC (older database) the old direct read of public columns is used;
  * - cards: the user's latest `garage` rows (count = all their rows); unknown fields stay empty, never defaulted;
  * - posts: the user's own `posts`; followers: `follows` count (same helper as your own Profile);
  * - follow (`follows`) and friend request (`friend_requests`) state and actions, with the same realtime channel.
@@ -13,7 +15,9 @@ import { getTotalXpProgress } from '../progress/totalXp';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isValidUuid, supabase } from '../../lib/supabase';
 import type { CarCard, FeedPost } from '../../types/apex';
+import type { ProfileVisibility, RankName, RankTier } from '../../types/dbUpdate1';
 import { fetchFollowerCount, profileCopy, rarestCards } from './profileData';
+import { RANK_NAMES } from '../rank/rankMath';
 
 export type FriendStatus = 'none' | 'pending_sent' | 'pending_received' | 'friends';
 
@@ -23,12 +27,19 @@ export interface PublicProfile {
   /** Only when it says more than the @handle (D10 rule). */
   displayName: string | null;
   avatarUrl: string | null;
-  level: number;
+  /** null when the owner keeps the collection private (the server sends no level / XP / spots then) */
+  level: number | null;
   progress: number;
   xpText: string;
-  totalSpots: number;
+  totalSpots: number | null;
   /** "Mon YYYY", or null when unknown. */
   joined: string | null;
+  rank: RankName | null;
+  tier: RankTier | null;
+  points: number;
+  visibility: ProfileVisibility;
+  /** false: the owner's collection is private to this viewer (no stats, cards or tiles) */
+  collectionVisible: boolean;
 }
 
 export interface PublicProfileTarget {
@@ -54,6 +65,8 @@ export const publicCopy = {
   joined: (d: string) => `Joined ${d}`,
   notFoundTitle: 'Profile not found',
   notFound: 'This profile does not exist or has been removed.',
+  privateCollection: 'This collection is private.',
+  friendsCollection: 'Only friends can see this collection.',
   errorTitle: 'Could not load this profile',
   error: 'Check your connection and try again.',
   retry: 'Retry',
@@ -68,18 +81,27 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0
 export function toPublicProfile(row: Row): PublicProfile {
   const handle = str(row.username).replace(/^@/, '');
   const name = str(row.display_name);
-  const mastery = getTotalXpProgress(num(row.xp)); // D42: total XP
   const created = str(row.created_at) ? new Date(str(row.created_at)) : null;
+  // get_public_profile() sends collection_visible; the old direct read has no such field (then: visible)
+  const collectionVisible = row.collection_visible !== false;
+  const hasXp = collectionVisible && typeof row.xp === 'number';
+  const mastery = getTotalXpProgress(num(row.xp)); // D42: total XP
+  const vis = str(row.profile_visibility);
   return {
     id: str(row.id),
     handle,
     displayName: name && name.toLowerCase() !== handle.toLowerCase() && name.toLowerCase() !== 'apex spotter' ? name : null,
     avatarUrl: str(row.avatar_url) || null,
-    level: mastery.level,
-    progress: mastery.percentage / 100,
-    xpText: mastery.isMaxLevel ? profileCopy.maxLevel : profileCopy.xp(mastery.currentXp, mastery.requiredXp),
-    totalSpots: num(row.total_spots),
+    level: hasXp ? mastery.level : null,
+    progress: hasXp ? mastery.percentage / 100 : 0,
+    xpText: !hasXp ? '' : mastery.isMaxLevel ? profileCopy.maxLevel : profileCopy.xp(mastery.currentXp, mastery.requiredXp),
+    totalSpots: collectionVisible && typeof row.total_spots === 'number' ? num(row.total_spots) : null,
     joined: created && !Number.isNaN(created.getTime()) ? created.toLocaleDateString('en-US', { year: 'numeric', month: 'short' }) : null,
+    rank: typeof row.rank === 'string' && (RANK_NAMES as readonly string[]).includes(row.rank) ? (row.rank as RankName) : null,
+    tier: row.rank_tier === 1 || row.rank_tier === 2 || row.rank_tier === 3 ? (row.rank_tier as RankTier) : null,
+    points: Math.max(0, Math.floor(num(row.rank_points))),
+    visibility: vis === 'friends' || vis === 'private' ? vis : 'public',
+    collectionVisible,
   };
 }
 
@@ -122,7 +144,7 @@ export function toPublicPost(p: Row, profile: PublicProfile): FeedPost {
   const card = (p.garage as Row | null) ?? null;
   return {
     id: str(p.id),
-    user: { id: profile.id, username: profile.handle, avatarUrl: profile.avatarUrl ?? '', level: profile.level },
+    user: { id: profile.id, username: profile.handle, avatarUrl: profile.avatarUrl ?? '', level: profile.level ?? 1 },
     mediaType: str(p.media_type) === 'video' ? 'video' : 'image',
     mediaUrl: str(p.media_url) || str(card?.image_url),
     thumbnailUrl: str(p.thumbnail_url) || str(card?.image_url) || undefined,
@@ -147,14 +169,31 @@ export interface PublicProfileState {
 }
 
 const INITIAL: PublicProfileState = { status: 'loading', profile: null, rarest: [], cardCount: null, posts: null, followers: null, following: false, friend: 'none', busy: false };
-const PROFILE_COLUMNS = 'id, username, display_name, avatar_url, level, xp, total_spots, created_at';
+/** The old direct read (public columns), for a database without get_public_profile(). */
+const PROFILE_COLUMNS = 'id, username, display_name, avatar_url, level, xp, total_spots, created_at, rank, rank_tier, rank_points';
+
+const isMissingRpc = (e: { code?: string; message?: string } | null) =>
+  !!e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function|does not exist/i.test(e.message ?? ''));
 
 async function readProfile(target: PublicProfileTarget): Promise<Row | null> {
-  const q = supabase.from('profiles').select(PROFILE_COLUMNS);
   const clean = str(target.username).replace(/^@/, '');
-  const res = target.userId && isValidUuid(target.userId) ? await q.eq('id', target.userId).maybeSingle() : clean ? await q.ilike('username', clean).maybeSingle() : { data: null, error: null };
-  if (res.error) throw res.error;
-  return (res.data as Row | null) ?? null;
+  const byId = target.userId && isValidUuid(target.userId);
+  if (!byId && !clean) return null;
+  // the id (and join date) from public columns
+  const idq = supabase.from('profiles').select('id, created_at');
+  const idRes = byId ? await idq.eq('id', target.userId as string).maybeSingle() : await idq.ilike('username', clean).maybeSingle();
+  if (idRes.error) throw idRes.error;
+  const base = (idRes.data as Row | null) ?? null;
+  if (!base) return null;
+  const rpc = await supabase.rpc('get_public_profile', { p_user: str(base.id) });
+  if (!rpc.error) {
+    const row = rpc.data as Row | null;
+    return row && typeof row === 'object' ? { ...row, created_at: base.created_at } : null; // null: missing or blocked
+  }
+  if (!isMissingRpc(rpc.error)) throw rpc.error;
+  const old = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', str(base.id)).maybeSingle();
+  if (old.error) throw old.error;
+  return (old.data as Row | null) ?? null;
 }
 
 async function readPosts(id: string): Promise<Row[] | null> {
@@ -204,8 +243,9 @@ export function usePublicProfile(target: PublicProfileTarget, meId: string | und
       const profile = toPublicProfile(row);
       patch({ status: 'ready', profile });
       const them = profile.id;
+      const showCards = profile.collectionVisible;
       const [cards, posts, followers, rel] = await Promise.all([
-        supabase.from('garage').select('id, make, model, rarity, image_url, card_number, year_estimate, year, color, body_style, horsepower, top_speed_kmh, xp_earned, confidence, city, country, scanned_at', { count: 'exact' }).eq('user_id', them).order('scanned_at', { ascending: false }).limit(PUBLIC_CARD_SAMPLE).then(r => r, () => null),
+        !showCards ? Promise.resolve(null) : supabase.from('garage').select('id, make, model, rarity, image_url, card_number, year_estimate, year, color, body_style, horsepower, top_speed_kmh, xp_earned, confidence, city, country, scanned_at', { count: 'exact' }).eq('user_id', them).order('scanned_at', { ascending: false }).limit(PUBLIC_CARD_SAMPLE).then(r => r, () => null),
         readPosts(them).catch(() => null),
         fetchFollowerCount(them),
         meId && isValidUuid(meId) && isValidUuid(them) && meId !== them ? readRelationship(meId, them).catch(() => null) : Promise.resolve(null),

@@ -1,20 +1,31 @@
 /**
- * Rank board (work queue item 5; fix brief F10; png/Rank.png, html/Rank.html): segmented Global / Country / City /
- * Friends, a caption, your row pinned in a glass card, then 64 px rows (rank numeral, avatar, @handle, sub line,
- * score). With NEW_UI on it is the Feed's "Ranks" sub-tab (SocialScreen); the Profile's Rank button opens it there.
- * Real data only (rankData.ts, DECISIONS D14).
+ * Rank board (work queue item 5; png/Rank.png; DECISIONS D14, D53): segmented Global / Country / City / Friends, a
+ * caption, your row pinned, then 64 px rows (position, avatar, @handle, rank badge + rank, rank points). Ordered by
+ * the season's rank points. With NEW_UI on it is the Feed's "Ranks" sub-tab (SocialScreen). D49: plain, no podium
+ * colours. Real data only (rankData.ts).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { isValidUuid } from '../../lib/supabase';
 import { useApexStore } from '../../store/useApexStore';
 import { Avatar, Button, Segmented, Skeleton, UiRoot } from '../../ui';
-import { DRIVER_TITLES } from '../settings/settingsData';
 import { fetchFriendIds } from '../friends/friendsData';
-import { fetchBoard, fetchMyRank, isUnranked, rankCopy as t, scopeBlocked, totalXp, type RankRow, type RankScope } from './rankData';
+import { fetchBoard, fetchMyRank, isUnranked, rankCopy as t, scopeBlocked, type RankRow, type RankScope } from './rankData';
+import { RankBadge } from './RankBadge';
+import { rankLabel } from './rankMath';
+import { useMyRankView, useRank } from './rankClient';
 import './rank.css';
 
 const SCOPES: RankScope[] = ['global', 'country', 'city', 'friends'];
-const PODIUM = ['var(--rarity-mythic)', 'var(--rarity-legendary)', 'var(--rarity-rare)'];
+
+function RankSub({ rank, tier }: { rank: RankRow['rank']; tier: RankRow['tier'] }) {
+  if (!rank || !tier) return <>{t.unranked}</>;
+  return (
+    <span className="rk-sub-rank">
+      <RankBadge rank={rank} tier={tier} size={16} />
+      {rankLabel(rank, tier)}
+    </span>
+  );
+}
 
 export interface RankBoardProps {
   /** Opens another user's profile (the Feed's public profile layer). */
@@ -26,15 +37,15 @@ type Loaded = BoardState & { for?: unknown };
 
 export default function RankBoard({ onOpenProfile }: RankBoardProps) {
   const user = useApexStore(s => s.user);
-  const garage = useApexStore(s => s.garage);
   const setActiveTab = useApexStore(s => s.setActiveTab);
   const [scope, setScope] = useState<RankScope>('global');
   const [attempt, setAttempt] = useState(0);
   const [loaded, setBoard] = useState<Loaded>({ status: 'loading' });
   const [myRank, setMyRank] = useState<number | null | 'loading'>('loading');
 
-  const spots = Math.max(user.totalSpots || 0, garage.length);
-  const unranked = isUnranked({ level: user.level, xp: user.xp, totalSpots: spots });
+  const mine = useMyRankView();
+  const season = useRank(s => s.season);
+  const unranked = isUnranked(mine.points);
   const signedIn = !!user.id && isValidUuid(user.id);
   const input = useMemo(() => ({ scope, city: user.city, country: user.country, meId: user.id }), [scope, user.city, user.country, user.id]);
 
@@ -50,7 +61,7 @@ export default function RankBoard({ onOpenProfile }: RankBoardProps) {
     (async () => {
       // Friends: your accepted friends from the server, as on the Friends tab (DECISIONS D15)
       const scoped = input.scope === 'friends' ? { ...input, friendIds: await fetchFriendIds(input.meId || '') } : input;
-      void fetchMyRank({ ...scoped, level: user.level, xp: user.xp, unranked }).then(n => alive && setMyRank(n));
+      void fetchMyRank({ ...scoped, points: mine.points }).then(n => alive && setMyRank(n));
       const rows = await fetchBoard(scoped);
       if (alive) setBoard({ status: 'ready', rows, for: input });
     })().catch(() => {
@@ -61,13 +72,13 @@ export default function RankBoard({ onOpenProfile }: RankBoardProps) {
     return () => {
       alive = false;
     };
-  }, [input, attempt, user.level, user.xp, unranked]);
+  }, [input, attempt, mine.points]);
 
   // a result for another scope (the frame before the new read starts) is not shown under this scope's tab
   const board: BoardState = loaded.status !== 'loading' && loaded.for !== input ? { status: 'loading' } : loaded;
   const handle = (user.username || '').replace(/^@/, '');
   const place = scope === 'city' ? user.city || null : scope === 'country' ? user.country || null : null;
-  const ownSub = unranked ? t.unrankedSub : !signedIn ? t.guestSub : t.ownSub(user.driverTitle || DRIVER_TITLES[0], user.level || 1);
+  const ownSub = unranked ? t.unrankedSub : !signedIn ? t.guestSub : null;
 
   return (
     <UiRoot className="rk-root">
@@ -82,7 +93,7 @@ export default function RankBoard({ onOpenProfile }: RankBoardProps) {
           onChange={setScope}
         />
         <div className="rk-cap" data-testid="rk-caption" id={`rk-panel-${scope}`}>
-          {board.status === 'blocked' ? t.noPlace(scope as 'city' | 'country') : t.caption(scope, place)}
+          {board.status === 'blocked' ? t.noPlace(scope as 'city' | 'country') : t.caption(scope, place, season?.name ?? null)}
         </div>
 
         <div className="rk-me" data-testid="rk-me" data-unranked={unranked || undefined}>
@@ -93,10 +104,10 @@ export default function RankBoard({ onOpenProfile }: RankBoardProps) {
             <Avatar name={handle || '?'} src={user.avatarUrl || null} size={40} className="rk-av rk-av--me" decorative />
             <div className="rk-who">
               <div className="rk-h">@{handle}</div>
-              <div className="rk-sub" data-testid="rk-me-sub">{unranked ? `${t.unranked} · ${ownSub}` : ownSub}</div>
+              <div className="rk-sub" data-testid="rk-me-sub">{unranked ? `${t.unranked} · ${ownSub}` : ownSub ?? <RankSub rank={mine.rank} tier={mine.tier} />}</div>
             </div>
           </div>
-          <div className="rk-score" data-testid="rk-me-score">{unranked ? t.unranked : totalXp(user.level || 1, user.xp || 0).toLocaleString('en-US')}</div>
+          <div className="rk-score" data-testid="rk-me-score">{unranked ? t.unranked : t.points(mine.points)}</div>
         </div>
 
         {board.status === 'loading' && (
@@ -136,14 +147,14 @@ export default function RankBoard({ onOpenProfile }: RankBoardProps) {
                     onClick={() => (me ? setActiveTab('profile') : onOpenProfile({ userId: r.id, username: r.handle }))}
                   >
                     <span className="rk-l">
-                      <span className="rk-n" style={i < 3 ? { color: PODIUM[i] } : undefined}>{i + 1}</span>
+                      <span className="rk-n">{i + 1}</span>
                       <Avatar name={r.handle || '?'} src={r.avatarUrl} size={40} className="rk-av" decorative />
                       <span className="rk-who">
                         <span className="rk-h">@{r.handle}{me ? ` ${t.you}` : ''}</span>
-                        <span className="rk-sub">{t.sub(r.level, r.spots)}</span>
+                        <span className="rk-sub"><RankSub rank={r.rank} tier={r.tier} /></span>
                       </span>
                     </span>
-                    <span className="rk-score">{r.totalXp.toLocaleString('en-US')}</span>
+                    <span className="rk-score">{t.points(r.points)}</span>
                   </button>
                 </li>
               );

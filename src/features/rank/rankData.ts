@@ -1,17 +1,17 @@
 /**
- * Data for the Rank board (work queue item 5; fix brief F10; png/Rank.png; DECISIONS D14).
+ * Data for the Rank board (work queue item 5; DECISIONS D14, D53).
  *
- * The old Ranks tab ranked only the accounts saved on this phone (`computeLeaderboard` over
- * `apex_registered_users`) and sorted them by `xp`, which is the XP inside the current level, so a brand-new user
- * was "#1 Global". The board reads the real ranking from `profiles` instead:
- * - order: level, then XP in that level (the same as total XP); score shown = total XP from the app's level table;
- * - a spotter with no XP and no spots is "Unranked" (D10) and not listed;
+ * Since Update 1 the board ranks by the season's rank points (profiles.rank_points, written only by the server through
+ * award_rank_points / sync_my_rank_points), shown with each spotter's rank and tier. It reads only public rank columns
+ * plus handle and avatar, never other users' level / XP / spots (which unblocks the later column lock).
+ * - a spotter with 0 rank points is "Unranked" (D10) and not listed;
  * - Country / City use the `profiles.country` / `city` columns; Friends = you and your accepted friends;
- * - your own position = 1 + the number of spotters ahead of you in that scope (a count, no rows).
- * Nothing is invented: no weekly score and no rank change (no history exists), no titles for other users.
+ * - your own position = 1 + the number of spotters with more rank points in that scope (a count, no rows).
+ * Nothing is invented: no weekly score and no rank change (no history exists).
  */
 import { isValidUuid, supabase } from '../../lib/supabase';
-import { levelFromTotalXp } from '../progress/totalXp';
+import type { RankName, RankTier } from '../../types/dbUpdate1';
+import { RANK_NAMES } from './rankMath';
 
 export type RankScope = 'global' | 'country' | 'city' | 'friends';
 
@@ -21,24 +21,25 @@ export interface RankRow {
   id: string;
   handle: string;
   avatarUrl: string | null;
-  level: number;
-  totalXp: number;
-  spots: number;
+  points: number;
+  rank: RankName | null;
+  tier: RankTier | null;
 }
 
 export const rankCopy = {
   scopes: { global: 'Global', country: 'Country', city: 'City', friends: 'Friends' } as Record<RankScope, string>,
-  caption: (scope: RankScope, place: string | null) =>
-    scope === 'global' ? 'All spotters · all-time XP' : scope === 'friends' ? 'You and your friends · all-time XP' : `${place ?? ''} · all-time XP`,
+  caption: (scope: RankScope, place: string | null, season: string | null) => {
+    const what = `${season ?? 'This season'} · rank points`;
+    return scope === 'global' ? `All spotters · ${what}` : scope === 'friends' ? `You and your friends · ${what}` : `${place ?? ''} · ${what}`;
+  },
   unranked: 'Unranked',
   unrankedSub: 'Scan a car to get ranked',
   guestSub: 'Sign in to appear in the rankings',
   you: '(you)',
-  sub: (level: number, spots: number) => `L${level} · ${spots.toLocaleString('en-US')} ${spots === 1 ? 'spot' : 'spots'}`,
-  ownSub: (title: string, level: number) => `${title} · L${level}`,
+  points: (n: number) => `${n.toLocaleString('en-US')} RP`,
   noPlace: (scope: 'country' | 'city') => `Your ${scope} is not set, so there is no ${scope} ranking yet.`,
   empty: 'No ranked spotters here yet.',
-  emptyFriends: 'Add friends in the Friends tab to compare your XP.',
+  emptyFriends: 'Add friends in the Friends tab to compare your rank.',
   error: 'Could not load the rankings. Check your connection.',
   retry: 'Retry',
   unavailable: 'Unavailable',
@@ -46,28 +47,24 @@ export const rankCopy = {
   openProfile: (h: string, rank: number) => `#${rank} @${h}. Open profile`,
 } as const;
 
-/** D42: XP is the total everywhere (OQ-28); kept for callers. */
-export function totalXp(_level: number, xp: number): number {
-  return Math.max(0, Math.floor(xp || 0));
-}
-
-/** D10: no XP and no spots means not ranked. */
-export function isUnranked(u: { level?: number; xp?: number; totalSpots?: number }): boolean {
-  return (u.level ?? 1) <= 1 && (u.xp ?? 0) <= 0 && (u.totalSpots ?? 0) <= 0;
+/** D10 / D53: no rank points this season means not ranked. */
+export function isUnranked(points: number | null | undefined): boolean {
+  return !(typeof points === 'number' && points > 0);
 }
 
 type Row = Record<string, unknown>;
-const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
 
 export function toRankRow(r: Row): RankRow {
-  const level = levelFromTotalXp(num(r.xp)); // D42: the level follows total XP
+  const rank = typeof r.rank === 'string' && (RANK_NAMES as readonly string[]).includes(r.rank) ? (r.rank as RankName) : null;
+  const tier = r.rank_tier === 1 || r.rank_tier === 2 || r.rank_tier === 3 ? (r.rank_tier as RankTier) : null;
   return {
     id: String(r.id ?? ''),
     handle: String(r.username ?? '').replace(/^@/, ''),
     avatarUrl: typeof r.avatar_url === 'string' && r.avatar_url ? r.avatar_url : null,
-    level,
-    totalXp: totalXp(level, num(r.xp)),
-    spots: num(r.total_spots),
+    points: num(r.rank_points),
+    rank,
+    tier,
   };
 }
 
@@ -87,9 +84,6 @@ export function scopeBlocked(input: ScopeInput): 'noPlace' | null {
   return null;
 }
 
-// PostgREST filters: a spotter is ranked when they have any XP or spots.
-const RANKED = 'level.gt.1,xp.gt.0,total_spots.gt.0';
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the query builder type is not exported in a usable form
 function scoped(q: any, input: ScopeInput) {
   if (input.scope === 'city') return q.ilike('city', (input.city || '').trim());
@@ -101,23 +95,22 @@ function scoped(q: any, input: ScopeInput) {
   return q;
 }
 
-/** The top of a scope, best first. Throws on a failed read. */
+/** The top of a scope by rank points, best first (ties: handle). Throws on a failed read. */
 export async function fetchBoard(input: ScopeInput): Promise<RankRow[]> {
-  const q = supabase.from('profiles').select('id, username, avatar_url, level, xp, total_spots').or(RANKED);
-  const { data, error } = await scoped(q, input).order('xp', { ascending: false }).order('total_spots', { ascending: false }).limit(RANK_LIMIT);
+  const q = supabase.from('profiles').select('id, username, avatar_url, rank_points, rank, rank_tier').gt('rank_points', 0);
+  const { data, error } = await scoped(q, input).order('rank_points', { ascending: false }).order('username', { ascending: true }).limit(RANK_LIMIT);
   if (error) throw error;
   return ((data as Row[]) ?? []).map(toRankRow);
 }
 
 /**
- * Your position in a scope: 1 + spotters with more total XP (D42).
+ * Your position in a scope: 1 + spotters with more rank points.
  * Null when it cannot be known (guest, unranked, read failed).
  */
-export async function fetchMyRank(input: ScopeInput & { level: number; xp: number; unranked: boolean }): Promise<number | null> {
-  if (!input.meId || !isValidUuid(input.meId) || input.unranked) return null;
+export async function fetchMyRank(input: ScopeInput & { points: number }): Promise<number | null> {
+  if (!input.meId || !isValidUuid(input.meId) || isUnranked(input.points)) return null;
   try {
-    const X = Math.max(0, Math.floor(input.xp || 0));
-    const q = supabase.from('profiles').select('id', { count: 'exact', head: true }).gt('xp', X);
+    const q = supabase.from('profiles').select('id', { count: 'exact', head: true }).gt('rank_points', Math.floor(input.points));
     const { count, error } = await scoped(q, input);
     return error || typeof count !== 'number' ? null : count + 1;
   } catch {

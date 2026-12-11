@@ -13,18 +13,19 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { motion } from 'framer-motion';
 import { Award, Crown, Flag, Flame, Globe, Target, Zap, type LucideIcon } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
-import type { CarCard, FeedPost } from '../../types/apex';
+import type { FeedPost } from '../../types/apex';
 import { Avatar, Button, Skeleton, UiRoot } from '../../ui';
 import { featureFlags } from '../../ui/flags';
 import { PostTile } from './PostTile';
-import { BADGE_PREVIEW, buildProfileView, fetchFollowerCount, rarestCards, profileCopy as t } from './profileData';
+import { BADGE_PREVIEW, buildProfileView, fetchFollowerCount, profileCopy as t } from './profileData';
 import { ProfileAvatarButton } from '../nav/NavShortcuts';
-import { ProfileCover, RareTiles } from './RareTiles';
+import { ProfileCover, RareTiles, coverCard } from './RareTiles';
 import { RankPlate } from '../rank/RankPlate';
 import { notifyRank, useMyRankView, useRank } from '../rank/rankClient';
 import { rankText, seasonLine } from '../rank/rankMath';
 import { shareNative } from '../share/shareData';
 import { STORE_WEB_URL } from '../update/UpdateRequiredScreen';
+import { loadProfilePrivacy, useProfilePrivacy } from '../privacy/profilePrivacy';
 import './profile.css';
 import '../rank/rank.css';
 
@@ -36,13 +37,6 @@ const RankLadderScreen = lazy(() => import('../rank/RankLadderScreen'));
 const BADGE_ICONS: Record<string, LucideIcon> = { Target, Zap, Flag, Crown, Flame, Globe };
 
 const stroke = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
-
-/** The cover's card: the rarest card that has a photo, else the rarest card (grey cover with its caption). */
-export function coverCard(garage: CarCard[]): CarCard | null {
-  if (!garage.length) return null;
-  const ordered = rarestCards(garage, garage.length);
-  return ordered.find(c => !!c.imageUrl) ?? ordered[0];
-}
 
 export default function ProfileScreen() {
   const user = useApexStore(s => s.user);
@@ -59,6 +53,10 @@ export default function ProfileScreen() {
   const cover = useMemo(() => coverCard(garage), [garage]);
   const rank = useMyRankView();
   const season = useRank(s => s.season);
+  const visibility = useProfilePrivacy(s => s.visibility);
+  useEffect(() => {
+    void loadProfilePrivacy();
+  }, [user.id]);
 
   // Followers: only for a signed-in account, and only when the count could be read (profileData.ts).
   const signedIn = authStatus === 'AUTHENTICATED';
@@ -124,6 +122,17 @@ export default function ProfileScreen() {
           <div className="pf-pad">
             <div className="pf-who">
               <Avatar name={view.handle || view.initial} src={view.avatarUrl} size={72} className="pf-avatar" decorative />
+              {visibility !== 'public' && (
+                <button
+                  type="button"
+                  className="pf-vis ui-press"
+                  data-testid="pf-visibility"
+                  aria-label={`Profile visible to ${visibility === 'friends' ? 'friends' : 'only you'}. Change in Settings`}
+                  onClick={() => setSettingsModalOpen(true)}
+                >
+                  {visibility === 'friends' ? 'Friends' : 'Private'}
+                </button>
+              )}
             </div>
             <h1 className="pf-handle" data-testid="pf-handle">@{view.handle}</h1>
             <div className="pf-title" data-testid="pf-title">{view.title}</div>

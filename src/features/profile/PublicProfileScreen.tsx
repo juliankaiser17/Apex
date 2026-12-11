@@ -3,16 +3,22 @@
  * same layout). A full-screen layer over the Feed, opened from avatars and names there (SocialScreen, behind
  * NEW_UI); it replaces the old `PublicProfileModal` and keeps its functions: follow, friend request, message,
  * report / block, card and post taps. Escape and Android back close it. DECISIONS D13.
+ * Update 1 (D52 / D53): the same cover and read-only rank plate as your own Profile, read through
+ * get_public_profile(); a private collection shows "This collection is private" instead of stats and cards.
  */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import type { CarCard, FeedPost } from '../../types/apex';
-import { Avatar, Button, ProgressBar, Skeleton, UiRoot } from '../../ui';
+import { Avatar, Button, Skeleton, UiRoot } from '../../ui';
 import { pushLayer } from '../../ui/overlayStack';
 import { useFocusTrap } from '../../ui/useFocusTrap';
-import { MiniCardPlaceholder } from './MiniCardPlaceholder';
 import { PostTile } from './PostTile';
+import { ProfileCover, RareTiles, coverCard } from './RareTiles';
+import { RankPlate } from '../rank/RankPlate';
+import { rankView, seasonLine } from '../rank/rankMath';
+import { useRank } from '../rank/rankClient';
+import '../rank/rank.css';
 import { profileCopy as t } from './profileData';
 import { publicCopy as p, usePublicProfile, type FriendStatus, type PublicProfileTarget } from './publicProfileData';
 import './profile.css';
@@ -55,6 +61,29 @@ export default function PublicProfileScreen({ target, meId, onClose, onOpenConve
 
   const prof = pf.profile;
   const isSelf = Boolean(prof && meId && prof.id === meId);
+  const ladder = useRank(s => s.ladder);
+  const season = useRank(s => s.season);
+  const theirRank = prof ? rankView(prof.points, ladder, { rank: prof.rank, tier: prof.tier }) : null;
+
+  const icons = (
+    <>
+      <button type="button" className="pf-icon pf-icon-solid ui-press" data-testid="pf-back" aria-label={p.back} onClick={onClose}>
+        <svg {...stroke}>
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </button>
+      <span style={{ flex: 1 }} />
+      {prof && !isSelf && (
+        <button type="button" className="pf-icon pf-icon-solid ui-press" data-testid="pf-moderation" aria-label={p.moderation} onClick={() => setModerationOpen(true)}>
+          <svg {...stroke}>
+            <circle cx="5" cy="12" r="1" />
+            <circle cx="12" cy="12" r="1" />
+            <circle cx="19" cy="12" r="1" />
+          </svg>
+        </button>
+      )}
+    </>
+  );
 
   return createPortal(
     <>
@@ -70,24 +99,12 @@ export default function PublicProfileScreen({ target, meId, onClose, onOpenConve
           initial={{ opacity: 0, x: 24 }}
           animate={{ opacity: 1, x: 0, transition: { duration: 0.2, ease: [0.2, 0, 0, 1] } }}
         >
-          <div className="pf-glow" aria-hidden="true" />
           <div className="pf-col">
-            <div className="pf-top" style={{ justifyContent: 'space-between' }}>
-              <button type="button" className="pf-icon ui-press" data-testid="pf-back" aria-label={p.back} onClick={onClose}>
-                <svg {...stroke}>
-                  <path d="M15 18l-6-6 6-6" />
-                </svg>
-              </button>
-              {prof && !isSelf && (
-                <button type="button" className="pf-icon ui-press" data-testid="pf-moderation" aria-label={p.moderation} onClick={() => setModerationOpen(true)}>
-                  <svg {...stroke}>
-                    <circle cx="5" cy="12" r="1" />
-                    <circle cx="12" cy="12" r="1" />
-                    <circle cx="19" cy="12" r="1" />
-                  </svg>
-                </button>
-              )}
-            </div>
+            {pf.status === 'ready' && prof ? (
+              <ProfileCover card={coverCard(pf.rarest)} icons={icons} emptyText={null} />
+            ) : (
+              <div className="pf-top" style={{ justifyContent: 'space-between' }}>{icons}</div>
+            )}
 
             {pf.status === 'loading' && (
               <div className="pf-pad pf-id" aria-busy="true">
@@ -111,8 +128,13 @@ export default function PublicProfileScreen({ target, meId, onClose, onOpenConve
 
             {pf.status === 'ready' && prof && (
               <>
-                <div className="pf-pad pf-id">
-                  <Avatar name={prof.handle || '?'} src={prof.avatarUrl} size={88} className="pf-avatar" decorative />
+                <div className="pf-pad">
+                  <div className="pf-who">
+                    <Avatar name={prof.handle || '?'} src={prof.avatarUrl} size={72} className="pf-avatar" decorative />
+                    {prof.visibility !== 'public' && (
+                      <span className="pf-vis" data-testid="pf-visibility">{prof.visibility === 'friends' ? 'Friends' : 'Private'}</span>
+                    )}
+                  </div>
                   <h1 className="pf-handle" data-testid="pf-handle">@{prof.handle}</h1>
                   {(prof.displayName || prof.joined) && (
                     <div className="pf-about" data-testid="pf-about">
@@ -120,30 +142,36 @@ export default function PublicProfileScreen({ target, meId, onClose, onOpenConve
                       {prof.joined && <div className="pf-dream" data-testid="pf-joined">{p.joined(prof.joined)}</div>}
                     </div>
                   )}
-                  <div className="pf-level">
-                    <span className="pf-level-n" data-testid="pf-level" aria-label={t.level(prof.level)}>L{prof.level}</span>
-                    <ProgressBar className="pf-bar" value={prof.progress} aria-label={t.level(prof.level)} valueText={prof.xpText} />
-                    <span className="pf-xp" data-testid="pf-xp">{prof.xpText}</span>
-                  </div>
-                </div>
+                  {prof.level !== null && (
+                    <div className="pf-level">
+                      <span data-testid="pf-level" aria-label={t.level(prof.level)}>L{prof.level}</span>
+                      <span aria-hidden="true">·</span>
+                      <span data-testid="pf-xp">{prof.xpText}</span>
+                    </div>
+                  )}
 
-                <div className="pf-pad">
-                  <dl className="pf-stats" data-testid="pf-stats" style={{ marginBottom: 0 }}>
-                    <div className="pf-stat" data-stat="spots">
-                      <dd className="pf-stat-v" style={{ margin: 0 }}>{prof.totalSpots.toLocaleString('en-US')}</dd>
-                      <dt className="pf-cap" style={{ fontSize: 9 }}>{t.spots}</dt>
-                    </div>
-                    <div className="pf-stat" data-stat="garage">
-                      <dd className="pf-stat-v" style={{ margin: 0 }}>{pf.cardCount === null ? t.unavailable : pf.cardCount.toLocaleString('en-US')}</dd>
-                      <dt className="pf-cap" style={{ fontSize: 9 }}>{t.garage}</dt>
-                    </div>
-                    {pf.followers !== null && (
-                      <div className="pf-stat" data-stat="followers">
-                        <dd className="pf-stat-v" style={{ margin: 0 }}>{pf.followers.toLocaleString('en-US')}</dd>
-                        <dt className="pf-cap" style={{ fontSize: 9 }}>{t.followers}</dt>
+                  {theirRank && <RankPlate view={theirRank} seasonLine={seasonLine(season)} testId="pf-plate" />}
+
+                  {prof.collectionVisible ? (
+                    <dl className="pf-stats" data-testid="pf-stats">
+                      <div className="pf-stat" data-stat="spots">
+                        <dd className="pf-stat-v">{prof.totalSpots === null ? t.unavailable : prof.totalSpots.toLocaleString('en-US')}</dd>
+                        <dt className="pf-stat-l">{t.spots}</dt>
                       </div>
-                    )}
-                  </dl>
+                      <div className="pf-stat" data-stat="garage">
+                        <dd className="pf-stat-v">{pf.cardCount === null ? t.unavailable : pf.cardCount.toLocaleString('en-US')}</dd>
+                        <dt className="pf-stat-l">{t.cards}</dt>
+                      </div>
+                      {pf.followers !== null && (
+                        <div className="pf-stat" data-stat="followers">
+                          <dd className="pf-stat-v">{pf.followers.toLocaleString('en-US')}</dd>
+                          <dt className="pf-stat-l">{t.followers}</dt>
+                        </div>
+                      )}
+                    </dl>
+                  ) : (
+                    <p className="pf-private" data-testid="pf-private">{prof.visibility === 'friends' ? p.friendsCollection : p.privateCollection}</p>
+                  )}
 
                   {pf.canAct ? (
                     <>
@@ -156,7 +184,7 @@ export default function PublicProfileScreen({ target, meId, onClose, onOpenConve
                           data-testid="pf-message"
                           onClick={() => {
                             onClose();
-                            onOpenConversation({ id: prof.id, username: prof.handle, displayName: prof.displayName ?? prof.handle, avatarUrl: prof.avatarUrl ?? '', level: prof.level });
+                            onOpenConversation({ id: prof.id, username: prof.handle, displayName: prof.displayName ?? prof.handle, avatarUrl: prof.avatarUrl ?? '', level: prof.level ?? 1 });
                           }}
                         >
                           {p.message}
@@ -170,23 +198,21 @@ export default function PublicProfileScreen({ target, meId, onClose, onOpenConve
                     !isSelf && <p className="pf-empty" data-testid="pf-signin" style={{ marginTop: 16 }}>{p.signInToFollow}</p>
                   )}
 
-                  <section className="pf-sec" aria-labelledby="pf-rarest-h">
-                    <div className="pf-lbl">
-                      <h2 id="pf-rarest-h" className="pf-cap" style={{ margin: 0, fontWeight: 400 }}>{t.rarest}</h2>
-                    </div>
-                    {pf.rarest.length === 0 ? (
-                      <p className="pf-empty">{pf.cardCount === null ? t.unavailable : p.noCards}</p>
-                    ) : (
-                      <div className="pf-rarest" style={pf.rarest.length < 3 ? { justifyContent: 'flex-start' } : undefined}>
-                        {pf.rarest.map(card => (
-                          <MiniCardPlaceholder key={card.id} card={card} onOpen={onOpenCard} />
-                        ))}
+                  {prof.collectionVisible && (
+                    <section className="pf-sec" aria-labelledby="pf-rarest-h">
+                      <div className="pf-lbl">
+                        <h2 id="pf-rarest-h" className="pf-h2">{t.rarest}</h2>
                       </div>
-                    )}
-                  </section>
+                      {pf.rarest.length === 0 ? (
+                        <p className="pf-empty">{pf.cardCount === null ? t.unavailable : p.noCards}</p>
+                      ) : (
+                        <RareTiles cards={pf.rarest} onOpen={onOpenCard} />
+                      )}
+                    </section>
+                  )}
 
                   <section className="pf-sec" aria-labelledby="pf-posts-h">
-                    <h2 id="pf-posts-h" className="pf-cap" data-testid="pf-posts-h" style={{ margin: '0 0 10px', fontWeight: 400 }}>
+                    <h2 id="pf-posts-h" className="pf-h2" data-testid="pf-posts-h" style={{ marginBottom: 10 }}>
                       {pf.posts ? t.posts(pf.posts.length) : t.posts(0).replace(/ · 0$/, '')}
                     </h2>
                     {pf.posts === null ? (

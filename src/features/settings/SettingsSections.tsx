@@ -12,6 +12,7 @@ import { Button, Modal, RadioGroup, Segmented, Sheet, Toggle, toast, useAsyncBut
 import { featureFlags, isMonetizationEnabled } from '../../ui/flags';
 import { restoreExistingSubscription } from '../pro/proStatus';
 import { sharingCopy, useLocationSharing } from '../privacy/locationSharing';
+import { loadProfilePrivacy, privacyCopy, saveProfilePrivacy, useProfilePrivacy } from '../privacy/profilePrivacy';
 import { DRIVER_TITLES, USERNAME_RE, settingsCopy as t } from './settingsData';
 import { requestAccountDeletion } from './accountDeletion';
 import { moderationCopy, unblockUserSaved, useBlockedProfiles } from '../moderation/moderationData';
@@ -168,11 +169,42 @@ export function PreferencesSection() {
   );
 }
 
+/** D53: who can see your profile, and hiding your collection's value (save_profile_settings). */
+function ProfilePrivacyRows({ signedIn }: { signedIn: boolean }) {
+  const { visibility, hideValue, saving, error } = useProfilePrivacy();
+  useEffect(() => {
+    void loadProfilePrivacy();
+  }, []);
+  return (
+    <div data-testid="profile-privacy">
+      <div style={{ fontSize: 14, fontWeight: 600, margin: '6px 0 2px' }}>{privacyCopy.who}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>{privacyCopy.whoDesc}</div>
+      <RadioGroup
+        aria-label={privacyCopy.who}
+        value={visibility}
+        onChange={v => {
+          if (signedIn && !saving) void saveProfilePrivacy({ visibility: v });
+        }}
+        options={privacyCopy.options}
+      />
+      <Row title={privacyCopy.hideValue} desc={privacyCopy.hideValueDesc}>
+        <Toggle checked={hideValue} disabled={!signedIn || saving} aria-label={privacyCopy.hideValue} onChange={next => void saveProfilePrivacy({ hideValue: next })} />
+      </Row>
+      {(error || !signedIn) && (
+        <div data-testid="profile-privacy-note" role={error ? 'alert' : undefined} style={{ fontSize: 11, color: error ? 'var(--danger)' : 'var(--text-muted)', margin: '6px 0 4px' }}>
+          {error ?? privacyCopy.guest}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PrivacySection() {
   const { mode, setMode, saving, error, signedIn } = useLocationSharing();
   return (
     <>
       <SectionLabel>{t.privacy}</SectionLabel>
+      <ProfilePrivacyRows signedIn={signedIn} />
       <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>{t.privacyDesc}</div>
       <RadioGroup aria-label={t.privacy} value={mode} onChange={m => void setMode(m)} options={t.locationOptions} />
       <div data-testid="privacy-note" role={error ? 'alert' : undefined} style={{ fontSize: 11, color: error ? 'var(--danger)' : 'var(--text-muted)', margin: '6px 0 4px' }}>

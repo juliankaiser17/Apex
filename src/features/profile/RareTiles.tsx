@@ -7,7 +7,7 @@
 import { useState, type ReactNode } from 'react';
 import type { CarCard } from '../../types/apex';
 import { rarityDot, rarityLabel } from '../../ui/rarity';
-import { profileCopy as t, tierOf } from './profileData';
+import { profileCopy as t, rarestCards, tierOf } from './profileData';
 
 const carName = (c: CarCard) => [c.make, c.model].filter(Boolean).join(' ') || t.unavailable;
 
@@ -47,7 +47,14 @@ export function RareTiles({ cards, onOpen }: { cards: CarCard[]; onOpen: (card: 
   );
 }
 
-export function ProfileCover({ card, icons, onScan }: { card: CarCard | null; icons: ReactNode; onScan?: () => void }) {
+/** The cover's card: the rarest card that has a photo, else the rarest card (grey cover with its caption). */
+export function coverCard(cards: CarCard[]): CarCard | null {
+  if (!cards.length) return null;
+  const ordered = rarestCards(cards, cards.length);
+  return ordered.find(c => !!c.imageUrl) ?? ordered[0];
+}
+
+export function ProfileCover({ card, icons, onScan, emptyText = 'Your first spot goes here' }: { card: CarCard | null; icons: ReactNode; onScan?: () => void; emptyText?: string | null }) {
   const [failed, setFailed] = useState(false);
   const photo = card?.imageUrl && !failed ? card.imageUrl : null;
   return (
@@ -61,7 +68,7 @@ export function ProfileCover({ card, icons, onScan }: { card: CarCard | null; ic
         </span>
       ) : (
         <div className="pf-cover-empty" data-testid="pf-cover-empty">
-          <p>Your first spot goes here</p>
+          {emptyText && <p>{emptyText}</p>}
           {onScan && (
             <button type="button" className="pf-cover-scan ui-press" onClick={onScan}>
               Scan a car
