@@ -705,7 +705,7 @@ const seedProfile = (page, posts = 2) =>
     });
   }, posts);
 
-test('profile (F10): Settings avatar opens the NEW Profile; real data; rarest cards, badges, posts; Edit profile, Garage, Rank', async ({ page, errors }) => {
+test('profile (F10, D52): Settings avatar opens the NEW Profile; real data; cover, rank plate → ladder, rarest tiles, badges, posts; Edit profile, Garage', async ({ page, errors }) => {
   await bootApp(page);
   await seedProfile(page);
   await openProfile(page);
@@ -727,12 +727,25 @@ test('profile (F10): Settings avatar opens the NEW Profile; real data; rarest ca
   // stats: real values; no Followers tile for a guest (the count cannot be known)
   const stats = await pf.locator('[data-testid="pf-stats"] [data-stat]').evaluateAll(els => els.map(e => `${e.dataset.stat}:${e.querySelector('dd').innerText.trim()}`));
   assert(stats.join(' ') === 'spots:5 garage:5 streak:12d', `stats: ${stats.join(' ')}`);
-  // rarest cards: the three highest tiers, in order; a tap opens the card detail through the existing store action
+  assert((await pf.locator('[data-stat="garage"] dt').innerText()).toUpperCase() === 'CARDS', 'the garage stat is labelled Cards (D52)');
+  // D52 B: the cover names the rarest card (no photo in the fixture: grey cover, caption only); no avatar glow (D52 fix 1)
+  assert(/Rarest find · Mythic/.test(await pf.locator('[data-testid="pf-cover-caption"]').innerText()), 'cover caption');
+  assert((await pf.locator('.pf-glow').count()) === 0, 'the avatar glow is back');
+  // D52 A: the rank plate (no server here: Rookie III, 0 RP); a tap opens the ladder, Escape closes it
+  assert((await pf.locator('[data-testid="pf-plate-name"]').innerText()) === 'Rookie III', `plate: ${await pf.locator('[data-testid="pf-plate-name"]').innerText()}`);
+  assert((await pf.locator('[data-testid="pf-plate-points"]').innerText()).replace(/\D/g, '') === '0', 'plate points');
+  assert((await pf.locator('[data-testid="pf-rank"]').count()) === 0, 'the old XP Rank button is back');
+  await pf.locator('[data-testid="pf-plate"]').click();
+  await page.waitForSelector('[data-testid="rank-ladder"]', { timeout: 8000 });
+  assert((await page.locator('[data-testid="rank-step-mine"]').count()) === 1, 'your step is not marked on the ladder');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="rank-ladder"]', { state: 'detached', timeout: 3000 });
+  // rarest cards: the three highest tiers, in order, one big tile and two small; a tap opens the card detail
   const minis = pf.locator('[data-testid="pf-mini"]');
   const tiers = await minis.evaluateAll(els => els.map(e => e.dataset.tier));
   assert(tiers.join(',') === 'mythic,legendary,epic', `rarest tiers: ${tiers}`);
-  const box = await minis.first().boundingBox();
-  assert(Math.round(box.width) === 99 && Math.round(box.height) === 152, `mini card box ${box.width}×${box.height}`);
+  const boxes = await minis.evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
+  assert(boxes[0][0] > boxes[1][0] && boxes[1][0] === boxes[2][0] && boxes[1][1] * 2 <= boxes[0][1] + 12, `tile boxes: ${JSON.stringify(boxes)}`);
   await minis.first().click();
   assert((await page.evaluate(() => window.useApexStore.getState().selectedCardForDetail?.id)) === 'c-mythic', 'tap did not open the mythic card');
   await page.evaluate(() => window.useApexStore.getState().setSelectedCardForDetail(null));
@@ -750,11 +763,7 @@ test('profile (F10): Settings avatar opens the NEW Profile; real data; rarest ca
   }
   const edit = await pf.locator('[data-testid="pf-edit"]').boundingBox();
   assert(edit.height >= 44, `Edit profile is ${edit.height} px high`);
-  // Rank opens the leaderboard (the old Feed sub-tab until item 5); Garage → opens the Garage tab
-  await pf.locator('[data-testid="pf-rank"]').click();
-  await page.waitForSelector('[role="tab"][aria-selected="true"]:has-text("Ranks")', { timeout: 5000 });
-  assert((await page.evaluate(() => window.useApexStore.getState().activeTab)) === 'social', 'Rank did not open the Feed tab');
-  await page.evaluate(() => window.useApexStore.getState().setActiveTab('profile'));
+  // Garage → opens the Garage tab
   await page.locator('[data-testid="pf-garage"]').click();
   assert((await page.evaluate(() => window.useApexStore.getState().activeTab)) === 'garage', 'Garage link did not open the Garage');
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
@@ -767,12 +776,16 @@ test('profile (F10): a new user sees honest empty states; a badge chip opens the
   await openProfile(page);
   const pf = page.locator('[data-testid="new-profile"]');
   assert((await pf.locator('[data-testid="pf-about"], [data-testid="pf-name"], [data-testid="pf-bio"], [data-testid="pf-dream"]').count()) === 0, 'empty name / bio / dream car lines are rendered');
+  // D52: the empty cover asks for a first spot and opens the scanner path (button only checked, not pressed)
+  assert(/Your first spot goes here/.test(await pf.locator('[data-testid="pf-cover-empty"]').innerText()), 'empty cover text');
+  assert((await pf.locator('[data-testid="pf-cover-empty"] button:has-text("Scan a car")').count()) === 1, 'empty cover has no Scan button');
   for (const text of ['No cards yet. Scan a car to start your garage.', 'No badges yet.', 'No posts yet.'])
     assert((await pf.locator(`text=${text}`).count()) === 1, `missing empty state "${text}"`);
   assert((await pf.locator('[data-testid="pf-mini"], [data-testid="pf-post"], [data-testid="pf-badge"]').count()) === 0, 'fake items in an empty profile');
   assert((await pf.locator('[data-stat="streak"] dd').innerText()) === '0d', 'streak of a new user');
   assert((await pf.locator('[data-stat="followers"]').count()) === 0, 'Followers tile shown for a guest');
-  assert((await pf.locator('button[aria-label="Share profile"]').count()) === 0, 'share icon shown although profiles cannot be shared yet');
+  // D53: sharing is on (text + Play Store link through the system sheet; on the web: copy)
+  assert((await pf.locator('[data-testid="pf-share"][aria-label="Share profile"]').count()) === 1, 'no share icon on the Profile');
   await pf.locator('[data-testid="pf-badges-all"]').click();
   await page.waitForSelector('text=Apex Hall of Trophies', { timeout: 8000 }); // the old showcase (lazy chunk), kept until it is rebuilt
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
@@ -916,6 +929,12 @@ const stubRest = async (page, handle) => {
   return calls;
 };
 const THEM_ROW = { id: THEM, username: 'apex_rival', display_name: 'Rival Racer', avatar_url: '/__fixture__/rival.jpg', level: 12, xp: 1000, total_spots: 48, created_at: '2025-03-04T10:00:00Z' };
+// D53: other users are read through get_public_profile() (server shape: privacy applied there; no created_at)
+const themPublic = (o = {}) => {
+  const visible = o.collection_visible !== false;
+  const { created_at: _c, level, xp, total_spots, ...pub } = THEM_ROW;
+  return { ...pub, rank: 'Hunter', rank_tier: 2, rank_points: 2140, profile_visibility: 'public', collection_visible: true, ...(visible ? { level, xp, total_spots, rarest_find: null, hide_collection_value: false } : {}), ...o };
+};
 const garageRow = (id, model, rarity) => ({ id, make: 'Fixture', model, rarity, image_url: '', card_number: `#FIXTURE-${id}`, scanned_at: '2026-11-01T00:00:00Z', xp_earned: 100 });
 const openRival = async page => {
   await page.evaluate(([id]) => {
@@ -940,6 +959,7 @@ test('profile (4b): an avatar in the Feed opens the NEW public profile; real dat
   let failFollow = false;
   const calls = await stubRest(page, c => {
     if (c.table === 'profiles' && c.method === 'GET') return { body: c.query.includes(THEM) ? [THEM_ROW] : [] };
+    if (c.table === 'rpc/get_public_profile') return { status: 200, body: JSON.parse(c.body).p_user === THEM ? themPublic() : null };
     if (c.table === 'garage' && c.query.includes(THEM)) return { body: [garageRow('g1', 'Common', 'common'), garageRow('g2', 'Mythic', 'mythic'), garageRow('g3', 'Epic', 'epic'), garageRow('g4', 'Legendary', 'legendary')], headers: { 'content-range': '0-3/37' } };
     if (c.table === 'posts' && c.query.includes(`user_id=eq.${THEM}`)) return { body: [1, 2].map(i => ({ id: `rp${i}`, caption: `FIXTURE ${i}`, likes_count: 0, comments_count: 0, created_at: '2026-11-01T00:00:00Z', media_type: 'image', media_url: '' })) };
     if (c.table === 'follows' && c.method === 'HEAD') return { headers: { 'content-range': '*/12' } };
@@ -957,6 +977,12 @@ test('profile (4b): an avatar in the Feed opens the NEW public profile; real dat
   assert((await pp.locator('[data-testid="pf-name"]').innerText()) === 'Rival Racer', 'display name');
   assert((await pp.locator('[data-testid="pf-joined"]').innerText()) === 'Joined Mar 2025', 'joined');
   assert((await pp.locator('[data-testid="pf-level"]').innerText()) !== '', 'level');
+  // D53: read through get_public_profile; the same read-only rank plate as your own Profile (no ladder from here)
+  assert(calls.some(c => c.table === 'rpc/get_public_profile' && JSON.parse(c.body).p_user === THEM), 'not read through get_public_profile');
+  assert((await pp.locator('[data-testid="pf-plate-name"]').innerText()) === 'Hunter II', `their plate: ${await pp.locator('[data-testid="pf-plate-name"]').innerText()}`);
+  assert((await pp.locator('[data-testid="pf-plate-points"]').innerText()).replace(/\D/g, '') === '2140', 'their rank points');
+  assert((await pp.locator('button[data-testid="pf-plate"]').count()) === 0, 'their plate opens something');
+  assert((await pp.locator('[data-testid="pf-private"], [data-testid="pf-visibility"]').count()) === 0, 'a public profile says private');
   for (const [k, v] of [['spots', '48'], ['garage', '37'], ['followers', '12']])
     assert((await pp.locator(`[data-stat="${k}"] dd`).innerText()) === v, `${k} tile: ${await pp.locator(`[data-stat="${k}"] dd`).innerText()}`);
   assert((await pp.locator('[data-stat="streak"]').count()) === 0, 'a streak tile is shown for another user');
@@ -1012,10 +1038,12 @@ test('profile (4b): an avatar in the Feed opens the NEW public profile; real dat
 test('profile (4b): not found and offline are honest (no invented spotter); Retry; a guest sees no Follow', async ({ page, errors }) => {
   await bootApp(page);
   let mode = 'none';
-  await stubRest(page, c => {
+  const calls = await stubRest(page, c => {
+    if (c.table === 'rpc/get_public_profile') return { status: 200, body: mode === 'private' ? themPublic({ profile_visibility: 'private', collection_visible: false }) : themPublic() };
+    if (c.table === 'garage') return { body: [garageRow('g9', 'Mythic', 'mythic')] };
     if (c.table !== 'profiles' || c.method !== 'GET') return undefined;
     if (mode === 'error') return { status: 500, body: { message: 'FIXTURE failure' } };
-    return { body: mode === 'ok' ? [THEM_ROW] : [] };
+    return { body: mode === 'none' ? [] : [THEM_ROW] };
   });
   await openRival(page);
   await page.waitForSelector('[data-testid="public-profile"][data-status="notFound"]', { timeout: 8000 });
@@ -1038,6 +1066,19 @@ test('profile (4b): not found and offline are honest (no invented spotter); Retr
   assert((await pp.locator('[data-stat="followers"]').count()) === 0, 'a Followers tile is shown although the count could not be read');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-testid="public-profile"]', { state: 'detached', timeout: 3000 });
+
+  // D53: a private collection: rank plate and pill, no level, stats, cards or garage read
+  mode = 'private';
+  const garageReads = calls.filter(c => c.table === 'garage').length;
+  await openRival(page);
+  await page.waitForSelector('[data-testid="public-profile"][data-status="ready"]', { timeout: 8000 });
+  assert((await pp.locator('[data-testid="pf-private"]').innerText()) === 'This collection is private.', 'private line');
+  assert((await pp.locator('[data-testid="pf-visibility"]').innerText()) === 'Private', 'private pill');
+  assert((await pp.locator('[data-testid="pf-plate-name"]').innerText()) === 'Hunter II', 'rank is hidden on a private profile');
+  assert((await pp.locator('[data-testid="pf-stats"], [data-testid="pf-level"], [data-testid="pf-mini"], #pf-rarest-h').count()) === 0, 'stats, level or cards of a private collection are shown');
+  assert(calls.filter(c => c.table === 'garage').length === garageReads, 'a private collection\'s garage was read');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="public-profile"]', { state: 'detached', timeout: 3000 });
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
@@ -1058,7 +1099,17 @@ test('profile (F10): 1 and 200 posts render as a 3-column grid with lazy images'
 
 // Item 5 (DECISIONS D14): the Rank board reads `profiles` (local stub), not the phone's own account list.
 const FRIEND = '00000000-0000-4000-8000-0000000000cc';
-const rankRow = (i, o = {}) => ({ id: `00000000-0000-4000-8000-${String(1000 + i).padStart(12, '0')}`, username: `fixture_r${i}`, avatar_url: '', level: Math.max(2, 60 - i), xp: 100, total_spots: 200 - i, ...o });
+// D53: the board reads public rank columns only (rank points, rank, tier), never others' level / XP / spots
+const RANK_NAMES = ['Rookie', 'Spotter', 'Hunter', 'Tracker', 'Ace', 'Elite', 'Legend', 'Apex'];
+const rankRow = (i, o = {}) => ({ id: `00000000-0000-4000-8000-${String(1000 + i).padStart(12, '0')}`, username: `fixture_r${i}`, avatar_url: '', rank_points: Math.max(10, 30000 - i * 100), rank: RANK_NAMES[Math.max(0, 7 - Math.floor(i / 30))], rank_tier: 1 + (i % 3), ...o });
+const syncBody = (points, rank, tier) => ({ rank_points: points, rank, rank_tier: tier, rank_changed: false, awarded: [], season: { id: 's1', name: 'Season 1', starts_at: '2026-12-10T16:00:00Z', ends_at: '2027-03-10T16:00:00Z' } });
+// my rank as the server says it (sync RPC stubbed), then Feed › Ranks (the Profile plate opens the ladder, not the board)
+const openBoard = async page => {
+  await page.evaluate(async () => { const m = await import('/src/features/rank/rankClient.ts'); await m.syncRank(false); });
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('social'));
+  await page.locator('[role="tab"]:has-text("Ranks")').first().click({ timeout: 10000 });
+  await page.waitForSelector('[data-testid="rank-board"]', { timeout: 10000 });
+};
 const asRanked = async page => {
   await page.evaluate(id => {
     localStorage.setItem(`apex_last_streak_popup_${id}`, new Date().toDateString());
@@ -1067,11 +1118,13 @@ const asRanked = async page => {
   }, ME);
 };
 
-test('rank (F10, item 5): Profile Rank → the NEW board; real order and scores; your row pinned at your server position; scopes; row opens the profile', async ({ page, errors }) => {
+test('rank (F10, item 5, D53): Feed › Ranks is the NEW board on rank points; real order; your row pinned at your server position; scopes; row opens the profile', async ({ page, errors }) => {
   await bootApp(page);
   await asRanked(page);
   let mode = 'ok';
   const calls = await stubRest(page, c => {
+    if (c.table === 'rpc/sync_my_rank_points') return { status: 200, body: syncBody(2140, 'Hunter', 2) };
+    if (c.table === 'rpc/get_public_profile') return { status: 200, body: themPublic() };
     // item 6 (D15): Friends = your accepted friends on the server, not the phone's list
     if (c.table === 'friend_requests' && c.method === 'GET') return { body: [{ sender_id: ME, receiver_id: FRIEND }] };
     if (c.table !== 'profiles') return undefined;
@@ -1080,37 +1133,36 @@ test('rank (F10, item 5): Profile Rank → the NEW board; real order and scores;
     if (c.query.includes('id=eq.')) return { body: [THEM_ROW] }; // the public profile a row opens
     if (mode === 'empty') return { body: [] };
     if (mode === 'many') return { body: Array.from({ length: 200 }, (_, i) => rankRow(i)) };
-    return { body: [rankRow(0, { username: 'apex_rival', id: THEM }), rankRow(1), rankRow(2), rankRow(3, { id: ME, username: 'fixture_spotter', level: 5, xp: 10, total_spots: 3 })] };
+    return { body: [rankRow(0, { username: 'apex_rival', id: THEM, rank_points: 31250, rank: 'Apex', rank_tier: 1 }), rankRow(1), rankRow(2), rankRow(3, { id: ME, username: 'fixture_spotter', rank_points: 2140, rank: 'Hunter', rank_tier: 2 })] };
   });
-  await page.evaluate(() => window.useApexStore.getState().setActiveTab('profile'));
-  await page.waitForSelector('[data-testid="new-profile"]', { timeout: 10000 });
-  await page.waitForFunction(() => /#214/.test(document.querySelector('[data-testid="pf-rank"]')?.innerText || ''), null, { timeout: 8000 });
-  await page.locator('[data-testid="pf-rank"]').click();
+  await openBoard(page);
   const board = page.locator('[data-testid="rank-board"]');
   await page.waitForSelector('[data-testid="rank-board"][data-status="ready"]', { timeout: 10000 });
-  assert((await page.locator('text=No spotters in this ranking yet.').count()) === 0 && (await page.locator('button:has-text("Global")').count()) === 1, 'old Ranks list rendered');
-  // the read: ranked spotters only, best first by level then XP
+  assert(calls.some(c => c.table === 'rpc/sync_my_rank_points'), 'your rank was not synced from the server');
+  // the read: ranked spotters only (rank points > 0), best first by rank points; no level / XP / spots of others
   const read = calls.find(c => c.table === 'profiles' && c.method === 'GET' && c.query.includes('order='));
-  assert(read && /or=\(level\.gt\.1,xp\.gt\.0,total_spots\.gt\.0\)/.test(read.query) && /order=xp\.desc,total_spots\.desc/.test(read.query), `board query: ${read?.query}`);
+  assert(read && /rank_points=gt\.0/.test(read.query) && /order=rank_points\.desc,username\.asc/.test(read.query), `board query: ${read?.query}`);
+  assert(!/(^|[,=(])(level|xp|total_spots)([,)&]|$)/.test(decodeURIComponent(read.query.split('select=')[1]?.split('&')[0] || '')), `board reads level / XP / spots: ${read.query}`);
   const rows = board.locator('[data-testid="rk-row"]');
   assert((await rows.count()) === 4, 'rows');
-  const expected = await page.evaluate(async () => { const m = await import('/src/features/rank/rankData.ts'); return [m.totalXp(60, 100), m.totalXp(5, 10)]; });
   const first = await rows.first().innerText();
-  assert(first.includes('@apex_rival') && first.includes('· 200 spots') && first.includes(expected[0].toLocaleString('en-US')), `row 1: ${first}`);
-  const podium = await rows.evaluateAll(els => els.slice(0, 4).map(e => getComputedStyle(e.querySelector('.rk-n')).color));
-  assert(podium[0] !== podium[1] && podium[1] !== podium[2] && podium[3] !== podium[0], `podium colours ${podium}`);
+  assert(first.includes('@apex_rival') && first.includes('Apex') && first.includes('31,250 RP'), `row 1: ${first}`);
+  // D49: plain rows, one colour for every position (no podium colours)
+  const nColours = await rows.evaluateAll(els => new Set(els.map(e => getComputedStyle(e.querySelector('.rk-n')).color)).size);
+  assert(nColours === 1, `${nColours} position colours`);
   assert((await rows.nth(3).getAttribute('aria-current')) === 'true' && (await rows.nth(3).innerText()).includes('(you)'), 'your row is not marked');
-  // your row pinned: server position (213 ahead + 1), your title and level, total XP
+  // your row pinned: server position (213 ahead + 1), your rank, your rank points
   const me = board.locator('[data-testid="rk-me"]');
-  assert((await me.locator('[data-testid="rk-me-rank"]').innerText()) === '214', 'pinned rank');
-  assert((await me.locator('[data-testid="rk-me-sub"]').innerText()) === 'Midnight Scout · L5', 'pinned sub line');
-  assert((await me.locator('[data-testid="rk-me-score"]').innerText()) === expected[1].toLocaleString('en-US'), 'pinned score');
+  await page.waitForFunction(() => document.querySelector('[data-testid="rk-me-rank"]')?.textContent === '214', null, { timeout: 5000 });
+  assert(/Hunter II/.test(await me.locator('[data-testid="rk-me-sub"]').innerText()), `pinned sub line: ${await me.locator('[data-testid="rk-me-sub"]').innerText()}`);
+  assert((await me.locator('[data-testid="rk-me-score"]').innerText()) === '2,140 RP', 'pinned score');
+  assert(calls.some(c => c.table === 'profiles' && c.method === 'HEAD' && c.query.includes('rank_points=gt.2140')), 'your position is not counted on rank points');
   const hRow = await rows.first().boundingBox();
   assert(hRow.height >= 64, `row height ${hRow.height}`);
   // scopes: City and Country filter by your place; Friends = you + friends
   await board.locator('[role="tab"]:has-text("City")').click();
   await page.waitForSelector('[data-testid="rank-board"][data-scope="city"][data-status="ready"]', { timeout: 5000 });
-  assert((await board.locator('[data-testid="rk-caption"]').innerText()) === 'London · all-time XP', 'city caption');
+  assert((await board.locator('[data-testid="rk-caption"]').innerText()) === 'London · Season 1 · rank points', `city caption: ${await board.locator('[data-testid="rk-caption"]').innerText()}`);
   assert(calls.some(c => c.method === 'GET' && c.query.includes('city=ilike.London')), 'no city filter');
   await board.locator('[role="tab"]:has-text("Country")').click();
   await page.waitForSelector('[data-testid="rank-board"][data-scope="country"][data-status="ready"]', { timeout: 5000 });
@@ -1143,15 +1195,15 @@ test('rank (F10, item 5): Profile Rank → the NEW board; real order and scores;
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
-test('rank (D10): a new user is "Unranked" on the Profile and the board; no place set → no city ranking; offline → Retry', async ({ page, errors }) => {
+test('rank (D10, D53): a new user is Rookie III on the Profile and "Unranked" on the board; no place set → no city ranking; offline → Retry', async ({ page, errors }) => {
   await bootApp(page);
   await page.evaluate(() => { const s = window.useApexStore.getState(); window.useApexStore.setState({ user: { ...s.user, level: 1, xp: 0, totalSpots: 0, city: '', country: '' }, garage: [] }); });
   await page.evaluate(() => window.useApexStore.getState().setActiveTab('profile'));
   await page.waitForSelector('[data-testid="new-profile"]', { timeout: 10000 });
-  assert((await upper(page.locator('[data-testid="pf-rank"]'))) === 'RANK · UNRANKED', `Rank button: ${await page.locator('[data-testid="pf-rank"]').innerText()}`);
-  await page.locator('[data-testid="pf-rank"]').click();
+  assert((await page.locator('[data-testid="pf-plate-name"]').innerText()) === 'Rookie III', `plate: ${await page.locator('[data-testid="pf-plate-name"]').innerText()}`);
+  assert((await page.locator('[data-testid="pf-plate-points"]').innerText()).replace(/\D/g, '') === '0', 'plate points of a new user');
+  await openBoard(page);
   const board = page.locator('[data-testid="rank-board"]');
-  await page.waitForSelector('[data-testid="rank-board"]', { timeout: 10000 });
   assert((await board.locator('[data-testid="rk-me-rank"]').innerText()) === '—', 'pinned rank of a new user');
   assert((await board.locator('[data-testid="rk-me-score"]').innerText()) === 'Unranked', 'pinned score of a new user');
   // offline in this test (no stub): the read fails honestly, no local list instead
@@ -1162,6 +1214,92 @@ test('rank (D10): a new user is "Unranked" on the Profile and the board; no plac
   assert((await board.locator('[data-testid="rk-caption"]').innerText()).startsWith('Your city is not set'), 'city caption without a city');
   // offline: the Feed's own load (D43, the board sits on the Feed tab) fails the same honest way
   assert(errors.filter(e => !/Error fetching feed posts/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+// D53: rank points are paid by the server (sync RPC); the toast waits for the scanner to close and sums one sync's
+// awards; a rank change is added to the same toast. The first load of an account never announces its old spots.
+test('rank (D53): "+RP" toast after a sync that paid something, held while the scanner is open; rank change in the same toast; none on first load', async ({ page, errors }) => {
+  await bootApp(page);
+  await asRanked(page);
+  let answer = syncBody(2140, 'Hunter', 2);
+  await stubRest(page, c => (c.table === 'rpc/sync_my_rank_points' ? { status: 200, body: answer } : undefined));
+  const sync = announce => page.evaluate(async a => { const m = await import('/src/features/rank/rankClient.ts'); await m.syncRank(a); }, announce);
+  // first load of the account (its past spots arrive at once): no toast
+  answer = { ...syncBody(2140, 'Hunter', 2), awarded: [{ card_id: 'old', reason: 'spot', points: 2140 }] };
+  await sync(true);
+  assert((await page.locator('[data-testid="rank-toast"]').count()) === 0, 'a toast for the first load');
+  // a scan while the scanner is open (store flag only; the scanner is not opened): held until it closes
+  await page.evaluate(() => window.useApexStore.setState({ scannerOpen: true }));
+  answer = { ...syncBody(2165, 'Hunter', 2), awarded: [{ card_id: 'c1', reason: 'spot', points: 25 }] };
+  await sync(true);
+  assert((await page.locator('[data-testid="rank-toast"]').count()) === 0, 'the toast covered the scanner');
+  await page.evaluate(() => window.useApexStore.setState({ scannerOpen: false }));
+  await page.waitForSelector('[data-testid="rank-toast"]', { timeout: 3000 });
+  assert((await page.locator('[data-testid="rank-toast"]').innerText()) === '+25 RP', `toast: ${await page.locator('[data-testid="rank-toast"]').innerText()}`);
+  await page.locator('[data-testid="rank-toast"]').click();
+  await page.waitForSelector('[data-testid="rank-toast"]', { state: 'detached', timeout: 3000 });
+  // a sync that crosses a tier: points and the new rank in one toast
+  answer = { ...syncBody(2645, 'Hunter', 1), rank_changed: true, awarded: [{ card_id: 'c2', reason: 'spot', points: 300 }, { card_id: 'c2', reason: 'first_model', points: 20 }, { card_id: 'c3', reason: 'spot', points: 120 }, { card_id: 'c3', reason: 'first_model', points: 20 }, { card_id: 'c4', reason: 'spot', points: 20 }] };
+  await sync(true);
+  await page.waitForSelector('[data-testid="rank-toast"]', { timeout: 3000 });
+  assert((await page.locator('[data-testid="rank-toast"]').innerText()) === "+480 RP · You're now Hunter I", `toast: ${await page.locator('[data-testid="rank-toast"]').innerText()}`);
+  // nothing new: no toast
+  await page.locator('[data-testid="rank-toast"]').click();
+  await page.waitForSelector('[data-testid="rank-toast"]', { state: 'detached', timeout: 3000 });
+  answer = syncBody(2645, 'Hunter', 1);
+  await sync(true);
+  await sleep(300);
+  assert((await page.locator('[data-testid="rank-toast"]').count()) === 0, 'a toast for a sync that paid nothing');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+// D53: Settings › Privacy: who can see your profile and hiding the collection value, saved only through
+// save_profile_settings(); a refused save puts the old value back and says so; your Profile shows the pill.
+test('privacy (D53): Settings › "Who can see your profile" + "Hide collection value" saved via save_profile_settings; failure reverts; Profile pill', async ({ page, errors }) => {
+  await bootApp(page);
+  await asRanked(page);
+  let fail = false;
+  const server = { profile_visibility: 'public', hide_collection_value: false }; // what the server holds
+  const calls = await stubRest(page, c => {
+    if (c.table === 'profiles' && c.method === 'GET' && c.query.includes('profile_visibility')) return { body: [{ ...server }] };
+    if (c.table === 'rpc/save_profile_settings') {
+      if (fail) return { status: 500, body: { message: 'FIXTURE failure' } };
+      const b = JSON.parse(c.body);
+      if (b.p_profile_visibility) server.profile_visibility = b.p_profile_visibility;
+      if (typeof b.p_hide_collection_value === 'boolean') server.hide_collection_value = b.p_hide_collection_value;
+      return { status: 200, body: { ok: true } };
+    }
+  });
+  await page.evaluate(() => window.useApexStore.getState().setSettingsModalOpen(true));
+  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 8000 });
+  const box = page.locator('[data-testid="profile-privacy"]');
+  await box.scrollIntoViewIfNeeded();
+  const group = box.locator('[role="radiogroup"][aria-label="Who can see your profile"]');
+  for (let i = 0; i < 30 && !calls.some(c => c.table === 'profiles' && c.query.includes('profile_visibility')); i++) await sleep(100);
+  await sleep(200);
+  assert((await group.locator('[role="radio"][aria-checked="true"]').innerText()).includes('Everyone'), 'not public by default');
+  await group.locator('[role="radio"]:has-text("Friends")').click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="profile-privacy"] [role="radio"][aria-checked="true"]')?.textContent?.includes('Friends'), null, { timeout: 3000 });
+  for (let i = 0; i < 20 && !calls.some(c => c.table === 'rpc/save_profile_settings'); i++) await sleep(100);
+  const saved = calls.filter(c => c.table === 'rpc/save_profile_settings').map(c => JSON.parse(c.body));
+  assert(saved.length === 1 && saved[0].p_profile_visibility === 'friends' && !('p_hide_collection_value' in saved[0]), `save: ${JSON.stringify(saved)}`);
+  // hide collection value
+  await box.locator('[aria-label="Hide collection value"]').click();
+  for (let i = 0; i < 20 && calls.filter(c => c.table === 'rpc/save_profile_settings').length < 2; i++) await sleep(100);
+  const second = JSON.parse(calls.filter(c => c.table === 'rpc/save_profile_settings')[1].body);
+  assert(second.p_hide_collection_value === true && !('p_profile_visibility' in second), `hide save: ${JSON.stringify(second)}`);
+  // a refused save: back to Friends, and an alert
+  fail = true;
+  await group.locator('[role="radio"]:has-text("Only me")').click();
+  await page.waitForSelector('[data-testid="profile-privacy-note"][role="alert"]', { timeout: 3000 });
+  assert((await group.locator('[role="radio"][aria-checked="true"]').innerText()).includes('Friends'), 'a refused save did not revert');
+  // your Profile shows the pill
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="new-settings"]', { state: 'detached', timeout: 3000 });
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('profile'));
+  await page.waitForSelector('[data-testid="pf-visibility"]', { timeout: 5000 });
+  assert((await page.locator('[data-testid="pf-visibility"]').innerText()) === 'Friends', 'Profile pill');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
 // Item 6 (DECISIONS D15): Friends and Chat read the server (`friend_requests`, `follows`, `profiles`, `messages`;
