@@ -12,6 +12,7 @@ import { useApexStore } from '../../store/useApexStore';
 import { UiRoot } from '../../ui';
 import { requestFeedUpload } from './feedUpload';
 import { preloadComposer } from '../composer/composerLoader';
+import { HeaderShortcut, ProfileAvatarButton } from '../nav/NavShortcuts';
 
 const iconBtn = { width: 44, height: 44, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'var(--text)' } as const;
 
@@ -61,6 +62,7 @@ export function HeaderActions() {
   const setSettingsModalOpen = useApexStore(s => s.setSettingsModalOpen);
   return (
     <div style={{ display: 'flex', alignItems: 'center' }}>
+      <HeaderShortcut />
       <button type="button" className="ui-press" aria-label={headerCopy.streak(streak)} onClick={() => setStreakModalOpen(true)} style={{ ...iconBtn, width: 'auto', padding: '0 6px' }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 5, height: 32, padding: '0 11px', borderRadius: 16, background: 'var(--streak-pill-bg)', border: '1px solid var(--streak-pill-border)', fontSize: 12, fontWeight: 600, color: 'var(--streak-pill-text)' }}>
           <FlameIcon />
@@ -78,6 +80,7 @@ export function HeaderActions() {
       <button type="button" className="ui-press" aria-label={headerCopy.settings} data-testid="header-gear" onClick={() => setSettingsModalOpen(true)} style={iconBtn}>
         <GearIcon />
       </button>
+      <ProfileAvatarButton />
     </div>
   );
 }
@@ -178,6 +181,7 @@ export function FeedHeader() {
           </svg>
           {headerCopy.upload}
         </button>
+        <ProfileAvatarButton />
       </header>
     </UiRoot>
   );

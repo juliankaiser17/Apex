@@ -3,6 +3,7 @@ import { useApexStore } from '../../store/useApexStore';
 import { sounds } from '../../utils/audio';
 import { hapticTap, hapticImpact } from '../../utils/haptics';
 import { THEME } from '../../utils/designTokens';
+import { barTabs, type BarTab } from '../../features/nav/navVariant';
 
 const ICONS: Record<string, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" />,
@@ -24,7 +25,15 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M19 6.5v13a1.5 1.5 0 0 1-1.5 1.5H9" />
     </>
   ),
+  profile: (
+    <>
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" />
+    </>
+  ),
 };
+
+const LABELS: Record<BarTab, string> = { home: 'Home', map: 'Map', social: 'Feed', garage: 'Garage', profile: 'Profile' };
 
 export const TabBar: React.FC = React.memo(() => {
   const activeTab = useApexStore(s => s.activeTab);
@@ -34,13 +43,10 @@ export const TabBar: React.FC = React.memo(() => {
 
   if (activeHuntModal !== null) return null;
 
-  const tabs = [
-    { id: 'home' as const, label: 'Home' },
-    { id: 'map' as const, label: 'Map' },
-    { id: 'scan' as const, label: '', isCenter: true },
-    { id: 'social' as const, label: 'Feed' },
-    { id: 'garage' as const, label: 'Garage' },
-  ];
+  // D53: which four tabs depends on the variant under review (navVariant.ts; today's bar by default)
+  const [a, b, c, d] = barTabs();
+  const side = (id: BarTab) => ({ id, label: LABELS[id], isCenter: false });
+  const tabs = [side(a), side(b), { id: 'scan' as const, label: '', isCenter: true }, side(c), side(d)];
 
   return (
     <nav
@@ -91,7 +97,7 @@ export const TabBar: React.FC = React.memo(() => {
               onClick={() => {
                 hapticTap();
                 sounds.playTargetLock();
-                setActiveTab(tab.id as 'home' | 'map' | 'garage' | 'social');
+                setActiveTab(tab.id as BarTab);
               }}
               aria-label={tab.label}
               aria-selected={isActive}
