@@ -2,7 +2,8 @@
  * Apex Pro paywall (Part C core, C2; DECISIONS D28). No mockup exists in the design pack: built from the Apex sheet
  * (Sheet primitive, Barlow Condensed title 22 px, 56 px hairline rows as the Share sheet, accent #ffd23f).
  * Prices come from RevenueCat only; the mock offering (web / tests) is labelled and cannot be bought.
- * Benefits list only what the app really does today (free 10 / Pro 30 scans a day, enforced on the server).
+ * Benefits list only what the app really does today. The scan numbers come from scanCopy() (src/features/scans):
+ * free 10 / Pro 30 until scan_tiers_live, then the server's caps (apex_settings via get_app_config()).
  * States: guest, loading, load error / offline, ready, purchasing, success (confirming with the server), cancelled
  * (back to ready, no error), failed (message, sheet stays open), already Pro.
  */
@@ -24,13 +25,13 @@ import {
 import { closeProPaywall, usePaywall } from './paywall';
 import { refreshProStatus, useProStatus, waitForServerPro } from './proStatus';
 import { applyCreatorCode } from './referral';
+import { useAppConfig } from '../update/appConfigClient';
+import { scanCopy } from '../scans/scanQuota';
 import './pro.css';
 
 export const paywallCopy = {
   title: 'Apex Pro',
   sub: 'More scans, same game. Pro never buys XP, coins, rarity or rank.',
-  benefitScans: '30 scans a day',
-  benefitScansFree: 'Free: 10 a day',
   guest: 'Sign in to get Apex Pro. Your plan is linked to your Apex account.',
   loading: 'Loading plans…',
   loadError: 'Couldn’t load the plans. Check your connection and try again.',
@@ -53,8 +54,6 @@ export const paywallCopy = {
   pending: 'Payment pending. Pro turns on once Google Play confirms it.',
   successTitle: 'Welcome to Apex Pro',
   confirming: 'Confirming your plan…',
-  confirmed: 'Your 30 scans a day are on.',
-  notYet: 'Payment done. It can take a minute before your 30 scans a day show up.',
   restoredNone: 'No active Apex Pro plan was found for this Google account.',
   codeToggle: 'Have a Creator Code?',
   codeLabel: 'Creator code',
@@ -137,6 +136,7 @@ type View =
 
 export default function ProPaywallSheet() {
   const open = usePaywall(s => s.open);
+  const sc = scanCopy(useAppConfig(s => s.config));
   const meId = useApexStore(s => s.user.id);
   const signedIn = isValidUuid(meId);
   const pro = useProStatus();
@@ -243,14 +243,14 @@ export default function ProPaywallSheet() {
           {signedIn && alreadyPro && (
             <>
               {until && <p className="pw-note" data-testid="pw-active">{t.activeUntil(until)}</p>}
-              <ul className="pw-benefits"><li><span>{t.benefitScans}</span></li></ul>
+              <ul className="pw-benefits"><li><span>{sc.proBenefit}</span></li></ul>
               <a className="pw-row ui-press" href={manageSubscriptionUrl()} target="_blank" rel="noreferrer" data-testid="pw-manage">{t.manage}</a>
             </>
           )}
 
           {signedIn && !alreadyPro && view.s === 'success' && (
             <p className="pw-note" data-testid="pw-success" aria-live="polite">
-              {view.confirmed === null ? t.confirming : view.confirmed ? t.confirmed : t.notYet}
+              {view.confirmed === null ? t.confirming : view.confirmed ? sc.proConfirmed : sc.proNotYet}
             </p>
           )}
 
@@ -258,7 +258,7 @@ export default function ProPaywallSheet() {
             <>
               <p className="pw-sub">{t.sub}</p>
               <ul className="pw-benefits">
-                <li><span>{t.benefitScans}</span><span className="pw-muted">{t.benefitScansFree}</span></li>
+                <li><span>{sc.proBenefit}</span><span className="pw-muted">{sc.proBenefitFree}</span></li>
               </ul>
               {view.s === 'loading' && <p className="pw-note" aria-busy="true" data-testid="pw-loading">{t.loading}</p>}
               {view.s === 'error' && (

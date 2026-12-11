@@ -111,6 +111,7 @@ export function outOfScansCopy(v: QuotaView, now: number, locale?: string): { ti
 export type ScanCopy = {
   homeProEntry: string;
   proBenefit: string;
+  proBenefitFree: string;
   proConfirmed: string;
   proNotYet: string;
   settingsProRow: (pro: boolean) => string;
@@ -127,6 +128,7 @@ export function scanCopy(c: AppConfig): ScanCopy {
   return {
     homeProEntry: `${pro} scans a day instead of ${free}`,
     proBenefit: `${pro} scans a day`,
+    proBenefitFree: `Free: ${free} a day`,
     proConfirmed: `Your ${pro} scans a day are on.`,
     proNotYet: `Payment done. It can take a minute before your ${pro} scans a day show up.`,
     settingsProRow: isPro => (isPro ? `${pro} scans a day` : `${pro} scans a day instead of ${free}`),

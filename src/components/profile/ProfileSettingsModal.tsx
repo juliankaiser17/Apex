@@ -27,6 +27,8 @@ import { useLocalRarity } from '../../hooks/useLocalRarity';
 import { isMonetizationEnabled } from '../../ui/flags';
 import { manageSubscriptionUrl } from '../../features/pro/billing';
 import { restoreExistingSubscription } from '../../features/pro/proStatus';
+import { useAppConfig } from '../../features/update/appConfigClient';
+import { scanCopy } from '../../features/scans/scanQuota';
 
 interface ProfileSettingsModalProps {
   isOpen: boolean;
@@ -34,6 +36,7 @@ interface ProfileSettingsModalProps {
 }
 
 export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOpen, onClose }) => {
+  const appConfig = useAppConfig(s => s.config);
   // Store subscriptions & selectors
   const user = useApexStore(s => s.user);
   const garage = useApexStore(s => s.garage);
@@ -283,7 +286,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ isOp
                   <Crown className="w-5 h-5 shrink-0" style={{ color: '#FFA500' }} />
                   <div className="text-left min-w-0">
                     <p className="text-sm font-bold text-[var(--apex-text)]">Apex Pro</p>
-                    <p className="text-[10px] text-[var(--apex-muted)]">Active · 30 scans a day</p>
+                    <p className="text-[10px] text-[var(--apex-muted)]">{scanCopy(appConfig).profileActive}</p>
                   </div>
                 </div>
                 <a

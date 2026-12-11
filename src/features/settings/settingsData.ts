@@ -81,8 +81,6 @@ export const settingsCopy = {
   // review fix 4 (D26): nothing is on sale yet; no "upgrade" wording until Part C sells Apex Pro
   membershipFreeDesc: "Apex Pro isn't available yet",
   subscription: 'Subscription',
-  subscriptionActiveDesc: '30 scans a day',
-  subscriptionUntil: (d: string) => `Active until ${d} · 30 scans a day`,
   manageSubscription: 'Manage subscription',
   restorePurchases: 'Restore purchases',
   restoringPurchases: 'Restoring…',

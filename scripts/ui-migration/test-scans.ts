@@ -67,13 +67,13 @@ check('out of scans follows a changed server cap (free 3)', outOfScansCopy(quota
 
 const old = scanCopy(OFF);
 check('copy, tiers off: exactly today\'s strings (30 / 10)',
-  old.homeProEntry === '30 scans a day instead of 10' && old.proBenefit === '30 scans a day' && old.proConfirmed === 'Your 30 scans a day are on.'
+  old.homeProEntry === '30 scans a day instead of 10' && old.proBenefit === '30 scans a day' && old.proBenefitFree === 'Free: 10 a day' && old.proConfirmed === 'Your 30 scans a day are on.'
   && old.proNotYet === 'Payment done. It can take a minute before your 30 scans a day show up.'
   && old.settingsProRow(true) === '30 scans a day' && old.settingsProRow(false) === '30 scans a day instead of 10'
   && old.subscriptionActive === '30 scans a day' && old.subscriptionUntil('1 Jan') === 'Active until 1 Jan · 30 scans a day'
   && old.profileActive === 'Active · 30 scans a day' && old.scanLimitButton === 'GET APEX PRO · 30 A DAY', old);
 const now = scanCopy(LIVE);
-check('copy, tiers live: 20 / 5 everywhere', now.homeProEntry === '20 scans a day instead of 5' && now.proBenefit === '20 scans a day'
+check('copy, tiers live: 20 / 5 everywhere', now.homeProEntry === '20 scans a day instead of 5' && now.proBenefit === '20 scans a day' && now.proBenefitFree === 'Free: 5 a day'
   && now.settingsProRow(false) === '20 scans a day instead of 5' && now.subscriptionUntil('1 Jan') === 'Active until 1 Jan · 20 scans a day'
   && now.profileActive === 'Active · 20 scans a day', now);
 check('copy follows the server caps (free 3, Pro 15)', scanCopy({ ...LIVE, scanCaps: { freeDaily: 3, proDaily: 15, proMonthly: 300 } }).homeProEntry === '15 scans a day instead of 3');

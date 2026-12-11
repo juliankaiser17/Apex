@@ -62,6 +62,7 @@ import { logAuthTransition } from './utils/authLogger';
 import { startLocationSharingSync } from './features/privacy/locationSharing';
 import { startOwnSpotsSync } from './features/privacy/ownSpots';
 import { startProSync } from './features/pro/proStatus';
+import { startScanQuotaSync } from './features/scans/scanQuotaClient';
 import { startReferralSync } from './features/pro/referral';
 import { startDiscoveryAttributionSync } from './features/onboarding/discoveryAttribution';
 import { startBackNavigation } from './features/nav/backNavigation';
@@ -70,6 +71,7 @@ import { startFeedSync } from './features/feed/feedSync';
 import { startModerationSync } from './features/moderation/moderationData';
 import ProPaywallHost from './features/pro/ProPaywallHost';
 import TrialOfferHost from './features/pro/TrialOfferHost';
+import OutOfScansHost from './features/scans/OutOfScansHost';
 import RestrictionNotice from './features/moderation/RestrictionNotice';
 import TermsGateHost from './features/legal/termsGate';
 import { huntsEnabled } from './features/hunts/huntsFlag';
@@ -95,6 +97,9 @@ export const App: React.FC = () => {
     // the store's isPremium follows it (this also clears a premium flag the old mock purchase saved, review fix 4).
     // Kept active even when monetisation UI is hidden so existing subscribers retain their entitlements.
     startProSync();
+    // Scans left (2026-12-11): the server's own count (get_my_scan_quota), shown on Home, the scanner and the
+    // out-of-scans screen. Read only: consume_scan_quota enforces.
+    startScanQuotaSync();
     // Onboarding acquisition attribution: syncs guest / offline selections once authenticated and cleans interrupted checkpoints on sign-out.
     startDiscoveryAttributionSync();
     // Part C (D29): Play install referrer read once; attached to the account at sign-in (server decides).
@@ -429,6 +434,8 @@ export const App: React.FC = () => {
           <TrialOfferHost />
         </>
       )}
+      {/* Scans left (2026-12-11): the out-of-scans screen opened from Home (the scanner opens its own) */}
+      <OutOfScansHost />
       <RestrictionNotice />
       <TermsGateHost />
       {isMonetizationEnabled() && (

@@ -15,6 +15,9 @@ import { THEME } from '../../utils/designTokens';
 import { isProBillingEnabled } from '../../features/pro/billing';
 import { openProPaywall } from '../../features/pro/paywall';
 import { useProStatus } from '../../features/pro/proStatus';
+import { useAppConfig } from '../../features/update/appConfigClient';
+import { scanCopy } from '../../features/scans/scanQuota';
+import { ScansLeftLine } from '../../features/scans/ScansLeftLine';
 
 // Isolated, high-performance micro-countdown (prevents root page re-rendering).
 const LiveCountdownTimer = memo(({ targetTimestamp, className, format = 'short' }: { targetTimestamp: number; className?: string; format?: 'short' | 'clock' }) => {
@@ -84,6 +87,8 @@ export const HomeScreen: React.FC = () => {
   const userXp = useApexStore(s => s.user.xp);
   const isPro = useProStatus(s => s.isPro);
   const showProEntry = isProBillingEnabled() && !isPro;
+  // the limits named in the Pro row: today's 30 / 10 until scan_tiers_live, then the server's caps
+  const scanText = scanCopy(useAppConfig(s => s.config));
 
   const [section, setSection] = useState<'quests' | 'missions'>('quests');
   const [isTierModalOpen, setIsTierModalOpen] = useState(false);
@@ -159,6 +164,9 @@ export const HomeScreen: React.FC = () => {
           <ChevronRight className="w-5 h-5 shrink-0" style={{ color: THEME.muted }} />
         </section>
 
+        {/* ─── SCANS LEFT (2026-12-11): the server's count, only with scan_tiers_live on ─── */}
+        <ScansLeftLine />
+
         {/* ─── APEX PRO ENTRY (owner, 2026-11-24; D34): only while buying is on and the server does not say Pro ─── */}
         {showProEntry && (
           <button
@@ -171,7 +179,7 @@ export const HomeScreen: React.FC = () => {
             <span aria-hidden="true" className="w-2 h-2 rounded-full shrink-0" style={{ background: THEME.highlight }} />
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
               <span className="text-[15px] font-semibold">Apex Pro</span>
-              <span className="text-[13px] truncate" style={{ color: THEME.muted }}>30 scans a day instead of 10</span>
+              <span className="text-[13px] truncate" style={{ color: THEME.muted }}>{scanText.homeProEntry}</span>
             </span>
             <ChevronRight className="w-5 h-5 shrink-0" style={{ color: THEME.muted }} />
           </button>

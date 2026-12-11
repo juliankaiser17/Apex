@@ -1,9 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Camera, X } from 'lucide-react';
 import { FREE_DAILY_SCAN_LIMIT } from '../../utils/scanLimit';
 import { isProBillingEnabled } from '../../features/pro/billing';
 import { openProPaywall } from '../../features/pro/paywall';
 import { useProStatus } from '../../features/pro/proStatus';
+import { useAppConfig } from '../../features/update/appConfigClient';
+import { scanCopy } from '../../features/scans/scanQuota';
+
+// Scans left (plan 2026-12-11): with scan_tiers_live on, the server's numbers and the plans screen (lazy chunk).
+const OutOfScansLayer = lazy(() => import('../../features/scans/OutOfScansLayer'));
 
 interface ScanLimitPaywallProps {
   onClose: () => void;
@@ -28,6 +33,20 @@ function formatCountdown(ms: number): string {
 }
 
 export const ScanLimitPaywall: React.FC<ScanLimitPaywallProps> = ({ onClose }) => {
+  const config = useAppConfig(s => s.config);
+  if (config.scanTiersLive) {
+    return (
+      <Suspense fallback={null}>
+        <OutOfScansLayer onClose={onClose} />
+      </Suspense>
+    );
+  }
+  return <LegacyScanLimitPaywall onClose={onClose} />;
+};
+
+/** Today's screen, unchanged, while scan_tiers_live is off (local 10 a day; Pro 30). */
+const LegacyScanLimitPaywall: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const config = useAppConfig(s => s.config);
   const [remaining, setRemaining] = useState(msUntilMidnight());
   // Part C (D28): offer Pro only while billing is on and the server does not already say Pro.
   const isPro = useProStatus(s => s.isPro);
@@ -70,7 +89,7 @@ export const ScanLimitPaywall: React.FC<ScanLimitPaywallProps> = ({ onClose }) =
           }}
           className="w-full max-w-xs py-3.5 mb-3 rounded-xl bg-[#ffd23f] text-[#080808] font-display text-lg tracking-wider"
         >
-          GET APEX PRO · 30 A DAY
+          {scanCopy(config).scanLimitButton}
         </button>
       )}
       <button

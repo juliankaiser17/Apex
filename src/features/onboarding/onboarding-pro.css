@@ -9,7 +9,8 @@
   margin: 0 auto;
   background: var(--apex-bg);
   color: var(--apex-text);
-  font-family: Manrope, system-ui, sans-serif;
+  /* the app's Manrope is registered as 'Apex Manrope' (src/ui/fonts.css); plain "Manrope" fell back to the system font */
+  font-family: var(--font-body);
 }
 .apex-ui .ob-photo {
   position: relative;

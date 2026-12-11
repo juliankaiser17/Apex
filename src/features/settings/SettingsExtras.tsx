@@ -18,13 +18,14 @@ import { isMonetizationEnabled } from '../../ui/flags';
 import { isProBillingEnabled, manageSubscriptionUrl } from '../pro/billing';
 import { openProPaywall } from '../pro/paywall';
 import { useProStatus } from '../pro/proStatus';
+import { useAppConfig } from '../update/appConfigClient';
+import { scanCopy } from '../scans/scanQuota';
 import { useIsAdmin } from '../admin/adminData';
 import { ModerationQueue } from '../admin/ModerationQueue';
 
 /** "Apex Pro" row (Part C, D28), shown instead of the old Membership row while PRO_BILLING is on. */
 const proCopy = {
   title: 'Apex Pro',
-  desc: (pro: boolean) => (pro ? '30 scans a day' : '30 scans a day instead of 10'),
   active: 'Active',
   free: 'Free',
 };
@@ -117,6 +118,7 @@ export function MembershipSection({ onClose }: { onClose: () => void }) {
   const toggleEnthusiastModal = useApexStore(s => s.toggleEnthusiastModal);
   const proBilling = isProBillingEnabled();
   const isPro = useProStatus(s => s.isPro);
+  const sc = scanCopy(useAppConfig(s => s.config));
   const expiresAt = useProStatus(s => s.expiresAt);
 
   if (!monetization) {
@@ -129,7 +131,7 @@ export function MembershipSection({ onClose }: { onClose: () => void }) {
         <SectionLabel>{t.subscription}</SectionLabel>
         <Row
           title={proCopy.title}
-          desc={until ? t.subscriptionUntil(until) : t.subscriptionActiveDesc}
+          desc={until ? sc.subscriptionUntil(until) : sc.subscriptionActive}
         >
           <span data-testid="settings-pro-active" style={{ fontSize: 13, color: 'var(--text-muted)', flex: 'none' }}>
             {proCopy.active}
@@ -167,7 +169,7 @@ export function MembershipSection({ onClose }: { onClose: () => void }) {
         <NavRow
           testId="settings-pro"
           title={proCopy.title}
-          desc={proCopy.desc(isPro)}
+          desc={sc.settingsProRow(isPro)}
           value={isPro ? proCopy.active : proCopy.free}
           onClick={() => openProPaywall('settings')}
         />
