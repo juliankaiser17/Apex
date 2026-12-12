@@ -1045,6 +1045,9 @@ Commits:
   - `test:scanner` 12/15 = baseline (the same 3, same line counts).
 - **Note for the scanner-rebuild phase:** on a server quota refusal, open ScanLimitPaywall instead of the message
   (aiVisionService.ts + ScannerModal.tsx).
+- **Scanner-rebuild phase backlog (owner, 2026-12-11):** save on reveal (auto-mint every identified car), so a used
+  scan always ends in a card. Until then the D54 reveal asks "Save this card to your Garage?" (Save / Discard) when a
+  new card is left unsaved (DiscoveryReveal.tsx only; ScannerModal unchanged).
 
 Checks:
 - `npm run test:onboarding` 89/89; `test-app-config-sql` 21/21; `test-update1-foundations-sql` 200/200;

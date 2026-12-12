@@ -7,13 +7,13 @@ import ReactDOM from 'react-dom/client';
 import type { CarCard } from '../../types/apex';
 import { DiscoveryReveal } from '../../components/scanner/DiscoveryReveal';
 
-export function mountReveal(card: CarCard): () => void {
+export function mountReveal(card: CarCard, opts: { isDuplicate?: boolean } = {}): () => void {
   const el = document.createElement('div');
   el.setAttribute('data-testid', 'dev-reveal-root');
   el.style.cssText = 'position:fixed;inset:0;z-index:100;';
   document.body.appendChild(el);
   const root = ReactDOM.createRoot(el);
   const close = () => { root.unmount(); el.remove(); };
-  root.render(<DiscoveryReveal card={card} isDuplicate={false} onContinueHunt={close} onClose={close} />);
+  root.render(<DiscoveryReveal card={card} isDuplicate={opts.isDuplicate === true} onContinueHunt={close} onClose={close} />);
   return close;
 }

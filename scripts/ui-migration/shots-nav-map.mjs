@@ -353,6 +353,44 @@ try {
     await shot(page, 'settings-at-privacy');
   }
 
+  if (PHASE === 'p7') {
+    // the real reveal (component fixture, the scanner is not opened), its actions, the save question, and the story image
+    await page.evaluate(async () => {
+      localStorage.setItem('apex.devCorrections', '1'); // Wrong car? (D48) shows where corrections are on, as in the e2e
+      const { mountReveal } = await import('/src/dev/ui/mountReveal.tsx');
+      const card = { ...window.useApexStore.getState().garage[1], id: 'shot-reveal', imageUrl: '' };
+      window.__closeReveal = mountReveal(card);
+    });
+    await page.waitForSelector('[data-testid="dev-reveal-root"] [data-testid="reveal-add"]', { timeout: 15000 });
+    await sleep(800);
+    await shot(page, 'reveal');
+    const scroller = page.locator('[data-testid="dev-reveal-root"] > div');
+    await scroller.evaluate(e => { e.scrollTop = e.scrollHeight; });
+    await sleep(400);
+    const ids = await page.locator('[data-testid="dev-reveal-root"] [data-testid^="reveal-"], [data-testid="dev-reveal-root"] [data-testid="wrong-car"]').evaluateAll(els => els.map(e => e.dataset.testid));
+    check('reveal actions: Add to Garage, Post to feed, Share story, Wrong car?, Scan again', ['reveal-add', 'reveal-post', 'reveal-story', 'wrong-car', 'reveal-again'].every((x, i, a) => ids.indexOf(x) > -1 && (i === 0 || ids.indexOf(a[i - 1]) < ids.indexOf(x))), ids.join(', '));
+    await shot(page, 'reveal-actions');
+    await page.locator('[data-testid="dev-reveal-root"] button[aria-label="Close"]').click();
+    await page.waitForSelector('[data-testid="reveal-confirm"]', { timeout: 3000 });
+    await sleep(300);
+    check('closing unsaved asks "Save this card to your Garage?"', (await page.locator('#reveal-confirm-title').innerText()) === 'Save this card to your Garage?');
+    await shot(page, 'reveal-confirm');
+    await page.locator('[data-testid="reveal-confirm-discard"]').click();
+    await sleep(300);
+    // the story image itself, full size (1080 × 1920); no photo in the fixture (photo licence rule): grey box
+    const b64 = await page.evaluate(async () => {
+      const m = await import('/src/features/share/storyImage.ts');
+      const blob = await m.renderStory(m.storyInput({ make: 'Porsche', model: '911 GT3', rarity: 'legendary', imageUrl: '' }, 'nightshift_spotter'));
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      let s = '';
+      for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+      return btoa(s);
+    });
+    fs.writeFileSync(path.join(OUT, 'story.png'), Buffer.from(b64, 'base64'));
+    console.log(`saved ${OUT}/story.png`);
+    check('story image written', fs.statSync(path.join(OUT, 'story.png')).size > 5000);
+  }
+
   await ctx.close();
 } finally {
   await env.close();

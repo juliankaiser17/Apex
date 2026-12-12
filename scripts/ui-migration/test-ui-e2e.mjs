@@ -3178,6 +3178,113 @@ test('wrong car (D48): the real reveal — pick before "Add to Garage" never blo
   assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// D54 reveal (owner 2026-12-11): Add to Garage first and largest; Post to feed, Share story, Wrong car?, Scan again under
+// it. Leaving a new, unsaved card asks "Save this card to your Garage?"; Save uses the same addCardToGarage call, Discard
+// saves nothing; Escape / back asks too; a repeat find never asks. The scanner itself is not opened (component fixture).
+const p7Mount = (page, id, dup = false) => page.evaluate(async ([id, dup]) => {
+  const { mountReveal } = await import('/src/dev/ui/mountReveal.tsx');
+  const base = window.useApexStore.getState().garage[0] || window.__p7Card;
+  window.__p7Card = base;
+  const card = { ...base, id, make: 'Aston Martin', model: 'DB', imageHash: 'reveal-hash-' + id.slice(-4), imageUrl: '' };
+  window.__revealClosed = false;
+  const close = mountReveal(card, { isDuplicate: dup });
+  window.__closeReveal = () => { window.__revealClosed = true; close(); };
+  // the fixture's onClose / onContinueHunt unmount; mark it so the test can see the reveal left
+  const root = document.querySelector('[data-testid="dev-reveal-root"]');
+  new MutationObserver((_, o) => { if (!document.body.contains(root)) { window.__revealClosed = true; o.disconnect(); } }).observe(document.body, { childList: true });
+}, [id, dup]);
+const p7Garage = page => page.evaluate(() => window.useApexStore.getState().garage.map(c => c.id));
+
+test('reveal (D54): Add to Garage first; Post / Share story / Wrong car? / Scan again; unsaved close asks Save / Discard; back asks; repeat find never asks', async ({ page, errors }) => {
+  await ccSetup(page);
+  await page.evaluate(() => { window.__p7Card = window.useApexStore.getState().garage[0]; window.useApexStore.setState({ garage: [] }); });
+  const R = '[data-testid="dev-reveal-root"]';
+  const A = '00000000-0000-4000-8000-0000000d5401', B = '00000000-0000-4000-8000-0000000d5402', C = '00000000-0000-4000-8000-0000000d5403', D = '00000000-0000-4000-8000-0000000d5404';
+
+  // 1. buttons, order and size
+  await p7Mount(page, A);
+  await page.locator(`${R} [data-testid="reveal-add"]`).waitFor({ timeout: 15000 });
+  const boxes = {};
+  for (const id of ['reveal-add', 'reveal-post', 'reveal-story', 'wrong-car', 'reveal-again']) {
+    const b = await page.locator(`${R} [data-testid="${id}"]`).boundingBox();
+    assert(b, `missing ${id}`);
+    boxes[id] = b;
+  }
+  assert(boxes['reveal-add'].y < boxes['reveal-post'].y && boxes['reveal-post'].y < boxes['wrong-car'].y, 'Add to Garage is not first');
+  assert(boxes['reveal-add'].width > boxes['reveal-post'].width && boxes['reveal-add'].height > boxes['reveal-post'].height, 'Add to Garage is not the largest');
+  for (const id of Object.keys(boxes)) assert(boxes[id].height >= 44, `${id} under 44 px`);
+  assert((await page.locator(`${R} [data-testid="reveal-post"]`).innerText()) === 'Post to feed', 'post label');
+  assert((await page.locator(`${R} [data-testid="reveal-story"]`).innerText()) === 'Share story', 'story label');
+
+  // 2. Close without saving → confirm → Discard: nothing saved, the reveal leaves
+  await page.click(`${R} button[aria-label="Close"]`);
+  await page.locator('[data-testid="reveal-confirm"]').waitFor({ timeout: 3000 });
+  assert((await page.locator('#reveal-confirm-title').innerText()) === 'Save this card to your Garage?', 'confirm line');
+  await page.click('[data-testid="reveal-confirm-discard"]');
+  await page.waitForFunction(() => window.__revealClosed === true, null, { timeout: 3000 });
+  assert((await p7Garage(page)).length === 0, 'Discard saved the card');
+
+  // 3. Scan again without saving → confirm → Save: same record path, card in the garage, the reveal leaves
+  await p7Mount(page, B);
+  await page.locator(`${R} [data-testid="reveal-again"]`).click({ timeout: 15000 });
+  await page.click('[data-testid="reveal-confirm-save"]');
+  await page.waitForFunction(() => window.__revealClosed === true, null, { timeout: 3000 });
+  for (let i = 0; i < 25 && !(await p7Garage(page)).includes(B); i++) await page.waitForTimeout(100);
+  const saved = await page.evaluate(id => window.useApexStore.getState().garage.find(c => c.id === id), B);
+  assert(saved && saved.make === 'Aston Martin' && saved.model === 'DB', `Save did not add the card: ${JSON.stringify(saved && { make: saved.make, model: saved.model })}`);
+
+  // 4. Escape (Android back) asks; Escape again closes the question and keeps the reveal; Add to Garage leaves with no question
+  await p7Mount(page, C);
+  await page.locator(`${R} [data-testid="reveal-add"]`).waitFor({ timeout: 15000 });
+  await page.waitForTimeout(100);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-testid="reveal-confirm"]').waitFor({ timeout: 3000 });
+  await page.keyboard.press('Escape');
+  await page.locator('[data-testid="reveal-confirm"]').waitFor({ state: 'detached', timeout: 3000 });
+  assert(await page.evaluate(() => window.__revealClosed === false), 'Escape on the question closed the reveal');
+  await page.click(`${R} [data-testid="reveal-add"]`);
+  assert((await page.locator('[data-testid="reveal-confirm"]').count()) === 0, 'Add to Garage asked');
+  for (let i = 0; i < 25 && !(await p7Garage(page)).includes(C); i++) await page.waitForTimeout(100);
+  assert((await p7Garage(page)).includes(C), 'Add to Garage did not save');
+  await page.evaluate(() => window.__closeReveal());
+
+  // 5. a repeat find (already collected) closes with no question
+  await p7Mount(page, D, true);
+  await page.locator(`${R} button[aria-label="Close"]`).click({ timeout: 15000 });
+  await page.waitForFunction(() => window.__revealClosed === true, null, { timeout: 3000 });
+  assert((await page.locator('[data-testid="reveal-confirm"]').count()) === 0, 'a repeat find asked');
+  assert(!(await p7Garage(page)).includes(D), 'a repeat find was saved on close');
+  assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('share story (D54): 9:16 image with photo, card, name, rarity, @handle, APEX, "Get Apex on Google Play"; never the location; web fallback saves the image', async ({ page, errors }) => {
+  await ccSetup(page);
+  const out = await page.evaluate(async () => {
+    const m = await import('/src/features/share/storyImage.ts');
+    const card = { id: 'x', make: 'Porsche', model: '911 GT3 RS', rarity: 'legendary', imageUrl: '', city: 'FIXTURE_CITY', country: 'FIXTURE_COUNTRY', location: { lat: 51.5, lng: -0.12, label: 'FIXTURE_STREET' }, zone: 'FIXTURE_ZONE' };
+    const input = m.storyInput(card, '@fixture_spotter');
+    const node = m.buildStoryNode(input);
+    const blob = await m.renderStory(input);
+    const bmp = await createImageBitmap(blob);
+    return { keys: Object.keys(input).sort().join(','), text: node.textContent, w: bmp.width, h: bmp.height, type: blob.type, size: blob.size };
+  });
+  assert(out.keys === 'handle,name,photo,rarity', `story input carries more than it may show: ${out.keys}`);
+  for (const want of ['APEX', 'Porsche 911 GT3 RS', 'Legendary', '@fixture_spotter', 'Get Apex on Google Play', 'apexcars.app'])
+    assert(out.text.includes(want), `story misses "${want}": ${out.text}`);
+  assert(!/FIXTURE_(CITY|COUNTRY|STREET|ZONE)|51\.5|-0\.12/.test(out.text), `story shows a location: ${out.text}`);
+  assert(out.w === 1080 && out.h === 1920 && out.type === 'image/png' && out.size > 5000, `story image ${out.w}×${out.h} ${out.type} ${out.size} B`);
+  // from the reveal: no native plugin and no file share in this browser → the image is saved
+  await page.evaluate(() => { window.__p7Card = window.useApexStore.getState().garage[0]; });
+  await p7Mount(page, '00000000-0000-4000-8000-0000000d5405');
+  const dl = page.waitForEvent('download', { timeout: 15000 });
+  await page.locator('[data-testid="dev-reveal-root"] [data-testid="reveal-story"]').click({ timeout: 15000 });
+  const file = await dl;
+  assert(/^apex-story-.*\.png$/.test(file.suggestedFilename()), `download name: ${file.suggestedFilename()}`);
+  await page.locator('[data-testid="reveal-story-note"]').waitFor({ timeout: 5000 });
+  assert((await page.locator('[data-testid="reveal-story-note"]').innerText()) === 'Story image saved', 'story note');
+  assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // L1 (DECISIONS D30): Settings asks the server first; a failure keeps the user signed in and says so; only a confirmed
 // deletion clears the phone. Session injected, Supabase Auth and the endpoint answered by local stubs.
 test('account deletion (L1): server failure keeps you signed in with a message; confirmed deletion clears the phone', async ({ page, errors }) => {

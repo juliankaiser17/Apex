@@ -10,6 +10,27 @@ import { useApexStore } from '../../store/useApexStore';
 import { featureFlags } from '../../utils/featureFlags';
 import { THEME, getRarityToken } from '../../utils/designTokens';
 import { WrongCarButton } from '../../features/corrections/WrongCarButton';
+import { ScansLeftLine } from '../../features/scans/ScansLeftLine';
+import { shareStory, storyCopy } from '../../features/share/storyImage';
+import { pushLayer } from '../../ui/overlayStack';
+
+/**
+ * D54 reveal (owner 2026-12-11): "Add to Garage" stays the largest button, first. Under it: Post to feed (the existing
+ * composer), Share story (a 9:16 image, storyImage.ts), Wrong car? (D48) and Scan again; the scans-left line below.
+ * Leaving a new, unsaved card (Close, Scan again, Android back, Escape) asks once: "Save this card to your Garage?"
+ * Save / Discard. Save makes the same addCardToGarage call as the button. Duplicates (already collected) never ask.
+ */
+const revealCopy = {
+  add: 'Add to Garage',
+  post: 'Post to feed',
+  story: 'Share story',
+  storyBusy: 'Making story…',
+  again: 'Scan again',
+  confirm: 'Save this card to your Garage?',
+  save: 'Save',
+  discard: 'Discard',
+  storyResult: { shared: storyCopy.shared, saved: storyCopy.saved, failed: storyCopy.failed, cancelled: '' },
+} as const;
 
 interface DiscoveryRevealProps {
   card: CarCard;
@@ -33,8 +54,56 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
     });
   }
   const { addCardToGarage, setScannerOpen, setActiveTab } = useApexStore();
+  const handle = useApexStore(s => s.user.username) || '';
   const [revealStep, setRevealStep] = useState<number>(0);
   const [showPostComposer, setShowPostComposer] = useState(false);
+  // D54: a used scan is not lost by accident; ask before leaving a new card that was not saved
+  const [saved, setSaved] = useState(false);
+  const [confirm, setConfirm] = useState<null | 'close' | 'again'>(null);
+  const [guard, setGuard] = useState(0);
+  const [storyBusy, setStoryBusy] = useState(false);
+  const [storyNote, setStoryNote] = useState('');
+  const needsConfirm = !saved && !isDuplicate;
+  const leave = (a: 'close' | 'again') => (a === 'close' ? onClose() : onContinueHunt());
+  const request = (a: 'close' | 'again') => (needsConfirm ? setConfirm(a) : leave(a));
+  // Android back / Escape on the reveal itself (layers above it, like Wrong car?, close first)
+  useEffect(() => {
+    if (!needsConfirm || confirm) return;
+    return pushLayer(() => {
+      setConfirm('close');
+      setGuard(g => g + 1);
+    });
+  }, [needsConfirm, confirm, guard]);
+  useEffect(() => (confirm ? pushLayer(() => setConfirm(null)) : undefined), [confirm]);
+  const addToGarage = () => {
+    addCardToGarage(card, undefined, { publishToFeed: false });
+    setSaved(true);
+    setScannerOpen(false);
+    setActiveTab('garage');
+  };
+  const saveAndLeave = () => {
+    const a = confirm ?? 'close';
+    addCardToGarage(card, undefined, { publishToFeed: false });
+    setSaved(true);
+    setConfirm(null);
+    leave(a);
+  };
+  const discardAndLeave = () => {
+    const a = confirm ?? 'close';
+    setConfirm(null);
+    leave(a);
+  };
+  const story = async () => {
+    if (storyBusy) return;
+    setStoryBusy(true);
+    setStoryNote('');
+    try {
+      const r = await shareStory(card, handle);
+      setStoryNote(revealCopy.storyResult[r]);
+    } finally {
+      setStoryBusy(false);
+    }
+  };
 
   const rarityConf = RARITY_CONFIG[card.rarity] || RARITY_CONFIG.rare;
   const rarityToken = getRarityToken(card.rarity);
@@ -69,7 +138,7 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
       {/* Close button + NEW FIND label */}
       <div className="relative z-10 w-full flex items-center justify-between px-4" style={{ paddingTop: 'calc(var(--sat,28px)+12px)', height: 68 }}>
         <button
-          onClick={onClose}
+          onClick={() => request('close')}
           aria-label="Close"
           className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
           style={{ background: THEME.surface, border: `1px solid ${THEME.line}` }}
@@ -226,7 +295,7 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
             >
               {isUncertain && (
                 <button
-                  onClick={onContinueHunt}
+                  onClick={() => request('again')}
                   className="w-full py-3.5 px-6 rounded-2xl font-bold text-base tracking-tight flex items-center justify-center gap-2"
                   style={{ background: THEME.primary, color: THEME.onPrimary }}
                 >
@@ -235,42 +304,59 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                 </button>
               )}
 
-              <div className="flex items-stretch gap-2.5">
-                <button
-                  onClick={() => {
-                    addCardToGarage(card, undefined, { publishToFeed: false });
-                    setScannerOpen(false);
-                    setActiveTab('garage');
-                  }}
-                  className="flex-1 h-[54px] rounded-[14px] font-bold text-[14px] uppercase cursor-pointer"
-                  style={{ letterSpacing: '0.14em', background: THEME.text, color: THEME.bg }}
-                >
-                  Add to Garage
-                </button>
+              {/* D54: Add to Garage is the largest button, first */}
+              <button
+                data-testid="reveal-add"
+                onClick={addToGarage}
+                className="w-full h-[58px] rounded-[14px] font-bold text-[15px] uppercase cursor-pointer"
+                style={{ letterSpacing: '0.14em', background: THEME.text, color: THEME.bg }}
+              >
+                {revealCopy.add}
+              </button>
 
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
+                  data-testid="reveal-post"
                   onClick={() => setShowPostComposer(true)}
-                  className="w-[104px] h-[54px] rounded-[14px] font-bold text-[14px] uppercase cursor-pointer"
-                  style={{ letterSpacing: '0.14em', background: 'transparent', border: `1px solid ${THEME.line}`, color: THEME.text }}
+                  className="h-[48px] rounded-[14px] font-semibold text-[14px] cursor-pointer"
+                  style={{ background: 'transparent', border: `1px solid ${THEME.line}`, color: THEME.text }}
                 >
-                  Share
+                  {revealCopy.post}
+                </button>
+                <button
+                  data-testid="reveal-story"
+                  onClick={() => void story()}
+                  disabled={storyBusy}
+                  className="h-[48px] rounded-[14px] font-semibold text-[14px] cursor-pointer"
+                  style={{ background: 'transparent', border: `1px solid ${THEME.line}`, color: THEME.text, opacity: storyBusy ? 0.6 : 1 }}
+                >
+                  {storyBusy ? revealCopy.storyBusy : revealCopy.story}
                 </button>
               </div>
+              {storyNote && (
+                <p data-testid="reveal-story-note" role="status" className="text-center text-[12px]" style={{ color: THEME.muted }}>
+                  {storyNote}
+                </p>
+              )}
 
               {/* "Wrong car?" (D48): a pick made here is queued and sent after "Add to Garage"; it never blocks the reveal */}
-              <div className="flex justify-center">
+              <div className="flex items-center justify-between gap-2">
                 <WrongCarButton card={card} />
+                {!isUncertain && (
+                  <button
+                    data-testid="reveal-again"
+                    onClick={() => request('again')}
+                    className="min-h-[44px] px-2 text-[14px] font-semibold cursor-pointer"
+                    style={{ color: THEME.text }}
+                  >
+                    {revealCopy.again}
+                  </button>
+                )}
               </div>
 
-              {!isUncertain && (
-                <button
-                  onClick={onContinueHunt}
-                  className="text-xs font-medium py-1 transition-colors cursor-pointer"
-                  style={{ color: THEME.muted }}
-                >
-                  Continue Scanning →
-                </button>
-              )}
+              <div className="pt-1">
+                <ScansLeftLine />
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -282,6 +368,7 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
             card={card}
             onClose={() => setShowPostComposer(false)}
             onPosted={() => {
+              setSaved(true); // the composer saved the card (same record path)
               setShowPostComposer(false);
               setScannerOpen(false);
               setActiveTab('social');
@@ -289,6 +376,36 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
           />
         )}
       </AnimatePresence>
+
+      {/* D54: one line before a new card is left unsaved */}
+      {confirm && (
+        <div className="fixed inset-0 z-[70] flex items-end" role="dialog" aria-modal="true" aria-labelledby="reveal-confirm-title" data-testid="reveal-confirm">
+          <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.4)' }} onClick={() => setConfirm(null)} aria-hidden="true" />
+          <div className="relative w-full px-5 pt-5 rounded-t-[24px]" style={{ background: THEME.bg, borderTop: `1px solid ${THEME.line}`, paddingBottom: 'calc(var(--sab, 0px) + 24px)' }}>
+            <p id="reveal-confirm-title" className="text-[16px] font-semibold mb-4" style={{ color: THEME.text }}>
+              {revealCopy.confirm}
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                data-testid="reveal-confirm-discard"
+                onClick={discardAndLeave}
+                className="h-[50px] rounded-[14px] font-semibold text-[14px] cursor-pointer"
+                style={{ background: 'transparent', border: `1px solid ${THEME.line}`, color: THEME.text }}
+              >
+                {revealCopy.discard}
+              </button>
+              <button
+                data-testid="reveal-confirm-save"
+                onClick={saveAndLeave}
+                className="h-[50px] rounded-[14px] font-semibold text-[14px] cursor-pointer"
+                style={{ background: THEME.text, color: THEME.bg }}
+              >
+                {revealCopy.save}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

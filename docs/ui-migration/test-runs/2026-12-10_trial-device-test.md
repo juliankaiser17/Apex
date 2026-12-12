@@ -73,16 +73,24 @@ subscription is still active).
 ## Release checklist (Update 1)
 1. **versionCode above 32** (live 1.0.24 = 32) in the release build.
 2. **Capacitor sync:** build with `node scripts/build-android-release.mjs`. Its step 2 runs the Capacitor sync for
-   Android, which adds `@capacitor/local-notifications` to the native project. Not run by Claude (it rewrites protected
-   generated files).
-3. **Check the plugin is in `android/` before the Gradle build / upload.** All three must mention it:
+   Android, which adds `@capacitor/local-notifications` and `@capacitor/filesystem` (Share story, D54) to the native
+   project. Not run by Claude (it rewrites protected generated files).
+3. **Check both plugins are in `android/` before the Gradle build / upload.** All three files must mention each:
    ```powershell
    Select-String -Path android\capacitor.settings.gradle, android\app\capacitor.build.gradle, android\app\src\main\assets\capacitor.plugins.json -Pattern 'local-notifications|LocalNotifications'
    ```
-   Expect a match in each file (`:capacitor-local-notifications` in the two Gradle files, `"pkg":
-   "@capacitor/local-notifications"` in the JSON, next to the existing `@capacitor/push-notifications`). No match = the
-   sync did not run on this checkout: stop, do not upload. On 2026-12-11 none of the three has it yet (checked).
-4. **On the device, after a test trial** (section A, step 6): the reminder is scheduled.
+   ```powershell
+   Select-String -Path android\capacitor.settings.gradle, android\app\capacitor.build.gradle, android\app\src\main\assets\capacitor.plugins.json -Pattern 'capacitor-filesystem|@capacitor/filesystem'
+   ```
+   Expect a match in each file for each plugin (`:capacitor-local-notifications` / `:capacitor-filesystem` in the two
+   Gradle files, `"pkg": "@capacitor/local-notifications"` / `"pkg": "@capacitor/filesystem"` in the JSON, next to the
+   existing `@capacitor/push-notifications`). No match = the sync did not run on this checkout: stop, do not upload. On
+   2026-12-12 none of the three has either plugin yet (checked).
+4. **Share story on the device (D54):** scan or open a card › Share story. The share sheet opens with a 9:16 image;
+   send it to Instagram Stories and to WhatsApp and check it opens there (photo, card frame, car name, rarity, @handle,
+   APEX, "Get Apex on Google Play", no location). Before a build has the plugin, the app falls back to the web share
+   sheet or saves the image.
+5. **On the device, after a test trial** (section A, step 6): the reminder is scheduled.
    `adb shell dumpsys alarm | findstr juliankaiser` lists an alarm from the app. Then section B: cancelling the trial
    removes it.
 5. **Database on release day:** `scan_tiers` + `scan_tiers_live = 'true'` (`docs/ui-migration/db/APPLY_app_config.md`).
