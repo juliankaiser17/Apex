@@ -5,6 +5,7 @@
  * photo / video) stayed on the server and only vanished from the phone. This deletes the files (only inside your own
  * upload folder), the post's media rows and the post row, then lets the store update the phone as before.
  */
+import { forgetPost } from '../feed/feedPages';
 import { isValidUuid, supabase } from '../../lib/supabase';
 import { useApexStore } from '../../store/useApexStore';
 import { sounds } from '../../utils/audio';
@@ -51,6 +52,7 @@ export async function deleteOwnPost(postId: string): Promise<boolean> {
 
 /** What the store's deletePost does on the phone (sound, list, saved copy), without its feed_posts request. */
 function removeFromPhone(postId: string): void {
+  forgetPost(postId);
   sounds.playTargetAcquired();
   const feedPosts = useApexStore.getState().feedPosts.filter(p => p.id !== postId);
   try { localStorage.setItem('apex_user_posts', JSON.stringify(feedPosts)); } catch { /* storage full or blocked */ }

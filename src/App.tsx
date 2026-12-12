@@ -339,7 +339,8 @@ export const App: React.FC = () => {
       {/* Main Tab Viewport (Omitted while scanner active to prevent rendering beneath viewfinder) */}
       {!scannerOpen && (
         <main className="flex-1 flex flex-col">
-          {activeTab === 'home' && (
+          {/* D54: the feed lives in Home; the old Feed tab ('social', old jumps) shows Home in the new UI */}
+          {(activeTab === 'home' || (activeTab === 'social' && isNewUiEnabled())) && (
             <ModuleErrorBoundary moduleName="Dashboard">
               <HomeScreen />
             </ModuleErrorBoundary>
@@ -354,7 +355,7 @@ export const App: React.FC = () => {
               <GarageScreen />
             </ModuleErrorBoundary>
           )}
-          {activeTab === 'social' && (
+          {activeTab === 'social' && !isNewUiEnabled() && (
             <ModuleErrorBoundary moduleName="Spotter Feed">
               <SocialScreen />
             </ModuleErrorBoundary>

@@ -39,6 +39,8 @@
   justify-content: flex-end;
   align-items: center;
   gap: 8px;
+  /* above the empty cover (inset 0), so Share / Settings stay tappable with no cards (D54: the gear is the way to Settings) */
+  z-index: 1;
 }
 .apex-ui .pf-cover-src {
   position: absolute;

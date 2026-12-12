@@ -229,6 +229,8 @@ test('settings: the new screen renders its sections and binds real settings', as
 
 // ── item 1, second half: shared header and gear routing (fix brief F04 acceptance) ──
 // The real app at "/", offline, onboarded fixture user, NEW_UI on. Nothing is pressed that reaches the scanner.
+// D54: Home loads the feed on start and when the account changes; finish that before seeding posts
+const settleFeed = page => page.evaluate(async () => { const m = await import('/src/features/feed/feedSync.ts'); await m.settleFeedSync?.(); });
 const bootApp = async page => {
   await page.addInitScript(() => {
     try {
@@ -242,6 +244,8 @@ const bootApp = async page => {
   await page.goto(page.url().replace(/\/dev\/ui.*/, '/'), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !!window.useApexStore, null, { timeout: 30000 });
   await page.waitForSelector('[data-testid="app-header"]', { timeout: 20000 });
+  // D54: Home loads the feed shortly after start; finish that load now so a test's seeded posts are not replaced
+  await settleFeed(page);
 };
 
 // ── fix/card-photos (2026-11-28): card photos disappeared after a restart ──
@@ -329,7 +333,7 @@ test('theme (D49): light by default; Settings switches to dark, which survives a
   }));
   let s = await state();
   assert(s.attr === 'light' && s.bg === 'rgb(255, 255, 255)' && s.ui === '#ffffff', `default is not light: ${JSON.stringify(s)}`);
-  await page.click('[data-testid="header-gear"]');
+  await openSettingsUi(page);
   await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
   const group = page.locator('[role="radiogroup"][aria-label="Theme"]');
   assert((await group.count()) === 1, 'Settings has no Theme control');
@@ -340,21 +344,22 @@ test('theme (D49): light by default; Settings switches to dark, which survives a
   await page.waitForSelector('[data-testid="app-header"]', { timeout: 20000 });
   s = await state();
   assert(s.attr === 'dark', `dark not kept after a restart: ${JSON.stringify(s)}`);
-  await page.click('[data-testid="header-gear"]');
+  await openSettingsUi(page);
   await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
   await page.locator('[role="radiogroup"][aria-label="Theme"] [role="radio"]:has-text("Light")').click();
   s = await state();
   assert(s.attr === 'light' && s.ui === '#ffffff', `back to light failed: ${JSON.stringify(s)}`);
 });
 
-test('header (F04): Home gear opens the NEW Settings; the old screen is not reachable', async ({ page, errors }) => {
+test('header (F04, D54): Home header is the logo + search, notifications, messages; the Profile gear opens the NEW Settings', async ({ page, errors }) => {
   await bootApp(page);
   const monetization = await page.evaluate(() => import('/src/ui/flags.ts').then(m => m.isMonetizationEnabled()));
   const header = page.locator('[data-testid="app-header"]');
-  for (const sel of ['text=APEX', 'button[aria-label^="Daily streak"]', 'button[aria-label^="Notifications"]', '[data-testid="header-gear"]'])
+  for (const sel of ['[data-testid="header-logo"]', '[data-testid="header-search"]', 'button[aria-label^="Notifications"]', '[data-testid="header-inbox"]'])
     assert((await header.locator(sel).count()) === 1, `header missing ${sel}`);
+  assert((await header.locator('button').count()) === 3, 'the Home header has other buttons (streak, gear, avatar)');
   assert((await page.locator('button[aria-label="Your profile"]').count()) === 0, 'old profile icon is still rendered');
-  await page.click('[data-testid="header-gear"]');
+  await openSettingsUi(page);
   await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
   for (const sel of ['#settings-username', 'button[aria-expanded]:has-text("Driver title")', '[role="radiogroup"][aria-label="Speed units"]', '[role="radiogroup"][aria-label="Privacy"]'])
     assert((await page.locator(sel).count()) === 1, `new Settings missing ${sel}`);
@@ -399,7 +404,7 @@ test('no mock purchases (review fix 4): no prices, no trial, no free coins; a sa
   assert((await page.evaluate(() => window.useApexStore.getState().user.coins || 0)) === coinsBefore, 'the mock added coins');
   if (monetization) {
     // Settings: the membership row says Pro is not available (no "upgrade").
-    await page.click('[data-testid="header-gear"]');
+    await openSettingsUi(page);
     await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
     if (await page.locator('[data-testid="settings-membership"]').count()) {
       const memberRow = await page.locator('[data-testid="settings-membership"]').innerText();
@@ -444,14 +449,13 @@ test('no mock purchases (review fix 4): no prices, no trial, no free coins; a sa
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
-test('header (F04): Feed shows "Feed" + Upload, no profile icon; Upload opens the NEW composer (item 7)', async ({ page }) => {
+test('home feed (D54): an old Feed jump shows Home with Home lit; "Share a spot…" opens the NEW composer (item 7)', async ({ page }) => {
   await bootApp(page);
   await page.evaluate(() => window.useApexStore.getState().setActiveTab('social'));
-  const feed = page.locator('[data-testid="feed-header"]');
-  await feed.waitFor({ timeout: 10000 });
-  assert((await feed.locator('h1:has-text("Feed")').count()) === 1, 'Feed title missing');
+  await page.waitForSelector('[data-testid="feed-share-spot"]', { timeout: 10000 });
+  assert((await page.locator('[data-testid="feed-header"]').count()) === 0, 'the old Feed header is still rendered');
   assert((await page.locator('button[aria-label="Your profile"]').count()) === 0, 'profile icon still on Feed');
-  await feed.locator('button[aria-label="Upload a photo or video"]').click();
+  await page.locator('[data-testid="feed-share-spot"]').click();
   await page.waitForSelector('[data-testid="composer"]', { timeout: 5000 });
   assert((await page.locator('button[aria-label="Close creation menu"]').count()) === 0, 'the old create sheet opened');
 });
@@ -610,12 +614,26 @@ const streakState = page =>
     return { days: s.user.streakDays, coins: s.user.coins, open: s.streakModalOpen };
   });
 const upper = async loc => (await loc.innerText()).trim().toUpperCase();
+// D54: Settings opens from the gear on your Profile (the Home header has no gear)
+async function openSettingsUi(page) {
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('profile'));
+  // the once-a-day streak sheet can open by itself for a newly set user; it is not what these tests check
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate(() => window.useApexStore.getState().streakModalOpen && window.useApexStore.getState().setStreakModalOpen(false));
+    try {
+      await page.click('[data-testid="pf-gear"]', { timeout: 5000 });
+      return;
+    } catch (e) {
+      if (i === 2) throw e;
+    }
+  }
+}
 
-test('streak (F05): pill opens the new sheet; week strip, bonus, milestones; claim once; Escape closes', async ({ page, errors }) => {
+test('streak (F05, D54): the Today streak card opens the new sheet; week strip, bonus, milestones; claim once; Escape closes', async ({ page, errors }) => {
   await bootApp(page);
   const monetization = await page.evaluate(() => import('/src/ui/flags.ts').then(m => m.isMonetizationEnabled()));
   await seedStreak(page);
-  await page.click('[data-testid="app-header"] button[aria-label^="Daily streak"]');
+  await page.click('[data-testid="today-streak"]');
   const sheet = page.locator(STREAK_DIALOG);
   await sheet.waitFor({ timeout: 5000 });
   assert((await page.locator('text=Daily Spotting Streak').count()) === 0, 'old DailyStreakModal rendered');
@@ -684,14 +702,15 @@ test('streak (F05): the store flag opens the new sheet, not the old modal; a new
 
 // ── Profile (item 4, fix brief F10): the real app, NEW_UI on ──
 const openProfile = async page => {
-  await page.click('[data-testid="header-gear"]');
-  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
-  await page.click('[data-testid="settings-avatar"]'); // D3: the Settings profile card opens your own Profile
+  // D54: Profile is a tab (the Settings profile card still opens it, checked in the Settings tests)
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('profile'));
   await page.waitForSelector('[data-testid="new-profile"]', { timeout: 10000 });
 };
 // FIXTURE store state (test only): 5 cards of mixed tiers, 2 unlocked badges, `posts` own posts + 1 from someone else
-const seedProfile = (page, posts = 2) =>
-  page.evaluate(n => {
+const seedProfile = async (page, posts = 2) => {
+  await settleFeed(page);
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('profile'));
+  return page.evaluate(n => {
     const s = window.useApexStore.getState();
     const card = (id, model, rarity, rarityScore) => ({ id, make: 'Fixture', model, rarity, rarityScore, xpEarned: 100, imageUrl: '', cardNumber: `#FIXTURE-${id}`, createdAt: '2026-11-01T00:00:00Z' });
     // bio and dream car as the old Customize window stores them (it can put the brand inside the car name too)
@@ -704,6 +723,7 @@ const seedProfile = (page, posts = 2) =>
       feedPosts: [...Array.from({ length: n }, (_, i) => post(`own-${i}`, user)), post('other-1', { id: 'someone-else', username: 'someone_else' })],
     });
   }, posts);
+};
 
 test('profile (F10, D52): Settings avatar opens the NEW Profile; real data; cover, rank plate → ladder, rarest tiles, badges, posts; Edit profile, Garage', async ({ page, errors }) => {
   await bootApp(page);
@@ -795,7 +815,7 @@ test('profile (F10): a new user sees honest empty states; a badge chip opens the
 // "Profile" sub-tab is gone when NEW_UI is on.
 test('profile (D10): Settings "Profile appearance" opens the Customize window; a saved bio shows on the Profile; the feed has no Profile sub-tab', async ({ page, errors }) => {
   await bootApp(page);
-  await page.click('[data-testid="header-gear"]');
+  await openSettingsUi(page);
   await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
   const row = page.locator('[data-testid="settings-appearance"]');
   await row.scrollIntoViewIfNeeded();
@@ -825,7 +845,7 @@ test('profile (B-10): a Customize save keeps the dream car; only an explicit sho
   // the old window renders <img src={imageUrl}>; an empty src is a React dev error, so give the FIXTURE cards a local path
   await page.evaluate(() => { const s = window.useApexStore.getState(); window.useApexStore.setState({ garage: s.garage.map(c => ({ ...c, imageUrl: '/__fixture__/card.jpg' })) }); });
   const openWindow = async () => {
-    await page.click('[data-testid="header-gear"]');
+    await openSettingsUi(page);
     await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
     await page.locator('[data-testid="settings-appearance"]').scrollIntoViewIfNeeded();
     await page.click('[data-testid="settings-appearance"]');
@@ -856,7 +876,7 @@ test('profile photo (review fix 8): uploaded to our storage, no presets or links
   await bootApp(page);
   const calls = await stubStorage(page);
   const openWindow = async () => {
-    await page.click('[data-testid="header-gear"]');
+    await openSettingsUi(page);
     await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
     await page.locator('[data-testid="settings-appearance"]').scrollIntoViewIfNeeded();
     await page.click('[data-testid="settings-appearance"]');
@@ -933,6 +953,7 @@ const themPublic = (o = {}) => {
 };
 const garageRow = (id, model, rarity) => ({ id, make: 'Fixture', model, rarity, image_url: '', card_number: `#FIXTURE-${id}`, scanned_at: '2026-11-01T00:00:00Z', xp_earned: 100 });
 const openRival = async page => {
+  await settleFeed(page);
   await page.evaluate(([id]) => {
     const s = window.useApexStore.getState();
     // local paths: the old feed card renders <img src>, and an empty src is a React dev error
@@ -1099,11 +1120,10 @@ const FRIEND = '00000000-0000-4000-8000-0000000000cc';
 const RANK_NAMES = ['Rookie', 'Spotter', 'Hunter', 'Tracker', 'Ace', 'Elite', 'Legend', 'Apex'];
 const rankRow = (i, o = {}) => ({ id: `00000000-0000-4000-8000-${String(1000 + i).padStart(12, '0')}`, username: `fixture_r${i}`, avatar_url: '', rank_points: Math.max(10, 30000 - i * 100), rank: RANK_NAMES[Math.max(0, 7 - Math.floor(i / 30))], rank_tier: 1 + (i % 3), ...o });
 const syncBody = (points, rank, tier) => ({ rank_points: points, rank, rank_tier: tier, rank_changed: false, awarded: [], season: { id: 's1', name: 'Season 1', starts_at: '2026-12-10T16:00:00Z', ends_at: '2027-03-10T16:00:00Z' } });
-// my rank as the server says it (sync RPC stubbed), then Feed › Ranks (the Profile plate opens the ladder, not the board)
+// my rank as the server says it (sync RPC stubbed), then the Leaderboard layer (D54: Profile plate → ladder → Leaderboard)
 const openBoard = async page => {
   await page.evaluate(async () => { const m = await import('/src/features/rank/rankClient.ts'); await m.syncRank(false); });
-  await page.evaluate(() => window.useApexStore.getState().setActiveTab('social'));
-  await page.locator('[role="tab"]:has-text("Ranks")').first().click({ timeout: 10000 });
+  await page.evaluate(async () => { const m = await import('/src/features/social/socialLayers.ts'); m.openRankBoard(); });
   await page.waitForSelector('[data-testid="rank-board"]', { timeout: 10000 });
 };
 const asRanked = async page => {
@@ -1114,7 +1134,7 @@ const asRanked = async page => {
   }, ME);
 };
 
-test('rank (F10, item 5, D53): Feed › Ranks is the NEW board on rank points; real order; your row pinned at your server position; scopes; row opens the profile', async ({ page, errors }) => {
+test('rank (F10, item 5, D53, D54): the Leaderboard layer is the NEW board on rank points; real order; your row pinned at your server position; scopes; row opens the profile', async ({ page, errors }) => {
   await bootApp(page);
   await asRanked(page);
   let mode = 'ok';
@@ -1559,8 +1579,8 @@ const asComposer = async (page, extras = false) => {
   }, [ME, CARD_ID, extras]);
 };
 const openComposer = async page => {
-  await page.waitForSelector('[data-testid="feed-header"] button', { timeout: 10000 });
-  await page.locator('[data-testid="feed-header"] button').click();
+  await page.waitForSelector('[data-testid="feed-share-spot"]', { timeout: 10000 });
+  await page.locator('[data-testid="feed-share-spot"]').click();
   await page.waitForSelector('[data-testid="composer"]', { timeout: 10000 });
 };
 const postBody = calls => JSON.parse(calls.find(c => c.table === 'posts' && c.method === 'POST')?.body || 'null');
@@ -2250,7 +2270,7 @@ test('monetisation OFF & ON: OFF hides all purchase/coin/skin UI while preservin
   if (!monetizationOn) {
     // Hard build-time OFF (VITE_MONETIZATION_ENABLED=false): stale or localStorage flags cannot turn monetisation on.
     assert((await page.evaluate(() => import('/src/features/pro/billing.ts').then(m => m.isProBillingEnabled()))) === false, 'isProBillingEnabled bypassed VITE_MONETIZATION_ENABLED=false');
-    assert((await page.locator('[data-testid="home-pro-entry"]').count()) === 0, 'Home Pro entry shown when OFF');
+    assert((await page.locator('[data-testid="today-pro"]').count()) === 0, 'Home Pro entry shown when OFF');
     assert((await page.evaluate(() => window.useApexStore.getState().canStartFreeScan())) === false, '10 daily free scan limit broken for free user when OFF');
     const slOff = await checkScanLimitPaywall();
     assert(/10 free scans/i.test(slOff.text) && !slOff.hasProBtn, `ScanLimitPaywall showed Pro CTA when OFF: ${JSON.stringify(slOff)}`);
@@ -2275,7 +2295,7 @@ test('monetisation OFF & ON: OFF hides all purchase/coin/skin UI while preservin
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === true, null, { timeout: 5000 });
     assert((await page.evaluate(() => window.useApexStore.getState().canStartFreeScan())) === true, 'existing Pro subscriber blocked at 10 scans when OFF');
-    await page.click('[data-testid="header-gear"]');
+    await openSettingsUi(page);
     await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
     assert((await page.locator('[data-testid="settings-pro-active"]').innerText()).trim() === 'Active', 'active Pro status missing in Settings when OFF');
     assert((await page.locator('[data-testid="settings-manage-subscription"]').getAttribute('href')) === 'https://play.google.com/store/account/subscriptions?package=org.juliankaiser.apex', 'Manage subscription link missing when OFF');
@@ -2305,16 +2325,16 @@ test('monetisation OFF & ON: OFF hides all purchase/coin/skin UI while preservin
   assert((await page.locator('button:has-text("Change Card Skin")').count()) === 1, 'Change Card Skin missing when ON');
   await page.locator('[data-testid="card-close"]').click();
 
-  const homePro = page.locator('[data-testid="home-pro-entry"]');
+  const homePro = page.locator('[data-testid="today-pro"]');
   await homePro.waitFor({ timeout: 8000 });
-  assert(/Apex Pro/i.test(await homePro.innerText()) && /30 scans a day/.test(await homePro.innerText()), `home entry: ${await homePro.innerText()}`);
+  assert(/Apex Pro/i.test(await homePro.innerText()), `home entry: ${await homePro.innerText()}`);
   await homePro.click();
   await page.locator('[data-testid="pro-paywall"] [data-testid="pw-mock"]').waitFor({ timeout: 8000 });
   await page.screenshot({ path: 'docs/ui-migration/visual-diff/pro/home-entry-paywall.png' });
   await page.keyboard.press('Escape');
   await page.locator('[data-testid="pro-paywall"]').waitFor({ state: 'detached', timeout: 5000 });
   await page.screenshot({ path: 'docs/ui-migration/visual-diff/pro/home-entry.png' });
-  await page.click('[data-testid="header-gear"]');
+  await openSettingsUi(page);
   await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
   assert((await page.locator('[data-testid="settings-membership"]').count()) === 0, 'old membership row shown with billing on');
   const row = page.locator('[data-testid="settings-pro"]');
@@ -2373,7 +2393,7 @@ test('monetisation OFF & ON: OFF hides all purchase/coin/skin UI while preservin
   await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === true, null, { timeout: 5000 });
   await page.evaluate(() => window.useApexStore.setState({ user: { ...window.useApexStore.getState().user, isPremium: false } }));
   await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === true, null, { timeout: 3000 });
-  assert((await page.locator('[data-testid="home-pro-entry"]').count()) === 0, 'Home still offers Pro to a Pro user');
+  assert((await page.locator('[data-testid="today-pro"]').count()) === 0, 'Home still offers Pro to a Pro user');
   await page.keyboard.press('Escape');
   await pw.waitFor({ state: 'detached', timeout: 5000 });
   // 4. an expired row is not Pro
@@ -2413,8 +2433,9 @@ test('feed (D43): opening the Feed tab loads the posts from the server', async (
   await sleep(2000); // the start-up load has happened; empty it again to prove the tab load
   await page.evaluate(() => window.useApexStore.setState({ feedPosts: [] }));
   const before = calls.filter(c => c.table === 'posts' && c.method === 'GET').length;
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('map'));
   await sleep(21000); // past the 20 s gap
-  await page.evaluate(() => window.useApexStore.getState().setActiveTab('social'));
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('home')); // D54: the feed is on Home
   await page.waitForFunction(id => window.useApexStore.getState().feedPosts.some(p => p.id === id), POST, { timeout: 8000 });
   assert(calls.filter(c => c.table === 'posts' && c.method === 'GET').length > before, 'opening the Feed did not fetch posts');
   await page.locator('text=apex_rival').first().waitFor({ timeout: 5000 });
@@ -2522,7 +2543,7 @@ test('moderation (A2): report shows success only after the server saved it; bloc
   await page.waitForSelector('[data-testid="mod-success"]', { state: 'detached', timeout: 5000 });
   assert(await page.evaluate(them => window.useApexStore.getState().user.blockedUsers.includes(them) && window.useApexStore.getState().feedPosts.length === 0, THEM), 'block not applied on the phone');
   await page.evaluate(() => window.useApexStore.getState().setActiveTab('home'));
-  await page.click('[data-testid="header-gear"]');
+  await openSettingsUi(page);
   await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
   await page.click('button:has-text("Blocked users")');
   await page.waitForSelector('text=@apex_rival', { timeout: 5000 });
@@ -2572,7 +2593,7 @@ test('moderation queue (A3): admin only; hide / suspend go to the server; suspen
   }, [id]);
   const openSettings = async () => {
     await page.evaluate(() => window.useApexStore.getState().setActiveTab('home'));
-    await page.click('[data-testid="header-gear"]');
+    await openSettingsUi(page);
     await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
   };
   const closeSettings = async () => {
@@ -2858,7 +2879,7 @@ test('back button (D37): previous tab, Home from a deep tab, "press again" on Ho
   // a sheet closes first, the tab stays
   await page.evaluate(() => window.useApexStore.getState().setActiveTab('home'));
   await sleep(150);
-  await page.click('button[aria-label^="Daily streak"]');
+  await page.click('[data-testid="today-streak"]');
   await page.locator('[role="dialog"]').first().waitFor({ timeout: 5000 });
   await back();
   await page.locator('[role="dialog"]').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => { });
@@ -3143,7 +3164,7 @@ test('account deletion (L1): server failure keeps you signed in with a message; 
     const s = window.useApexStore;
     s.setState({ user: { ...s.getState().user, id: me } });
   }, ME);
-  await page.click('[data-testid="header-gear"]');
+  await openSettingsUi(page);
   await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
   await page.locator('button:has-text("Delete account")').click();
   const body = await page.locator('#settings-delete-title').locator('xpath=..').innerText();
@@ -3672,7 +3693,7 @@ test('discovery + age gate (returning accounts): Sign In has no age prompt & ski
 
 // Scans left (plan 2026-12-11): the server's count (get_my_scan_quota) and caps (get_app_config) on Home, the
 // out-of-scans screen (plans for a free user, none for Pro), the 30/10 copy while scan_tiers_live is off.
-test('scans left (2026-12-11): Home line from the server; 0 → out-of-scans with plans (free) / without (Pro day, month); tiers off unchanged', async ({ page, errors }) => {
+test('scans left (2026-12-11, D54): Today Scans card from the server; 0 → out-of-scans with plans (free) / without (Pro day, month); tiers off unchanged', async ({ page, errors }) => {
   await page.addInitScript(() => {
     localStorage.setItem('apex.proBilling', '1');
     localStorage.setItem('apex.monetization', '1');
@@ -3701,18 +3722,34 @@ test('scans left (2026-12-11): Home line from the server; 0 → out-of-scans wit
     s.getState().setActiveTab('home');
   }, ME);
   await reload();
-  const lineText = () => page.locator('[data-testid="scans-left-text"]').innerText();
-  // 1. free, 2 of 5 used: "3 scans left today"; the Pro row names the server's caps
-  await page.waitForSelector('[data-testid="scans-left"]', { timeout: 8000 });
-  assert((await lineText()) === '3 scans left today', `line: ${await lineText()}`);
+  // D54: the count is the Today strip's Scans card; its sheet has the line and the Pro copy (at 0 the card opens out-of-scans)
+  const card = () => page.locator('[data-testid="today-scans"]').innerText();
+  const sheetText = async () => {
+    await page.locator('[data-testid="today-scans"]').click();
+    await page.waitForSelector('[data-testid="sheet-scans"] [data-testid="scans-left-text"]', { timeout: 5000 });
+    return { line: await page.locator('[data-testid="scans-left-text"]').innerText(), pro: await page.locator('[data-testid="sheet-scans-pro"]').innerText() };
+  };
+  const closeSheet = async () => {
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-testid="sheet-scans"]', { state: 'detached', timeout: 5000 });
+  };
+  const proCopy = () => page.evaluate(async () => {
+    const [{ scanCopy }, { useAppConfig }] = await Promise.all([import('/src/features/scans/scanQuota.ts'), import('/src/features/update/appConfigClient.ts')]);
+    return scanCopy(useAppConfig.getState().config).homeProEntry;
+  });
+  // 1. free, 2 of 5 used: "3 scans left today"; the Pro line names the server's caps
+  await page.waitForSelector('[data-testid="today-scans"]', { timeout: 8000 });
+  assert(/Scans left\s+3\s+today/.test(await card()), `card: ${await card()}`);
   assert(calls.some(c => c.table === 'rpc/get_my_scan_quota'), 'the count was not read from get_my_scan_quota');
-  const proRow = await page.locator('[data-testid="home-pro-entry"]').innerText();
-  assert(/20 scans a day instead of 5/.test(proRow) && !/30|10/.test(proRow), `home Pro row: ${proRow}`);
+  const t1 = await sheetText();
+  assert(t1.line === '3 scans left today', `line: ${t1.line}`);
+  assert(/20 scans a day instead of 5/.test(t1.pro) && !/30|10/.test(t1.pro), `sheet Pro line: ${t1.pro}`);
   await page.screenshot({ path: 'docs/ui-migration/visual-diff/scans/home-3-left.png' });
+  await closeSheet();
   // 2. free, all 5 used: the line says when it resets and opens the out-of-scans screen with plans
   quota = free(5);
   await reload();
-  await page.waitForFunction(() => document.querySelector('[data-testid="scans-left-text"]')?.textContent?.startsWith('No scans left today · resets in'), null, { timeout: 5000 });
+  await page.waitForFunction(() => /Scans left\s*0\s*Resets in/.test(document.querySelector('[data-testid="today-scans"]')?.innerText || ''), null, { timeout: 5000 });
   await page.screenshot({ path: 'docs/ui-migration/visual-diff/scans/home-0-left.png' });
   // window 8: the scanner's gate (store → scanLimit.ts) follows the server, not the phone's count (0 used locally)
   const gate = () => page.evaluate(async () => {
@@ -3734,7 +3771,7 @@ test('scans left (2026-12-11): Home line from the server; 0 → out-of-scans wit
   await page.locator('[data-testid="oos-ok"]').click();
   await page.waitForSelector('[data-testid="out-of-scans-layer"]', { state: 'detached', timeout: 5000 });
   assert((await page.locator('[data-testid="dev-scan-limit-root"]').count()) === 0, 'OK did not close ScanLimitPaywall');
-  await page.locator('[data-testid="scans-left"]').click();
+  await page.locator('[data-testid="today-scans"]').click();
   await page.waitForSelector('[data-testid="out-of-scans"]', { timeout: 8000 });
   assert((await page.locator('[data-testid="oos-title"]').innerText()) === "You're out of scans for today", 'free title');
   const freeLine = await page.locator('[data-testid="oos-line"]').innerText();
@@ -3750,8 +3787,8 @@ test('scans left (2026-12-11): Home line from the server; 0 → out-of-scans wit
   // 3. Pro at the day cap: when it resets, no upsell
   quota = { is_pro: true, used: 20, cap: 20, remaining: 0, used_month: 120, month_cap: 300, remaining_month: 180, resets_at: iso(tomorrow), month_resets_at: iso(nextMonth) };
   await reload();
-  await page.waitForFunction(() => document.querySelector('[data-testid="scans-left-text"]')?.textContent?.startsWith('No scans left today'), null, { timeout: 5000 });
-  await page.locator('[data-testid="scans-left"]').click();
+  await page.waitForFunction(() => /Scans left\s*0\s*Resets in/.test(document.querySelector('[data-testid="today-scans"]')?.innerText || ''), null, { timeout: 5000 });
+  await page.locator('[data-testid="today-scans"]').click();
   await page.waitForSelector('[data-testid="out-of-scans"]', { timeout: 8000 });
   assert(/^Pro: 20 a day · resets in/.test(await page.locator('[data-testid="oos-line"]').innerText()), 'Pro day line');
   assert((await page.locator('[data-testid="oos-get-pro"]').count()) === 0, 'Pro was offered Pro');
@@ -3761,8 +3798,8 @@ test('scans left (2026-12-11): Home line from the server; 0 → out-of-scans wit
   // 4. Pro with the month used up: the month is the limit
   quota = { ...quota, used: 3, remaining: 0, used_month: 300, remaining_month: 0 };
   await reload();
-  await page.waitForFunction(() => document.querySelector('[data-testid="scans-left-text"]')?.textContent?.startsWith('No scans left this month · resets on'), null, { timeout: 5000 });
-  await page.locator('[data-testid="scans-left"]').click();
+  await page.waitForFunction(() => /Scans left\s*0\s*Resets in/.test(document.querySelector('[data-testid="today-scans"]')?.innerText || ''), null, { timeout: 5000 });
+  await page.locator('[data-testid="today-scans"]').click();
   await page.waitForSelector('[data-testid="out-of-scans"]', { timeout: 8000 });
   assert((await page.locator('[data-testid="oos-title"]').innerText()) === "You're out of scans this month", 'Pro month title');
   assert(/^300 scans a month · resets on /.test(await page.locator('[data-testid="oos-line"]').innerText()), 'Pro month line');
@@ -3771,20 +3808,25 @@ test('scans left (2026-12-11): Home line from the server; 0 → out-of-scans wit
   // 5. Pro with plenty left, month tighter than the day: "12 scans left this month"
   quota = { ...quota, used: 2, remaining: 12, used_month: 288, remaining_month: 12 };
   await reload();
-  await page.waitForFunction(() => document.querySelector('[data-testid="scans-left-text"]')?.textContent === '12 scans left this month', null, { timeout: 5000 });
+  await page.waitForFunction(() => /Scans left\s*12\s*this month/.test(document.querySelector('[data-testid="today-scans"]')?.innerText || ''), null, { timeout: 5000 });
+  const t5 = await sheetText();
+  assert(t5.line === '12 scans left this month', `line: ${t5.line}`);
+  await closeSheet();
   const gPro = await gate();
   assert(gPro.can === true && gPro.left === 12, `scanner gate, Pro 12 left this month: ${JSON.stringify(gPro)}`);
   // 6. a cap changed on the server: the copy follows it
   cfg = { ...cfg, scan_cap_free_daily: 3 };
   quota = { ...free(1), cap: 3, remaining: 2 };
   await reload();
-  await page.waitForFunction(() => document.querySelector('[data-testid="scans-left-text"]')?.textContent === '2 scans left today', null, { timeout: 5000 });
-  assert(/20 scans a day instead of 3/.test(await page.locator('[data-testid="home-pro-entry"]').innerText()), 'Pro row did not follow the server cap');
+  await page.waitForFunction(() => /Scans left\s*2\s*today/.test(document.querySelector('[data-testid="today-scans"]')?.innerText || ''), null, { timeout: 5000 });
+  const t6 = await sheetText();
+  assert(t6.line === '2 scans left today' && /20 scans a day instead of 3/.test(t6.pro), `cap change: ${JSON.stringify(t6)}`);
+  await closeSheet();
   // 7. tiers off: no line, today's copy (30 / 10)
   cfg = { ...cfg, scan_tiers_live: false };
   await reload();
-  await page.waitForSelector('[data-testid="scans-left"]', { state: 'detached', timeout: 5000 });
-  assert(/30 scans a day instead of 10/.test(await page.locator('[data-testid="home-pro-entry"]').innerText()), 'tiers off: old copy not shown');
+  await page.waitForSelector('[data-testid="today-scans"]', { state: 'detached', timeout: 5000 });
+  assert(/30 scans a day instead of 10/.test(await proCopy()), 'tiers off: old copy not used');
   const gOff = await gate();
   assert(gOff.left === 10 - gOff.localUsed, `tiers off: the scanner did not go back to the local 10: ${JSON.stringify(gOff)}`);
   // 8. a guest: no count requested, no line
@@ -3794,7 +3836,167 @@ test('scans left (2026-12-11): Home line from the server; 0 → out-of-scans wit
   await reload();
   await sleep(300);
   assert(calls.filter(c => c.table === 'rpc/get_my_scan_quota').length === before, 'a guest asked for a server count');
-  assert((await page.locator('[data-testid="scans-left"]').count()) === 0, 'a guest sees a server count');
+  assert((await page.locator('[data-testid="today-scans"]').count()) === 0, 'a guest sees a server count');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { viewport: { width: 375, height: 812 } } });
+
+// ── D54 navigation map, P2: feed-first Home, post detail, inbox, search, tab scroll ──
+// FIXTURE server answers (offline, local route stub): 4 posts by 3 spotters (U(1) is your friend), 2 chats, a search,
+// 120 rank points this week, older pages on request. No photos (photo licence rule): media are local paths.
+const homeFixture = async (page, { older = [] } = {}) => {
+  const me = '00000000-0000-4000-8000-0000000000a1';
+  const U = n => `00000000-0000-4000-8000-0000000000b${n}`;
+  const prof = { 1: { id: U(1), username: 'night_racer', avatar_url: null, level: 14 }, 2: { id: U(2), username: 'v12_hunter', avatar_url: null, level: 8 }, 3: { id: U(3), username: 'nightowl_cars', avatar_url: null, level: 3 } };
+  const row = (i, who, model, mins) => ({ id: `00000000-0000-4000-8000-00000000c${String(i).padStart(3, '0')}`, user_id: U(who), caption: `FIXTURE caption ${i}`, likes_count: i, comments_count: 0, created_at: new Date(Date.now() - mins * 60000).toISOString(), media_type: 'image', media_url: '/__fixture__/p.jpg', thumbnail_url: null, profiles: prof[who], garage: { id: `g${i}`, make: 'Fixture', model, rarity: 'rare', image_url: '', city: 'London', country: 'UK', horsepower: 600, top_speed_kmh: 320 } });
+  const posts = [row(1, 1, 'One', 12), row(2, 2, 'Two', 95), row(3, 3, 'Three', 300), row(4, 1, 'Four', 900)];
+  const olderRows = older.map((n, i) => row(100 + i, 2, `Older ${n}`, 2000 + i * 10));
+  const calls = [];
+  await page.route('**/rest/v1/**', async route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const table = url.pathname.split('/rest/v1/')[1];
+    const q = decodeURIComponent(url.search);
+    calls.push({ table, q, method: req.method() });
+    const json = body => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, body: JSON.stringify(body) });
+    if (table === 'conversation_members' && q.includes(`user_id=eq.${me}`)) return json([{ conversation_id: 'c1' }, { conversation_id: 'c2' }]);
+    if (table === 'conversation_members') return json([{ conversation_id: 'c1', user_id: U(1) }, { conversation_id: 'c2', user_id: U(2) }]);
+    if (table === 'messages' && req.method() === 'HEAD') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', 'content-range': '*/2' } });
+    if (table === 'messages' && q.includes('conversation_id=in')) return json([
+      { conversation_id: 'c1', sender_id: U(1), content: 'FIXTURE newest', created_at: new Date(Date.now() - 20 * 60000).toISOString(), read_at: null },
+      { conversation_id: 'c1', sender_id: U(1), content: 'FIXTURE older', created_at: new Date(Date.now() - 25 * 60000).toISOString(), read_at: null },
+      { conversation_id: 'c2', sender_id: me, content: 'FIXTURE mine', created_at: new Date(Date.now() - 2 * 86400000).toISOString(), read_at: null },
+    ]);
+    if (table === 'profiles' && q.includes('ilike')) return json([{ id: U(1), username: 'night_racer', avatar_url: null, level: 14, city: 'London' }]);
+    if (table === 'profiles') return json([prof[1], prof[2]]);
+    if (table === 'economy_ledger') return json([{ amount: 25 }, { amount: 60 }, { amount: 35 }]);
+    if (table === 'friend_requests') return json([{ sender_id: me, receiver_id: U(1) }]);
+    if (table === 'posts' && q.includes('created_at=lt')) return json(olderRows);
+    if (table === 'posts' && q.includes('user_id=in')) return json(posts.filter(p => p.user_id === U(1)));
+    if (table === 'posts' && q.includes('select=id,caption&')) return json([...posts, ...olderRows].map(p => ({ id: p.id, caption: p.caption })));
+    if (table === 'posts') return json(posts);
+    return json(req.method() === 'GET' ? [] : null);
+  });
+  await bootApp(page);
+  await page.evaluate(m => {
+    localStorage.setItem(`apex_last_streak_popup_${m}`, new Date().toDateString());
+    const s = window.useApexStore.getState();
+    window.useApexStore.setState({ user: { ...s.user, id: m, username: 'fixture_spotter', streakDays: 4, streakLastAt: new Date().toISOString() }, feedPosts: [] });
+    return s.fetchFeedPosts();
+  }, me);
+  await page.evaluate(() => { window.useApexStore.getState().setActiveTab('map'); });
+  await page.evaluate(() => { window.useApexStore.getState().setActiveTab('home'); });
+  await page.waitForSelector('[data-testid="today-strip"]', { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="feed-caption"]').length >= 4, null, { timeout: 10000 });
+  return { me, U, calls };
+};
+
+test('home (D54): header search, bell, messages; Today strip cards in order, each opens its sheet; "+120 RP" from your ledger', async ({ page, errors }) => {
+  await homeFixture(page);
+  const cards = await page.locator('[data-testid="today-strip"] > button').evaluateAll(bs => bs.map(b => b.dataset.testid));
+  assert(cards.join(',').startsWith('today-streak,') && cards.includes('today-spotlight') && cards.includes('today-quests') && cards.at(-1) !== 'today-streak', `strip: ${cards.join(',')}`);
+  assert(cards.indexOf('today-week') > cards.indexOf('today-quests'), `"This week" is not after Quests: ${cards.join(',')}`);
+  if (cards.includes('today-pro')) assert(cards.at(-1) === 'today-pro', `Apex Pro is not last: ${cards.join(',')}`);
+  await page.waitForFunction(() => (document.querySelector('[data-testid="today-week"]')?.textContent || '').includes('+120 RP'), null, { timeout: 5000 });
+  for (const [card, sheet] of [['today-spotlight', 'sheet-spotlight'], ['today-quests', 'sheet-quests'], ['today-week', 'sheet-week']]) {
+    await page.locator(`[data-testid="${card}"]`).click();
+    await page.waitForSelector(`[data-testid="${sheet}"]`, { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(`[data-testid="${sheet}"]`, { state: 'detached', timeout: 5000 });
+  }
+  // quests: the Daily spotlight plus at most 3 (not the whole pool)
+  await page.locator('[data-testid="today-quests"]').click();
+  await page.waitForSelector('[data-testid="sheet-quests"]', { timeout: 5000 });
+  const questRows = await page.locator('[data-testid="sheet-quests"] [data-testid="quest-row"]').count();
+  assert(questRows <= 3, `quests sheet lists ${questRows} quests`);
+  await page.keyboard.press('Escape');
+  // week sheet → Leaderboard layer
+  await page.locator('[data-testid="today-week"]').click();
+  await page.locator('[data-testid="sheet-week"] button:has-text("Leaderboard")').click();
+  await page.waitForSelector('[data-testid="layer-rank-board"]', { timeout: 8000 });
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { viewport: { width: 375, height: 812 } } });
+
+test('home feed (D54): For you pages older posts at the end, then "You\'re all caught up"; Friends shows only friends; an old Feed jump lights Home', async ({ page, errors }) => {
+  const { calls } = await homeFixture(page, { older: [1, 2, 3] });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="feed-caption"]').length >= 7, null, { timeout: 10000 });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.locator('text=You\'re all caught up').waitFor({ timeout: 8000 });
+  assert(calls.some(c => c.table === 'posts' && c.q.includes('created_at=lt')), 'no older page was asked for');
+  // a store refresh keeps the paged posts
+  await page.evaluate(async () => { const s = window.useApexStore.getState(); await s.fetchFeedPosts(); const m = await import('/src/features/feed/feedPages.ts'); m.keepPagedPosts(); });
+  assert((await page.evaluate(() => window.useApexStore.getState().feedPosts.length)) >= 7, 'a refresh dropped the paged posts');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator('[role="tab"]:has-text("Friends")').click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="feed-caption"]').length === 2, null, { timeout: 8000 });
+  const handles = await page.locator('[data-testid="home-feed"] button:has-text("@")').evaluateAll(bs => [...new Set(bs.map(b => b.textContent.trim()))]);
+  assert(handles.length === 1 && handles[0] === '@night_racer', `Friends tab: ${handles.join(',')}`);
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('social'));
+  await page.waitForSelector('[data-testid="home-feed"]', { timeout: 5000 });
+  assert((await page.locator('nav[aria-label="Main Navigation"] button[aria-label="Home"]').getAttribute('aria-selected')) === 'true' || (await page.locator('nav[aria-label="Main Navigation"] button[aria-label="Home"][aria-current]').count()) === 1, 'Home is not lit for an old Feed jump');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { viewport: { width: 375, height: 812 } } });
+
+test('post detail (D54): a caption opens the post (back top left); Comments opens the sheet; Escape closes the sheet first, then the post', async ({ page, errors }) => {
+  await homeFixture(page);
+  await page.locator('[data-testid="feed-caption"]').first().click();
+  await page.waitForSelector('[data-testid="layer-post"][data-settled] [data-testid="post-detail"]', { timeout: 8000 });
+  const back = await page.locator('[data-testid="layer-post-back"]').boundingBox();
+  assert(back && back.x < 60 && back.y < 120, `back is not top left: ${JSON.stringify(back)}`);
+  await page.locator('[data-testid="post-comments"]').click();
+  await page.locator('text=/comments/i').first().waitFor({ timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await sleep(400);
+  assert((await page.locator('[data-testid="layer-post"]').count()) === 1, 'Escape on the comments sheet closed the post too');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="layer-post"]', { state: 'detached', timeout: 5000 });
+  // the comment count opens the post with the sheet
+  await page.evaluate(async () => { const m = await import('/src/features/social/socialLayers.ts'); m.openPost(window.useApexStore.getState().feedPosts[0].id, true); });
+  await page.waitForSelector('[data-testid="layer-post"] [data-testid="post-detail"]', { timeout: 8000 });
+  await page.locator('[data-testid="layer-post-back"]').click({ force: true }).catch(() => {});
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { viewport: { width: 375, height: 812 } } });
+
+test('inbox and search (D54): the paper-plane lists your chats newest first with unread; a row opens the chat; search finds a spotter and opens the profile', async ({ page, errors }) => {
+  await homeFixture(page);
+  await page.waitForSelector('[data-testid="header-inbox-dot"]', { timeout: 8000 });
+  await page.locator('[data-testid="header-inbox"]').click();
+  await page.waitForSelector('[data-testid="inbox"][data-status="ready"]', { timeout: 8000 });
+  const rows = await page.locator('[data-testid="inbox-row"]').allInnerTexts();
+  assert(rows.length === 2 && /night_racer/.test(rows[0]) && /FIXTURE newest/.test(rows[0]) && /v12_hunter/.test(rows[1]), `inbox rows: ${JSON.stringify(rows)}`);
+  assert((await page.locator('[data-testid="inbox-unread"]').first().innerText()) === '2', 'unread count');
+  await page.locator('[data-testid="inbox-row"]').first().click();
+  await page.waitForSelector('[data-testid="chat"]', { timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="chat"]', { state: 'detached', timeout: 5000 });
+  await page.waitForSelector('[data-testid="inbox"]', { timeout: 5000 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="layer-inbox"]', { state: 'detached', timeout: 5000 });
+  await page.locator('[data-testid="header-search"]').click();
+  await page.waitForSelector('[data-testid="layer-search"][data-settled]', { timeout: 8000 });
+  await page.locator('[data-testid="search-input"]').fill('n');
+  await sleep(500);
+  assert((await page.locator('[data-testid="search-row"]').count()) === 0, 'one letter searched');
+  await page.locator('[data-testid="search-input"]').fill('night');
+  await page.waitForSelector('[data-testid="search-row"]', { timeout: 5000 });
+  await page.locator('[data-testid="search-row"]').first().click();
+  await page.waitForSelector('[data-testid="public-profile"]', { timeout: 8000 });
+  assert(errors.filter(e => !/public profile|get_public_profile/i.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { viewport: { width: 375, height: 812 } } });
+
+test('tabs (D54): Home keeps its scroll while you visit Map; tapping the active tab again scrolls to the top', async ({ page, errors }) => {
+  await homeFixture(page);
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await sleep(300);
+  const before = await page.evaluate(() => window.scrollY);
+  await page.locator('nav[aria-label="Main Navigation"] button[aria-label="Map"]').click();
+  await sleep(800);
+  await page.locator('nav[aria-label="Main Navigation"] button[aria-label="Home"]').click();
+  await page.waitForFunction(b => Math.abs(window.scrollY - b) < 4, before, { timeout: 5000 }).catch(() => {});
+  const after = await page.evaluate(() => window.scrollY);
+  assert(before > 100 && Math.abs(after - before) < 4, `Home scroll not kept: ${before} → ${after}`);
+  await page.locator('nav[aria-label="Main Navigation"] button[aria-label="Home"]').click();
+  await page.waitForFunction(() => window.scrollY === 0, null, { timeout: 5000 });
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 }, { context: { viewport: { width: 375, height: 812 } } });
 
@@ -3814,7 +4016,7 @@ try {
     const ctx = await env.newContext(t.opts.context ?? {});
     const page = await ctx.newPage();
     const errors = [];
-    page.on('console', m => m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text()) && errors.push(m.text()));
+    page.on('console', m => m.type() === 'error' && !/Failed to load resource|ERR_FAILED|Error fetching feed posts: TypeError: Failed to fetch/.test(m.text()) && errors.push(m.text()));
     page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
     const startedAt = Date.now();
     try {

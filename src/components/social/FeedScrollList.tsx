@@ -27,6 +27,18 @@ import { THEME } from '../../utils/designTokens';
 import { isNewUiEnabled } from '../../ui/flags';
 import { preloadShareSheet, requestPostShare } from '../../features/share/shareBridge';
 
+/** D54: "Just now", "12m", "3h", "2d", then "3 Dec" (the store passes the server's ISO time through). */
+export function postTime(at: string | undefined, now: number = Date.now()): string {
+  const t = at ? Date.parse(at) : NaN;
+  if (!Number.isFinite(t)) return at || 'Just now';
+  const min = Math.floor((now - t) / 60000);
+  if (min < 1) return 'Just now';
+  if (min < 60) return `${min}m`;
+  if (min < 24 * 60) return `${Math.floor(min / 60)}h`;
+  if (min < 7 * 24 * 60) return `${Math.floor(min / 1440)}d`;
+  return new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' });
+}
+
 interface FeedScrollListProps {
   posts: FeedPost[];
   onOpenCardDetail: (card: CarCard) => void;
@@ -34,6 +46,10 @@ interface FeedScrollListProps {
   onOpenScanner: () => void;
   onOpenProfile?: (userId: string, username: string) => void;
   onFindFriends?: () => void;
+  /** D54: inside a page that scrolls itself (Home, post detail): no own scroll box. */
+  inline?: boolean;
+  /** D54: the caption / "View all comments" open the post's detail screen. */
+  onOpenPost?: (post: FeedPost) => void;
 }
 
 export const FeedScrollList: React.FC<FeedScrollListProps> = ({
@@ -42,7 +58,9 @@ export const FeedScrollList: React.FC<FeedScrollListProps> = ({
   onOpenComments,
   onOpenScanner,
   onOpenProfile,
-  onFindFriends
+  onFindFriends,
+  inline,
+  onOpenPost
 }) => {
   const { user, friends, sendFriendRequest } = useApexStore();
   // D41: likes are saved on the server (the store's own toggle only changed the phone)
@@ -107,7 +125,7 @@ export const FeedScrollList: React.FC<FeedScrollListProps> = ({
   }
 
   return (
-    <div className="w-full h-full overflow-y-auto select-none font-apex-ui">
+    <div className={inline ? 'w-full select-none font-apex-ui' : 'w-full h-full overflow-y-auto select-none font-apex-ui'}>
       <div className="max-w-md mx-auto divide-y divide-white/[0.06]">
         {effectivePosts.map((post) => (
           <FeedPostCard
@@ -118,6 +136,7 @@ export const FeedScrollList: React.FC<FeedScrollListProps> = ({
             onOpenCardDetail={onOpenCardDetail}
             onOpenComments={onOpenComments}
             onOpenProfile={onOpenProfile}
+            onOpenPost={onOpenPost}
             toggleLikePost={toggleLikePost}
             deletePost={deletePost}
             sendFriendRequest={sendFriendRequest}
@@ -151,6 +170,7 @@ interface FeedPostCardProps {
   onOpenCardDetail: (card: CarCard) => void;
   onOpenComments: (post: FeedPost) => void;
   onOpenProfile?: (userId: string, username: string) => void;
+  onOpenPost?: (post: FeedPost) => void;
   toggleLikePost: (postId: string) => void;
   deletePost: (postId: string) => void;
   sendFriendRequest: (username: string) => Promise<any>;
@@ -164,6 +184,7 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
   onOpenCardDetail,
   onOpenComments,
   onOpenProfile,
+  onOpenPost,
   toggleLikePost,
   deletePost,
   sendFriendRequest,
@@ -270,7 +291,7 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
                   <MapPin className="w-2.5 h-2.5" /> {post.card.city} ·
                 </>
               )}
-              {post.createdAt || 'Just now'}
+              {postTime(post.createdAt)}
             </span>
           </div>
         </div>
@@ -401,7 +422,11 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
 
       {/* ─── CAPTION (CAR TITLE + TEXT) ─── */}
       {(post.card || post.caption) && (
-        <div className="px-3 pt-1 text-xs text-[var(--apex-muted)] leading-snug">
+        <div
+          className={`px-3 pt-1 text-xs text-[var(--apex-muted)] leading-snug${onOpenPost ? ' cursor-pointer' : ''}`}
+          data-testid="feed-caption"
+          onClick={onOpenPost ? () => onOpenPost(post) : undefined}
+        >
           {post.card && (
             <span className="font-bold text-[var(--apex-text)] mr-1.5">
               {post.card.make} {post.card.model}
@@ -432,7 +457,7 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
       {/* ─── VIEW ALL COMMENTS LINK ─── */}
       {commentsCount > 0 && (
         <button
-          onClick={() => onOpenComments(post)}
+          onClick={() => (onOpenPost ? onOpenPost(post) : onOpenComments(post))}
           className="block px-3 pt-1.5 text-[11px] text-[var(--apex-muted)] hover:text-[var(--apex-muted)] transition-colors"
         >
           View all {commentsCount} comment{commentsCount === 1 ? '' : 's'}

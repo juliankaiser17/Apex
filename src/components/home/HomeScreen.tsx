@@ -8,7 +8,6 @@ import { hapticTap } from '../../utils/haptics';
 import { MasteryTierModal } from './MasteryTierModal';
 import { TimedQuestConfirmModal } from './TimedQuestConfirmModal';
 import { HomeHeader } from './HomeHeader';
-import { LazyAppHeader } from '../../features/header/lazy';
 import { isNewUiEnabled } from '../../ui/flags';
 import { HeroCardCarousel } from './HeroCardCarousel';
 import { THEME } from '../../utils/designTokens';
@@ -77,7 +76,21 @@ const QuestTicket: React.FC<{
   );
 };
 
+// D54 (navigation map): the new UI's Home is feed-first; this file keeps the old Home for NEW_UI off.
+const HomeFeedScreen = React.lazy(() => import('../../features/home/HomeFeedScreen'));
+
 export const HomeScreen: React.FC = () => {
+  if (isNewUiEnabled()) {
+    return (
+      <React.Suspense fallback={null}>
+        <HomeFeedScreen />
+      </React.Suspense>
+    );
+  }
+  return <OldHomeScreen />;
+};
+
+const OldHomeScreen: React.FC = () => {
   const dailyQuests = useApexStore(s => s.dailyQuests);
   const dailyMissions = useApexStore(s => s.dailyMissions);
   const setScannerOpen = useApexStore(s => s.setScannerOpen);
@@ -128,21 +141,11 @@ export const HomeScreen: React.FC = () => {
 
   return (
     <div className="relative flex-1 w-full font-apex-ui" style={{ background: THEME.bg, color: THEME.text }}>
-      {isNewUiEnabled() ? (
-        <React.Suspense fallback={null}>
-          <LazyAppHeader
-            pinTriggerRef={heroInfoRef}
-            pinnedTitle={pinnedHeroName}
-            onPinnedTitleClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          />
-        </React.Suspense>
-      ) : (
-        <HomeHeader
-          pinTriggerRef={heroInfoRef}
-          pinnedTitle={pinnedHeroName}
-          onPinnedTitleClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        />
-      )}
+      <HomeHeader
+        pinTriggerRef={heroInfoRef}
+        pinnedTitle={pinnedHeroName}
+        onPinnedTitleClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      />
 
       <div className="relative pb-40 px-5 space-y-7" style={{ zIndex: 1 }}>
         {/* ─── LEVEL (D49): a plain row, big text, thin black bar ─── */}

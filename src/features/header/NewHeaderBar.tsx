@@ -6,11 +6,10 @@
  */
 import { useApexStore } from '../../store/useApexStore';
 import { HeaderBar } from '../../components/common/HeaderBar';
-import { FeedHeader } from './AppHeader';
 
 export default function NewHeaderBar() {
   const tab = useApexStore(s => s.activeTab);
-  if (tab === 'social') return <FeedHeader />;
+  if (tab === 'social' || tab === 'home') return null; // D54: Home (and the old Feed tab) draw their own header
   if (tab === 'profile') return null;
   return <HeaderBar />;
 }

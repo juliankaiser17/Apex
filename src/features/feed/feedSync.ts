@@ -6,10 +6,17 @@
  * Nothing loads while the Feed is not open (no extra traffic for people who never open it).
  */
 import { useApexStore } from '../../store/useApexStore';
+import { isNewUiEnabled } from '../../ui/flags';
+import { keepPagedPosts, resetFeedPages } from './feedPages';
+
+// D54: in the new UI the feed is part of Home (and the old Feed tab shows Home)
+const feedOpen = (tab: string) => tab === 'social' || (tab === 'home' && isNewUiEnabled());
 
 const MIN_GAP_MS = 20000;
 let last = 0;
 let started = false;
+let bootTimer: ReturnType<typeof setTimeout> | null = null;
+let inflight: Promise<void> | null = null;
 
 function maybeLoad() {
   const now = Date.now();
@@ -18,15 +25,38 @@ function maybeLoad() {
   if (!(empty && now - last >= 3000) && !stale) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   last = now;
-  void useApexStore.getState().fetchFeedPosts().catch(() => {});
+  const p = useApexStore.getState().fetchFeedPosts().then(keepPagedPosts, () => {});
+  inflight = p;
+  void p.finally(() => {
+    if (inflight === p) inflight = null;
+  });
+}
+
+/**
+ * Tests only (e2e bootApp): run the start-up load now instead of after its delay, wait for it, then forget it, so a
+ * test that seeds posts right after start is not overwritten and later tab rules behave as on a fresh start.
+ */
+export async function settleFeedSync(): Promise<void> {
+  if (bootTimer) {
+    clearTimeout(bootTimer);
+    bootTimer = null;
+    maybeLoad();
+  }
+  while (inflight) await inflight;
+  last = 0;
 }
 
 export function startFeedSync(): void {
   if (started) return;
   started = true;
-  if (useApexStore.getState().activeTab === 'social') setTimeout(maybeLoad, 1500);
+  if (feedOpen(useApexStore.getState().activeTab))
+    bootTimer = setTimeout(() => {
+      bootTimer = null;
+      maybeLoad();
+    }, 1500);
   useApexStore.subscribe((state, prev) => {
-    if (state.activeTab !== 'social') return;
-    if (prev.activeTab !== 'social' || state.user?.id !== prev.user?.id) maybeLoad();
+    if (state.user?.id !== prev.user?.id) resetFeedPages();
+    if (!feedOpen(state.activeTab)) return;
+    if (!feedOpen(prev.activeTab) || state.user?.id !== prev.user?.id) maybeLoad();
   });
 }

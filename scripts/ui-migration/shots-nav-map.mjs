@@ -112,6 +112,16 @@ try {
   if (PHASE === 'p2') {
     const ME = '00000000-0000-4000-8000-0000000000a1';
     const U = n => `00000000-0000-4000-8000-0000000000b${n}`;
+    // a plain grey placeholder (no photo: photo licence rule)
+    const PH = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="#e9e9e7"/><path d="M150 360h300l-30-60h-70l-40-40h-90l-40 50z" fill="none" stroke="#bdbdba" stroke-width="6"/><circle cx="210" cy="365" r="28" fill="none" stroke="#bdbdba" stroke-width="6"/><circle cx="400" cy="365" r="28" fill="none" stroke="#bdbdba" stroke-width="6"/></svg>');
+    const prof = { 1: { id: U(1), username: 'night_racer', avatar_url: null, level: 14 }, 2: { id: U(2), username: 'v12_hunter', avatar_url: null, level: 8 }, 3: { id: U(3), username: 'nightowl_cars', avatar_url: null, level: 3 } };
+    const row = (i, who, make, model, rarity, caption, mins) => ({ id: `00000000-0000-4000-8000-00000000c00${i}`, user_id: U(who), caption, likes_count: 3 * i, comments_count: i - 1, created_at: new Date(Date.now() - mins * 60000).toISOString(), media_type: 'image', media_url: PH, thumbnail_url: null, profiles: prof[who], garage: { id: `g${i}`, make, model, rarity, image_url: '', city: 'London', country: 'UK', horsepower: 600, top_speed_kmh: 320 } });
+    const POSTS = [
+      row(1, 1, 'Ferrari', 'F40', 'mythic', 'Parked outside the museum this morning', 12),
+      row(2, 2, 'Porsche', '911 GT3 RS', 'legendary', 'Weissach package, finally caught one', 95),
+      row(3, 3, 'BMW', 'M3 CS', 'epic', null, 300),
+      row(4, 1, 'Audi', 'RS6 Avant', 'rare', 'Family wagon', 900),
+    ];
     // canned server answers (offline: nothing leaves the machine)
     await page.route('**/rest/v1/**', async route => {
       const req = route.request();
@@ -131,29 +141,21 @@ try {
       if (table === 'profiles') return json([{ id: U(1), username: 'night_racer', avatar_url: null, level: 14 }, { id: U(2), username: 'v12_hunter', avatar_url: null, level: 8 }]);
       if (table === 'economy_ledger') return json([{ amount: 25 }, { amount: 60 }, { amount: 35 }]);
       if (table === 'friend_requests') return json([{ sender_id: ME, receiver_id: U(1) }]);
-      if (table === 'posts') return json([]);
+      if (table === 'posts' && q.includes('created_at=lt')) return json([]);
+      if (table === 'posts' && q.includes('user_id=in')) return json(POSTS.filter(p => p.user_id === U(1)));
+      if (table === 'posts' && q.includes('select=id,caption&')) return json(POSTS.map(p => ({ id: p.id, caption: p.caption })));
+      if (table === 'posts') return json(POSTS);
       return json(req.method() === 'GET' ? [] : null);
     });
-    await page.evaluate(([me, u1, u2, u3]) => {
+    await page.evaluate(([me]) => {
       localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
       const s = window.useApexStore.getState();
-      // a plain grey placeholder (no photo: photo licence rule)
-      const ph = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="#e9e9e7"/><path d="M150 360h300l-30-60h-70l-40-40h-90l-40 50z" fill="none" stroke="#bdbdba" stroke-width="6"/><circle cx="210" cy="365" r="28" fill="none" stroke="#bdbdba" stroke-width="6"/><circle cx="400" cy="365" r="28" fill="none" stroke="#bdbdba" stroke-width="6"/></svg>');
-      const card = (make, model, rarity) => ({ id: `fc-${model}`, cardNumber: '#APX-1', make, model, rarity, rarityScore: 80, horsepower: 600, topSpeedKmH: 320, imageUrl: '', city: 'London', country: 'UK' });
-      const post = (i, user, c, caption, mins) => ({ id: `00000000-0000-4000-8000-00000000c00${i}`, user, mediaType: 'image', mediaUrl: ph, card: c, caption, likesCount: 3 * i, commentsCount: i - 1, isLiked: false, createdAt: new Date(Date.now() - mins * 60000).toISOString() });
-      const a = { id: u1, username: 'night_racer', avatarUrl: '', level: 14 };
-      const b = { id: u2, username: 'v12_hunter', avatarUrl: '', level: 8 };
-      const c = { id: u3, username: 'nightowl_cars', avatarUrl: '', level: 3 };
       window.useApexStore.setState({
         user: { ...s.user, id: me, username: 'nightshift_spotter', streakDays: 4, streakLastAt: new Date().toISOString() },
-        feedPosts: [
-          post(1, a, card('Ferrari', 'F40', 'mythic'), 'Parked outside the museum this morning', 12),
-          post(2, b, card('Porsche', '911 GT3 RS', 'legendary'), 'Weissach package, finally caught one', 95),
-          post(3, c, card('BMW', 'M3 CS', 'epic'), null, 300),
-          post(4, a, card('Audi', 'RS6 Avant', 'rare'), 'Family wagon', 900),
-        ],
+        feedPosts: [],
       });
-    }, [ME, U(1), U(2), U(3)]);
+      return s.fetchFeedPosts();
+    }, [ME]);
     await page.evaluate(() => Promise.all([
       import('/src/features/update/appConfigClient.ts').then(m => m.useAppConfig.setState(st => ({ config: { ...st.config, scanTiersLive: true } }))),
       import('/src/features/scans/scanQuotaClient.ts').then(m => m.useScanQuota.setState({ quota: { cap: 10, used: 7, remaining: 3, resetsAt: new Date(Date.now() + 5 * 3600000).toISOString(), isPro: false, monthCap: null, remainingMonth: null, monthResetsAt: new Date().toISOString() } })),

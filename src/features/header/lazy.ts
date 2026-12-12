@@ -6,13 +6,10 @@
 import { lazy } from 'react';
 import { isNewUiEnabled } from '../../ui/flags';
 
-const loadHeader = () => import('./AppHeader');
 const loadBar = () => import('./NewHeaderBar');
 
 if (isNewUiEnabled()) {
-  void loadHeader();
   void loadBar();
 }
 
-export const LazyAppHeader = lazy(() => loadHeader().then(m => ({ default: m.AppHeader })));
 export const LazyNewHeaderBar = lazy(loadBar);
