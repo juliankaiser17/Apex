@@ -353,6 +353,47 @@ try {
     await shot(page, 'settings-at-privacy');
   }
 
+  if (PHASE === 'p5') {
+    // Map: "My map", search top right; a nearby car → pin sheet; Hunts nearby only with the Hunts flag (dev switch)
+    const AT = { latitude: 51.5074, longitude: -0.1278 };
+    await ctx.grantPermissions(['geolocation']);
+    await ctx.setGeolocation(AT);
+    const seed = () => page.evaluate(at => {
+      const s = window.useApexStore.getState();
+      const garage = s.garage.slice(0, 8).map((c, i) => ({ ...c, id: `near-${i}`, latApprox: at.latitude + 0.0006 * (i + 1), lngApprox: at.longitude + 0.0005 * (i % 3), createdAt: new Date(Date.now() - (i + 1) * 3600e3).toISOString() }));
+      window.useApexStore.setState({ user: { ...s.user, latitude: at.latitude, longitude: at.longitude, city: 'London' }, garage, feedPosts: [] });
+    }, AT);
+    await seed();
+    await tab('map');
+    await page.waitForSelector('[data-testid="map-title"]', { timeout: 15000 });
+    await sleep(2500);
+    check('Map title "My map", search top right, no World toggle', (await page.locator('[data-testid="map-title"]').innerText()) === 'My map' && (await page.locator('[data-testid="map-search"]').count()) === 1 && (await page.locator('text=/World|coming soon/i').count()) === 0);
+    check('no Hunts button with Hunts off', (await page.locator('[data-testid="map-hunts"]').count()) === 0);
+    await shot(page, 'map');
+    await page.locator('[data-testid="nb-toggle"]').click();
+    await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="half"]', { timeout: 5000 });
+    await sleep(500);
+    await page.locator('[data-testid="nb-row"]').first().click();
+    await page.waitForSelector('[data-testid="map-pin-sheet"]', { timeout: 5000 });
+    await sleep(800);
+    const ob = await page.locator('[data-testid="map-pin-open"]').boundingBox();
+    const nb = await page.locator('nav[aria-label="Main Navigation"]').boundingBox();
+    check('pin sheet: Open card above the tab bar', !!ob && !!nb && (ob.y + ob.height <= nb.y || (await page.locator('[data-testid="map-pin-open"]').evaluate(e => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e; }))));
+    await shot(page, 'pin-sheet');
+    await page.keyboard.press('Escape');
+    await sleep(500);
+    // Hunts on (dev switch): the floating button
+    await page.evaluate(() => localStorage.setItem('apex.devHunts', '1'));
+    await tab('home');
+    await sleep(500);
+    await tab('map');
+    await page.waitForSelector('[data-testid="map-hunts"]', { timeout: 10000 });
+    await sleep(1500);
+    check('Hunts nearby shows with Hunts on', (await page.locator('[data-testid="map-hunts"]').innerText()).includes('Hunts nearby'));
+    await shot(page, 'map-hunts-on');
+    await page.evaluate(() => localStorage.removeItem('apex.devHunts'));
+  }
+
   if (PHASE === 'p7') {
     // the real reveal (component fixture, the scanner is not opened), its actions, the save question, and the story image
     await page.evaluate(async () => {

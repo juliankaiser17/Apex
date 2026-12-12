@@ -17,7 +17,12 @@ import { sharingCopy, useLocationSharing } from '../../features/privacy/location
 import { useOwnSpots } from '../../features/privacy/ownSpots';
 import { loadFriendCard, loadFriendSpots, useFriendSpots, type FriendSpot } from '../../features/map/friendSpots';
 import { ModerationModal } from '../moderation/ModerationModal';
-import { visibleHunts } from '../../features/hunts/huntsFlag';
+import { huntsEnabled, visibleHunts } from '../../features/hunts/huntsFlag';
+import MapPinSheet from '../../features/map/MapPinSheet';
+
+// D54 (navigation map): the new UI's Map is "My map" (the World toggle waits for Update 2), city search top right,
+// a pin opens a bottom sheet, "Hunts nearby" floats only while Hunts are on. No "coming soon" anywhere.
+const mapCopy = { title: 'My map', search: 'Search a city', hunts: 'Hunts nearby' } as const;
 import { mapTiles } from '../../features/map/mapProvider';
 
 const TILES = mapTiles();
@@ -268,6 +273,8 @@ export const MapScreen: React.FC = () => {
   const [selectedPin, setSelectedPin] = useState<MapSpotPin | null>(null);
   const [reportPin, setReportPin] = useState<MapSpotPin | null>(null);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [huntsRequest, setHuntsRequest] = useState(0);
+  const newUi = isNewUiEnabled();
   const [selectedCity, setSelectedCity] = useState<CityLocation | null>(null);
   const [gtaAnimationPhase, setGtaAnimationPhase] = useState<'ascent' | 'pan' | 'descent' | null>(null);
   const [recenterTarget, setRecenterTarget] = useState<{ lat: number; lng: number; zoom?: number; timestamp: number } | null>(null);
@@ -581,7 +588,8 @@ export const MapScreen: React.FC = () => {
                     }
                   }}
                 >
-                  <Popup className="dark-popup">
+                  {/* new UI: the pin opens MapPinSheet instead of this popup */}
+                  {!newUi && <Popup className="dark-popup">
                     <div
                       onClick={() => handleOpenSpotCard(spot)}
                       className="p-2.5 text-[#080808] font-apex-ui cursor-pointer hover:bg-[#F0EBE3] rounded-lg transition-colors"
@@ -597,7 +605,7 @@ export const MapScreen: React.FC = () => {
                         {spot.friendName ? `@${spot.friendName.replace(/^@/, '')} · ` : ''}Spotted in {spot.city} · {spot.isOwn ? 'your spot' : 'approx. area'}
                       </span>
                     </div>
-                  </Popup>
+                  </Popup>}
                 </Marker>
               </React.Fragment>
             );
@@ -634,6 +642,31 @@ export const MapScreen: React.FC = () => {
 
       {/* Top Search & Back Button Bar */}
       <div className="absolute top-[52px] left-4 right-4 z-40 max-w-md mx-auto flex flex-col gap-2.5 pointer-events-auto font-apex-ui">
+        {newUi ? (
+          // a tab: no back button; title left, the screen's action (city search) top right; same 48 px row height
+          <div className="flex items-center gap-2 h-12" data-testid="map-header">
+            <div className="flex-1 min-w-0 flex flex-col justify-center px-3 h-12 rounded-full self-start" style={{ background: 'var(--apex-card)', border: `1px solid ${THEME.line}`, maxWidth: 'calc(100% - 56px)', width: 'fit-content' }}>
+              <h1 data-testid="map-title" className="text-[16px] font-semibold leading-tight truncate" style={{ color: THEME.text }}>{mapCopy.title}</h1>
+              <span data-testid="map-place" className="text-[12px] leading-tight truncate" style={{ color: THEME.muted }}>
+                {selectedCity ? selectedCity.name : (user.city || '')}
+              </span>
+            </div>
+            <span className="flex-1" />
+            <button
+              type="button"
+              data-testid="map-search"
+              aria-label={mapCopy.search}
+              onClick={() => {
+                sounds.playTargetLock();
+                setSearchModalOpen(true);
+              }}
+              className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-transform cursor-pointer"
+              style={{ background: 'var(--apex-card)', border: `1px solid ${THEME.line}`, color: THEME.text }}
+            >
+              <Search className="w-[18px] h-[18px]" />
+            </button>
+          </div>
+        ) : (
         <div className="flex items-center gap-2">
           <button
             onClick={() => {
@@ -661,6 +694,7 @@ export const MapScreen: React.FC = () => {
             </span>
           </button>
         </div>
+        )}
 
         {/* Location sharing switch (A2; D19 A, D22): who can see where you spotted a car, saved on your account and
             applied by the server (migration 2026-11-20_location_sharing.sql). Exact is not offered (D19). */}
@@ -729,8 +763,21 @@ export const MapScreen: React.FC = () => {
         onSelectCity={handleSelectCity}
       />
 
-      {/* BUTTON 1: Location Radar / City Search Modal Button */}
-      <button
+      {/* BUTTON 1: Location Radar / City Search Modal Button (old UI; the new UI's search is top right) */}
+      {newUi && huntsEnabled() && (
+        <button
+          type="button"
+          data-testid="map-hunts"
+          onClick={() => { sounds.playTargetLock(); setSelectedPin(null); setHuntsRequest(n => n + 1); }}
+          className="absolute z-30 h-12 px-4 rounded-full flex items-center gap-2 pointer-events-auto active:scale-95 transition-transform cursor-pointer text-[14px] font-semibold"
+          style={{ bottom: 272, right: 16, background: 'var(--apex-card)', border: `1px solid ${THEME.line}`, color: THEME.text }}
+        >
+          <Flame className="w-[18px] h-[18px]" />
+          {mapCopy.hunts}
+          {activeHunts.length > 0 && <span data-testid="map-hunts-count" style={{ color: THEME.muted }}>{activeHunts.length}</span>}
+        </button>
+      )}
+      {!newUi && <button
         onClick={() => {
           sounds.playTargetLock();
           setSearchModalOpen(true);
@@ -740,7 +787,7 @@ export const MapScreen: React.FC = () => {
         title="Search Global Cities & Radars"
       >
         <Globe className="w-5 h-5" style={{ color: THEME.text }} />
-      </button>
+      </button>}
 
       {/* BUTTON 2: Recenter GPS Live Location Button */}
       <button
@@ -768,8 +815,26 @@ export const MapScreen: React.FC = () => {
         />
       )}
 
-      {/* Pin Tap Detail Bottom Sheet */}
-      {selectedPin && (
+      {/* D54: the new UI's pin preview is a real bottom sheet (drag handle, Escape / back) */}
+      {newUi && (
+        <MapPinSheet
+          pin={selectedPin}
+          onClose={() => setSelectedPin(null)}
+          onOpen={() => {
+            if (!selectedPin) return;
+            handleOpenSpotCard(selectedPin);
+            setSelectedPin(null);
+          }}
+          onReport={selectedPin && !selectedPin.isOwn && selectedPin.ownerId ? () => setReportPin(selectedPin) : undefined}
+          hunt={activeMatchingHunt ? {
+            mine: Boolean(activeMatchingHunt.creatorId === user.id || garage.some(c => c.id === activeMatchingHunt.cardId)),
+            onOpen: () => { setSelectedPin(null); openHuntModal(activeMatchingHunt); },
+          } : null}
+        />
+      )}
+
+      {/* Pin Tap Detail Bottom Sheet (old UI) */}
+      {!newUi && selectedPin && (
         <div className="absolute bottom-20 left-4 right-4 z-40 max-w-md mx-auto bg-[var(--apex-surface)]/95 border border-[var(--apex-line)] hover:border-[var(--apex-text)] rounded-xl p-4 transition-all pointer-events-auto">
           <div
             onClick={() => {
@@ -863,6 +928,7 @@ export const MapScreen: React.FC = () => {
               if (pin.lat && pin.lng) setRecenterTarget({ lat: pin.lat, lng: pin.lng, zoom: 16, timestamp: Date.now() });
             }}
             onOpenHunt={hunt => openHuntModal(hunt)}
+            huntsRequest={huntsRequest}
           />
         </React.Suspense>
       )}

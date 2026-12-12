@@ -11,6 +11,7 @@ import { animate, motion, useDragControls, useMotionValue, type PanInfo } from '
 import type { Hunt } from '../../types/apex';
 import { UiRoot, tokens } from '../../ui';
 import { pushLayer } from '../../ui/overlayStack';
+import { huntsEnabled } from '../hunts/huntsFlag';
 import { NEAR_KM, applyFilter, buildRows, distanceKm, nearbyCopy as t, snapAfterDrag, snapHeights, tierLabel, type Filter, type NearbyRow, type Snap, type SpotLike } from './nearbyData';
 import './nearby.css';
 
@@ -22,9 +23,12 @@ export interface NearbySheetProps<S extends SpotLike> {
   place?: string | null;
   onSelectSpot: (spot: S) => void;
   onOpenHunt: (hunt: Hunt) => void;
+  /** D54 "Hunts nearby": each new value opens the sheet at full with the Hunts filter (only while Hunts are on). */
+  huntsRequest?: number;
 }
 
-const FILTERS: Filter[] = ['all', 'hunts', 'legendary', 'epic', 'rare', 'uncommon', 'common'];
+// the Hunts chip only while Hunts are on (A4: no Hunt screen, pin, banner or row otherwise)
+const FILTERS_ALL: Filter[] = ['all', 'hunts', 'legendary', 'epic', 'rare', 'uncommon', 'common'];
 const ORDER: Snap[] = ['peek', 'half', 'full'];
 const tween = { duration: 0.25, ease: [0.2, 0.8, 0.2, 1] as const };
 
@@ -35,7 +39,8 @@ const Silhouette = ({ color }: { color: string }) => (
   </svg>
 );
 
-export default function NearbySheet<S extends SpotLike>({ spots, hunts, me, place, onSelectSpot, onOpenHunt }: NearbySheetProps<S>) {
+export default function NearbySheet<S extends SpotLike>({ spots, hunts, me, place, onSelectSpot, onOpenHunt, huntsRequest = 0 }: NearbySheetProps<S>) {
+  const FILTERS = useMemo(() => (huntsEnabled() ? FILTERS_ALL : FILTERS_ALL.filter(f => f !== 'hunts')), []);
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [areaH, setAreaH] = useState(0);
@@ -66,6 +71,13 @@ export default function NearbySheet<S extends SpotLike>({ spots, hunts, me, plac
     return () => a.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snap, heights.full, heights.half]);
+
+  // "Hunts nearby" (D54): open at full on the Hunts filter
+  useEffect(() => {
+    if (!huntsRequest || !huntsEnabled()) return;
+    setFilter('hunts');
+    setSnap('full');
+  }, [huntsRequest]);
 
   // Escape / Android back collapse one step (overlay stack), only while expanded
   useEffect(() => (snap === 'peek' ? undefined : pushLayer(() => setSnap(s => ORDER[Math.max(0, ORDER.indexOf(s) - 1)]))), [snap]);

@@ -2092,6 +2092,52 @@ test('map sheet (F08, item 8b): peek → half → full → peek by dragging; fli
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 }, { context: { geolocation: AT, permissions: ['geolocation'] } });
 
+// D54 Map: "My map", no back button and no World toggle, city search top right; a nearby car opens the pin sheet (photo,
+// car, rarity, whose spot, Open card), back closes it; "Hunts nearby" and the Hunts chip only while Hunts are on, and the
+// button opens the sheet at full on the Hunts filter.
+test('map (D54): "My map" + search top right; pin → bottom sheet, back closes; "Hunts nearby" only with the Hunts flag', async ({ page, errors }) => {
+  await bootApp(page);
+  await seedNearby(page, 8, false);
+  assert((await page.locator('[data-testid="map-title"]').innerText()) === 'My map', 'title');
+  assert((await page.locator('[title="Back to Home"], [title="Search Global Cities & Radars"]').count()) === 0, 'old back / globe buttons');
+  assert((await page.locator('text=/World|coming soon/i').count()) === 0, 'World toggle or "coming soon" shown');
+  const sb = await page.locator('[data-testid="map-search"]').boundingBox();
+  assert(sb && sb.x + sb.width > 375 - 40 && sb.y < 140 && sb.height >= 44, `search not top right: ${JSON.stringify(sb)}`);
+  // Hunts off: no button, no chip
+  assert((await page.locator('[data-testid="map-hunts"]').count()) === 0, 'Hunts nearby shown with Hunts off');
+  await page.locator('[data-testid="nb-toggle"]').click();
+  await page.locator('[data-testid="nb-toggle"]').click();
+  await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="full"]');
+  assert((await page.locator('.nb-chip:has-text("Hunts")').count()) === 0, 'Hunts chip shown with Hunts off');
+  // a car → the pin sheet
+  await page.locator('[data-testid="nb-row"]').first().click();
+  const sheet = page.locator('[data-testid="map-pin-sheet"]');
+  await sheet.waitFor({ timeout: 5000 });
+  assert((await page.locator('.ui-sheet-handle').count()) >= 1, 'no drag handle');
+  assert((await sheet.locator('[data-testid="map-pin-title"]').innerText()).length > 2 && /^(Common|Uncommon|Rare|Epic|Legendary|Mythic)$/.test(await sheet.locator('[data-testid="map-pin-rarity"]').innerText()), 'car / rarity');
+  assert((await sheet.locator('[data-testid="map-pin-owner"]').innerText()) === 'Your spot', `owner: ${await sheet.locator('[data-testid="map-pin-owner"]').innerText()}`);
+  await page.goBack(); // Android back
+  await page.waitForSelector('[data-testid="map-pin-sheet"]', { state: 'detached', timeout: 3000 });
+  assert((await page.evaluate(() => window.useApexStore.getState().activeTab)) === 'map', 'back left the Map');
+  // Open card opens the card detail
+  await page.waitForSelector('[data-testid="nearby-sheet"]', { timeout: 5000 });
+  if ((await page.locator('[data-testid="nearby-sheet"]').getAttribute('data-snap')) === 'peek') await page.locator('[data-testid="nb-toggle"]').click();
+  await page.locator('[data-testid="nb-row"]').first().click();
+  await page.locator('[data-testid="map-pin-open"]').click();
+  await page.waitForFunction(() => !!window.useApexStore.getState().selectedCardForDetail, null, { timeout: 5000 });
+  await page.evaluate(() => window.useApexStore.getState().setSelectedCardForDetail(null));
+  // Hunts on: the button shows and opens the sheet at full on the Hunts filter
+  await enableDevHunts(page);
+  await seedNearby(page, 8);
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('home'));
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('map'));
+  await page.locator('[data-testid="map-hunts"]').click({ timeout: 10000 });
+  await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="full"]', { timeout: 3000 });
+  assert((await page.locator('.nb-chip[aria-checked="true"]').textContent()).trim() === 'Hunts', 'Hunts filter not picked'); // innerText is upper-cased by CSS
+  assert((await page.locator('[data-testid="nb-hunt"]').count()) === 1 && (await page.locator('[data-testid="nb-row"]').count()) === 0, 'Hunts rows');
+  assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { geolocation: AT, permissions: ['geolocation'] } });
+
 // Legal sprint A6: the OpenStreetMap credit is shown clearly and never covered (it used to sit under the Nearby sheet).
 test('map credit (A6): the OpenStreetMap credit is visible and uncovered at 320×640, 375×812 and 430×932', async ({ page }) => {
   await bootApp(page);
@@ -2143,9 +2189,10 @@ test('map sheet (F08): rows, coarse times, filters, a car opens its spot on the 
   await chip('All').click();
   // a car: the sheet makes way for its spot card on the map
   await sh.locator('[data-testid="nb-row"]').first().click();
-  await page.waitForSelector('text=VIEW 3D CARD', { timeout: 5000 });
+  await page.waitForSelector('[data-testid="map-pin-sheet"] [data-testid="map-pin-open"]', { timeout: 5000 });
   assert((await page.locator('[data-testid="nearby-sheet"]').count()) === 0, 'sheet still shown over the spot card');
-  await page.locator('button:has-text("CLOSE")').click();
+  await page.keyboard.press('Escape'); // D54: the pin sheet closes like every sheet
+  await page.waitForSelector('[data-testid="map-pin-sheet"]', { state: 'detached', timeout: 3000 });
   await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="peek"]', { timeout: 5000 });
   // a hunt opens the hunt
   await page.locator('[data-testid="nb-toggle"]').click();
@@ -2193,7 +2240,8 @@ test('map sheet follow-ups (owner 2026-11-20): an empty list rests at peek; a se
   // a searched city far away: distances and the count are around it, and the count names it
   await seedNearby(page, 8, false);
   assert((await page.locator('[data-testid="nb-count"]').innerText()) === '8 within 3 km', 'count around you');
-  await page.locator('button:has-text("London")').first().click(); // the Map's search field shows your city
+  assert((await page.locator('[data-testid="map-place"]').innerText()) === 'London', 'the Map header names your city');
+  await page.locator('[data-testid="map-search"]').click(); // D54: city search top right
   await page.locator('div.cursor-pointer:has-text("Tokyo")').first().click();
   await page.waitForFunction(() => document.querySelector('[data-testid="nb-count"]')?.textContent === '0 within 3 km of Tokyo', null, { timeout: 8000 });
   await page.locator('[data-testid="nb-toggle"]').click();
@@ -2973,11 +3021,13 @@ test('map (D36): a friend\'s public spot shows with their name; their Hidden spo
   assert(gq.query.includes('latitude=not.is.null') && gq.query.includes('scanned_at=gte.') && !gq.query.includes('image_url'), `public point only, recent, no photo column: ${gq.query}`);
   assert((await page.locator('.custom-pin').count()) === 1, `pins: ${await page.locator('.custom-pin').count()}`);
   await page.locator('.custom-pin').first().click();
-  const popup = page.locator('.leaflet-popup-content');
+  const popup = page.locator('[data-testid="map-pin-sheet"]');
   await popup.waitFor({ timeout: 5000 });
   const text = await popup.innerText();
-  assert(/@fast_friend/.test(text) && /approx\. area/.test(text) && /Friend GT/.test(text), `popup: ${text}`);
-  await popup.locator('div').first().click();
+  assert(/@fast_friend/.test(text) && /approx\. area/.test(text) && /Friend GT/.test(text), `pin sheet: ${text}`);
+  assert((await page.locator('.leaflet-popup-content').count()) === 0, 'the old Leaflet popup is still drawn');
+  assert((await popup.locator('[data-testid="map-report-spot"]').count()) === 1, "a friend's spot can be reported from the sheet");
+  await popup.locator('[data-testid="map-pin-open"]').click();
   await page.waitForFunction(() => window.useApexStore.getState().selectedCardForDetail?.imageUrl === '/__fixture__/friend.jpg', null, { timeout: 5000 });
   assert(calls.some(c => c.table === 'garage' && c.query.includes(`id=eq.${CARD}`)), 'the full card was not loaded on tap');
   assert(errors.filter(e => !/friend\.jpg|Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
