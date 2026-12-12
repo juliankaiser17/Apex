@@ -37,7 +37,7 @@ export function Row({ title, desc, children }: { title: string; desc?: string; c
   );
 }
 
-export function ProfileSection() {
+export function ProfileSection({ editing = false }: { editing?: boolean } = {}) {
   const user = useApexStore(s => s.user);
   const updateUserProfile = useApexStore(s => s.updateUserProfile);
   const setSettingsModalOpen = useApexStore(s => s.setSettingsModalOpen);
@@ -63,7 +63,7 @@ export function ProfileSection() {
 
   return (
     <>
-      <SectionLabel>{t.profile}</SectionLabel>
+      {!editing && <SectionLabel>{t.profile}</SectionLabel>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 6 }}>
         {/* D3: the profile card opens your own Profile (the app's `profile` tab); Settings closes first. */}
         <button
@@ -71,6 +71,7 @@ export function ProfileSection() {
           aria-label={t.viewProfile}
           data-testid="settings-avatar"
           className="ui-display ui-press"
+          disabled={editing}
           onClick={() => {
             setSettingsModalOpen(false);
             setActiveTab('profile');

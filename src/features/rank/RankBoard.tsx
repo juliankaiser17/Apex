@@ -15,7 +15,8 @@ import { rankLabel } from './rankMath';
 import { useMyRankView, useRank } from './rankClient';
 import './rank.css';
 
-const SCOPES: RankScope[] = ['global', 'country', 'city', 'friends'];
+// D54 map order: Friends · City · Country · Global (Global stays the first one shown)
+const SCOPES: RankScope[] = ['friends', 'city', 'country', 'global'];
 
 function RankSub({ rank, tier }: { rank: RankRow['rank']; tier: RankRow['tier'] }) {
   if (!rank || !tier) return <>{t.unranked}</>;

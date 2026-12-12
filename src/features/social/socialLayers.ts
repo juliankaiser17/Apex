@@ -1,7 +1,7 @@
 /**
  * Full-screen social layers, opened from anywhere (navigation map, owner 2026-12-11; DECISIONS D54). One stack,
  * drawn by SocialLayerHost.tsx (mounted once in App, new UI only): another user's profile, a chat, the messages
- * inbox, spotter search, a post, the rank ladder, the leaderboard, and Friends · Requests.
+ * inbox, spotter search, a post, the rank ladder, the leaderboard, Friends · Requests, All stats and Edit profile.
  *
  * Rules: back is top left on every layer; Android back / Escape close the top one (each layer registers with the
  * overlay stack). Opening a layer that is already in the stack (same kind and key) closes everything above it instead
@@ -23,7 +23,9 @@ export type SocialLayer =
   | { kind: 'post'; postId: string; comments?: boolean }
   | { kind: 'ladder' }
   | { kind: 'rankBoard' }
-  | { kind: 'friends' };
+  | { kind: 'friends' }
+  | { kind: 'stats' }
+  | { kind: 'editProfile' };
 
 export type StackedLayer = SocialLayer & { id: number };
 
@@ -69,3 +71,5 @@ export const openPost = (postId: string, comments = false) => openLayer({ kind: 
 export const openLadder = () => openLayer({ kind: 'ladder' });
 export const openRankBoard = () => openLayer({ kind: 'rankBoard' });
 export const openFriends = () => openLayer({ kind: 'friends' });
+export const openAllStats = () => openLayer({ kind: 'stats' });
+export const openEditProfile = () => openLayer({ kind: 'editProfile' });

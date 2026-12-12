@@ -5,19 +5,20 @@
  * - avatar overlapping the cover, no glow (D52); @handle, driver title, what you wrote (D10), level and XP line;
  * - Direction A's rank plate (badge, rank, season, rank points, ladder bar with the "you are here" tick); it opens the
  *   rank ladder and replaces the old XP "Rank" button;
- * - stats without boxes (Spots · Cards · Streak, Followers when known); Edit profile;
- * - rarest finds as photo tiles; badges; posts.
+ * - stats without boxes (Spots · Cards · Streak, Followers when known) → All stats; Edit profile → its screen;
+ * - "n Friends" by the handle → Friends · Requests; the plate → rank ladder → Leaderboard (D54);
+ * - rarest finds as photo tiles; posts (a post opens its detail screen). Badges moved to All stats (D54).
  * D49: black and white, Manrope, the yellow only for the tick. Uses store state plus the rank client (rankClient.ts).
  */
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Award, Crown, Flag, Flame, Globe, Target, Zap, type LucideIcon } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
-import type { FeedPost } from '../../types/apex';
 import { Avatar, Button, Skeleton, UiRoot } from '../../ui';
 import { featureFlags } from '../../ui/flags';
 import { PostTile } from './PostTile';
-import { BADGE_PREVIEW, buildProfileView, fetchFollowerCount, profileCopy as t } from './profileData';
+import { buildProfileView, fetchFollowerCount, profileCopy as t } from './profileData';
+import { fetchFriendIds } from '../friends/friendsData';
+import { openAllStats, openEditProfile, openFriends, openLadder, openPost } from '../social/socialLayers';
 import { ProfileCover, RareTiles, coverCard } from './RareTiles';
 import { RankPlate } from '../rank/RankPlate';
 import { notifyRank, useMyRankView, useRank } from '../rank/rankClient';
@@ -28,12 +29,7 @@ import { loadProfilePrivacy, useProfilePrivacy } from '../privacy/profilePrivacy
 import './profile.css';
 import '../rank/rank.css';
 
-// Old overlays that keep their functions until they are rebuilt (badge showcase; post comments). Loaded on first use.
-const BadgesModal = lazy(() => import('../../components/profile/BadgesModal').then(m => ({ default: m.BadgesModal })));
-const CommentsModal = lazy(() => import('../../components/social/CommentsModal').then(m => ({ default: m.CommentsModal })));
-const RankLadderScreen = lazy(() => import('../rank/RankLadderScreen'));
-
-const BADGE_ICONS: Record<string, LucideIcon> = { Target, Zap, Flag, Crown, Flame, Globe };
+export const friendsLine = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'Friend' : 'Friends'}`;
 
 const stroke = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 
@@ -73,10 +69,19 @@ export default function ProfileScreen() {
     };
   }, [signedIn, user.id]);
 
-  const [badgesOpen, setBadgesOpen] = useState(false);
-  const [ladderOpen, setLadderOpen] = useState(false);
-  const closeLadder = useCallback(() => setLadderOpen(false), []);
-  const [openPost, setOpenPost] = useState<FeedPost | null>(null);
+  // D54: your accepted friends, next to the handle (opens Friends · Requests)
+  const [friendCount, setFriendCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!signedIn) {
+      setFriendCount(null);
+      return;
+    }
+    let alive = true;
+    fetchFriendIds(user.id).then(ids => alive && setFriendCount(ids.length), () => alive && setFriendCount(null));
+    return () => {
+      alive = false;
+    };
+  }, [signedIn, user.id]);
 
   const share = async () => {
     const res = await shareNative({ title: 'Apex', text: rankText.shareText(view.handle, rank, STORE_WEB_URL), url: STORE_WEB_URL });
@@ -84,8 +89,6 @@ export default function ProfileScreen() {
     else if (res === 'failed') notifyRank('Could not share');
   };
 
-  const badgeChips = view.unlockedBadges.slice(0, BADGE_PREVIEW);
-  const moreBadges = view.unlockedBadges.length - badgeChips.length;
   const stats = view.stats.map(s => (s.key === 'garage' ? { ...s, label: t.cards } : s));
 
   const icons = (
@@ -129,7 +132,14 @@ export default function ProfileScreen() {
                 </button>
               )}
             </div>
-            <h1 className="pf-handle" data-testid="pf-handle">@{view.handle}</h1>
+            <div className="pf-handle-row">
+              <h1 className="pf-handle" data-testid="pf-handle">@{view.handle}</h1>
+              {friendCount !== null && (
+                <button type="button" className="pf-friends ui-press" data-testid="pf-friends" onClick={openFriends}>
+                  {friendsLine(friendCount)}
+                </button>
+              )}
+            </div>
             <div className="pf-title" data-testid="pf-title">{view.title}</div>
             {/* D10 (owner): what the user wrote themselves, small, only when set. Edited in Edit profile. */}
             {(view.displayName || view.bio || view.dreamCar) && (
@@ -149,8 +159,9 @@ export default function ProfileScreen() {
               <span data-testid="pf-xp">{view.xpText}</span>
             </div>
 
-            <RankPlate view={rank} seasonLine={seasonLine(season)} onOpen={() => setLadderOpen(true)} testId="pf-plate" />
+            <RankPlate view={rank} seasonLine={seasonLine(season)} onOpen={openLadder} testId="pf-plate" />
 
+            <button type="button" className="pf-stats-btn ui-press" data-testid="pf-stats-open" aria-label="All stats" onClick={openAllStats}>
             <dl className="pf-stats" data-testid="pf-stats">
               {stats.map(s => (
                 <div key={s.key} className="pf-stat" data-stat={s.key}>
@@ -167,8 +178,9 @@ export default function ProfileScreen() {
                 </div>
               )}
             </dl>
+            </button>
             <div className="pf-actions">
-              <Button variant="outline" data-testid="pf-edit" onClick={() => setSettingsModalOpen(true)}>{t.editProfile}</Button>
+              <Button variant="outline" data-testid="pf-edit" onClick={openEditProfile}>{t.editProfile}</Button>
             </div>
 
             <section className="pf-sec" aria-labelledby="pf-rarest-h">
@@ -179,27 +191,6 @@ export default function ProfileScreen() {
               {view.rarest.length === 0 ? <p className="pf-empty">{t.noCards}</p> : <RareTiles cards={view.rarest} onOpen={setSelectedCardForDetail} />}
             </section>
 
-            <section className="pf-sec" aria-labelledby="pf-badges-h">
-              <h2 id="pf-badges-h" className="pf-h2" style={{ marginBottom: 10 }}>{t.badges}</h2>
-              {badgeChips.length === 0 && <p className="pf-empty" style={{ marginBottom: 10 }}>{t.noBadges}</p>}
-              <div className="pf-chips">
-                {badgeChips.map(b => {
-                  const Icon = BADGE_ICONS[b.icon] ?? Award;
-                  return (
-                    <button key={b.id} type="button" className="pf-chip ui-press" data-testid="pf-badge" onClick={() => setBadgesOpen(true)}>
-                      <Icon size={14} strokeWidth={1.6} aria-hidden="true" style={{ flex: 'none' }} />
-                      <span>{b.name}</span>
-                    </button>
-                  );
-                })}
-                {(moreBadges > 0 || badgeChips.length === 0) && (
-                  <button type="button" className="pf-chip ui-press" data-testid="pf-badges-all" onClick={() => setBadgesOpen(true)}>
-                    <span>{moreBadges > 0 ? t.moreBadges(moreBadges) : t.allBadges}</span>
-                  </button>
-                )}
-              </div>
-            </section>
-
             <section className="pf-sec" aria-labelledby="pf-posts-h">
               <h2 id="pf-posts-h" className="pf-h2" data-testid="pf-posts-h" style={{ marginBottom: 10 }}>{t.posts(view.posts.length)}</h2>
               {view.posts.length === 0 ? (
@@ -207,7 +198,7 @@ export default function ProfileScreen() {
               ) : (
                 <div className="pf-grid">
                   {view.posts.map(p => (
-                    <PostTile key={p.id} post={p} onOpen={setOpenPost} />
+                    <PostTile key={p.id} post={p} onOpen={post => openPost(post.id)} />
                   ))}
                 </div>
               )}
@@ -217,18 +208,6 @@ export default function ProfileScreen() {
         </div>
       </motion.div>
     </UiRoot>
-      {ladderOpen && (
-        <Suspense fallback={null}>
-          <RankLadderScreen view={rank} onClose={closeLadder} />
-        </Suspense>
-      )}
-      {/* Old overlays render outside the new UI root, so the new tokens and base styles do not restyle them. */}
-      {(badgesOpen || openPost) && (
-        <Suspense fallback={null}>
-          {badgesOpen && <BadgesModal isOpen onClose={() => setBadgesOpen(false)} />}
-          {openPost && <CommentsModal post={openPost} onClose={() => setOpenPost(null)} />}
-        </Suspense>
-      )}
     </>
   );
 }

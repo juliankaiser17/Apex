@@ -3,6 +3,7 @@
  * tier with its minimum rank points (reached: solid; yours: the yellow tick; ahead: muted), "How to earn" from
  * rank_point_rules (the same numbers the server pays), and the season note. Back / Escape / the arrow close it.
  */
+import { openRankBoard } from '../social/socialLayers';
 import { useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { UiRoot } from '../../ui';
@@ -32,6 +33,9 @@ export default function RankLadderScreen({ view, onClose }: { view: RankView; on
             </svg>
           </button>
           <h1 id="rk-ladder-h">Ranks</h1>
+          <button type="button" className="rk-board-link ui-press" data-testid="rank-ladder-board" onClick={openRankBoard}>
+            Leaderboard
+          </button>
         </header>
         <div className="rk-ladder-body">
           {season && (

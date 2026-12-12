@@ -38,7 +38,6 @@ import { hapticImpact, hapticTap } from '../../utils/haptics';
 import { computeAuthoritativeStats } from '../../utils/userStats';
 import { THEME } from '../../utils/designTokens';
 import { onFeedUploadRequest } from '../../features/header/feedUpload';
-import { takePendingSocialSubTab } from '../../features/profile/socialNav';
 import { openFriends, openProfile, openRankBoard } from '../../features/social/socialLayers';
 import { isNewUiEnabled } from '../../ui/flags';
 import { fetchIncomingCount } from '../../features/friends/incomingCount';
@@ -71,8 +70,8 @@ export const SocialScreen: React.FC = () => {
   const cancelFriendRequest = useApexStore(s => s.cancelFriendRequest);
   const setSelectedCardForDetail = useApexStore(s => s.setSelectedCardForDetail);
 
-  // NEW_UI Profile "Rank" opens this screen on a sub-tab (src/features/profile/socialNav.ts); null with NEW_UI off.
-  const [subTab, setSubTab] = useState<'activity' | 'leaderboard' | 'friends' | 'profile'>(() => takePendingSocialSubTab() ?? 'activity');
+  // old UI only (D54: the new UI opens the leaderboard and Friends as layers, socialLayers.ts)
+  const [subTab, setSubTab] = useState<'activity' | 'leaderboard' | 'friends' | 'profile'>('activity');
   const [selectedCard, setSelectedCard] = useState<CarCard | null>(null);
   const [selectedPostForComments, setSelectedPostForComments] = useState<FeedPost | null>(null);
   const [leaderboardFilter, setLeaderboardFilter] = useState<'global' | 'city' | 'country' | 'friends'>('global');

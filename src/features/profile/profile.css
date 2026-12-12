@@ -509,3 +509,119 @@
   font-size: 13px;
   color: var(--text-muted);
 }
+
+/* D54: "n Friends" by the handle; the stats row opens All stats */
+.apex-ui .pf-handle-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+.apex-ui .pf-friends {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 14px var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.apex-ui .pf-stats-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* All stats */
+.apex-ui .st-root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+.apex-ui .st-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.apex-ui .st-h2 {
+  margin: 14px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.apex-ui .st-list {
+  margin: 0;
+}
+.apex-ui .st-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  border-bottom: 1px solid var(--hairline);
+}
+.apex-ui .st-row dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.apex-ui .st-row dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.apex-ui .st-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.apex-ui .st-btn {
+  height: 48px;
+  margin-top: 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 24px;
+  background: transparent;
+  color: var(--text);
+  font: 600 14px var(--font-body);
+  cursor: pointer;
+}
+/* Edit profile */
+.apex-ui .ep-root {
+  padding-top: 4px;
+}
+.apex-ui .ep-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  margin-top: 8px;
+  padding: 10px 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.apex-ui .ep-row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.apex-ui .ep-row-title {
+  font-size: 15px;
+}
+.apex-ui .ep-row-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+}

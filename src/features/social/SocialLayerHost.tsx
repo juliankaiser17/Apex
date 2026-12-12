@@ -24,6 +24,8 @@ const FriendsBoard = lazy(() => import('../friends/FriendsBoard'));
 const InboxScreen = lazy(() => import('../inbox/InboxScreen'));
 const SearchScreen = lazy(() => import('../search/SearchScreen'));
 const PostDetailScreen = lazy(() => import('../post/PostDetailScreen'));
+const AllStatsScreen = lazy(() => import('../profile/AllStatsScreen'));
+const EditProfileScreen = lazy(() => import('../profile/EditProfileScreen'));
 const PostComposerSheet = lazy(loadComposer);
 const ShareSheet = lazy(loadShareSheet);
 
@@ -33,6 +35,8 @@ export const layerCopy = {
   inbox: 'Messages',
   search: 'Search',
   post: 'Post',
+  stats: 'All stats',
+  editProfile: 'Edit profile',
 } as const;
 
 function Ladder({ onClose }: { onClose: () => void }) {
@@ -95,6 +99,18 @@ function Layer({ layer }: { layer: StackedLayer }) {
       return (
         <LayerFrame title={layerCopy.rankBoard} testId="layer-rank-board" onClose={close}>
           <RankBoard onOpenProfile={t => openProfile(t)} />
+        </LayerFrame>
+      );
+    case 'stats':
+      return (
+        <LayerFrame title={layerCopy.stats} testId="layer-stats" onClose={close}>
+          <AllStatsScreen />
+        </LayerFrame>
+      );
+    case 'editProfile':
+      return (
+        <LayerFrame title={layerCopy.editProfile} testId="layer-edit-profile" onClose={close}>
+          <EditProfileScreen onClose={close} />
         </LayerFrame>
       );
     case 'friends':

@@ -348,7 +348,7 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
           />
         ) : (
           <img
-            src={heroUrl}
+            src={heroUrl || undefined}
             alt={post.card?.model || 'Apex Discovery'}
             className="absolute inset-0 w-full h-full object-cover pointer-events-none"
             loading="lazy"

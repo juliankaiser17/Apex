@@ -86,16 +86,16 @@ try {
     check('re-tapping Garage scrolls to the top', top === 0, String(top));
 
     // old jumps into the Feed's sub-tabs → layers
-    await page.evaluate(() => import('/src/features/profile/socialNav.ts').then(m => m.openSocialSubTab('leaderboard')));
+    await page.evaluate(() => import('/src/features/social/socialLayers.ts').then(m => m.openRankBoard()));
     await page.waitForSelector('[data-testid="layer-rank-board"]', { timeout: 8000 });
     await sleep(800);
-    check('openSocialSubTab(leaderboard) opens the Leaderboard layer', (await page.locator('[data-testid="layer-rank-board"] [data-testid="rank-board"]').count()) === 1);
+    check('openRankBoard() opens the Leaderboard layer', (await page.locator('[data-testid="layer-rank-board"] [data-testid="rank-board"]').count()) === 1);
     await shot(page, 'layer-leaderboard');
     await page.keyboard.press('Escape');
     await sleep(500);
     check('Escape closes the layer', (await page.locator('[data-testid="layer-rank-board"]').count()) === 0);
 
-    await page.evaluate(() => import('/src/features/profile/socialNav.ts').then(m => m.openSocialSubTab('friends')));
+    await page.evaluate(() => import('/src/features/social/socialLayers.ts').then(m => m.openFriends()));
     await page.waitForSelector('[data-testid="layer-friends"]', { timeout: 8000 });
     await sleep(800);
     await shot(page, 'layer-friends');
@@ -237,6 +237,90 @@ try {
     await page.locator('[data-testid="search-row"]').first().click();
     await sleep(1500);
     check('a search result opens the profile', (await page.locator('[data-testid="public-profile"]').count()) === 1);
+  }
+
+  if (PHASE === 'p3') {
+    const ME = '00000000-0000-4000-8000-0000000000a1';
+    const U = n => `00000000-0000-4000-8000-0000000000b${n}`;
+    // canned server answers (offline): 3 accepted friends, 1 incoming request, a rank board
+    await page.route('**/rest/v1/**', async route => {
+      const req = route.request();
+      const url = new URL(req.url());
+      const table = url.pathname.split('/rest/v1/')[1];
+      const q = decodeURIComponent(url.search);
+      const json = (body, headers = {}) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', ...headers }, body: JSON.stringify(body) });
+      if (table === 'friend_requests' && q.includes('status=eq.accepted')) return json([{ sender_id: ME, receiver_id: U(1) }, { sender_id: U(2), receiver_id: ME }, { sender_id: ME, receiver_id: U(3) }]);
+      if (table === 'friend_requests') return json([]);
+      if (table === 'follows' && req.method() === 'HEAD') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', 'content-range': '*/12' } });
+      if (table === 'profiles') return json([{ id: U(1), username: 'night_racer', avatar_url: null, level: 14, rank_points: 3200, rank: 'Hunter', rank_tier: 2 }, { id: U(2), username: 'v12_hunter', avatar_url: null, level: 8, rank_points: 1800, rank: 'Spotter', rank_tier: 1 }, { id: U(3), username: 'nightowl_cars', avatar_url: null, level: 3, rank_points: 400, rank: 'Rookie', rank_tier: 3 }]);
+      return json(req.method() === 'GET' ? [] : null);
+    });
+    await page.evaluate(([me]) => {
+      localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+      const s = window.useApexStore.getState();
+      // half of the cards were recorded by the server (Verified); the rest are kept only on this phone
+      const garage = s.garage.map((c, i) => ({ ...c, serverRecorded: i % 2 === 0, city: ['London', 'Paris', 'Milan'][i % 3], country: ['UK', 'France', 'Italy'][i % 3] }));
+      window.useApexStore.setState({ authStatus: 'AUTHENTICATED', user: { ...s.user, id: me, username: 'nightshift_spotter', bio: 'Weekend spotter, mostly London.', streakDays: 4, streakLastAt: new Date().toISOString() }, garage, badges: s.badges.map((b, i) => ({ ...b, isUnlocked: i < 3 })) });
+    }, [ME]);
+    await tab('profile');
+    await page.waitForSelector('[data-testid="new-profile"]', { timeout: 10000 });
+    await page.waitForSelector('[data-testid="pf-friends"]', { timeout: 8000 }).catch(() => {});
+    await sleep(1200);
+    check('"3 Friends" by the handle', ((await page.locator('[data-testid="pf-friends"]').textContent().catch(() => '')) || '').trim() === '3 Friends');
+    check('badges left the Profile', (await page.locator('[data-testid="pf-badge"], [data-testid="pf-badges-all"]').count()) === 0);
+    const icons = await page.locator('.pf-cover-icons button').evaluateAll(bs => bs.map(b => b.getAttribute('aria-label')));
+    check('share + settings top right', icons.at(-1) === 'Settings', icons.join(' | '));
+    await shot(page, 'profile-top');
+    await page.evaluate(() => window.scrollTo(0, 520));
+    await sleep(500);
+    await shot(page, 'profile-scrolled');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await sleep(300);
+
+    await page.locator('[data-testid="pf-friends"]').click();
+    await page.waitForSelector('[data-testid="layer-friends"][data-settled]', { timeout: 8000 });
+    await sleep(800);
+    check('Friends opens Friends · Requests', (await page.locator('[data-testid="layer-friends"] [role="tab"]').count()) === 2);
+    await shot(page, 'friends');
+    await page.locator('[data-testid="layer-friends-back"]').click();
+    await sleep(500);
+
+    await page.locator('[data-testid="pf-plate"]').click();
+    await page.waitForSelector('[data-testid="rank-ladder-board"]', { timeout: 8000 });
+    await sleep(700);
+    await shot(page, 'ladder');
+    await page.locator('[data-testid="rank-ladder-board"]').click();
+    await page.waitForSelector('[data-testid="layer-rank-board"][data-settled]', { timeout: 8000 });
+    await sleep(1000);
+    const scopes = await page.locator('[data-testid="layer-rank-board"] [role="tab"]').allInnerTexts();
+    check('ladder → Leaderboard with Friends / City / Country / Global', scopes.map(s => s.trim().toLowerCase()).join(',') === 'friends,city,country,global', scopes.join(','));
+    await shot(page, 'leaderboard');
+    await page.keyboard.press('Escape');
+    await sleep(400);
+    await page.keyboard.press('Escape');
+    await sleep(500);
+    check('Escape twice goes back to the Profile', (await page.locator('[data-testid="layer-rank-board"], [data-testid="rank-ladder-board"]').count()) === 0);
+
+    await page.locator('[data-testid="pf-stats-open"]').click();
+    await page.waitForSelector('[data-testid="layer-stats"][data-settled] [data-testid="all-stats"]', { timeout: 8000 });
+    await sleep(500);
+    const verified = await page.locator('[data-testid="st-spots"] dd').innerText();
+    await shot(page, 'all-stats-verified');
+    await page.locator('[data-testid="all-stats"] [role="tab"]:has-text("All")').click();
+    await sleep(400);
+    const all = await page.locator('[data-testid="st-spots"] dd').innerText();
+    check('All stats: Verified counts server-recorded cards only', Number(all) > Number(verified) && Number(verified) > 0, `${verified} / ${all}`);
+    await shot(page, 'all-stats-all');
+    await page.locator('[data-testid="layer-stats-back"]').click();
+    await sleep(500);
+
+    await page.locator('[data-testid="pf-edit"]').click();
+    await page.waitForSelector('[data-testid="layer-edit-profile"][data-settled] [data-testid="edit-profile"]', { timeout: 8000 });
+    await sleep(500);
+    check('Edit profile has the handle field and the photo / name / bio row', (await page.locator('#settings-username').count()) === 1 && (await page.locator('[data-testid="edit-appearance"]').count()) === 1);
+    await shot(page, 'edit-profile');
+    await page.locator('[data-testid="layer-edit-profile-back"]').click();
+    await sleep(500);
   }
 
   await ctx.close();

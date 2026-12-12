@@ -725,7 +725,7 @@ const seedProfile = async (page, posts = 2) => {
   }, posts);
 };
 
-test('profile (F10, D52): Settings avatar opens the NEW Profile; real data; cover, rank plate → ladder, rarest tiles, badges, posts; Edit profile, Garage', async ({ page, errors }) => {
+test('profile (F10, D52, D54): the NEW Profile; real data; cover, rank plate → ladder, rarest tiles, posts → post detail; stats → All stats (badges); Edit profile screen; gear → Settings; Garage', async ({ page, errors }) => {
   await bootApp(page);
   await seedProfile(page);
   await openProfile(page);
@@ -769,18 +769,35 @@ test('profile (F10, D52): Settings avatar opens the NEW Profile; real data; cove
   await minis.first().click();
   assert((await page.evaluate(() => window.useApexStore.getState().selectedCardForDetail?.id)) === 'c-mythic', 'tap did not open the mythic card');
   await page.evaluate(() => window.useApexStore.getState().setSelectedCardForDetail(null));
-  // badges: the unlocked ones; posts: only the user's own, 3 columns, square
-  assert((await pf.locator('[data-testid="pf-badge"]').count()) === 2, 'badge chips');
+  // D54: badges moved to All stats; posts: only the user's own, 3 columns, square
+  assert((await pf.locator('[data-testid="pf-badge"], [data-testid="pf-badges-all"]').count()) === 0, 'badges are still on the Profile');
   assert((await upper(pf.locator('[data-testid="pf-posts-h"]'))) === 'POSTS · 2', 'posts label');
   const tiles = await pf.locator('[data-testid="pf-post"]').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; }));
   assert(tiles.length === 2 && tiles.every(t => t[1] === t[2]) && tiles[1][0] - tiles[0][0] === tiles[0][1] + 3, `post tiles: ${JSON.stringify(tiles)}`);
-  // Edit profile and the gear open the NEW Settings
-  for (const id of ['pf-edit', 'pf-gear']) {
-    await pf.locator(`[data-testid="${id}"]`).click();
-    await page.waitForSelector('[data-testid="new-settings"]', { timeout: 5000 });
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('[data-testid="new-settings"]', { state: 'detached', timeout: 3000 });
-  }
+  // D54: a post opens its detail screen
+  await pf.locator('[data-testid="pf-post"]').first().click();
+  await page.waitForSelector('[data-testid="layer-post"] [data-testid="post-detail"]', { timeout: 8000 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="layer-post"]', { state: 'detached', timeout: 3000 });
+  // D54: the stats row opens All stats (Verified / All); the unlocked badges are counted there
+  await pf.locator('[data-testid="pf-stats-open"]').click();
+  await page.waitForSelector('[data-testid="layer-stats"] [data-testid="all-stats"][data-scope="verified"]', { timeout: 8000 });
+  assert((await page.locator('[data-testid="st-spots"] dd').innerText()) === '0', 'Verified counts cards the server never recorded');
+  await page.locator('[data-testid="all-stats"] [role="tab"]:has-text("All")').click();
+  assert((await page.locator('[data-testid="st-spots"] dd').innerText()) === '5', 'All does not count every garage card');
+  assert(/^2 of \d+$/.test(await page.locator('[data-testid="st-badges"] dd').innerText()), 'badge count in All stats');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="layer-stats"]', { state: 'detached', timeout: 3000 });
+  // D54: Edit profile opens its own screen (handle, driver title, photo / name / bio); the gear opens Settings
+  await pf.locator('[data-testid="pf-edit"]').click();
+  await page.waitForSelector('[data-testid="layer-edit-profile"] [data-testid="edit-profile"] #settings-username', { timeout: 8000 });
+  assert((await page.locator('[data-testid="new-settings"]').count()) === 0, 'Edit profile opened Settings');
+  await page.locator('[data-testid="layer-edit-profile-back"]').click();
+  await page.waitForSelector('[data-testid="layer-edit-profile"]', { state: 'detached', timeout: 3000 });
+  await pf.locator('[data-testid="pf-gear"]').click();
+  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 5000 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="new-settings"]', { state: 'detached', timeout: 3000 });
   const edit = await pf.locator('[data-testid="pf-edit"]').boundingBox();
   assert(edit.height >= 44, `Edit profile is ${edit.height} px high`);
   // Garage → opens the Garage tab
@@ -789,7 +806,7 @@ test('profile (F10, D52): Settings avatar opens the NEW Profile; real data; cove
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
-test('profile (F10): a new user sees honest empty states; a badge chip opens the badge showcase', async ({ page, errors }) => {
+test('profile (F10, D54): a new user sees honest empty states; All stats opens the badge showcase', async ({ page, errors }) => {
   await bootApp(page);
   // nothing written: no bio or dream car, and a display name that only repeats the handle
   await page.evaluate(() => { const s = window.useApexStore.getState(); window.useApexStore.setState({ user: { ...s.user, displayName: 'Fixture_Spotter', bio: '', favoriteCar: '', favoriteBrand: '' }, garage: [], feedPosts: [], badges: s.badges.map(b => ({ ...b, isUnlocked: false })) }); });
@@ -799,14 +816,18 @@ test('profile (F10): a new user sees honest empty states; a badge chip opens the
   // D52: the empty cover asks for a first spot and opens the scanner path (button only checked, not pressed)
   assert(/Your first spot goes here/.test(await pf.locator('[data-testid="pf-cover-empty"]').innerText()), 'empty cover text');
   assert((await pf.locator('[data-testid="pf-cover-empty"] button:has-text("Scan a car")').count()) === 1, 'empty cover has no Scan button');
-  for (const text of ['No cards yet. Scan a car to start your garage.', 'No badges yet.', 'No posts yet.'])
+  for (const text of ['No cards yet. Scan a car to start your garage.', 'No posts yet.'])
     assert((await pf.locator(`text=${text}`).count()) === 1, `missing empty state "${text}"`);
   assert((await pf.locator('[data-testid="pf-mini"], [data-testid="pf-post"], [data-testid="pf-badge"]').count()) === 0, 'fake items in an empty profile');
   assert((await pf.locator('[data-stat="streak"] dd').innerText()) === '0d', 'streak of a new user');
   assert((await pf.locator('[data-stat="followers"]').count()) === 0, 'Followers tile shown for a guest');
   // D53: sharing is on (text + Play Store link through the system sheet; on the web: copy)
   assert((await pf.locator('[data-testid="pf-share"][aria-label="Share profile"]').count()) === 1, 'no share icon on the Profile');
-  await pf.locator('[data-testid="pf-badges-all"]').click();
+  assert((await pf.locator('[data-testid="pf-friends"]').count()) === 0, 'a guest sees a friends count');
+  await pf.locator('[data-testid="pf-stats-open"]').click();
+  await page.waitForSelector('[data-testid="all-stats"]', { timeout: 8000 });
+  assert(/^0 of \d+$/.test(await page.locator('[data-testid="st-badges"] dd').innerText()), 'a new user has badges');
+  await page.locator('[data-testid="st-badges-open"]').click();
   await page.waitForSelector('text=Apex Hall of Trophies', { timeout: 8000 }); // the old showcase (lazy chunk), kept until it is rebuilt
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
@@ -1790,6 +1811,8 @@ test('composer (F07): close with changes asks; Save draft keeps the text, Discar
   const draft = await page.evaluate(id => JSON.parse(localStorage.getItem(`apex.composerDraft.${id}`) || 'null'), ME);
   assert(draft?.caption === 'FIXTURE draft text', `draft ${JSON.stringify(draft)}`);
   await openComposer(page);
+  // the draft is read back after the composer mounts: wait for it rather than reading the first frame
+  await page.waitForFunction(() => document.querySelector('[data-testid="cp-caption"]')?.value === 'FIXTURE draft text', null, { timeout: 3000 }).catch(() => {});
   assert((await cp.locator('[data-testid="cp-caption"]').inputValue()) === 'FIXTURE draft text' && (await cp.locator('[data-testid="cp-notice"]').innerText()).startsWith('Draft restored'), 'draft not restored');
   await cp.locator('[data-testid="cp-close"]').click();
   await page.locator('[data-testid="cp-confirm-discard"]').click();
@@ -3997,6 +4020,46 @@ test('tabs (D54): Home keeps its scroll while you visit Map; tapping the active 
   assert(before > 100 && Math.abs(after - before) < 4, `Home scroll not kept: ${before} → ${after}`);
   await page.locator('nav[aria-label="Main Navigation"] button[aria-label="Home"]').click();
   await page.waitForFunction(() => window.scrollY === 0, null, { timeout: 5000 });
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { viewport: { width: 375, height: 812 } } });
+
+// ── D54 P3: Profile → Friends · Requests; rank plate → ladder → Leaderboard (Friends / City / Country / Global) ──
+test('profile (D54): "n Friends" by the handle opens Friends · Requests; plate → ladder → Leaderboard with Friends / City / Country / Global; back returns', async ({ page, errors }) => {
+  const me = '00000000-0000-4000-8000-0000000000a1';
+  const U = n => `00000000-0000-4000-8000-0000000000b${n}`;
+  await stubRest(page, c => {
+    if (c.table === 'friend_requests' && c.query.includes('status=eq.accepted')) return { body: [{ sender_id: me, receiver_id: U(1) }, { sender_id: U(2), receiver_id: me }] };
+    if (c.table === 'friend_requests') return { body: [] };
+    if (c.table === 'profiles') return { body: [{ id: U(1), username: 'fixture_one', avatar_url: '', rank_points: 900, rank: 'Spotter', rank_tier: 1 }, { id: U(2), username: 'fixture_two', avatar_url: '', rank_points: 300, rank: 'Rookie', rank_tier: 1 }] };
+    return undefined;
+  });
+  await bootApp(page);
+  await page.evaluate(m => {
+    localStorage.setItem(`apex_last_streak_popup_${m}`, new Date().toDateString());
+    const s = window.useApexStore.getState();
+    window.useApexStore.setState({ authStatus: 'AUTHENTICATED', user: { ...s.user, id: m } });
+    s.setActiveTab('profile');
+  }, me);
+  const friends = page.locator('[data-testid="pf-friends"]');
+  await friends.waitFor({ timeout: 8000 });
+  assert((await friends.innerText()).trim() === '2 Friends', `friends count: ${await friends.innerText()}`);
+  await friends.click();
+  await page.waitForSelector('[data-testid="layer-friends"][data-settled] [data-testid="friends-board"]', { timeout: 8000 });
+  const tabs = await page.locator('[data-testid="layer-friends"] [role="tab"]').allInnerTexts();
+  assert(tabs.length === 2 && /friends/i.test(tabs[0]) && /requests/i.test(tabs[1]), `Friends layer tabs: ${tabs.join(',')}`);
+  await page.locator('[data-testid="layer-friends-back"]').click();
+  await page.waitForSelector('[data-testid="layer-friends"]', { state: 'detached', timeout: 3000 });
+  await page.locator('[data-testid="pf-plate"]').click();
+  await page.locator('[data-testid="rank-ladder-board"]').click({ timeout: 8000 });
+  await page.waitForSelector('[data-testid="layer-rank-board"][data-settled] [data-testid="rank-board"]', { timeout: 8000 });
+  const scopes = (await page.locator('[data-testid="layer-rank-board"] [role="tab"]').allInnerTexts()).map(t => t.trim().toLowerCase());
+  assert(scopes.join(',') === 'friends,city,country,global', `board tabs: ${scopes.join(',')}`);
+  await page.locator('[data-testid="layer-rank-board-back"]').click();
+  await page.waitForSelector('[data-testid="layer-rank-board"]', { state: 'detached', timeout: 3000 });
+  assert((await page.locator('[data-testid="rank-ladder"]').count()) === 1, 'back from the board did not return to the ladder');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="rank-ladder"]', { state: 'detached', timeout: 3000 });
+  assert((await page.locator('[data-testid="new-profile"]').count()) === 1, 'not back on the Profile');
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 }, { context: { viewport: { width: 375, height: 812 } } });
 
