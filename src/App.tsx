@@ -50,6 +50,8 @@ function NewStreakSheetHost() {
 const NewProfileScreen = React.lazy(() => import('./features/profile/ProfileScreen'));
 // D10 (a): the Settings "Profile appearance" row opens this (mounted closed when NEW_UI is on)
 const NewProfileAppearanceHost = React.lazy(() => import('./features/profile/ProfileAppearanceHost'));
+// D54: another user's profile, chat, the leaderboard and Friends open as layers from anywhere
+const SocialLayerHost = React.lazy(() => import('./features/social/SocialLayerHost'));
 import { LevelUpModal } from './components/common/LevelUpModal';
 import { DailyStreakModal } from './components/common/DailyStreakModal';
 import { NotificationCenterModal } from './components/common/NotificationCenterModal';
@@ -70,6 +72,7 @@ import { startDiscoveryAttributionSync } from './features/onboarding/discoveryAt
 import { startBackNavigation } from './features/nav/backNavigation';
 import { startLikesSync } from './features/feed/likes';
 import { startFeedSync } from './features/feed/feedSync';
+import { startTabScroll } from './features/nav/tabScroll';
 import { startModerationSync } from './features/moderation/moderationData';
 import ProPaywallHost from './features/pro/ProPaywallHost';
 import TrialOfferHost from './features/pro/TrialOfferHost';
@@ -115,6 +118,8 @@ export const App: React.FC = () => {
     startLikesSync();
     // D43: an empty Feed loads when the tab opens or the account changes (not only at the end of sign-in)
     startFeedSync();
+    // D54: each tab keeps its scroll position
+    if (isNewUiEnabled()) startTabScroll();
     // legal sprint A2: your blocks come from the server (and phone-only blocks are sent up once)
     startModerationSync();
   }, []);
@@ -406,6 +411,12 @@ export const App: React.FC = () => {
       {isNewUiEnabled() && (
         <React.Suspense fallback={null}>
           <NewProfileAppearanceHost />
+        </React.Suspense>
+      )}
+
+      {isNewUiEnabled() && (
+        <React.Suspense fallback={null}>
+          <SocialLayerHost />
         </React.Suspense>
       )}
 

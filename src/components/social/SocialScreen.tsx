@@ -39,18 +39,15 @@ import { computeAuthoritativeStats } from '../../utils/userStats';
 import { THEME } from '../../utils/designTokens';
 import { onFeedUploadRequest } from '../../features/header/feedUpload';
 import { takePendingSocialSubTab } from '../../features/profile/socialNav';
+import { openFriends, openProfile, openRankBoard } from '../../features/social/socialLayers';
 import { isNewUiEnabled } from '../../ui/flags';
 import { fetchIncomingCount } from '../../features/friends/incomingCount';
 import { loadComposer, preloadComposer } from '../../features/composer/composerLoader';
 import { loadShareSheet, onPostShareRequest } from '../../features/share/shareBridge';
 
 // NEW_UI: other users' profiles open the new screen (item 4b, DECISIONS D13); lazy so the old UI does not load it.
-const PublicProfileScreen = React.lazy(() => import('../../features/profile/PublicProfileScreen'));
 // NEW_UI: the Ranks sub-tab is the new Rank board (item 5, DECISIONS D14).
-const RankBoard = React.lazy(() => import('../../features/rank/RankBoard'));
 // NEW_UI: the Friends sub-tab and direct messages are the new Friends board and Chat (item 6, DECISIONS D15).
-const FriendsBoard = React.lazy(() => import('../../features/friends/FriendsBoard'));
-const ChatScreen = React.lazy(() => import('../../features/chat/ChatScreen'));
 // NEW_UI: Upload and "+" open the new post composer (item 7, DECISIONS D16); its chunk loads on pointerdown.
 const PostComposerSheet = React.lazy(loadComposer);
 // NEW_UI: the Feed's Share opens the new share sheet (item 8, DECISIONS D17).
@@ -188,6 +185,13 @@ export const SocialScreen: React.FC = () => {
   };
 
   const activeFeedPosts = feedPosts || [];
+  // D54: in the new UI another user's profile, the chat, the rank board and Friends open as global layers
+  const openUser = (t: { userId?: string; username?: string }) => (isNewUiEnabled() ? openProfile(t) : setSelectedUserForProfile(t));
+  const pickSub = (id: string) => {
+    if (isNewUiEnabled() && id === 'leaderboard') return openRankBoard();
+    if (isNewUiEnabled() && id === 'friends') return openFriends();
+    setSubTab(id as typeof subTab);
+  };
 
   return (
     <>
@@ -211,7 +215,7 @@ export const SocialScreen: React.FC = () => {
                     aria-selected={isActive}
                     onClick={() => {
                       sounds.playTargetLock();
-                      setSubTab(tab.id as any);
+                      pickSub(tab.id);
                     }}
                     className="h-12 shrink-0 text-[15px] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     style={{
@@ -257,9 +261,9 @@ export const SocialScreen: React.FC = () => {
                 setSelectedCardForDetail(card);
               }}
               onOpenComments={(post) => setSelectedPostForComments(post)}
-              onOpenProfile={(userId, username) => setSelectedUserForProfile({ userId, username })}
+              onOpenProfile={(userId, username) => openUser({ userId, username })}
               onOpenScanner={() => setScannerOpen(true)}
-              onFindFriends={() => setSubTab('friends')}
+              onFindFriends={() => pickSub('friends')}
             />
           </div>
         </div>
@@ -282,7 +286,7 @@ export const SocialScreen: React.FC = () => {
                 key={tab.id}
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => setSubTab(tab.id as any)}
+                onClick={() => pickSub(tab.id)}
                 className="h-12 shrink-0 text-[15px] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 style={{
                   color: isActive ? THEME.text : THEME.muted,
@@ -319,11 +323,6 @@ export const SocialScreen: React.FC = () => {
       </div>
 
       {/* SUB-TAB 2: LEADERBOARD. NEW_UI: the new Rank board (item 5, DECISIONS D14); the old list below otherwise. */}
-      {subTab === 'leaderboard' && isNewUiEnabled() && (
-        <React.Suspense fallback={null}>
-          <RankBoard onOpenProfile={({ userId, username }) => setSelectedUserForProfile({ userId, username })} />
-        </React.Suspense>
-      )}
       {subTab === 'leaderboard' && !isNewUiEnabled() && (
         <div className="space-y-4">
           {/* Leaderboard Scope Filters */}
@@ -416,15 +415,6 @@ export const SocialScreen: React.FC = () => {
       )}
 
       {/* SUB-TAB 3: FRIENDS & FRIEND REQUESTS. NEW_UI: the new Friends board (item 6, DECISIONS D15); the old one below otherwise. */}
-      {subTab === 'friends' && isNewUiEnabled() && (
-        <React.Suspense fallback={null}>
-          <FriendsBoard
-            onOpenProfile={({ userId, username }) => setSelectedUserForProfile({ userId, username })}
-            onOpenConversation={recipient => setActiveConversationUser(recipient)}
-            onIncomingCount={setServerIncoming}
-          />
-        </React.Suspense>
-      )}
       {subTab === 'friends' && !isNewUiEnabled() && (
         <div className="space-y-4">
           {/* Top action bar: Filter + Add Friend Button */}
@@ -967,7 +957,7 @@ export const SocialScreen: React.FC = () => {
       <CommentsModal
         post={selectedPostForComments}
         onClose={() => setSelectedPostForComments(null)}
-        onOpenProfile={(userId, username) => setSelectedUserForProfile({ userId, username })}
+        onOpenProfile={(userId, username) => openUser({ userId, username })}
       />
 
       {isNewUiEnabled() && composer && (
@@ -1003,19 +993,7 @@ export const SocialScreen: React.FC = () => {
         }}
       />
 
-      {/* Public Profile Modal */}
-      {isNewUiEnabled() && selectedUserForProfile && (
-        <React.Suspense fallback={null}>
-          <PublicProfileScreen
-            key={`${selectedUserForProfile.userId ?? ''}|${selectedUserForProfile.username ?? ''}`}
-            target={selectedUserForProfile}
-            meId={user.id}
-            onClose={() => setSelectedUserForProfile(null)}
-            onOpenConversation={(recipient) => setActiveConversationUser(recipient)}
-            onOpenCard={(card) => setSelectedCard(card)}
-          />
-        </React.Suspense>
-      )}
+      {/* Public Profile Modal (old UI; the new UI opens a global layer, D54) */}
       <PublicProfileModal
         userId={selectedUserForProfile?.userId}
         username={selectedUserForProfile?.username}
@@ -1025,21 +1003,7 @@ export const SocialScreen: React.FC = () => {
         onOpenCardDetail={(card) => setSelectedCard(card)}
       />
 
-      {/* Direct messages. NEW_UI: the new Chat screen (item 6, DECISIONS D15); the old window otherwise. */}
-      {isNewUiEnabled() && activeConversationUser && (
-        <React.Suspense fallback={null}>
-          <ChatScreen
-            key={activeConversationUser.id}
-            recipient={activeConversationUser}
-            meId={user.id}
-            onClose={() => setActiveConversationUser(null)}
-            onOpenProfile={(userId, username) => {
-              setActiveConversationUser(null);
-              setSelectedUserForProfile({ userId, username });
-            }}
-          />
-        </React.Suspense>
-      )}
+      {/* Direct messages (old UI; the new UI opens the Chat layer, D54) */}
       <DirectMessageModal
         recipient={activeConversationUser}
         isOpen={Boolean(activeConversationUser) && !isNewUiEnabled()}

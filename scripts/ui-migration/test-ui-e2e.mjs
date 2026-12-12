@@ -793,7 +793,7 @@ test('profile (F10): a new user sees honest empty states; a badge chip opens the
 
 // DECISIONS D10 (a) and "one profile": the old Customize window is reached from the new Settings, and the old Feed
 // "Profile" sub-tab is gone when NEW_UI is on.
-test('profile (D10): Settings "Profile appearance" opens the Customize window; a saved bio shows on the Profile; Feed has no Profile sub-tab', async ({ page, errors }) => {
+test('profile (D10): Settings "Profile appearance" opens the Customize window; a saved bio shows on the Profile; the feed has no Profile sub-tab', async ({ page, errors }) => {
   await bootApp(page);
   await page.click('[data-testid="header-gear"]');
   await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
@@ -809,14 +809,10 @@ test('profile (D10): Settings "Profile appearance" opens the Customize window; a
   assert((await page.evaluate(() => window.useApexStore.getState().user.bio)) === 'FIXTURE bio written in the test', 'the bio was not saved to the store');
   await openProfile(page);
   assert((await page.locator('[data-testid="pf-bio"]').innerText()) === 'FIXTURE bio written in the test', 'the saved bio is not on the Profile');
-  // one profile: the Feed's sub-tabs are Activity / Ranks / Friends on both layouts (feed and the other sub-tabs)
+  // one profile (D54): the Profile tab; the old profile screen is not reachable from the feed
   await page.evaluate(() => window.useApexStore.getState().setActiveTab('social'));
-  const tabs = () => page.locator('[role="tablist"][aria-label="Feed sections"] [role="tab"]').evaluateAll(els => els.map(e => e.innerText.replace(/\d+/g, '').trim()));
-  await page.waitForSelector('[role="tablist"][aria-label="Feed sections"]', { timeout: 5000 });
-  assert((await tabs()).join(',') === 'Activity,Ranks,Friends', `Feed tabs: ${await tabs()}`);
-  await page.click('[role="tab"]:has-text("Friends")');
-  await page.waitForSelector('[role="tab"][aria-selected="true"]:has-text("Friends")', { timeout: 3000 });
-  assert((await tabs()).join(',') === 'Activity,Ranks,Friends', `Feed tabs on the Friends layout: ${await tabs()}`);
+  await page.waitForTimeout(800);
+  assert((await page.locator('[role="tab"]:has-text("Profile")').count()) === 0, 'the feed has a Profile sub-tab');
   assert((await page.locator('text=Customize Profile').count()) === 0, 'old profile screen reachable');
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
@@ -1315,13 +1311,13 @@ const friendGraph = () => [
   { id: 'fr-out-1', sender_id: ME, receiver_id: R(3), status: 'pending' },
 ];
 const idsIn = q => (q.match(/id=in\.\(([^)]*)\)/)?.[1] || '').split(',').filter(Boolean);
+// D54: Friends · Requests is a layer (opened from the Profile's friend count; old Feed jumps redirect to it)
 const openFriends = async page => {
-  await page.evaluate(() => window.useApexStore.getState().setActiveTab('social'));
-  await page.locator('[aria-label="Feed sections"] [role="tab"]:has-text("Friends")').first().click({ timeout: 10000 });
-  await page.waitForSelector('[data-testid="friends-board"]', { timeout: 10000 });
+  await page.evaluate(() => import('/src/features/social/socialLayers.ts').then(m => m.openFriends()));
+  await page.waitForSelector('[data-testid="layer-friends"][data-settled] [data-testid="friends-board"]', { timeout: 10000 });
 };
 
-test('friends (F10, item 6): Feed › Friends is the NEW board; server friends and requests; follow, message, accept / decline / cancel; search; 0 / 200 rows', async ({ page, errors }) => {
+test('friends (F10, item 6, D54): the Friends layer is the NEW board; server friends and requests; follow, message, accept / decline / cancel; search; 0 / 200 rows', async ({ page, errors }) => {
   await bootApp(page);
   await asRanked(page);
   let mode = 'ok';
@@ -1348,8 +1344,7 @@ test('friends (F10, item 6): Feed › Friends is the NEW board; server friends a
   const board = page.locator('[data-testid="friends-board"]');
   await page.waitForSelector('[data-testid="friends-board"][data-status="ready"]', { timeout: 10000 });
   assert((await page.locator('text=ADD FRIEND').count()) === 0 && (await page.locator('text=MY FRIENDS').count()) === 0, 'the old Friends tab is rendered');
-  // the Feed tab badge and the segmented counts come from the server
-  assert((await page.locator('[aria-label="Feed sections"] [role="tab"]:has-text("Friends")').first().innerText()).includes('2'), 'Feed Friends tab badge');
+  // the segmented counts come from the server
   const tabs = board.locator('[role="tab"]');
   assert((await upper(tabs.nth(0))) === 'FRIENDS · 2', `friends tab: ${await tabs.nth(0).innerText()}`);
   assert((await tabs.nth(1).locator('.ui-seg-badge').innerText()) === '2', 'requests badge');
@@ -1406,7 +1401,8 @@ test('friends (F10, item 6): Feed › Friends is the NEW board; server friends a
   await page.waitForSelector('[data-testid="friends-board"][data-tab="requests"]', { timeout: 3000 });
   // 0 rows, 200 rows (content-visibility), a failed read with Retry
   const reopen = async () => {
-    await page.locator('[aria-label="Feed sections"] [role="tab"]:has-text("Activity")').first().click();
+    await page.locator('[data-testid="layer-friends-back"]').click();
+    await page.waitForSelector('[data-testid="layer-friends"]', { state: 'detached', timeout: 5000 });
     await openFriends(page);
   };
   mode = 'empty';
@@ -1427,7 +1423,7 @@ test('friends (F10, item 6): Feed › Friends is the NEW board; server friends a
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
-test('friends (F10): a guest gets an honest line, no phone-only friends; Feed badge 0', async ({ page, errors }) => {
+test('friends (F10, D54): a guest gets an honest line, no phone-only friends; full width in the layer', async ({ page, errors }) => {
   await bootApp(page);
   // a friend kept on this phone by the old tab is not shown as a server friend
   await page.evaluate(() => window.useApexStore.setState({ friends: [{ id: 'local-1', username: 'phone_only', displayName: 'P', avatarUrl: '', level: 3 }] }));

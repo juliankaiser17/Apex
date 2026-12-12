@@ -18,7 +18,6 @@ import { Avatar, Button, Skeleton, UiRoot } from '../../ui';
 import { featureFlags } from '../../ui/flags';
 import { PostTile } from './PostTile';
 import { BADGE_PREVIEW, buildProfileView, fetchFollowerCount, profileCopy as t } from './profileData';
-import { ProfileAvatarButton } from '../nav/NavShortcuts';
 import { ProfileCover, RareTiles, coverCard } from './RareTiles';
 import { RankPlate } from '../rank/RankPlate';
 import { notifyRank, useMyRankView, useRank } from '../rank/rankClient';
@@ -78,9 +77,6 @@ export default function ProfileScreen() {
   const [ladderOpen, setLadderOpen] = useState(false);
   const closeLadder = useCallback(() => setLadderOpen(false), []);
   const [openPost, setOpenPost] = useState<FeedPost | null>(null);
-  useEffect(() => {
-    window.scrollTo(0, 0); // a tab change keeps the previous screen's scroll position otherwise
-  }, []);
 
   const share = async () => {
     const res = await shareNative({ title: 'Apex', text: rankText.shareText(view.handle, rank, STORE_WEB_URL), url: STORE_WEB_URL });
@@ -108,7 +104,6 @@ export default function ProfileScreen() {
           <path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" />
         </svg>
       </button>
-      <ProfileAvatarButton />
     </>
   );
 

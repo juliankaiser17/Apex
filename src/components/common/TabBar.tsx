@@ -3,7 +3,10 @@ import { useApexStore } from '../../store/useApexStore';
 import { sounds } from '../../utils/audio';
 import { hapticTap, hapticImpact } from '../../utils/haptics';
 import { THEME } from '../../utils/designTokens';
-import { barTabs, type BarTab } from '../../features/nav/navVariant';
+import { isNewUiEnabled } from '../../ui/flags';
+import { scrollTabToTop } from '../../features/nav/tabScroll';
+
+type BarTab = 'home' | 'map' | 'social' | 'garage' | 'profile';
 
 const ICONS: Record<string, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" />,
@@ -43,8 +46,11 @@ export const TabBar: React.FC = React.memo(() => {
 
   if (activeHuntModal !== null) return null;
 
-  // D53: which four tabs depends on the variant under review (navVariant.ts; today's bar by default)
-  const [a, b, c, d] = barTabs();
+  // D54 (owner's navigation map): Home · Map · [Scan] · Garage · Profile. The feed lives in Home, so Home is lit for
+  // 'social' too. The old UI keeps its bar (Feed instead of Profile).
+  const newUi = isNewUiEnabled();
+  const [a, b, c, d]: BarTab[] = newUi ? ['home', 'map', 'garage', 'profile'] : ['home', 'map', 'social', 'garage'];
+  const litTab = newUi && activeTab === 'social' ? 'home' : activeTab;
   const side = (id: BarTab) => ({ id, label: LABELS[id], isCenter: false });
   const tabs = [side(a), side(b), { id: 'scan' as const, label: '', isCenter: true }, side(c), side(d)];
 
@@ -63,7 +69,7 @@ export const TabBar: React.FC = React.memo(() => {
         }}
       >
         {tabs.map((tab) => {
-          const isActive = !tab.isCenter && activeTab === tab.id;
+          const isActive = !tab.isCenter && litTab === tab.id;
 
           if (tab.isCenter) {
             return (
@@ -97,7 +103,9 @@ export const TabBar: React.FC = React.memo(() => {
               onClick={() => {
                 hapticTap();
                 sounds.playTargetLock();
-                setActiveTab(tab.id as BarTab);
+                // D54: the active tab tapped again scrolls it to the top
+                if (isActive) scrollTabToTop(activeTab);
+                else setActiveTab(tab.id as BarTab);
               }}
               aria-label={tab.label}
               aria-selected={isActive}

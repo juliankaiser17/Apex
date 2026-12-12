@@ -5,7 +5,6 @@ import { sounds } from '../../utils/audio';
 import { hapticTap } from '../../utils/haptics';
 import { THEME } from '../../utils/designTokens';
 import apexLogo from '../../assets/apex-logo.png';
-import { ProfileAvatarButton } from '../../features/nav/NavShortcuts';
 
 export const HeaderBar: React.FC = React.memo(() => {
   const userStreakDays = useApexStore(s => s.user.streakDays);
@@ -66,7 +65,6 @@ export const HeaderBar: React.FC = React.memo(() => {
               >
                 <SlidersHorizontal className="w-[18px] h-[18px]" strokeWidth={1.8} />
               </button>
-              <ProfileAvatarButton />
             </>
           ) : (
             <>

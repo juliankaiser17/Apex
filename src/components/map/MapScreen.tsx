@@ -19,7 +19,6 @@ import { loadFriendCard, loadFriendSpots, useFriendSpots, type FriendSpot } from
 import { ModerationModal } from '../moderation/ModerationModal';
 import { visibleHunts } from '../../features/hunts/huntsFlag';
 import { mapTiles } from '../../features/map/mapProvider';
-import { ProfileAvatarButton } from '../../features/nav/NavShortcuts';
 
 const TILES = mapTiles();
 
@@ -661,7 +660,6 @@ export const MapScreen: React.FC = () => {
               {selectedCity ? selectedCity.name : (user.city || 'Search a place')}
             </span>
           </button>
-          <ProfileAvatarButton size={36} />
         </div>
 
         {/* Location sharing switch (A2; D19 A, D22): who can see where you spotted a car, saved on your account and

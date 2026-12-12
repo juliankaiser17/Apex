@@ -1,0 +1,246 @@
+#!/usr/bin/env node
+// Navigation map (D54): 375×812 screenshots, offline (every non-localhost request aborted), one folder per phase.
+// Fixture garage, no photos (photo licence rule). Never opens the scanner.
+// Usage: node scripts/ui-migration/shots-nav-map.mjs [phase]   (phase: p1, default p1)
+import fs from 'node:fs';
+import path from 'node:path';
+import { startOffline } from './offline-browser.mjs';
+
+const PHASE = process.argv[2] || 'p1';
+const OUT = `docs/ui-migration/visual-diff/nav-map/${PHASE}`;
+fs.mkdirSync(OUT, { recursive: true });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shot = async (page, name) => {
+  await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+  console.log(`saved ${OUT}/${name}.png`);
+};
+const checks = [];
+const check = (name, ok, detail = '') => {
+  checks.push({ name, ok });
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+};
+
+const env = await startOffline({ port: 5203 });
+try {
+  const ctx = await env.newContext({ viewport: { width: 375, height: 812 }, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('apex_onboarding_v2_completed', 'true');
+      localStorage.setItem('apex_user_session', JSON.stringify({ id: 'fixture-user', username: 'nightshift_spotter' }));
+      localStorage.setItem('apex.newUi', '1');
+      localStorage.setItem('apex_last_streak_popup_fixture-user', new Date().toDateString());
+      const base = { rarityScore: 80, horsepower: 500, topSpeedKmH: 300, zeroToHundredSec: 3.5, xpEarned: 100, yearEstimate: '2022', releasedYear: '2022', color: 'Red', bodyStyle: 'Coupe', city: 'T', country: 'T', latApprox: 0, lngApprox: 0, scanValidated: true, isPublic: false, huntTriggered: false, privacyLevel: 'no_hunt_private', aiConfidence: 0.9, createdAt: '2026-11-01T00:00:00Z', originCountry: 'X', interestingFact: 'x', briefHistory: 'x', modsDetected: [], marketValueLowUsd: 1, marketValueHighUsd: 2, imageUrl: '' };
+      const models = [['Ferrari', 'F40', 'mythic'], ['Porsche', '911 GT3', 'legendary'], ['BMW', 'M3', 'epic'], ['Audi', 'RS6', 'rare'], ['Honda', 'Civic Type R', 'uncommon'], ['Toyota', 'Corolla', 'common']];
+      const cards = Array.from({ length: 18 }, (_, i) => {
+        const [make, model, rarity] = models[i % models.length];
+        return { ...base, id: `n-${i}`, cardNumber: `#APX-${i}`, make, model, rarity };
+      });
+      localStorage.setItem('apex_garage_cards_fixture-user', JSON.stringify(cards));
+      localStorage.setItem('apex_garage_cards', JSON.stringify(cards));
+    } catch { /* ignore */ }
+  });
+  await page.goto(`${env.origin}/`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !!window.useApexStore, null, { timeout: 30000 });
+  await page.waitForSelector('[data-testid="app-header"]', { timeout: 20000 });
+  await page.evaluate(() => { for (const el of document.querySelectorAll('button, div')) if ((el.textContent || '').startsWith('AUTH: ') && String(el.className).includes('fixed')) el.style.display = 'none'; });
+  await sleep(1200);
+
+  const tab = id => page.evaluate(t => window.useApexStore.getState().setActiveTab(t), id);
+  const barLabels = () => page.locator('nav[aria-label="Main Navigation"] button').evaluateAll(bs => bs.map(b => b.getAttribute('aria-label')));
+  const lit = () => page.locator('nav[aria-label="Main Navigation"] button[aria-selected="true"]').getAttribute('aria-label');
+
+  if (PHASE === 'p1') {
+    const labels = await barLabels();
+    check('tab bar is Home · Map · Scan · Garage · Profile', JSON.stringify(labels) === JSON.stringify(['Home', 'Map', 'Scan a car', 'Garage', 'Profile']), labels.join(', '));
+    check('no avatar / shortcut buttons from the variants', (await page.locator('[data-testid="nav-avatar"], [data-testid="nav-shortcut"]').count()) === 0);
+    await shot(page, 'home');
+
+    for (const t of ['map', 'garage', 'profile']) {
+      await tab(t);
+      await sleep(1500);
+      await shot(page, t);
+    }
+
+    // the old Feed tab: still reachable by old jumps, Home lit
+    await tab('social');
+    await sleep(1500);
+    check('old Feed jump lights Home', (await lit()) === 'Home', await lit());
+    await shot(page, 'old-feed-jump');
+
+    // tabs keep their scroll; the active tab tapped again goes to the top
+    await tab('garage');
+    await sleep(1200);
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await sleep(300);
+    const before = await page.evaluate(() => window.scrollY);
+    await page.locator('nav[aria-label="Main Navigation"] button[aria-label="Map"]').click();
+    await sleep(1000);
+    await page.locator('nav[aria-label="Main Navigation"] button[aria-label="Garage"]').click();
+    await sleep(1500);
+    const after = await page.evaluate(() => window.scrollY);
+    check('Garage keeps its scroll after visiting Map', before > 100 && Math.abs(after - before) < 4, `${before} → ${after}`);
+    await page.locator('nav[aria-label="Main Navigation"] button[aria-label="Garage"]').click();
+    await sleep(1200);
+    const top = await page.evaluate(() => window.scrollY);
+    check('re-tapping Garage scrolls to the top', top === 0, String(top));
+
+    // old jumps into the Feed's sub-tabs → layers
+    await page.evaluate(() => import('/src/features/profile/socialNav.ts').then(m => m.openSocialSubTab('leaderboard')));
+    await page.waitForSelector('[data-testid="layer-rank-board"]', { timeout: 8000 });
+    await sleep(800);
+    check('openSocialSubTab(leaderboard) opens the Leaderboard layer', (await page.locator('[data-testid="layer-rank-board"] [data-testid="rank-board"]').count()) === 1);
+    await shot(page, 'layer-leaderboard');
+    await page.keyboard.press('Escape');
+    await sleep(500);
+    check('Escape closes the layer', (await page.locator('[data-testid="layer-rank-board"]').count()) === 0);
+
+    await page.evaluate(() => import('/src/features/profile/socialNav.ts').then(m => m.openSocialSubTab('friends')));
+    await page.waitForSelector('[data-testid="layer-friends"]', { timeout: 8000 });
+    await sleep(800);
+    await shot(page, 'layer-friends');
+    await page.locator('[data-testid="layer-friends-back"]').click();
+    await sleep(500);
+    check('back (top left) closes the layer', (await page.locator('[data-testid="layer-friends"]').count()) === 0);
+
+    await page.evaluate(() => import('/src/features/social/socialLayers.ts').then(m => m.openProfile({ username: 'apex_driver' })));
+    await sleep(1500);
+    check('another user\'s profile opens as a layer', (await page.locator('.pf-layer, [data-testid="public-profile"]').count()) >= 1);
+    await shot(page, 'layer-public-profile');
+  }
+
+  if (PHASE === 'p2') {
+    const ME = '00000000-0000-4000-8000-0000000000a1';
+    const U = n => `00000000-0000-4000-8000-0000000000b${n}`;
+    // canned server answers (offline: nothing leaves the machine)
+    await page.route('**/rest/v1/**', async route => {
+      const req = route.request();
+      const url = new URL(req.url());
+      const table = url.pathname.split('/rest/v1/')[1];
+      const q = decodeURIComponent(url.search);
+      const json = (body, headers = {}) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', ...headers }, body: JSON.stringify(body) });
+      if (table === 'conversation_members' && q.includes(`user_id=eq.${ME}`)) return json([{ conversation_id: 'c1' }, { conversation_id: 'c2' }]);
+      if (table === 'conversation_members') return json([{ conversation_id: 'c1', user_id: U(1) }, { conversation_id: 'c2', user_id: U(2) }]);
+      if (table === 'messages' && req.method() === 'HEAD') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', 'content-range': '*/2' } });
+      if (table === 'messages') return json([
+        { conversation_id: 'c1', sender_id: U(1), content: 'Saw your F40 on the map, where was that?', created_at: new Date(Date.now() - 20 * 60000).toISOString(), read_at: null },
+        { conversation_id: 'c1', sender_id: U(1), content: 'Nice spot!', created_at: new Date(Date.now() - 25 * 60000).toISOString(), read_at: null },
+        { conversation_id: 'c2', sender_id: ME, content: 'See you at the meet on Sunday', created_at: new Date(Date.now() - 2 * 86400000).toISOString(), read_at: null },
+      ]);
+      if (table === 'profiles' && q.includes('ilike')) return json([{ id: U(1), username: 'night_racer', avatar_url: null, level: 14, city: 'London' }, { id: U(3), username: 'nightowl_cars', avatar_url: null, level: 3, city: null }]);
+      if (table === 'profiles') return json([{ id: U(1), username: 'night_racer', avatar_url: null, level: 14 }, { id: U(2), username: 'v12_hunter', avatar_url: null, level: 8 }]);
+      if (table === 'economy_ledger') return json([{ amount: 25 }, { amount: 60 }, { amount: 35 }]);
+      if (table === 'friend_requests') return json([{ sender_id: ME, receiver_id: U(1) }]);
+      if (table === 'posts') return json([]);
+      return json(req.method() === 'GET' ? [] : null);
+    });
+    await page.evaluate(([me, u1, u2, u3]) => {
+      localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+      const s = window.useApexStore.getState();
+      // a plain grey placeholder (no photo: photo licence rule)
+      const ph = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="#e9e9e7"/><path d="M150 360h300l-30-60h-70l-40-40h-90l-40 50z" fill="none" stroke="#bdbdba" stroke-width="6"/><circle cx="210" cy="365" r="28" fill="none" stroke="#bdbdba" stroke-width="6"/><circle cx="400" cy="365" r="28" fill="none" stroke="#bdbdba" stroke-width="6"/></svg>');
+      const card = (make, model, rarity) => ({ id: `fc-${model}`, cardNumber: '#APX-1', make, model, rarity, rarityScore: 80, horsepower: 600, topSpeedKmH: 320, imageUrl: '', city: 'London', country: 'UK' });
+      const post = (i, user, c, caption, mins) => ({ id: `00000000-0000-4000-8000-00000000c00${i}`, user, mediaType: 'image', mediaUrl: ph, card: c, caption, likesCount: 3 * i, commentsCount: i - 1, isLiked: false, createdAt: new Date(Date.now() - mins * 60000).toISOString() });
+      const a = { id: u1, username: 'night_racer', avatarUrl: '', level: 14 };
+      const b = { id: u2, username: 'v12_hunter', avatarUrl: '', level: 8 };
+      const c = { id: u3, username: 'nightowl_cars', avatarUrl: '', level: 3 };
+      window.useApexStore.setState({
+        user: { ...s.user, id: me, username: 'nightshift_spotter', streakDays: 4, streakLastAt: new Date().toISOString() },
+        feedPosts: [
+          post(1, a, card('Ferrari', 'F40', 'mythic'), 'Parked outside the museum this morning', 12),
+          post(2, b, card('Porsche', '911 GT3 RS', 'legendary'), 'Weissach package, finally caught one', 95),
+          post(3, c, card('BMW', 'M3 CS', 'epic'), null, 300),
+          post(4, a, card('Audi', 'RS6 Avant', 'rare'), 'Family wagon', 900),
+        ],
+      });
+    }, [ME, U(1), U(2), U(3)]);
+    await page.evaluate(() => Promise.all([
+      import('/src/features/update/appConfigClient.ts').then(m => m.useAppConfig.setState(st => ({ config: { ...st.config, scanTiersLive: true } }))),
+      import('/src/features/scans/scanQuotaClient.ts').then(m => m.useScanQuota.setState({ quota: { cap: 10, used: 7, remaining: 3, resetsAt: new Date(Date.now() + 5 * 3600000).toISOString(), isPro: false, monthCap: null, remainingMonth: null, monthResetsAt: new Date().toISOString() } })),
+    ]));
+    await tab('map');
+    await sleep(500);
+    await tab('home');
+    await page.waitForSelector('[data-testid="today-strip"]', { timeout: 15000 });
+    await sleep(1500);
+
+    const labels = await barLabels();
+    check('tab bar unchanged', labels.join(',') === 'Home,Map,Scan a car,Garage,Profile', labels.join(','));
+    const head = await page.locator('[data-testid="app-header"] button').evaluateAll(bs => bs.map(b => b.getAttribute('aria-label')));
+    check('header: search, bell, messages (no gear, no streak)', head.length === 3 && /Search/.test(head[0]) && /Notifications/.test(head[1]) && /Messages/.test(head[2]), head.join(' | '));
+    const cards = await page.locator('[data-testid="today-strip"] > button').evaluateAll(bs => bs.map(b => b.dataset.testid));
+    check('Today strip: streak, scans, spotlight, quests, this week', cards.slice(0, 5).join(',') === 'today-streak,today-scans,today-spotlight,today-quests,today-week', cards.join(','));
+    const firstPostTop = await page.locator('[data-testid="home-feed"] img').first().evaluate(e => e.getBoundingClientRect().top);
+    check('first post visible within one screen', firstPostTop < 812, String(Math.round(firstPostTop)));
+    await shot(page, 'home-top');
+
+    await page.evaluate(() => window.scrollTo(0, 700));
+    await sleep(600);
+    await shot(page, 'home-feed');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await sleep(400);
+
+    for (const [card, sheet] of [['today-scans', 'sheet-scans'], ['today-spotlight', 'sheet-spotlight'], ['today-quests', 'sheet-quests'], ['today-week', 'sheet-week']]) {
+      await page.locator(`[data-testid="${card}"]`).click();
+      await page.waitForSelector(`[data-testid="${sheet}"]`, { timeout: 5000 });
+      await sleep(700);
+      check(`${card} opens its sheet`, true);
+      await shot(page, sheet);
+      await page.keyboard.press('Escape');
+      await sleep(500);
+    }
+    check('"+120 RP this week" from the ledger', (await page.locator('[data-testid="today-week"]').innerText()).includes('+120 RP'));
+
+    // Friends tab: only friends' posts
+    await page.locator('[role="tab"]:has-text("Friends")').click();
+    await sleep(800);
+    const handles = await page.locator('[data-testid="home-feed"] button:has-text("@")').evaluateAll(bs => [...new Set(bs.map(b => b.textContent.trim()))]);
+    check('Friends tab shows only friends', handles.length > 0 && handles.every(h => h === '@night_racer'), handles.join(','));
+    await page.evaluate(() => window.scrollTo(0, 260));
+    await sleep(400);
+    await shot(page, 'home-friends');
+    await page.locator('[role="tab"]:has-text("For you")').click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await sleep(500);
+
+    // post detail
+    await page.locator('[data-testid="feed-caption"]').first().click();
+    await page.waitForSelector('[data-testid="layer-post"][data-settled] [data-testid="post-detail"]', { timeout: 8000 });
+    await sleep(500);
+    await shot(page, 'post-detail');
+    await page.locator('[data-testid="post-comments"]').click();
+    await sleep(1200);
+    await shot(page, 'post-comments');
+    await page.keyboard.press('Escape');
+    await sleep(500);
+    await page.locator('[data-testid="layer-post-back"]').click();
+    await sleep(500);
+
+    // messages
+    await page.locator('[data-testid="header-inbox"]').click();
+    await page.waitForSelector('[data-testid="inbox"][data-status="ready"]', { timeout: 8000 });
+    await sleep(500);
+    check('inbox lists 2 chats, newest first, with unread', (await page.locator('[data-testid="inbox-row"]').count()) === 2 && (await page.locator('[data-testid="inbox-unread"]').first().innerText()) === '2');
+    await shot(page, 'inbox');
+    await page.locator('[data-testid="layer-inbox-back"]').click();
+    await sleep(500);
+
+    // search
+    await page.locator('[data-testid="header-search"]').click();
+    await page.waitForSelector('[data-testid="layer-search"][data-settled]', { timeout: 8000 });
+    await page.locator('[data-testid="search-input"]').fill('night');
+    await page.waitForSelector('[data-testid="search-row"]', { timeout: 5000 });
+    await sleep(400);
+    await shot(page, 'search');
+    await page.locator('[data-testid="search-row"]').first().click();
+    await sleep(1500);
+    check('a search result opens the profile', (await page.locator('[data-testid="public-profile"]').count()) === 1);
+  }
+
+  await ctx.close();
+} finally {
+  await env.close();
+}
+const failed = checks.filter(c => !c.ok).length;
+console.log(`\n${checks.length - failed}/${checks.length} checks passed`);
+process.exit(failed ? 1 : 0);
