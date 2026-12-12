@@ -137,14 +137,14 @@ export function ProfileSection({ editing = false }: { editing?: boolean } = {}) 
   );
 }
 
-export function PreferencesSection() {
+export function PreferencesSection({ bare = false }: { bare?: boolean } = {}) {
   const user = useApexStore(s => s.user);
   const updateUserProfile = useApexStore(s => s.updateUserProfile);
   const sound = user.soundEffectsEnabled !== false;
   const haptics = user.hapticsEnabled !== undefined ? user.hapticsEnabled : isHapticsEnabled();
   return (
     <>
-      <SectionLabel>{t.preferences}</SectionLabel>
+      {!bare && <SectionLabel>{t.preferences}</SectionLabel>}
       <Row title={t.speedUnits}>
         <Segmented
           aria-label={t.speedUnits}
@@ -286,22 +286,6 @@ export function AccountSection({ onClose }: { onClose: () => void }) {
   const deleteAccount = useApexStore(s => s.deleteAccount);
   const [confirm, setConfirm] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [restoring, setRestoring] = useState(false);
-  const monetization = isMonetizationEnabled();
-  const handleRestore = async () => {
-    if (restoring) return;
-    setRestoring(true);
-    try {
-      const r = await restoreExistingSubscription();
-      if (r.kind === 'sign_in') toast(t.restoreSignIn);
-      else if (r.kind === 'restored') toast(r.confirmed ? t.restoreSuccess : t.restorePending, 'success');
-      else if (r.kind === 'none') toast(t.restoreNone);
-      else if (r.kind === 'offline') toast(t.restoreOffline, 'error');
-      else toast(r.message);
-    } finally {
-      setRestoring(false);
-    }
-  };
   // L1 (D30): the server must confirm the deletion before the phone is cleared and the user signed out.
   const [status, run] = useAsyncButton(async () => {
     setDeleteError(null);
@@ -314,23 +298,10 @@ export function AccountSection({ onClose }: { onClose: () => void }) {
     setConfirm(false);
     onClose();
   });
-  const accountRow = { display: 'block', width: '100%', minHeight: 56, padding: 0, background: 'none', border: 0, borderTop: '1px solid var(--hairline)', font: '500 14px var(--font-body)', textAlign: 'left', cursor: 'pointer' } as const;
   return (
     <>
       <SectionLabel>{t.account}</SectionLabel>
       <AccountInfoRows />
-      {!monetization && (
-        <button
-          type="button"
-          data-testid="settings-restore-purchases"
-          className="ui-press"
-          disabled={restoring}
-          style={{ ...accountRow, color: 'var(--text)', opacity: restoring ? 0.6 : 1 }}
-          onClick={() => void handleRestore()}
-        >
-          {restoring ? t.restoringPurchases : t.restorePurchases}
-        </button>
-      )}
       <button
         type="button"
         className="ui-press"
@@ -363,5 +334,39 @@ export function AccountSection({ onClose }: { onClose: () => void }) {
         </div>
       </Modal>
     </>
+  );
+}
+
+const accountRow = { display: 'block', width: '100%', minHeight: 56, padding: 0, background: 'none', border: 0, borderTop: '1px solid var(--hairline)', font: '500 14px var(--font-body)', textAlign: 'left', cursor: 'pointer' } as const;
+
+/** Restore purchases (D54: in the Apex Pro section; shown while monetisation hides the shop, as before). */
+export function RestorePurchasesRow() {
+  const [restoring, setRestoring] = useState(false);
+  if (isMonetizationEnabled()) return null;
+  const handleRestore = async () => {
+    if (restoring) return;
+    setRestoring(true);
+    try {
+      const r = await restoreExistingSubscription();
+      if (r.kind === 'sign_in') toast(t.restoreSignIn);
+      else if (r.kind === 'restored') toast(r.confirmed ? t.restoreSuccess : t.restorePending, 'success');
+      else if (r.kind === 'none') toast(t.restoreNone);
+      else if (r.kind === 'offline') toast(t.restoreOffline, 'error');
+      else toast(r.message);
+    } finally {
+      setRestoring(false);
+    }
+  };
+  return (
+    <button
+      type="button"
+      data-testid="settings-restore-purchases"
+      className="ui-press"
+      disabled={restoring}
+      style={{ ...accountRow, color: 'var(--text)', opacity: restoring ? 0.6 : 1, borderBottom: '1px solid var(--hairline)' }}
+      onClick={() => void handleRestore()}
+    >
+      {restoring ? t.restoringPurchases : t.restorePurchases}
+    </button>
   );
 }

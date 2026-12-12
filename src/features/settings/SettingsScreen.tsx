@@ -10,8 +10,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft } from 'lucide-react';
 import { IconButton, ToastHost, UiRoot } from '../../ui';
 import { pushLayer } from '../../ui/overlayStack';
-import { AccountSection, PreferencesSection, PrivacySection, ProfileSection } from './SettingsSections';
-import { AboutSection, AdminSection, AppearanceSection, LocalRaritySection, MembershipSection, StatsSection } from './SettingsExtras';
+import { AccountSection, PrivacySection } from './SettingsSections';
+import { AdminSection, MembershipSection } from './SettingsExtras';
+import { AppSection, HelpSection, NotificationsSection } from './SettingsGroups';
+import { takeSettingsSection, useSettingsNav } from './settingsNav';
 import { settingsCopy as t } from './settingsData';
 
 export interface SettingsScreenProps {
@@ -28,6 +30,18 @@ function SettingsLayer({ onClose }: { onClose: () => void }) {
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => pushLayer(() => close.current()), []);
+  // openSettings(section): bring that section to the top once the layer is open
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // read now, forget only after scrolling (a dev StrictMode re-run cancels the first frame)
+    if (!useSettingsNav.getState().section) return;
+    const r = requestAnimationFrame(() => {
+      const id = takeSettingsSection();
+      const el = id ? body.current?.querySelector<HTMLElement>(`[data-settings-section="${id}"]`) : null;
+      if (el && body.current) body.current.scrollTop = Math.max(0, el.offsetTop - 96);
+    });
+    return () => cancelAnimationFrame(r);
+  }, []);
 
   return (
     <UiRoot style={{ position: 'fixed', inset: 0, zIndex: 60 }}>
@@ -51,19 +65,31 @@ function SettingsLayer({ onClose }: { onClose: () => void }) {
             {t.title}
           </h1>
         </header>
-        <div style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'none' }}>
-          <div style={{ padding: '106px 24px 60px', maxWidth: 520, margin: '0 auto' }}>
-            <ProfileSection />
-            <PreferencesSection />
-            <PrivacySection />
-            {/* Extra sections for the old screen's functions (D2), below the mocked ones; Account stays last as in the mockup. */}
-            <AppearanceSection onClose={() => close.current()} />
-            <LocalRaritySection />
-            <MembershipSection onClose={() => close.current()} />
-            <StatsSection />
-            <AboutSection />
-            <AdminSection />
-            <AccountSection onClose={() => close.current()} />
+        <div ref={body} data-testid="settings-body" style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'none' }}>
+          <div style={{ position: 'relative', padding: '106px 24px 60px', maxWidth: 520, margin: '0 auto' }}>
+            {/* D54 order: Apex Pro · Privacy · Notifications · App · Help & legal · Account · Admin (admins only, last).
+                Your profile (handle, title, photo) is edited from Profile › Edit profile; stats are Profile › All stats. */}
+            <section data-settings-section="pro">
+              <MembershipSection onClose={() => close.current()} />
+            </section>
+            <section data-settings-section="privacy">
+              <PrivacySection />
+            </section>
+            <section data-settings-section="notifications">
+              <NotificationsSection />
+            </section>
+            <section data-settings-section="app">
+              <AppSection />
+            </section>
+            <section data-settings-section="help">
+              <HelpSection />
+            </section>
+            <section data-settings-section="account">
+              <AccountSection onClose={() => close.current()} />
+            </section>
+            <section data-settings-section="admin">
+              <AdminSection />
+            </section>
             <div className="ui-caps" style={{ textAlign: 'center', fontSize: 9, marginTop: 28 }}>
               {t.footer}
             </div>

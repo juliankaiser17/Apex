@@ -81,6 +81,7 @@ export const settingsCopy = {
   // review fix 4 (D26): nothing is on sale yet; no "upgrade" wording until Part C sells Apex Pro
   membershipFreeDesc: "Apex Pro isn't available yet",
   subscription: 'Subscription',
+  proSection: 'Apex Pro',
   manageSubscription: 'Manage subscription',
   restorePurchases: 'Restore purchases',
   restoringPurchases: 'Restoring…',
@@ -111,6 +112,8 @@ export const USERNAME_RE = /^[a-z0-9_.]{3,24}$/i;
 
 /** Public legal pages on the main site, apexcars.app (same URLs as ProfileSettingsModal and onboarding). */
 export const LEGAL_LINKS = {
+  /** Help centre (D54). The owner confirms the exact path before release; keep it in this one place. */
+  help: 'https://apexcars.app/help',
   privacy: 'https://apexcars.app/privacy.html',
   terms: 'https://apexcars.app/terms.html',
   /** Attribution CarNET requires: a tappable link, not plain text. */

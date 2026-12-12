@@ -19,6 +19,7 @@ import { PostTile } from './PostTile';
 import { buildProfileView, fetchFollowerCount, profileCopy as t } from './profileData';
 import { fetchFriendIds } from '../friends/friendsData';
 import { openAllStats, openEditProfile, openFriends, openLadder, openPost } from '../social/socialLayers';
+import { openSettings } from '../settings/settingsNav';
 import { ProfileCover, RareTiles, coverCard } from './RareTiles';
 import { RankPlate } from '../rank/RankPlate';
 import { notifyRank, useMyRankView, useRank } from '../rank/rankClient';
@@ -126,7 +127,7 @@ export default function ProfileScreen() {
                   className="pf-vis ui-press"
                   data-testid="pf-visibility"
                   aria-label={`Profile visible to ${visibility === 'friends' ? 'friends' : 'only you'}. Change in Settings`}
-                  onClick={() => setSettingsModalOpen(true)}
+                  onClick={() => openSettings('privacy')}
                 >
                   {visibility === 'friends' ? 'Friends' : 'Private'}
                 </button>

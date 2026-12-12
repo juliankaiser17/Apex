@@ -199,10 +199,10 @@ test('network: nothing but the old index.html CDN links was attempted', async ({
 });
 
 // ── item 1: new Settings screen (fix brief F04 acceptance, first half) ──
-test('settings: the new screen renders its sections and binds real settings', async ({ page }) => {
+test('settings (D54): Apex Pro · Privacy · Notifications · App · Help & legal · Account; binds real settings', async ({ page }) => {
   await page.goto(page.url().replace(/\/dev\/ui.*/, '/dev/ui?screen=settings'));
   await page.waitForSelector('[data-testid="new-settings"]', { timeout: 20000 });
-  for (const sel of ['#settings-username', 'button[aria-expanded]:has-text("Driver title")', '[role="radiogroup"][aria-label="Speed units"]', '[role="radiogroup"][aria-label="Privacy"]', 'button:has-text("Sign out")', 'button:has-text("Delete account")'])
+  for (const sel of ['[role="radiogroup"][aria-label="Speed units"]', '[role="radiogroup"][aria-label="Privacy"]', 'button:has-text("Sign out")', 'button:has-text("Delete account")'])
     assert((await page.locator(sel).count()) === 1, `missing ${sel}`);
   assert((await page.locator('text=Allow comments').count()) === 0, '"Allow comments" must stay hidden (no backend, D2)');
   assert((await page.locator('text=15-minute').count()) === 0, 'mockup delay copy must not be shown (D2)');
@@ -217,10 +217,12 @@ test('settings: the new screen renders its sections and binds real settings', as
   await page.click('[role="radio"]:has-text("Hidden")');
   const mode = await page.evaluate(() => window.useApexStore.getState().locationDisplayMode);
   assert(mode === 'hidden', `location mode in the store: ${mode}`);
-  await page.click('button[aria-expanded]:has-text("Driver title")');
-  await page.click('button[aria-pressed]:has-text("Midnight Scout")');
-  const title = await page.evaluate(() => window.useApexStore.getState().user.driverTitle);
-  assert(title === 'Midnight Scout', `driver title in the store: ${title}`);
+  // D54 sections, in order
+  const labels = await page.locator('[data-settings-section]').evaluateAll(els => els.filter(e => e.textContent.trim()).map(e => e.dataset.settingsSection));
+  assert(labels.join(',') === 'pro,privacy,notifications,app,help,account', `Settings order: ${labels.join(',')}`);
+  assert((await page.locator('#settings-username, button[aria-expanded]:has-text("Driver title")').count()) === 0, 'profile fields are still in Settings');
+  assert((await page.locator('[data-testid="settings-help"]').getAttribute('href')) === 'https://apexcars.app/help', 'help centre link');
+  assert((await page.locator('[data-testid="settings-notif-state"], [data-testid="settings-notif-allow"]').count()) === 1, 'notifications row');
   await page.click('button:has-text("Delete account")');
   await page.waitForSelector('[role="dialog"]:has-text("Delete your account?")', { timeout: 2000 });
   await page.keyboard.press('Escape');
@@ -361,13 +363,18 @@ test('header (F04, D54): Home header is the logo + search, notifications, messag
   assert((await page.locator('button[aria-label="Your profile"]').count()) === 0, 'old profile icon is still rendered');
   await openSettingsUi(page);
   await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
-  for (const sel of ['#settings-username', 'button[aria-expanded]:has-text("Driver title")', '[role="radiogroup"][aria-label="Speed units"]', '[role="radiogroup"][aria-label="Privacy"]'])
+  for (const sel of ['[role="radiogroup"][aria-label="Speed units"]', '[role="radiogroup"][aria-label="Privacy"]', '[data-testid="settings-help"]'])
     assert((await page.locator(sel).count()) === 1, `new Settings missing ${sel}`);
+  // D54: Apex Pro · Privacy · Notifications · App · Help & legal · Account; profile and stats are on the Profile now
+  const order = await page.locator('[data-settings-section]').evaluateAll(els => els.filter(e => e.textContent.trim()).map(e => e.dataset.settingsSection));
+  assert(order.join(',') === 'pro,privacy,notifications,app,help,account', `Settings order: ${order.join(',')}`);
+  for (const gone of ['#settings-username', '[data-testid="settings-stats"]', '[data-testid="settings-appearance"]', '[data-testid="settings-avatar"]'])
+    assert((await page.locator(gone).count()) === 0, `still in Settings: ${gone}`);
   assert((await page.locator('text=Settings & Preferences').count()) === 0, 'old ProfileSettingsModal rendered');
   // Extra rows for the old screen's functions (D2)
   const expectedRows = monetization
-    ? ['[data-testid="settings-coins"]', '[data-testid="settings-membership"], [data-testid="settings-pro"]', '[data-testid="settings-stats"]', '[data-testid="settings-email"]', 'a:has-text("Privacy Policy")', 'a:has-text("Terms of Use")', 'button:has-text("Clear cache")', '[role="switch"][aria-label="Local sighting rarity"]']
-    : ['[data-testid="settings-restore-purchases"]', '[data-testid="settings-stats"]', '[data-testid="settings-email"]', 'a:has-text("Privacy Policy")', 'a:has-text("Terms of Use")', 'button:has-text("Clear cache")', '[role="switch"][aria-label="Local sighting rarity"]'];
+    ? ['[data-testid="settings-coins"]', '[data-testid="settings-membership"], [data-testid="settings-pro"]', '[data-testid="settings-email"]', 'a:has-text("Privacy Policy")', 'a:has-text("Terms of Use")', 'button:has-text("Clear cache")', '[role="switch"][aria-label="Local sighting rarity"]']
+    : ['[data-testid="settings-restore-purchases"]', '[data-testid="settings-email"]', 'a:has-text("Privacy Policy")', 'a:has-text("Terms of Use")', 'button:has-text("Clear cache")', '[role="switch"][aria-label="Local sighting rarity"]'];
   for (const sel of expectedRows)
     assert((await page.locator(sel).count()) === 1, `extra row missing ${sel}`);
   if (!monetization) {
@@ -615,6 +622,13 @@ const streakState = page =>
   });
 const upper = async loc => (await loc.innerText()).trim().toUpperCase();
 // D54: Settings opens from the gear on your Profile (the Home header has no gear)
+// D54: the Customize window opens from Profile › Edit profile › "Photo, name and bio"
+async function openAppearanceUi(page) {
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('profile'));
+  await page.evaluate(() => window.useApexStore.getState().streakModalOpen && window.useApexStore.getState().setStreakModalOpen(false));
+  await page.locator('[data-testid="pf-edit"]').click({ timeout: 10000 });
+  await page.locator('[data-testid="edit-appearance"]').click({ timeout: 8000 });
+}
 async function openSettingsUi(page) {
   await page.evaluate(() => window.useApexStore.getState().setActiveTab('profile'));
   // the once-a-day streak sheet can open by itself for a newly set user; it is not what these tests check
@@ -792,6 +806,9 @@ test('profile (F10, D52, D54): the NEW Profile; real data; cover, rank plate →
   await pf.locator('[data-testid="pf-edit"]').click();
   await page.waitForSelector('[data-testid="layer-edit-profile"] [data-testid="edit-profile"] #settings-username', { timeout: 8000 });
   assert((await page.locator('[data-testid="new-settings"]').count()) === 0, 'Edit profile opened Settings');
+  await page.click('[data-testid="edit-profile"] button[aria-expanded]:has-text("Driver title")');
+  await page.click('[data-testid="edit-profile"] button[aria-pressed]:has-text("Hypercar Hunter")');
+  assert((await page.evaluate(() => window.useApexStore.getState().user.driverTitle)) === 'Hypercar Hunter', 'driver title not saved from Edit profile');
   await page.locator('[data-testid="layer-edit-profile-back"]').click();
   await page.waitForSelector('[data-testid="layer-edit-profile"]', { state: 'detached', timeout: 3000 });
   await pf.locator('[data-testid="pf-gear"]').click();
@@ -834,16 +851,16 @@ test('profile (F10, D54): a new user sees honest empty states; All stats opens t
 
 // DECISIONS D10 (a) and "one profile": the old Customize window is reached from the new Settings, and the old Feed
 // "Profile" sub-tab is gone when NEW_UI is on.
-test('profile (D10): Settings "Profile appearance" opens the Customize window; a saved bio shows on the Profile; the feed has no Profile sub-tab', async ({ page, errors }) => {
+test('profile (D10, D54): Edit profile › "Photo, name and bio" opens the Customize window; a saved bio shows on the Profile; the feed has no Profile sub-tab', async ({ page, errors }) => {
   await bootApp(page);
-  await openSettingsUi(page);
-  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
-  const row = page.locator('[data-testid="settings-appearance"]');
-  await row.scrollIntoViewIfNeeded();
-  assert((await row.boundingBox()).height >= 44, 'the Profile appearance row is under 44 px high');
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('profile'));
+  await page.locator('[data-testid="pf-edit"]').click({ timeout: 10000 });
+  const row = page.locator('[data-testid="edit-appearance"]');
+  await row.waitFor({ timeout: 8000 });
+  assert((await row.boundingBox()).height >= 44, 'the Photo, name and bio row is under 44 px high');
   await row.click();
   await page.waitForSelector('text=Customize Identity', { timeout: 8000 });
-  await page.waitForSelector('[data-testid="new-settings"]', { state: 'detached', timeout: 3000 }); // Settings closes first (150 ms fade)
+  await page.waitForSelector('[data-testid="layer-edit-profile"]', { state: 'detached', timeout: 3000 }); // Edit profile closes first
   await page.fill('textarea[maxlength="180"]', 'FIXTURE bio written in the test');
   await page.click('button:has-text("Save Profile Identity")');
   await page.waitForSelector('text=Customize Identity', { state: 'detached', timeout: 5000 });
@@ -866,10 +883,7 @@ test('profile (B-10): a Customize save keeps the dream car; only an explicit sho
   // the old window renders <img src={imageUrl}>; an empty src is a React dev error, so give the FIXTURE cards a local path
   await page.evaluate(() => { const s = window.useApexStore.getState(); window.useApexStore.setState({ garage: s.garage.map(c => ({ ...c, imageUrl: '/__fixture__/card.jpg' })) }); });
   const openWindow = async () => {
-    await openSettingsUi(page);
-    await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
-    await page.locator('[data-testid="settings-appearance"]').scrollIntoViewIfNeeded();
-    await page.click('[data-testid="settings-appearance"]');
+    await openAppearanceUi(page);
     await page.waitForSelector('text=Customize Identity', { timeout: 8000 });
   };
   const save = async () => {
@@ -897,10 +911,7 @@ test('profile photo (review fix 8): uploaded to our storage, no presets or links
   await bootApp(page);
   const calls = await stubStorage(page);
   const openWindow = async () => {
-    await openSettingsUi(page);
-    await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
-    await page.locator('[data-testid="settings-appearance"]').scrollIntoViewIfNeeded();
-    await page.click('[data-testid="settings-appearance"]');
+    await openAppearanceUi(page);
     await page.waitForSelector('text=Customize Identity', { timeout: 8000 });
   };
   const save = async () => {
@@ -1145,7 +1156,13 @@ const syncBody = (points, rank, tier) => ({ rank_points: points, rank, rank_tier
 const openBoard = async page => {
   await page.evaluate(async () => { const m = await import('/src/features/rank/rankClient.ts'); await m.syncRank(false); });
   await page.evaluate(async () => { const m = await import('/src/features/social/socialLayers.ts'); m.openRankBoard(); });
-  await page.waitForSelector('[data-testid="rank-board"]', { timeout: 10000 });
+  await page.waitForSelector('[data-testid="layer-rank-board"][data-settled] [data-testid="rank-board"]', { timeout: 10000 });
+  // rows fade in after the read: wait until they have text before a test reads them
+  await page.waitForFunction(() => {
+    const b = document.querySelector('[data-testid="rank-board"]');
+    const r = b?.querySelector('[data-testid="rk-row"]');
+    return b?.getAttribute('data-status') !== 'ready' || !r || r.textContent.trim().length > 0;
+  }, null, { timeout: 5000 }).catch(() => {});
 };
 const asRanked = async page => {
   await page.evaluate(id => {
@@ -1182,6 +1199,7 @@ test('rank (F10, item 5, D53, D54): the Leaderboard layer is the NEW board on ra
   assert(!/(^|[,=(])(level|xp|total_spots)([,)&]|$)/.test(decodeURIComponent(read.query.split('select=')[1]?.split('&')[0] || '')), `board reads level / XP / spots: ${read.query}`);
   const rows = board.locator('[data-testid="rk-row"]');
   assert((await rows.count()) === 4, 'rows');
+  await page.waitForFunction(() => (document.querySelector('[data-testid="rk-row"]')?.innerText || '').includes('@'), null, { timeout: 5000 }).catch(() => {});
   const first = await rows.first().innerText();
   assert(first.includes('@apex_rival') && first.includes('Apex') && first.includes('31,250 RP'), `row 1: ${first}`);
   // D49: plain rows, one colour for every position (no podium colours)

@@ -323,6 +323,36 @@ try {
     await sleep(500);
   }
 
+  if (PHASE === 'p4') {
+    // Settings from the Profile gear, then the whole screen in viewport-high slices
+    await tab('profile');
+    await page.waitForSelector('[data-testid="pf-gear"]', { timeout: 10000 });
+    await sleep(600);
+    await page.locator('[data-testid="pf-gear"]').click();
+    await page.waitForSelector('[data-testid="new-settings"]', { timeout: 8000 });
+    await sleep(600);
+    const order = await page.locator('[data-settings-section]').evaluateAll(els => els.filter(e => e.children.length && e.textContent.trim()).map(e => e.dataset.settingsSection));
+    check('sections: Apex Pro · Privacy · Notifications · App · Help & legal · Account', order.join(',') === 'pro,privacy,notifications,app,help,account', order.join(','));
+    const labels = await page.locator('[data-testid="new-settings"]').innerText();
+    check('no Profile / Stats / Appearance sections left in Settings', !/PROFILE APPEARANCE|DRIVER TITLE/i.test(labels) && (await page.locator('#settings-username, [data-testid="settings-stats"], [data-testid="settings-appearance"], [data-testid="settings-avatar"]').count()) === 0);
+    check('Help centre link in Help & legal', (await page.locator('[data-testid="settings-help"]').getAttribute('href')) === 'https://apexcars.app/help');
+    const total = await page.locator('[data-testid="settings-body"]').evaluate(e => e.scrollHeight);
+    for (let i = 0, y = 0; y < total && i < 6; i++, y += 700) {
+      await page.locator('[data-testid="settings-body"]').evaluate((e, top) => { e.scrollTop = top; }, y);
+      await sleep(300);
+      await shot(page, `settings-${i + 1}`);
+    }
+    await page.keyboard.press('Escape');
+    await sleep(500);
+    // openSettings('privacy') opens at Privacy
+    await page.evaluate(() => import('/src/features/settings/settingsNav.ts').then(m => m.openSettings('privacy')));
+    await page.waitForSelector('[data-testid="new-settings"]', { timeout: 8000 });
+    await sleep(600);
+    const top = await page.locator('[data-settings-section="privacy"]').evaluate(e => e.getBoundingClientRect().top);
+    check('openSettings("privacy") scrolls to Privacy', top > 60 && top < 200, String(Math.round(top)));
+    await shot(page, 'settings-at-privacy');
+  }
+
   await ctx.close();
 } finally {
   await env.close();
