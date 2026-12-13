@@ -11,6 +11,7 @@ import { featureFlags } from '../../utils/featureFlags';
 import { THEME, getRarityToken } from '../../utils/designTokens';
 import { WrongCarButton } from '../../features/corrections/WrongCarButton';
 import { ScansLeftLine } from '../../features/scans/ScansLeftLine';
+import { LEGAL_LINKS } from '../../features/settings/settingsData';
 import { shareStory, storyCopy } from '../../features/share/storyImage';
 import { pushLayer } from '../../ui/overlayStack';
 import { motion as tokens } from '../../ui/tokens';
@@ -38,6 +39,8 @@ const fadeIn = (duration: number) => ({ initial: { opacity: 0 }, animate: { opac
  * Save / Discard. Save makes the same addCardToGarage call as the button. Duplicates (already collected) never ask.
  */
 const revealCopy = {
+  /** Window 9 (D57): CarNET's required attribution, a tappable link, on results CarNET answered. */
+  carnetCredit: 'Powered by CarNET',
   add: 'Add to Garage',
   post: 'Post to feed',
   story: 'Share story',
@@ -52,6 +55,8 @@ const revealCopy = {
 interface DiscoveryRevealProps {
   card: CarCard;
   isDuplicate?: boolean;
+  /** Window 9 (D57): 'carnet' when /api/analyze answered through CarNET; shows the credit line. */
+  recognitionSource?: string | null;
   onContinueHunt: () => void;
   onClose: () => void;
 }
@@ -59,6 +64,7 @@ interface DiscoveryRevealProps {
 export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
   card,
   isDuplicate = false,
+  recognitionSource = null,
   onContinueHunt,
   onClose,
 }) => {
@@ -395,6 +401,18 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
               <div className="pt-1">
                 <ScansLeftLine />
               </div>
+              {recognitionSource === 'carnet' && (
+                <a
+                  data-testid="reveal-carnet-credit"
+                  href={LEGAL_LINKS.carnet}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block text-center text-[12px] font-medium min-h-[32px] leading-[32px] cursor-pointer"
+                  style={{ color: THEME.muted }}
+                >
+                  {revealCopy.carnetCredit}
+                </a>
+              )}
             </motion.div>
           </div>
         )}

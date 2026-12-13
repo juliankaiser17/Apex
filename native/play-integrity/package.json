@@ -1,0 +1,13 @@
+{
+  "name": "apex-play-integrity",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Apex: Play Integrity Standard API as a Capacitor plugin (PlayIntegrity.requestIntegrityToken). Android only. Part 0b, D57.",
+  "license": "UNLICENSED",
+  "files": ["android/src/main/", "android/build.gradle"],
+  "capacitor": {
+    "android": {
+      "src": "android"
+    }
+  }
+}

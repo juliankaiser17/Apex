@@ -3462,6 +3462,40 @@ test('reveal (D54): Add to Garage first; Post / Share story / Wrong car? / Scan 
   assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// Window 9 (D57): CarNET's attribution on results CarNET answered: a tappable "Powered by CarNET" link to carnet.ai
+// under the buttons; nothing on pipeline results or when the source is unknown (older servers).
+test('CarNET credit (D57): "Powered by CarNET" link only on CarNET results', async ({ page, errors }) => {
+  await ccSetup(page);
+  await page.evaluate(() => { window.__p7Card = window.useApexStore.getState().garage[0]; window.useApexStore.setState({ garage: [] }); });
+  const R = '[data-testid="dev-reveal-root"]';
+  const mount = (id, source) => page.evaluate(async ([id, source]) => {
+    const { mountReveal } = await import('/src/dev/ui/mountReveal.tsx');
+    const card = { ...window.__p7Card, id, make: 'McLaren', model: '570S', imageHash: 'carnet-hash-' + id.slice(-4), imageUrl: '' };
+    window.__closeReveal = mountReveal(card, { isDuplicate: true, recognitionSource: source });
+  }, [id, source]);
+  const credit = `${R} [data-testid="reveal-carnet-credit"]`;
+
+  await mount('00000000-0000-4000-8000-0000000d5701', 'carnet');
+  await page.locator(credit).waitFor({ timeout: 15000 });
+  assert((await page.locator(credit).innerText()) === 'Powered by CarNET', 'credit text');
+  assert((await page.locator(credit).getAttribute('href')) === 'https://carnet.ai', 'credit links to carnet.ai');
+  assert((await page.locator(credit).getAttribute('target')) === '_blank', 'credit opens outside the app');
+  const box = await page.locator(credit).boundingBox();
+  const again = await page.locator(`${R} [data-testid="reveal-add"]`).boundingBox();
+  assert(box && again && box.y > again.y, 'credit sits under the buttons');
+  const style = await page.locator(credit).evaluate(el => ({ font: getComputedStyle(el).fontFamily, italic: getComputedStyle(el).fontStyle }));
+  assert(/Manrope/i.test(style.font) && style.italic === 'normal', `D49 type: ${JSON.stringify(style)}`);
+  await page.evaluate(() => window.__closeReveal());
+
+  for (const [i, source] of [[2, 'pipeline'], [3, null]]) {
+    await mount(`00000000-0000-4000-8000-0000000d570${i}`, source);
+    await page.locator(`${R} [data-testid="reveal-add"]`).waitFor({ timeout: 15000 });
+    assert((await page.locator(credit).count()) === 0, `credit shown for source ${source}`);
+    await page.evaluate(() => window.__closeReveal());
+  }
+  assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // Polish 2a (D55): the card is mounted hidden under the build-up and lands at 640 ms; a tap lands it at once; with
 // reduced motion it is there from the start (no transform). Record path unchanged (the D54 test above covers it).
 test('reveal motion (D55): hidden card under the build-up; tap lands it at once; reduced motion lands with no transform', async ({ page, errors }) => {
