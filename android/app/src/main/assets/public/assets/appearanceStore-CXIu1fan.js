@@ -1,0 +1,1 @@
+import{p as e}from"./jsx-runtime-BH_DmqPC.js";var t=e(e=>({open:!1,setOpen:t=>e({open:t})})),n=()=>t.getState().setOpen(!0);export{t as n,n as t};

@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/web-BGU58A8N.js","assets/dist-BGVYPAIL.js","assets/rolldown-runtime-CNC7AqOf.js"])))=>i.map(i=>d[i]);
+import{r as e}from"./rolldown-runtime-CNC7AqOf.js";import{o as t}from"./dist-BGVYPAIL.js";import{t as n}from"./preload-helper-Czpn1I53.js";var r=e({Share:()=>i}),i=t(`Share`,{web:()=>n(()=>import(`./web-BGU58A8N.js`).then(e=>new e.ShareWeb),__vite__mapDeps([0,1,2]))});export{r as n,i as t};

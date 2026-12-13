@@ -1,0 +1,1 @@
+function e(){return!0}var t={commentSettings:!1,streakFreeze:!1,profileShare:!0};function n(){try{return!(typeof localStorage<`u`&&localStorage.getItem(`apex.composerExtras`)===`0`)}catch{return!0}}function r(){return!0}function i(){return!0}export{r as a,e as i,n,i as r,t};
