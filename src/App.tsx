@@ -52,6 +52,8 @@ const NewProfileScreen = React.lazy(() => import('./features/profile/ProfileScre
 const NewProfileAppearanceHost = React.lazy(() => import('./features/profile/ProfileAppearanceHost'));
 // D54: another user's profile, chat, the leaderboard and Friends open as layers from anywhere
 const SocialLayerHost = React.lazy(() => import('./features/social/SocialLayerHost'));
+// D55: "Your free trial has started" after the trial offer / out-of-scans plans bought something
+const ProWelcomeHost = React.lazy(() => import('./features/pro/ProWelcome'));
 import { LevelUpModal } from './components/common/LevelUpModal';
 import { DailyStreakModal } from './components/common/DailyStreakModal';
 import { NotificationCenterModal } from './components/common/NotificationCenterModal';
@@ -418,6 +420,7 @@ export const App: React.FC = () => {
       {isNewUiEnabled() && (
         <React.Suspense fallback={null}>
           <SocialLayerHost />
+          <ProWelcomeHost />
         </React.Suspense>
       )}
 

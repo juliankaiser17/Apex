@@ -1,0 +1,77 @@
+/* Trial started / welcome to Pro (ProWelcome.tsx, polish 2c / D55). D49: black and white, plain, no glow. */
+.apex-ui .pw-welcome-page {
+  min-height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: calc(var(--sat, 28px) + 56px) 24px calc(var(--sab, 16px) + 24px);
+  color: var(--apex-text);
+  font-family: var(--font-body);
+}
+.apex-ui .pw-welcome {
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  color: var(--apex-text);
+}
+.apex-ui .pw-welcome .pw-tick {
+  color: var(--apex-text);
+  margin-bottom: 18px;
+}
+.apex-ui .pw-welcome-title {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.apex-ui .pw-welcome-fine {
+  margin: 10px 0 0;
+  max-width: 320px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--apex-muted);
+}
+.apex-ui .pw-welcome-kicker {
+  align-self: stretch;
+  margin: 28px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--apex-muted);
+}
+.apex-ui .pw-welcome-perks {
+  align-self: stretch;
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--apex-line);
+  text-align: left;
+}
+.apex-ui .pw-welcome-perks li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--apex-line);
+  font-size: 15px;
+  font-weight: 600;
+}
+.apex-ui .pw-welcome-perks li span {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--apex-muted);
+  text-align: right;
+}
+/* full screen: the content sits in the middle, the button at the bottom */
+.apex-ui .pw-welcome-page .pw-welcome {
+  flex: 1;
+}
+.apex-ui .pw-welcome-actions {
+  margin-top: 28px;
+}

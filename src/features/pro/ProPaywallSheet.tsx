@@ -6,7 +6,9 @@
  * free 10 / Pro 30 until scan_tiers_live, then the server's caps (apex_settings via get_app_config()).
  * States: guest, loading, load error / offline, ready, purchasing, success (confirming with the server), cancelled
  * (back to ready, no error), failed (message, sheet stays open), already Pro.
+ * A purchase's success shows the welcome moment (ProWelcomeBody, D55); a restore keeps the plain title.
  */
+import { useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { isValidUuid } from '../../lib/supabase';
 import { useApexStore } from '../../store/useApexStore';
@@ -23,6 +25,7 @@ import {
   type ProPackage,
 } from './billing';
 import { closeProPaywall, usePaywall } from './paywall';
+import { ProWelcomeBody, welcomeFor, type WelcomeInfo } from './ProWelcome';
 import { refreshProStatus, useProStatus, waitForServerPro } from './proStatus';
 import { applyCreatorCode } from './referral';
 import { useAppConfig } from '../update/appConfigClient';
@@ -132,7 +135,8 @@ type View =
   | { s: 'loading' }
   | { s: 'error'; detail: string }
   | { s: 'ready'; offering: ProOffering }
-  | { s: 'success'; confirmed: boolean | null };
+  // bought: the plan just bought (the welcome moment, D55); null after a restore (no moment)
+  | { s: 'success'; confirmed: boolean | null; bought: WelcomeInfo | null };
 
 export default function ProPaywallSheet() {
   const open = usePaywall(s => s.open);
@@ -144,6 +148,7 @@ export default function ProPaywallSheet() {
   const [selected, setSelected] = useState<'annual' | 'monthly'>('annual');
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const still = useReducedMotion() === true;
 
   const load = async () => {
     setView({ s: 'loading' });
@@ -167,10 +172,11 @@ export default function ProPaywallSheet() {
   }, [open, signedIn]);
 
   // RevenueCat's own answer is not enough to say "on": the 30-scan cap follows the server, so wait for the webhook.
-  const afterSuccess = async () => {
-    setView({ s: 'success', confirmed: null });
+  const afterSuccess = async (pkg: ProPackage | null) => {
+    const bought = pkg ? welcomeFor({ trialStarted: Boolean(pkg.kind === 'annual' && pkg.trialPeriod), pending: false, pkg }) : null;
+    setView({ s: 'success', confirmed: null, bought });
     const ok = await waitForServerPro();
-    setView({ s: 'success', confirmed: ok });
+    setView({ s: 'success', confirmed: ok, bought });
   };
 
   const buy = async (pkg: ProPackage) => {
@@ -178,7 +184,7 @@ export default function ProPaywallSheet() {
     setMessage(null);
     const r = await purchase(pkg);
     setBusy(null);
-    if (r.kind === 'success') return afterSuccess();
+    if (r.kind === 'success') return afterSuccess(pkg);
     if (r.kind === 'cancelled') return; // not an error
     if (r.kind === 'pending') return setMessage(t.pending);
     setMessage(r.kind === 'offline' ? t.offline : r.message);
@@ -190,7 +196,7 @@ export default function ProPaywallSheet() {
     const r = await restore();
     setBusy(null);
     if (r.kind === 'success') {
-      if (r.proNow) return afterSuccess();
+      if (r.proNow) return afterSuccess(null);
       setMessage(t.restoredNone);
       return;
     }
@@ -231,7 +237,11 @@ export default function ProPaywallSheet() {
     <UiRoot className="pw-root">
       <Sheet open={open} onClose={closeProPaywall} labelledBy="pw-title">
         <div className="pw" data-testid="pro-paywall">
-          <h2 id="pw-title" className="pw-h">{alreadyPro ? t.activeTitle : view.s === 'success' ? t.successTitle : t.title}</h2>
+          {signedIn && !alreadyPro && view.s === 'success' && view.bought ? (
+            <ProWelcomeBody info={view.bought} still={still} titleId="pw-title" />
+          ) : (
+            <h2 id="pw-title" className="pw-h">{alreadyPro ? t.activeTitle : view.s === 'success' ? t.successTitle : t.title}</h2>
+          )}
 
           {!signedIn && (
             <>

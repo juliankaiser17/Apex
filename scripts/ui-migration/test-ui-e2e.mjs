@@ -1277,6 +1277,47 @@ test('rank (D10, D53): a new user is Rookie III on the Profile and "Unranked" on
   assert(errors.filter(e => !/Error fetching feed posts/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// D55: after a purchase from the trial offer / out-of-scans plans, "Your free trial has started" (tick, fine print,
+// what Pro includes, Start scanning). A paid plan says "Welcome to Apex Pro". A restore or a pending payment: nothing.
+// (The mock offering cannot be bought, C0: the moment is opened with the purchase result the layers pass on.)
+test('pro welcome (D55): trial started after a purchase; paid plan; none for restore or pending; Start scanning opens the scanner', async ({ page, errors }) => {
+  await bootApp(page);
+  const annual = { id: '$rc_annual', kind: 'annual', priceString: 'Test £29.99', price: 29.99, currency: 'GBP', trial: null, trialPeriod: { value: 7, unit: 'day' } };
+  const monthly = { ...annual, id: '$rc_monthly', kind: 'monthly', priceString: 'Test £3.99', trialPeriod: null };
+  const show = d => page.evaluate(async dd => { const m = await import('/src/features/pro/ProWelcome.tsx'); m.showProWelcome(dd); }, d);
+  const W = '[data-testid="pro-welcome"]';
+  // restore and pending: no moment
+  await show({ trialStarted: false, pending: false, pkg: null });
+  await show({ trialStarted: false, pending: true, pkg: null });
+  await sleep(300);
+  assert((await page.locator(W).count()) === 0, 'a welcome after a restore or a pending payment');
+  // the trial
+  await show({ trialStarted: true, pending: false, pkg: annual });
+  await page.waitForSelector(W, { timeout: 5000 });
+  assert((await page.locator('[data-testid="pro-welcome-title"]').innerText()) === 'Your free trial has started', 'trial title');
+  assert((await page.locator('[data-testid="pro-welcome-fine"]').innerText()) === '7 days free, then Test £29.99/year. Auto-renews. Cancel anytime in Google Play.', `fine print: ${await page.locator('[data-testid="pro-welcome-fine"]').innerText()}`);
+  assert((await page.locator(`${W} [data-testid="welcome-tick"]`).count()) === 1, 'tick');
+  // nothing "coming soon": only perks the build delivers, else the plain line
+  const body = await page.locator(W).innerText();
+  assert(!/coming soon|faster scanner|badge styles/i.test(body), `unbuilt perks shown: ${body}`);
+  assert((await page.locator('[data-testid="pro-welcome-perks"], [data-testid="pro-welcome-no-perks"]').count()) === 1, 'perks or the plain line');
+  // the button works at once (no wait for the choreography)
+  await page.locator('[data-testid="pro-welcome-start"]').click();
+  await page.waitForSelector(W, { state: 'detached', timeout: 3000 });
+  assert((await page.evaluate(() => window.useApexStore.getState().scannerOpen)) === true, 'Start scanning did not open the scanner');
+  await page.evaluate(() => window.useApexStore.setState({ scannerOpen: false }));
+  // a paid plan (no trial): "Welcome to Apex Pro", no trial fine print; back closes it
+  await show({ trialStarted: false, pending: false, pkg: monthly });
+  await page.waitForSelector(W, { timeout: 5000 });
+  assert((await page.locator('[data-testid="pro-welcome-title"]').innerText()) === 'Welcome to Apex Pro', 'paid title');
+  assert((await page.locator('[data-testid="pro-welcome-fine"]').count()) === 0, 'trial fine print on a paid plan');
+  await page.evaluate(() => history.back());
+  await page.waitForSelector(W, { state: 'detached', timeout: 3000 });
+  // Start scanning mounts the scanner; the headless browser has no camera (as in the back-button test)
+  const errs = errors.filter(e => !/NativeCamera|NotSupportedError|getUserMedia/.test(e));
+  assert(errs.length === 0, `console errors: ${errs.slice(0, 2).join(' | ')}`);
+});
+
 // D53 / D55: rank points are paid by the server (sync RPC); the celebration waits for the scanner to close and sums one
 // sync's awards: "+RP" as a compact card (auto-closes), a rank change as a sheet (See ladder / Done). The first load of
 // an account never announces its old spots. A level-up is a line in it; the old LevelUpModal does not show (new UI).

@@ -8,10 +8,15 @@ import { UiRoot } from '../../ui';
 import { PlansScreen, TrialScreen } from '../onboarding/ProScreens';
 import { usePurchaseFlow } from '../onboarding/usePurchaseFlow';
 import { useProStatus } from './proStatus';
+import { showProWelcome } from './ProWelcome';
 
 export default function TrialOfferLayer({ onClose }: { onClose: () => void }) {
   const [view, setView] = useState<'trial' | 'plans'>('trial');
-  const flow = usePurchaseFlow(true, () => onClose());
+  // a purchase: the trial-started moment (D55; not after a restore or a pending payment)
+  const flow = usePurchaseFlow(true, d => {
+    showProWelcome(d);
+    onClose();
+  });
   const isPro = useProStatus(s => s.isPro);
 
   useEffect(() => {

@@ -15,6 +15,7 @@ import { isProBillingEnabled } from '../pro/billing';
 import { useProStatus } from '../pro/proStatus';
 import { PlansScreen, useStepMotion } from '../onboarding/ProScreens';
 import { usePurchaseFlow } from '../onboarding/usePurchaseFlow';
+import { showProWelcome } from '../pro/ProWelcome';
 import { useAppConfig } from '../update/appConfigClient';
 import { outOfScansCopy, quotaView, tierCaps, type QuotaView } from './scanQuota';
 import { useScanQuota } from './scanQuotaClient';
@@ -79,7 +80,11 @@ function OutOfScansScreen({ view, now, onPlans, onClose }: { view: QuotaView; no
 }
 
 function PlansStep({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
-  const flow = usePurchaseFlow(true, () => onDone());
+  // a purchase: the trial-started moment (D55; not after a restore or a pending payment)
+  const flow = usePurchaseFlow(true, d => {
+    showProWelcome(d);
+    onDone();
+  });
   return <PlansScreen key="oos-plans" flow={flow} onBack={onBack} />;
 }
 

@@ -70,7 +70,17 @@ const rankMoment = m => ({
     await page.evaluate(mm => window.__rank.useRank.setState({ moment: { id: Date.now(), ...mm } }), m);
   },
 });
+const welcomePkg = { id: '$rc_annual', kind: 'annual', priceString: 'Test £29.99', price: 29.99, currency: 'GBP', trial: null, trialPeriod: { value: 7, unit: 'day' } };
 const moments = {
+  welcome: {
+    ms: 900,
+    async prepare(page) {
+      await page.evaluate(async () => { window.__pw = await import('/src/features/pro/ProWelcome.tsx'); });
+    },
+    async trigger(page) {
+      await page.evaluate(pkg => window.__pw.showProWelcome({ trialStarted: true, pending: false, pkg }), welcomePkg);
+    },
+  },
   'rank-rp': rankMoment({ points: 25, from: 2140, to: 2165, rankUp: null, level: null }),
   'rank-up': rankMoment({ points: 480, from: 2165, to: 2645, rankUp: { rank: 'Hunter', tier: 1, label: 'Hunter I' }, level: 12 }),
   reveal: {

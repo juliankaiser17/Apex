@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { User, AtSign, ChevronLeft, MapPin, AlertCircle, Calendar } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
 import { isUsernameTaken } from '../../services/userService';
@@ -32,6 +32,7 @@ import { usePurchaseFlow, type PurchaseDone } from '../../features/onboarding/us
 import { PlansScreen, TrialScreen } from '../../features/onboarding/ProScreens';
 import { QuestionScreen } from '../../features/onboarding/QuestionScreen';
 import { markTrialOfferSeen } from '../../features/pro/trialOffer';
+import { WelcomeTick, welcomeCopy } from '../../features/pro/ProWelcome';
 import {
   FREQUENCY_OPTIONS,
   INTEREST_OPTIONS,
@@ -177,6 +178,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
   });
   const [plansRequested, setPlansRequested] = useState(false);
   const [trialStarted, setTrialStarted] = useState(false);
+  const still = useReducedMotion() === true;
   const [interests, setInterests] = useState<string[]>([]);
   const [frequency, setFrequency] = useState<string[]>([]);
   const flowCtx: FlowCtx = {
@@ -1446,9 +1448,17 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
               <div className="w-24 h-24 rounded-full bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center">
                 <NotificationBell />
               </div>
-              <span className="text-[var(--apex-text)] font-data text-xs tracking-[0.25em] uppercase font-bold block">
-                HUNT RADAR
-              </span>
+              {monetization && trialStarted ? (
+                // D55: the trial just started (cause), then the reminder offer (effect): a drawn tick, no extra screen
+                <span className="flex items-center gap-2 text-[var(--apex-text)] text-sm font-semibold" data-testid="ob-trial-started">
+                  <WelcomeTick size={22} still={still} />
+                  {welcomeCopy.trialTitle}
+                </span>
+              ) : (
+                <span className="text-[var(--apex-text)] font-data text-xs tracking-[0.25em] uppercase font-bold block">
+                  HUNT RADAR
+                </span>
+              )}
               <h2 className="text-3xl font-bold text-[var(--apex-text)] tracking-tight" data-testid="ob-notif-title">
                 {monetization ? notifVariant(trialStarted).title : 'Hypercar Alerts'}
               </h2>
