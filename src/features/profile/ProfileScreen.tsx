@@ -25,7 +25,7 @@ import { RankPlate } from '../rank/RankPlate';
 import { notifyRank, useMyRankView, useRank } from '../rank/rankClient';
 import { rankText, seasonLine } from '../rank/rankMath';
 import { shareNative } from '../share/shareData';
-import { STORE_WEB_URL } from '../update/UpdateRequiredScreen';
+import { GET_APP_URL } from '../share/links';
 import { loadProfilePrivacy, useProfilePrivacy } from '../privacy/profilePrivacy';
 import './profile.css';
 import '../rank/rank.css';
@@ -85,7 +85,7 @@ export default function ProfileScreen() {
   }, [signedIn, user.id]);
 
   const share = async () => {
-    const res = await shareNative({ title: 'Apex', text: rankText.shareText(view.handle, rank, STORE_WEB_URL), url: STORE_WEB_URL });
+    const res = await shareNative({ title: 'Apex', text: rankText.shareText(view.handle, rank, GET_APP_URL), url: GET_APP_URL });
     if (res === 'copied') notifyRank('Link copied');
     else if (res === 'failed') notifyRank('Could not share');
   };

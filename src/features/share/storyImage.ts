@@ -11,6 +11,7 @@
  */
 import type { CarCard } from '../../types/apex';
 import { rarityDot, rarityLabel } from '../../ui/rarity';
+import { GET_APP_SHORT } from './links';
 
 export const STORY_W = 1080;
 // the app's Manrope (registered as 'Apex Manrope', see --font-body)
@@ -19,10 +20,10 @@ export const STORY_H = 1920;
 
 export const storyCopy = {
   cta: 'Get Apex on Google Play',
-  link: 'apexcars.app',
+  link: GET_APP_SHORT,
   wordmark: 'APEX',
   shareTitle: 'My Apex spot',
-  shareText: (name: string) => `I spotted a ${name} on Apex`,
+  shareText: (name: string) => `I spotted a ${name} on Apex · ${GET_APP_SHORT}`,
   saved: 'Story image saved',
   shared: 'Story ready to share',
   failed: 'Could not make the story image',
