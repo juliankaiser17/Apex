@@ -1210,3 +1210,11 @@ welcome, home entry (each 3/3 alone).
   `capacitor.plugins.json` and the dex); POST_NOTIFICATIONS present, no SCHEDULE_EXACT_ALARM.
 - Outputs: `app/build/outputs/apk/release/app-release.apk` (copy: Desktop `Apex-1.1.0-33.apk`, SHA-256
   `dd1a7ad3…36bf`) and `app/build/outputs/bundle/release/app-release.aab`. Nothing uploaded, pushed or merged.
+
+### Security audit + pre-release migrations (2026-12-13)
+- Read-only audit (location privacy, RLS / definer functions / client writes, API routes, secrets, CarNET): findings
+  and ratings in the session report; decisions in DECISIONS D56.
+- Written, NOT applied (owner applies): `2026-12-13_location_grid.sql`, `2026-12-13_garage_insert_guard.sql`,
+  `2026-12-13_function_grants.sql` (+ rollbacks), guide `db/APPLY_prerelease_security.md`.
+  `node scripts/ui-migration/test-prerelease-security-sql.mjs` → 65 passed, 0 failed.
+- Open: the grid needs new location copy (app + privacy.html) and a rebuild of 1.1.0 before it ships.

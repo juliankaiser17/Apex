@@ -839,6 +839,21 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
   (`scripts/ui-migration/record-polish.mjs`, slow-motion page clock + timed screenshots, offline, grey placeholders).
   Frame rate in Chromium at 4× CPU throttle (rAF deltas); a real mid-range phone is the release device test.
 
+### D56 Pre-release security migrations (owner: "write them", 2026-12-13; written, NOT applied)
+- From the read-only security audit of 2026-12-13 (location privacy A1, client-written cards B1, function grants B5).
+  Three files in `db/migrations/2026-12-13_*`, each with a rollback; guide `db/APPLY_prerelease_security.md`; offline
+  test `scripts/ui-migration/test-prerelease-security-sql.mjs` (PGlite, 65/65).
+- **Location grid:** `apex_ring_point` keeps its name and returns the centre of a fixed ~1.5 km cell
+  (`apex_grid_point`), so spots from one place cannot be averaged. Stored points recomputed. The app text
+  ("0.8–2.5 km") and `privacy.html` must change in the build that ships it (copy drafted in the APPLY guide).
+- **Garage insert guard:** a card the app inserts itself (fallback when `record_car_scan` did not run) is common,
+  0 XP, dated within the last day; the reward lock also keeps `scanned_at`. `record_car_scan` and the protected store
+  are unchanged.
+- **Function grants:** anon loses 4 sign-in-only functions; 4 trigger / test functions leave the API; fixed
+  `search_path` on 4 pure functions. Scan-path helpers left for a protected window.
+- Also from the audit, not in these files: leaked-password protection (owner, dashboard); Play Integrity verification
+  and the admin-key fallback (protected window); aggregates k-threshold, random upload names, npm audit (later).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
