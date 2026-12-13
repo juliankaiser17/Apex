@@ -126,7 +126,7 @@ export const FeedScrollList: React.FC<FeedScrollListProps> = ({
 
   return (
     <div className={inline ? 'w-full select-none font-apex-ui' : 'w-full h-full overflow-y-auto select-none font-apex-ui'}>
-      <div className="max-w-md mx-auto divide-y divide-white/[0.06]">
+      <div className="feed-posts max-w-md mx-auto divide-y divide-white/[0.06]">
         {effectivePosts.map((post) => (
           <FeedPostCard
             key={post.id}

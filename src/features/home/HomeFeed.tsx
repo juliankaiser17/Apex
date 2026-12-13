@@ -7,6 +7,7 @@
  * The composer and the share sheet are hosted once, app-wide (SocialLayerHost).
  */
 import { useEffect, useMemo, useRef } from 'react';
+import { useEntryWindow } from './homeEntry';
 import { useApexStore } from '../../store/useApexStore';
 import type { CarCard } from '../../types/apex';
 import { Segmented } from '../../ui';
@@ -46,7 +47,7 @@ function EndOfList({ tab }: { tab: FeedTab }) {
   );
 }
 
-export default function HomeFeed() {
+export default function HomeFeed({ enter = false }: { enter?: boolean }) {
   const posts = useApexStore(s => s.feedPosts);
   const meId = useApexStore(s => s.user.id);
   const setScannerOpen = useApexStore(s => s.setScannerOpen);
@@ -69,6 +70,9 @@ export default function HomeFeed() {
 
   const openCard = (card: CarCard) => setSelectedCardForDetail(card);
   const friendsEmpty = tab === 'friends' && friendIds !== null && shown.length === 0 && friendsState === 'end';
+  // D55: the first posts stagger in on Home's first entry only; switching For you ↔ Friends ends it at once
+  const startTab = useRef(tab);
+  const entering = useEntryWindow(enter, shown.length > 0, tab !== startTab.current);
 
   return (
     <section aria-label={feedCopy.tabs} className="hm-feed" data-testid="home-feed" data-tab={tab}>
@@ -93,7 +97,7 @@ export default function HomeFeed() {
         </svg>
       </button>
 
-      <div id={`hm-feed-panel-${tab}`}>
+      <div id={`hm-feed-panel-${tab}`} className={entering ? 'hm-enter' : undefined}>
         {tab === 'friends' && !signedIn ? (
           <p className="hm-empty" data-testid="feed-friends-guest">{feedCopy.friendsEmptyGuest}</p>
         ) : friendsEmpty ? (

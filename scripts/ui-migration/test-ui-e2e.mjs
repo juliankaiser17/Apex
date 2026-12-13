@@ -1277,6 +1277,69 @@ test('rank (D10, D53): a new user is Rookie III on the Profile and "Unranked" on
   assert(errors.filter(e => !/Error fetching feed posts/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// D55: Home's first entry staggers the Today cards and posts 1–3 once per app session (CSS, compositor only); not on a
+// tab return or For you ↔ Friends; a card works during it; reduced motion = one fade, no transform.
+test('home entry (D55): stagger once per session; not on tab return or feed tab switch; clickable during it; reduced motion fades', async ({ page, errors }) => {
+  await bootApp(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await sleep(400);
+  const enterHome = reset => page.evaluate(async r => {
+    const e = await import('/src/features/home/homeEntry.ts');
+    const s = window.useApexStore.getState();
+    s.setActiveTab('garage');
+    await new Promise(res => setTimeout(res, 300));
+    if (r) e.resetHomeEntryForTests();
+    const u = { id: 'someone-else', username: 'someone_else', avatarUrl: '', level: 3 };
+    const post = id => ({ id, user: u, mediaType: 'image', mediaUrl: '/__fixture__/p.jpg', caption: `FIXTURE ${id}`, likesCount: 0, commentsCount: 0, isLiked: false, createdAt: '2026-11-01T00:00:00Z' });
+    window.useApexStore.setState({ feedPosts: ['p1', 'p2', 'p3', 'p4', 'p5'].map(post) });
+    window.useApexStore.getState().setActiveTab('home');
+  }, reset);
+  // the entry animations running on Home: [testid or post index, animationName, delay]
+  const running = () => page.evaluate(() => {
+    const out = [];
+    for (const el of document.querySelectorAll('[data-testid="today-strip"] > .hm-card, .feed-posts > *')) {
+      for (const a of el.getAnimations()) if (a.animationName?.startsWith('hm-in')) out.push([el.dataset.testid || `post${[...el.parentNode.children].indexOf(el) + 1}`, a.animationName, a.effect.getTiming().delay]);
+    }
+    return out;
+  });
+  // 1. first entry: cards wave in with shrinking gaps, posts 1–3 rise, post 4+ never animates
+  await enterHome(true);
+  await page.waitForSelector('[data-testid="today-strip"].hm-enter', { timeout: 3000 });
+  await page.waitForSelector('.feed-posts > :nth-child(4)', { timeout: 3000 });
+  const a1 = await running();
+  const cards = a1.filter(r => r[0].startsWith('today-'));
+  assert(cards.length >= 4 && cards[0][2] === 0 && cards[1][2] === 40 && cards[2][2] === 75 && cards[3][2] === 105, `card delays: ${JSON.stringify(cards)}`);
+  assert(cards.every(r => r[1] === 'hm-in-x'), 'cards: translateX keyframes');
+  const posts = a1.filter(r => r[0].startsWith('post'));
+  assert(JSON.stringify(posts.map(r => [r[0], r[2]])) === JSON.stringify([['post1', 90], ['post2', 140], ['post3', 180]]), `posts: ${JSON.stringify(posts)}`);
+  // 2. a card works during the entrance (no wait for the choreography)
+  await page.click('[data-testid="today-streak"]');
+  await page.locator('[role="dialog"]').first().waitFor({ timeout: 3000 });
+  await page.keyboard.press('Escape');
+  await page.locator('[role="dialog"]').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => { });
+  // the class goes once the items finished
+  await page.waitForSelector('[data-testid="today-strip"]:not(.hm-enter)', { timeout: 3000 });
+  assert((await page.locator('#hm-feed-panel-forYou.hm-enter').count()) === 0, 'feed kept the entry class');
+  // 3. a tab return: nothing moves
+  await enterHome(false);
+  await page.waitForSelector('.feed-posts > :nth-child(3)', { timeout: 3000 });
+  assert((await page.locator('.hm-enter').count()) === 0 && (await running()).length === 0, `animations on a tab return: ${JSON.stringify(await running())}`);
+  // 4. For you ↔ Friends during a first entry ends it at once
+  await enterHome(true);
+  await page.waitForSelector('[data-testid="today-strip"].hm-enter', { timeout: 3000 });
+  await page.click('#hm-feed-tab-friends');
+  await sleep(50);
+  assert((await page.locator('[id^="hm-feed-panel"].hm-enter').count()) === 0, 'the feed tab switch kept the entrance');
+  // 5. reduced motion: one short fade, no transform, no delays
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(async () => (await import('/src/features/feed/feedPages.ts')).setFeedTab('forYou'));
+  await enterHome(true);
+  await page.waitForSelector('[data-testid="today-strip"].hm-enter', { timeout: 3000 });
+  const a5 = await running();
+  assert(a5.length > 0 && a5.every(r => r[1] === 'hm-in-fade' && r[2] === 0), `reduced: ${JSON.stringify(a5)}`);
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // D55: after a purchase from the trial offer / out-of-scans plans, "Your free trial has started" (tick, fine print,
 // what Pro includes, Start scanning). A paid plan says "Welcome to Apex Pro". A restore or a pending payment: nothing.
 // (The mock offering cannot be bought, C0: the moment is opened with the purchase result the layers pass on.)

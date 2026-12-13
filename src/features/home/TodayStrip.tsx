@@ -10,6 +10,7 @@
  * D49: plain cards on the surface colour, black text, the yellow only as a small dot.
  */
 import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEntryWindow } from './homeEntry';
 import { useApexStore, GLOBAL_QUEST_EXPIRES_AT } from '../../store/useApexStore';
 import type { DailyQuest } from '../../types/apex';
 import { Sheet } from '../../ui';
@@ -103,7 +104,8 @@ function Clock({ until }: { until: number }) {
 
 type SheetId = 'scans' | 'spotlight' | 'quests' | 'week' | null;
 
-export default function TodayStrip() {
+export default function TodayStrip({ enter = false }: { enter?: boolean }) {
+  const entering = useEntryWindow(enter, true);
   const user = useApexStore(s => s.user);
   const dailyQuests = useApexStore(s => s.dailyQuests);
   const dailyMissions = useApexStore(s => s.dailyMissions);
@@ -133,7 +135,7 @@ export default function TodayStrip() {
 
   return (
     <section aria-label={todayCopy.strip} className="hm-today-wrap">
-      <div className="hm-today" data-testid="today-strip">
+      <div className={entering ? 'hm-today hm-enter' : 'hm-today'} data-testid="today-strip">
         <Card
           testId="today-streak"
           label={todayCopy.streak}

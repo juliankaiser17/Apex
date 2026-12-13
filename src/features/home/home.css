@@ -296,3 +296,37 @@
     animation-duration: 2.4s;
   }
 }
+
+/* First entry, once per app session (homeEntry.ts, polish 2d / D55). Compositor-only keyframes; `both` so a delayed
+   item does not flash its end state first. Gaps shrink (0/40/75/105/130 ms): a wave, not a metronome. The lead (card 1)
+   travels further; cards 6+ come with card 5. Posts 1–3 rise a little; later posts never animate. All done by ~440 ms. */
+@keyframes hm-in-x {
+  from { opacity: 0; transform: translateX(var(--hm-dx, 8px)); }
+}
+@keyframes hm-in-y {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes hm-in-fade {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .apex-ui .hm-today.hm-enter > .hm-card {
+    animation: hm-in-x 240ms var(--ease-out) 130ms both;
+  }
+  .apex-ui .hm-today.hm-enter > .hm-card:nth-child(1) { --hm-dx: 12px; animation-duration: 260ms; animation-delay: 0ms; }
+  .apex-ui .hm-today.hm-enter > .hm-card:nth-child(2) { animation-delay: 40ms; }
+  .apex-ui .hm-today.hm-enter > .hm-card:nth-child(3) { animation-delay: 75ms; }
+  .apex-ui .hm-today.hm-enter > .hm-card:nth-child(4) { animation-delay: 105ms; }
+  .apex-ui .hm-enter .feed-posts > :nth-child(-n + 3) {
+    animation: hm-in-y 260ms var(--ease-out) 90ms both;
+  }
+  .apex-ui .hm-enter .feed-posts > :nth-child(2) { animation-delay: 140ms; }
+  .apex-ui .hm-enter .feed-posts > :nth-child(3) { animation-delay: 180ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* one short fade for the whole group, no movement, no delays */
+  .apex-ui .hm-today.hm-enter > .hm-card,
+  .apex-ui .hm-enter .feed-posts > :nth-child(-n + 3) {
+    animation: hm-in-fade 150ms linear 0ms both;
+  }
+}

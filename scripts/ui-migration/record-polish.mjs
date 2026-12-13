@@ -2,7 +2,7 @@
 // Update 1 polish (DECISIONS D55): recordings and frame strips of the four motion moments, offline (every non-localhost
 // request aborted), 375×812. Fixture data only, no photos (photo licence rule). Never opens the scanner.
 //
-// Usage: node scripts/ui-migration/record-polish.mjs <moment> [label] [--reduced] [--no-fps]
+// Usage: node scripts/ui-migration/record-polish.mjs <moment> [label] [--reduced] [--no-fps] [--fps-only] [--no-entry]
 //   moment: story | reveal | rank-rp | rank-up | trial | home
 //   label:  file prefix, default "after" (e.g. "before" for the reveal before 2a)
 // Writes docs/ui-migration/visual-diff/polish/<moment>/<label>.mp4, <label>-strip.png (one frame every 40 ms from the
@@ -19,6 +19,8 @@ const MOMENT = args[0];
 const LABEL = args[1] && !args[1].startsWith('--') ? args[1] : 'after';
 const REDUCED = args.includes('--reduced');
 const FPS = !args.includes('--no-fps');
+// --no-entry (home only): the same tab switch with the first-entry stagger off, to compare the frame times
+const NO_ENTRY = args.includes('--no-entry');
 const OUT = `docs/ui-migration/visual-diff/polish/${MOMENT}`;
 const TMP = path.join(process.env.TEMP || '/tmp', `apex-polish-${process.pid}`);
 fs.mkdirSync(OUT, { recursive: true });
@@ -48,6 +50,10 @@ async function boot(env, extra = () => {}) {
     } catch { /* ignore */ }
   });
   await page.addInitScript(SLOW_SHIM);
+  if (NO_ENTRY) await page.addInitScript(() => { window.__noEntry = true; });
+  // fixture photos: a plain grey placeholder (photo licence rule)
+  const grey = await sharp({ create: { width: 600, height: 450, channels: 3, background: '#e6e6e6' } }).png().toBuffer();
+  await page.route('**/__fixture__/**', route => route.fulfill({ status: 200, contentType: 'image/png', body: grey }));
   await extra(page);
   await page.goto(`${env.origin}/`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !!window.useApexStore, null, { timeout: 30000 });
@@ -72,6 +78,26 @@ const rankMoment = m => ({
 });
 const welcomePkg = { id: '$rc_annual', kind: 'annual', priceString: 'Test £29.99', price: 29.99, currency: 'GBP', trial: null, trialPeriod: { value: 7, unit: 'day' } };
 const moments = {
+  // Home's first entry: leave Home, let the next mount count as the first, seed 4 posts (grey placeholders), go back
+  home: {
+    ms: 700,
+    async prepare(page) {
+      await page.evaluate(async () => {
+        await import('/src/features/home/HomeFeedScreen.tsx');
+        const e = await import('/src/features/home/homeEntry.ts');
+        const s = window.useApexStore.getState();
+        s.setActiveTab('garage');
+        await new Promise(r => setTimeout(r, 300));
+        if (!window.__noEntry) e.resetHomeEntryForTests();
+        const u = { id: 'someone-else', username: 'someone_else', avatarUrl: '', level: 3 };
+        const post = id => ({ id, user: u, mediaType: 'image', mediaUrl: '/__fixture__/p.png', caption: 'FIXTURE', likesCount: 0, commentsCount: 0, isLiked: false, createdAt: '2026-11-01T00:00:00Z' });
+        window.useApexStore.setState({ feedPosts: ['p1', 'p2', 'p3', 'p4'].map(post) });
+      });
+    },
+    async trigger(page) {
+      await page.evaluate(() => window.useApexStore.getState().setActiveTab('home'));
+    },
+  },
   welcome: {
     ms: 900,
     async prepare(page) {

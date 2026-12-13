@@ -9,15 +9,18 @@ import { UiRoot } from '../../ui';
 import { AppHeader } from '../header/AppHeader';
 import TodayStrip from './TodayStrip';
 import HomeFeed from './HomeFeed';
+import { useFirstHomeEntry } from './homeEntry';
 import './home.css';
 
 export default function HomeFeedScreen() {
+  // D55: the Today cards and the first posts stagger in once per app session
+  const first = useFirstHomeEntry();
   return (
     <div className="relative flex-1 w-full" data-testid="home-screen">
       <AppHeader />
       <UiRoot className="hm-root">
-        <TodayStrip />
-        <HomeFeed />
+        <TodayStrip enter={first} />
+        <HomeFeed enter={first} />
       </UiRoot>
     </div>
   );
