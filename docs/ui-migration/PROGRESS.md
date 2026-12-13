@@ -1196,3 +1196,17 @@ welcome, home entry (each 3/3 alone).
      the four motion moments, Hunts hidden, an old link opens Home.
   8. Play Console: internal testing, then production staged rollout 20% → 50% → 100% (no closed testing).
   9. Later: raise `min_supported_version_code` once most users have 33.
+
+### Update 1 build 1.1.0 / 33 (2026-12-13, owner's request)
+- Web build from `b86096b` with `VITE_MONETIZATION_ENABLED=true` (this build only; `.env.local` unchanged) and
+  `VITE_ENABLE_ADMIN=false`; bundle audit passed. Owner ran the Android sync (adds filesystem + local-notifications).
+- Committed: `7e7bebe` sync (`--no-verify`, owner's OK), `602d77b` checksums + `BASE_COMMIT` (`--no-verify`, owner's
+  OK), `f5dc557` `GUARD_COMMIT`. `check:protected` OK, 781/781.
+- Shell (`Downloads\Apex-main\Apex-main\android`, outside git use here): versionCode 33 / "1.1.0"; the signing lines
+  had a dangling `?:` left after the hardcoded fallbacks were removed (build failed) — removed; passwords come from
+  env or the user `~/.gradle/gradle.properties`. Built with jbr-21: `assembleRelease bundleRelease` OK.
+- Checked: APK `org.juliankaiser.apex` 33 / 1.1.0, target 36; same signing certificate as the live 1.0.24 AAB;
+  128/128 web files identical to this repo's synced build; 12 plugins incl. filesystem + local-notifications (in
+  `capacitor.plugins.json` and the dex); POST_NOTIFICATIONS present, no SCHEDULE_EXACT_ALARM.
+- Outputs: `app/build/outputs/apk/release/app-release.apk` (copy: Desktop `Apex-1.1.0-33.apk`, SHA-256
+  `dd1a7ad3…36bf`) and `app/build/outputs/bundle/release/app-release.aab`. Nothing uploaded, pushed or merged.
