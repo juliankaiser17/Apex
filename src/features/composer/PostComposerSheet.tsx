@@ -52,6 +52,8 @@ import './composer.css';
 export interface PostComposerSheetProps {
   open: boolean;
   onClose: () => void;
+  /** D54 card detail "Post": the car to pick and its photo to add (once per nonce) */
+  initial?: { carId?: string; photoUrl?: string | null; nonce: number } | null;
 }
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
@@ -74,7 +76,7 @@ function highlight(text: string): ReactNode[] {
   return out;
 }
 
-export default function PostComposerSheet({ open, onClose }: PostComposerSheetProps) {
+export default function PostComposerSheet({ open, onClose, initial }: PostComposerSheetProps) {
   const user = useApexStore(s => s.user);
   const garage = useApexStore(s => s.garage);
   const locationMode = useApexStore(s => s.locationDisplayMode) as LocationMode;
@@ -125,6 +127,25 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
     setOptions(extras ? d.options : DEFAULT_OPTIONS);
     setNotice(t.draftRestored);
   }, [open, user.id, extras]);
+
+  // D54 card detail "Post": pick the car and add the card's own photo (after a restored draft, so it wins)
+  const appliedInitial = useRef<number | null>(null);
+  useEffect(() => {
+    if (!open || !initial || appliedInitial.current === initial.nonce) return;
+    appliedInitial.current = initial.nonce;
+    if (initial.carId) {
+      setCarId(initial.carId);
+      setNotInGarage(false);
+    }
+    const url = initial.photoUrl;
+    if (!url || mediaRef.current.length > 0) return;
+    void fetch(url)
+      .then(r => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then(b => addFilesRef.current([new File([b], 'card.jpg', { type: b.type && b.type.startsWith('image/') ? b.type : 'image/jpeg' })]))
+      .catch(() => {
+        /* no photo: the user adds one as usual */
+      });
+  }, [open, initial]);
 
   const reset = useCallback(() => {
     for (const m of mediaRef.current) URL.revokeObjectURL(m.previewUrl);
@@ -180,6 +201,10 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
   const onPick = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])];
     e.target.value = '';
+    await addFiles(files);
+  };
+
+  const addFiles = async (files: File[]) => {
     setMediaError(null);
     if (!files.length) return;
     const room = maxMedia - mediaRef.current.length;
@@ -212,6 +237,8 @@ export default function PostComposerSheet({ open, onClose }: PostComposerSheetPr
     setSelected(s => s ?? added[0].key);
     added.forEach((m, i) => void startUpload(m, base + i));
   };
+  const addFilesRef = useRef(addFiles);
+  addFilesRef.current = addFiles;
 
   // Reorder tracks items by value identity: give it the stable keys, not the item objects that every crop or alt
   // edit replaces

@@ -86,7 +86,7 @@ export const SocialScreen: React.FC = () => {
     else setIsCreationSheetOpen(true);
   }, []);
   // NEW_UI Feed header "Upload" opens the create flow (src/features/header/feedUpload.ts); never fires with NEW_UI off.
-  useEffect(() => onFeedUploadRequest(openCreate), [openCreate]);
+  useEffect(() => onFeedUploadRequest(() => openCreate()), [openCreate]);
   // NEW_UI: the share sheet (mounted on first use, then kept so its toasts outlive it)
   const [share, setShare] = useState<{ post: FeedPost; open: boolean } | null>(null);
   useEffect(() => onPostShareRequest(post => setShare({ post, open: true })), []);

@@ -5,6 +5,8 @@ import { sounds } from '../../utils/audio';
 import { hapticTap } from '../../utils/haptics';
 import { THEME } from '../../utils/designTokens';
 import apexLogo from '../../assets/apex-logo.png';
+import { isNewUiEnabled } from '../../ui/flags';
+import { openGarageSheet } from '../../features/garage/garagePrefs';
 
 export const HeaderBar: React.FC = React.memo(() => {
   const userStreakDays = useApexStore(s => s.user.streakDays);
@@ -58,7 +60,9 @@ export const HeaderBar: React.FC = React.memo(() => {
                 <Search className="w-[18px] h-[18px]" strokeWidth={1.8} />
               </button>
               <button
-                onClick={() => { hapticTap(); sounds.playTargetLock(); setGarageViewMode(garageViewMode === 'grid' ? 'list' : 'grid'); }}
+                // D54: the new UI opens the sort / view / restore-bin sheet; the old UI flips grid and list
+                onClick={() => { hapticTap(); sounds.playTargetLock(); if (isNewUiEnabled()) openGarageSheet(); else setGarageViewMode(garageViewMode === 'grid' ? 'list' : 'grid'); }}
+                data-testid="garage-sliders"
                 aria-label="Sort and filter"
                 className="w-11 h-11 rounded-full flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
                 style={{ border: `1px solid ${THEME.line}`, background: THEME.surface, color: THEME.text }}

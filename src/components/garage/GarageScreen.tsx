@@ -9,6 +9,11 @@ import { hapticTap, hapticImpact } from '../../utils/haptics';
 import { RelicCard } from '../card/RelicCard';
 import { THEME } from '../../utils/designTokens';
 import { rarityDot } from '../../ui/rarity';
+import { isNewUiEnabled } from '../../ui/flags';
+import { activeCards, sortCards, useGaragePrefs } from '../../features/garage/garagePrefs';
+
+// D54: sort / view / restore bin sheet behind the header's sliders button (new UI)
+const GarageFilterSheet = React.lazy(() => import('../../features/garage/GarageFilterSheet'));
 
 const INITIAL_RENDER_LIMIT = 24;
 const RARITY_FILTERS: RarityTier[] = ['mythic', 'legendary', 'epic', 'rare', 'uncommon', 'common'];
@@ -23,6 +28,8 @@ const GarageListCard = React.memo<{ card: CarCard; onClick: (card: CarCard) => v
   return (
     <div
       onClick={() => onClick(card)}
+      data-testid="garage-list-card"
+      data-id={card.id}
       className="p-3 rounded-2xl flex items-center justify-between gap-3 cursor-pointer active:scale-[0.98] transition-all"
       style={{ background: THEME.surface, border: `1px solid ${card.pendingDeletionUntil ? 'rgba(245,158,11,0.5)' : THEME.line}` }}
     >
@@ -68,7 +75,11 @@ GarageListCard.displayName = 'GarageListCard';
 /* MAIN GARAGE SCREEN                                                 */
 /* ══════════════════════════════════════════════════════════════════ */
 export const GarageScreen: React.FC = () => {
-  const garage = useApexStore(s => s.garage);
+  const allCards = useApexStore(s => s.garage);
+  const newUi = isNewUiEnabled();
+  const sort = useGaragePrefs(s => s.sort);
+  // D54: the new UI sorts and keeps cards in their deletion grace period in "Recently deleted", not the grid
+  const garage = useMemo(() => (newUi ? sortCards(activeCards(allCards), sort) : allCards), [allCards, newUi, sort]);
   const setScannerOpen = useApexStore(s => s.setScannerOpen);
   const setSelectedCardForDetail = useApexStore(s => s.setSelectedCardForDetail);
   const viewMode = useApexStore(s => s.garageViewMode);
@@ -226,6 +237,11 @@ export const GarageScreen: React.FC = () => {
             {searchQuery ? 'Clear Search' : 'Scan Your First Car →'}
           </button>
         </div>
+      )}
+      {newUi && (
+        <React.Suspense fallback={null}>
+          <GarageFilterSheet />
+        </React.Suspense>
       )}
     </div>
   );

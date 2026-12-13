@@ -124,14 +124,23 @@ function Layer({ layer }: { layer: StackedLayer }) {
 
 function FeedSheets() {
   const [composer, setComposer] = useState<'closed' | 'open' | null>(null);
+  const [initial, setInitial] = useState<{ carId?: string; photoUrl?: string | null; nonce: number } | null>(null);
   const [share, setShare] = useState<{ post: FeedPost; open: boolean } | null>(null);
-  useEffect(() => onFeedUploadRequest(() => setComposer('open')), []);
+  useEffect(
+    () =>
+      onFeedUploadRequest(req => {
+        // D54: card detail "Post" picks the car and adds its photo
+        setInitial(req.carId ? { carId: req.carId, photoUrl: req.photoUrl ?? null, nonce: Date.now() } : null);
+        setComposer('open');
+      }),
+    [],
+  );
   useEffect(() => onPostShareRequest(post => setShare({ post, open: true })), []);
   return (
     <>
       {composer && (
         <Suspense fallback={null}>
-          <PostComposerSheet open={composer === 'open'} onClose={() => setComposer('closed')} />
+          <PostComposerSheet open={composer === 'open'} onClose={() => setComposer('closed')} initial={initial} />
         </Suspense>
       )}
       {share && (

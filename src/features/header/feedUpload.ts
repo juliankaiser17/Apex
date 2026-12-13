@@ -5,11 +5,20 @@
  */
 const EVENT = 'apex:feed-upload';
 
-export function requestFeedUpload(): void {
-  window.dispatchEvent(new Event(EVENT));
+/** D54: card detail "Post" opens the composer with this car picked and its photo added. */
+export interface FeedUploadRequest {
+  carId?: string;
+  photoUrl?: string | null;
 }
 
-export function onFeedUploadRequest(handler: () => void): () => void {
-  window.addEventListener(EVENT, handler);
-  return () => window.removeEventListener(EVENT, handler);
+// Also used directly as an onClick handler: a click event is not a request (no carId), so it opens an empty composer.
+export function requestFeedUpload(req?: unknown): void {
+  const r = req && typeof req === 'object' && typeof (req as FeedUploadRequest).carId === 'string' ? (req as FeedUploadRequest) : {};
+  window.dispatchEvent(new CustomEvent<FeedUploadRequest>(EVENT, { detail: { carId: r.carId, photoUrl: r.photoUrl ?? null } }));
+}
+
+export function onFeedUploadRequest(handler: (req: FeedUploadRequest) => void): () => void {
+  const h = (e: Event) => handler((e as CustomEvent<FeedUploadRequest>).detail ?? {});
+  window.addEventListener(EVENT, h);
+  return () => window.removeEventListener(EVENT, h);
 }

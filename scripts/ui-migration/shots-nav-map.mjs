@@ -394,6 +394,36 @@ try {
     await page.evaluate(() => localStorage.removeItem('apex.devHunts'));
   }
 
+  if (PHASE === 'p6') {
+    // Garage: grid; the sliders sheet (sort, view, Recently deleted); the bin; card detail with its action row
+    await page.evaluate(() => {
+      const s = window.useApexStore.getState();
+      const garage = s.garage.map((c, i) => ({ ...c, createdAt: new Date(Date.UTC(2026, 10, 30 - i)).toISOString(), ...(i === 2 ? { pendingDeletionUntil: new Date(Date.now() + 50 * 3600e3).toISOString() } : {}) }));
+      window.useApexStore.setState({ garage, garageViewMode: 'grid' });
+    });
+    await tab('garage');
+    await sleep(1500);
+    check('bin card is not in the grid', (await page.evaluate(() => document.body.innerText.includes('17 cards'))));
+    await shot(page, 'garage');
+    await page.locator('[data-testid="garage-sliders"]').click();
+    await page.waitForSelector('[data-testid="garage-sheet"]', { timeout: 5000 });
+    await sleep(600);
+    check('sheet: sort, view, Recently deleted (1)', (await page.locator('[data-testid="garage-sort"] [role="radio"]').count()) === 4 && (await page.locator('[data-testid="garage-bin-open"]').innerText()).includes('Recently deleted (1)'));
+    await shot(page, 'garage-sheet');
+    await page.locator('[data-testid="garage-bin-open"]').click();
+    await sleep(500);
+    check('bin lists the card with Restore', (await page.locator('[data-testid="garage-bin-row"] [data-testid="garage-restore"]').count()) === 1);
+    await shot(page, 'garage-bin');
+    await page.keyboard.press('Escape');
+    await sleep(500);
+    await page.evaluate(() => { const s = window.useApexStore.getState(); s.setSelectedCardForDetail(s.garage[0]); });
+    await page.waitForSelector('[data-testid="card-actions"]', { timeout: 8000 });
+    await page.locator('[data-testid="card-actions"]').scrollIntoViewIfNeeded();
+    await sleep(600);
+    check('card detail: Post · Share · Favourite · Delete', (await page.locator('[data-testid="card-actions"] button').allInnerTexts()).map(x => x.trim()).join(',') === 'Post,Share,Favourite,Delete');
+    await shot(page, 'card-detail-actions');
+  }
+
   if (PHASE === 'p7') {
     // the real reveal (component fixture, the scanner is not opened), its actions, the save question, and the story image
     await page.evaluate(async () => {

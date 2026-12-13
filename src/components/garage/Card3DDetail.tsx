@@ -11,7 +11,8 @@ import { CorrectionSheet } from '../../features/corrections/CorrectionSheet';
 import { WrongCarButton } from '../../features/corrections/WrongCarButton';
 import { correctionsEnabled } from '../../features/corrections/flag';
 import { getEstimatedMarketValue } from '../../utils/marketValuation';
-import { isMonetizationEnabled } from '../../ui/flags';
+import { isMonetizationEnabled, isNewUiEnabled } from '../../ui/flags';
+import { CardActions } from '../../features/garage/CardActions';
 
 interface Card3DDetailProps {
   card: CarCard | null;
@@ -146,7 +147,8 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
               <Edit3 className="w-4 h-4" />
             </button>
           )}
-          {isCardOwner && (
+          {/* D54: the new UI's Delete / Restore sit in the action row under the card */}
+          {isCardOwner && !isNewUiEnabled() && (
             isPendingDeletion ? (
               <button
                 onClick={() => cancelCardDeletion(card.id)}
@@ -249,6 +251,17 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
 
         {/* "Wrong car?" (D48): owner only; the "Owner-identified" tag on the card shows for everyone */}
         {isCardOwner && <WrongCarButton card={card} />}
+
+        {/* D54: Post · Share · Favourite · Delete (owner, new UI) */}
+        {isCardOwner && isNewUiEnabled() && (
+          <CardActions
+            card={card}
+            pending={isPendingDeletion}
+            onDelete={() => setIsConfirmDeleteOpen(true)}
+            onRestore={() => void cancelCardDeletion(card.id)}
+            onClose={onClose}
+          />
+        )}
 
         {/* Supplementary Data: Mods, History & Foil — kept available below the card */}
         <div className="w-full max-w-sm rounded-2xl border border-[var(--apex-line)] bg-[var(--apex-surface)] overflow-hidden">

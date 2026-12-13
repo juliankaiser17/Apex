@@ -3335,6 +3335,109 @@ test('share story (D54): 9:16 image with photo, card, name, rarity, @handle, APE
   assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// D54 Garage: the sliders button opens "Sort and filter": sort (Newest, Oldest, Rarity, A–Z, kept on the phone), view
+// (Grid / List), "Recently deleted (n)" = cards in their 3-day grace period, with Restore; they are not in the grid.
+const p6Seed = page => page.evaluate(() => {
+  const s = window.useApexStore.getState();
+  const base = { rarityScore: 80, horsepower: 500, topSpeedKmH: 300, zeroToHundredSec: 3.5, xpEarned: 100, yearEstimate: '2022', releasedYear: '2022', color: 'Red', bodyStyle: 'Coupe', city: 'T', country: 'T', latApprox: 0, lngApprox: 0, scanValidated: true, isPublic: false, huntTriggered: false, privacyLevel: 'no_hunt_private', aiConfidence: 0.9, originCountry: 'X', interestingFact: 'x', briefHistory: 'x', modsDetected: [], marketValueLowUsd: 1, marketValueHighUsd: 2, imageUrl: '/__fixture__/p6-card.png' };
+  const day = d => new Date(Date.UTC(2026, 10, d)).toISOString();
+  const garage = [
+    { ...base, id: 'g-audi', cardNumber: '#1', make: 'Audi', model: 'RS6', rarity: 'rare', createdAt: day(3) },
+    { ...base, id: 'g-ferrari', cardNumber: '#2', make: 'Ferrari', model: 'F40', rarity: 'mythic', createdAt: day(1) },
+    { ...base, id: 'g-bmw', cardNumber: '#3', make: 'BMW', model: 'M3', rarity: 'epic', createdAt: day(5) },
+    { ...base, id: 'g-deleted', cardNumber: '#4', make: 'Zonda', model: 'R', rarity: 'legendary', createdAt: day(4), pendingDeletionUntil: new Date(Date.now() + 2 * 86400e3).toISOString() },
+  ];
+  window.useApexStore.setState({ garage, garageViewMode: 'list' });
+  localStorage.removeItem('apex.garageSort.v1');
+  s.setActiveTab('garage');
+});
+const p6Order = page => page.locator('[data-testid="garage-list-card"]').evaluateAll(els => els.map(e => e.dataset.id));
+
+test('garage (D54): sort / view / "Recently deleted" sheet; bin cards out of the grid; Restore brings one back', async ({ page, errors }) => {
+  await bootApp(page);
+  await page.route('**/__fixture__/**', route => route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64') }));
+  await p6Seed(page);
+  await page.waitForSelector('[data-testid="garage-list-card"]', { timeout: 10000 });
+  assert(JSON.stringify(await p6Order(page)) === JSON.stringify(['g-bmw', 'g-audi', 'g-ferrari']), `newest first, bin card out: ${await p6Order(page)}`);
+  // the sheet
+  await page.locator('[data-testid="garage-sliders"]').click();
+  await page.waitForSelector('[data-testid="garage-sheet"][data-page="main"]', { timeout: 5000 });
+  const sorts = await page.locator('[data-testid="garage-sort"] [role="radio"]').allInnerTexts();
+  assert(sorts.join(',') === 'Newest,Oldest,Rarity,A–Z', `sorts: ${sorts}`);
+  await page.click('[data-testid="garage-sort"] [data-sort="rarity"]');
+  assert(JSON.stringify(await p6Order(page)) === JSON.stringify(['g-ferrari', 'g-bmw', 'g-audi']), `rarity: ${await p6Order(page)}`);
+  await page.click('[data-testid="garage-sort"] [data-sort="az"]');
+  assert(JSON.stringify(await p6Order(page)) === JSON.stringify(['g-audi', 'g-bmw', 'g-ferrari']), `A–Z: ${await p6Order(page)}`);
+  await page.click('[data-testid="garage-sort"] [data-sort="oldest"]');
+  assert(JSON.stringify(await p6Order(page)) === JSON.stringify(['g-ferrari', 'g-audi', 'g-bmw']), `oldest: ${await p6Order(page)}`);
+  assert((await page.evaluate(() => localStorage.getItem('apex.garageSort.v1'))) === 'oldest', 'sort not kept');
+  // view
+  await page.locator('[data-testid="garage-view"] [role="radio"]:has-text("Grid")').click();
+  assert((await page.evaluate(() => window.useApexStore.getState().garageViewMode)) === 'grid', 'view not set to grid');
+  await page.locator('[data-testid="garage-view"] [role="radio"]:has-text("List")').click();
+  // the bin
+  assert((await page.locator('[data-testid="garage-bin-open"]').innerText()).includes('Recently deleted (1)'), 'bin count');
+  await page.click('[data-testid="garage-bin-open"]');
+  await page.waitForSelector('[data-testid="garage-sheet"][data-page="bin"]');
+  const row = page.locator('[data-testid="garage-bin-row"]');
+  assert((await row.count()) === 1 && (await row.getAttribute('data-id')) === 'g-deleted' && /Zonda R/.test(await row.innerText()) && /left/.test(await row.innerText()), 'bin row');
+  await row.locator('[data-testid="garage-restore"]').click();
+  await page.waitForSelector('[data-testid="garage-bin-empty"]', { timeout: 3000 });
+  assert(!(await page.evaluate(() => window.useApexStore.getState().garage.find(c => c.id === 'g-deleted').pendingDeletionUntil)), 'still pending after Restore');
+  await page.click('[data-testid="garage-bin-back"]');
+  await page.waitForSelector('[data-testid="garage-sheet"][data-page="main"]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="garage-sheet"]', { state: 'detached', timeout: 3000 });
+  assert((await p6Order(page)).includes('g-deleted'), 'restored card not back in the Garage');
+  assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+// D54 card detail: Post (composer with the car picked and its photo), Share (story image), Favourite (per account, on
+// the phone), Delete (the 3-day confirm) / Restore. Owner only.
+test('card detail (D54): Post · Share · Favourite · Delete; favourite kept per account; Post opens the composer with the car and photo', async ({ page, errors }) => {
+  await bootApp(page);
+  await page.route('**/__fixture__/**', route => route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64') }));
+  await p6Seed(page);
+  const open = id => page.evaluate(id => { const s = window.useApexStore.getState(); s.setSelectedCardForDetail(s.garage.find(c => c.id === id)); }, id);
+  await open('g-bmw');
+  const acts = page.locator('[data-testid="card-actions"]');
+  await acts.waitFor({ timeout: 8000 });
+  const labels = await acts.locator('button').allInnerTexts();
+  assert(labels.map(x => x.trim()).join(',') === 'Post,Share,Favourite,Delete', `actions: ${labels}`);
+  for (const b of await acts.locator('button').all()) assert((await b.boundingBox()).height >= 44, 'action under 44 px');
+  assert((await page.locator('[title="Schedule Card for Deletion (3-day grace period)"]').count()) === 0, 'old top-right trash still shown');
+  // favourite
+  await page.click('[data-testid="card-fav"]');
+  assert((await page.locator('[data-testid="card-fav"]').getAttribute('aria-pressed')) === 'true', 'favourite not pressed');
+  assert((await page.evaluate(() => localStorage.getItem('apex.favourites.v1.fixture-user'))) === '["g-bmw"]', 'favourite not kept for this account');
+  // delete → the existing grace-period confirm
+  await page.click('[data-testid="card-delete"]');
+  await page.waitForSelector('text=3-DAY GRACE PERIOD DELETION', { timeout: 3000 });
+  await page.locator('button:has-text("Schedule Deletion")').click();
+  await page.waitForSelector('[data-testid="card-restore"]', { timeout: 3000 });
+  await page.click('[data-testid="card-restore"]');
+  await page.waitForSelector('[data-testid="card-delete"]', { timeout: 3000 });
+  assert(!(await page.evaluate(() => window.useApexStore.getState().garage.find(c => c.id === 'g-bmw').pendingDeletionUntil)), 'restore from the detail failed');
+  // share: the story image (web fallback saves it)
+  const dl = page.waitForEvent('download', { timeout: 15000 });
+  await page.click('[data-testid="card-share"]');
+  assert(/^apex-story-.*\.png$/.test((await dl).suggestedFilename()), 'story download');
+  await page.waitForSelector('[data-testid="card-share-note"]', { timeout: 5000 });
+  // post: the detail closes, the composer opens with the car picked and the card's photo added
+  await page.click('[data-testid="card-post"]');
+  await page.waitForFunction(() => !window.useApexStore.getState().selectedCardForDetail, null, { timeout: 3000 });
+  await page.waitForSelector('[data-testid="cp-car"]', { timeout: 10000 });
+  await page.waitForFunction(() => /BMW M3/.test(document.querySelector('[data-testid="cp-car"]')?.textContent || ''), null, { timeout: 5000 });
+  await page.waitForSelector('[data-testid="cp-tile"]', { timeout: 5000 });
+  assert((await page.evaluate(() => window.useApexStore.getState().activeTab)) === 'garage', 'Post left the Garage');
+  // a card that is not yours: no actions
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.useApexStore.getState().setSelectedCardForDetail({ ...window.useApexStore.getState().garage[0], id: 'someone-else', userId: 'other-user' }));
+  await page.waitForSelector('[data-testid="card-close"]', { timeout: 5000 });
+  assert((await page.locator('[data-testid="card-actions"]').count()) === 0, "actions on someone else's card");
+  assert(errors.filter(e => !/Failed to load resource|Failed to fetch|upload/i.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // L1 (DECISIONS D30): Settings asks the server first; a failure keeps the user signed in and says so; only a confirmed
 // deletion clears the phone. Session injected, Supabase Auth and the endpoint answered by local stubs.
 test('account deletion (L1): server failure keeps you signed in with a message; confirmed deletion clears the phone', async ({ page, errors }) => {
