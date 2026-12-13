@@ -2,8 +2,9 @@
  * Your friends' recent scans on the Map (owner request, 2026-11-26; DECISIONS D36).
  *
  * Only what the server already publishes for every card: `garage.latitude/longitude` hold the PUBLIC point
- * (0.8–2.5 km from the real one, set no earlier than 5 minutes after the scan, and never for Hidden spots;
- * 2026-11-20_location_sharing.sql). Friends see the same approximate area as anyone else, never the exact place.
+ * (the centre of the ~1.5 km grid cell holding the real one, set no earlier than 5 minutes after the scan, and never
+ * for Hidden spots; 2026-11-20_location_sharing.sql, 2026-12-13_location_grid.sql). Friends see the same
+ * approximate area as anyone else, never the exact place.
  * The photo column is not loaded for the pins (it can be large); a tapped card loads its full row.
  */
 import { create } from 'zustand';

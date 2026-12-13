@@ -3,7 +3,8 @@
  *
  * The setting lives on the server (`profiles.location_sharing`: 'approx' | 'hidden', written only through the RPC
  * `set_location_sharing`), and the server applies it (migration 2026-11-20_location_sharing.sql, live since
- * 2026-11-20): Approx. = others see a point 0.8–2.5 km from the spot, 5 minutes after the server got it; Hidden =
+ * 2026-11-20; grid: 2026-12-13_location_grid.sql, D56): Approx. = others see the centre of the ~1.5 km grid cell
+ * holding the spot, 5 minutes after the server got it; Hidden =
  * never. This module reads it back on app start and on every sign-in, saves changes, and keeps a copy on the phone
  * (the value for a guest, and what shows until the server answers).
  *
@@ -22,11 +23,11 @@ export const DEFAULT_SHARING: LocationSharing = 'approx';
 export const sharingCopy = {
   title: 'Who can see where you spotted a car',
   approxShort: 'Approx.',
-  approx: 'Approx. · 0.8–2.5 km, after 5 min',
+  approx: 'Approx. · ~1.5 km area, after 5 min',
   /** next to the short pill on the Map: "Approx." + this = the label above */
-  approxDetail: '0.8–2.5 km, after 5 min',
+  approxDetail: '~1.5 km area, after 5 min',
   hiddenDetail: 'never shown to others',
-  approxDesc: 'Others see a point 0.8–2.5 km from where you spotted it, 5 minutes after it is saved.',
+  approxDesc: 'Others see the centre of the ~1.5 km area you were in, 5 minutes after it is saved.',
   hidden: 'Hidden',
   hiddenDesc: 'Others never see where you spotted it.',
   note: 'Applies to new spots. Spots already shown stay where they are. You always see your own spots.',

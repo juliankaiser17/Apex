@@ -2,8 +2,8 @@
  * Your own spots at their true position (A2; DECISIONS D19 "you always see your own spots", D22).
  *
  * Since the location-sharing migration, `garage.latitude/longitude` hold only the PUBLIC point (none for 5 minutes,
- * then 0.8–2.5 km away; never for Hidden). The position the phone recorded is in `spot_locations`, which only its
- * owner can read. This store loads yours, so the Map can draw your own cards there. It is the position the phone sent:
+ * then the centre of its ~1.5 km grid cell; never for Hidden). The position the phone recorded is in
+ * `spot_locations`, which only its owner can read. This store loads yours, so the Map can draw your own cards there. It is the position the phone sent:
  * until A2 step 2 (protected scanner change) the scanner still blurs it 1.5–2.2 km on the phone before sending, so
  * for now "true" means "as recorded", not the exact spot.
  */

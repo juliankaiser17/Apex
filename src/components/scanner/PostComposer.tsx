@@ -153,7 +153,7 @@ export const PostComposer: React.FC<PostComposerProps> = ({
               Location Privacy
             </label>
             <div className="space-y-2">
-              {/* Option 1: Approx. (the server publishes a 0.8–2.5 km point after 5 minutes; A2) */}
+              {/* Option 1: Approx. (the server publishes the ~1.5 km grid cell's centre after 5 minutes; A2, D56) */}
               <div
                 data-testid="psp-approx"
                 onClick={() => setPrivacyMode('approx_delayed_5')}

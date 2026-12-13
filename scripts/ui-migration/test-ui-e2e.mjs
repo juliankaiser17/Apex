@@ -212,7 +212,7 @@ test('settings (D54): Apex Pro · Privacy · Notifications · App · Help & lega
   // A2: two choices with the real behaviour; Exact is not offered (D19)
   const privacy = page.locator('[role="radiogroup"][aria-label="Privacy"] [role="radio"]');
   assert((await privacy.count()) === 2, `privacy choices: ${await privacy.count()}`);
-  assert((await privacy.first().innerText()).includes('Approx. · 0.8–2.5 km, after 5 min') && (await privacy.nth(1).innerText()).includes('Hidden'), `privacy labels: ${await privacy.allInnerTexts()}`);
+  assert((await privacy.first().innerText()).includes('Approx. · ~1.5 km area, after 5 min') && (await privacy.nth(1).innerText()).includes('Hidden'), `privacy labels: ${await privacy.allInnerTexts()}`);
   assert((await page.locator('[role="radiogroup"][aria-label="Privacy"]:has-text("Exact")').count()) === 0, 'Exact is offered');
   await page.click('[role="radio"]:has-text("Hidden")');
   const mode = await page.evaluate(() => window.useApexStore.getState().locationDisplayMode);
@@ -2381,9 +2381,9 @@ test('map sheet follow-ups (owner 2026-11-20): an empty list rests at peek; a se
   await seedNearby(page, 8, false);
   // the sharing switch (A2, now enforced by the server): Approx. / Hidden, the real behaviour, no Exact
   const approx = page.locator('[data-testid="loc-approx"]');
-  assert((await approx.innerText()) === 'Approx.' && (await approx.getAttribute('aria-label')).startsWith('Approx. · 0.8–2.5 km, after 5 min.'), `Approx. label: ${await approx.getAttribute('aria-label')}`);
+  assert((await approx.innerText()) === 'Approx.' && (await approx.getAttribute('aria-label')).startsWith('Approx. · ~1.5 km area, after 5 min.'), `Approx. label: ${await approx.getAttribute('aria-label')}`);
   assert((await page.locator('[data-testid="loc-exact"]').count()) === 0 && (await page.locator('[data-testid="loc-hidden"]').count()) === 1, 'choices');
-  assert((await page.locator('[data-testid="loc-caption"]').innerText()) === '0.8–2.5 km, after 5 min', 'caption');
+  assert((await page.locator('[data-testid="loc-caption"]').innerText()) === '~1.5 km area, after 5 min', 'caption');
   // empty while expanded → back to peek
   await page.locator('[data-testid="nb-toggle"]').click();
   await page.waitForSelector('[data-testid="nearby-sheet"][data-snap="half"]');
@@ -2449,7 +2449,7 @@ test('location sharing (A2, B-8): read from the server, saved through the RPC, f
   // 4. a working save
   failRpc = false;
   await page.locator('[data-testid="loc-approx"]').click();
-  await page.waitForFunction(() => document.querySelector('[data-testid="loc-caption"]')?.textContent === '0.8–2.5 km, after 5 min', null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('[data-testid="loc-caption"]')?.textContent === '~1.5 km area, after 5 min', null, { timeout: 5000 });
   const rpcs = () => calls.filter(c => c.table === 'rpc/set_location_sharing').map(c => JSON.parse(c.body).p_mode);
   assert(rpcs().join() === 'approx,approx', `rpc calls: ${rpcs()}`);
   assert((await page.evaluate(me => localStorage.getItem(`apex.locationSharing.${me}`), ME)) === 'approx', 'phone copy after save');

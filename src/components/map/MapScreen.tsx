@@ -555,16 +555,16 @@ export const MapScreen: React.FC = () => {
           {mapSpots.map((spot) => {
             const conf = RARITY_CONFIG[spot.rarity];
             const icon = getCachedPinIcon(conf.color, spot.imageUrl);
-            // others' spots are a public point 0.8–2.5 km from the real one: the ring marks an area, not a place
+            // others' spots are the centre of a ~1.5 km grid cell (D56): the ring marks the area, not a place
             const isApprox = !spot.isOwn;
 
             return (
               <React.Fragment key={spot.id}>
-                {/* 1km Approximate Perimeter Circle for the spotted vehicle */}
+                {/* Approximate area: 1.06 km reaches the corners of the ~1.5 km cell */}
                 {isApprox && (
                   <Circle
                     center={[spot.lat, spot.lng]}
-                    radius={1000}
+                    radius={1060}
                     pathOptions={{
                       color: conf.color,
                       fillColor: conf.color,
@@ -699,7 +699,7 @@ export const MapScreen: React.FC = () => {
         {/* Location sharing switch (A2; D19 A, D22): who can see where you spotted a car, saved on your account and
             applied by the server (migration 2026-11-20_location_sharing.sql). Exact is not offered (D19). */}
         {/* one row (the nearby sheet's full snap starts 164 px below the Map top): "Approx." + its detail reads as
-            the label "Approx. · 0.8–2.5 km, after 5 min" */}
+            the label "Approx. · ~1.5 km area, after 5 min" */}
         <div className="self-start flex flex-wrap items-center gap-x-1.5 gap-y-1 max-w-full">
           <div
             role="group"
