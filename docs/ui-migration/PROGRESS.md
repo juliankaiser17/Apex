@@ -1288,3 +1288,17 @@ welcome, home entry (each 3/3 alone).
 - Smoke, before → after: analyze CORS 200 (now allows `x-apex-app-build`, `x-apex-integrity`), empty request
   400 → 400, unsigned RevenueCat webhook 401 → 401, admin without key 401 → 401 (so `ADMIN_API_KEY` is 32+ chars).
 - Function logs 19:24–19:34 UTC: no errors; no traffic besides the smoke checks. Owner's real scan with 1.0.24 next.
+
+### 1.1.0 / 33 AAB with window 9 + Play Integrity (2026-12-14, owner's request)
+- Local plugin package `native/play-integrity` added to package.json + lock. Web build of `update1/polish` (app
+  code identical to `5834bd0`) with billing on and admin off; bundle audit passed. Owner ran the Android sync.
+- `1d05016` sync and `c84ec1d` checksums + BASE_COMMIT (both `--no-verify`, owner's OK), `255352d` GUARD_COMMIT;
+  `check:protected` OK 781/781. `release/update1` fast-forwarded locally to `255352d` (includes `4605561`).
+- Shell `settings.gradle`: the plugin-folder rule now maps any `../<path>` in apex-new, not only `node_modules`, so
+  `:apex-play-integrity` (`native/play-integrity/android`) resolves. Backup `settings.gradle.bak-2026-12-14`.
+- Gradle (jbr-21.0.11) `bundleRelease` OK. AAB: `org.juliankaiser.apex` 33 / 1.1.0, target 36; signer SHA-256
+  `acdb12c2…1c9d037a` (same as the live app); 13 plugins incl. filesystem, local-notifications, apex-play-integrity
+  (classes in the dex, Cloud project 911926116096 compiled in, 487589193595 absent); POST_NOTIFICATIONS present, no
+  SCHEDULE_EXACT_ALARM; 126/126 web files identical to the synced copy (124 = dist + 2 cordova files).
+  Output: the shell's `app/build/outputs/bundle/release/app-release.aab`, SHA-256 `1ee341a1…f005bdce`. Nothing
+  uploaded or pushed.
