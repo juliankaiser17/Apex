@@ -25,8 +25,9 @@ import com.google.android.play.core.integrity.StandardIntegrityManager.StandardI
 public class PlayIntegrityPlugin extends Plugin {
     private StandardIntegrityTokenProvider provider;
     private boolean preparing = false;
-    /** Google Cloud project number linked to org.juliankaiser.apex in Play Console (owner, 2026-12-14). */
-    static final long DEFAULT_CLOUD_PROJECT_NUMBER = 487589193595L;
+    /** Google Cloud project number linked to org.juliankaiser.apex in Play Console (owner, 2026-12-14; the project
+     *  that also holds the Google sign-in client). */
+    static final long DEFAULT_CLOUD_PROJECT_NUMBER = 911926116096L;
     private long cloudProjectNumber = 0;
 
     @Override

@@ -14,12 +14,14 @@ Tested offline: `node node_modules/tsx/dist/cli.mjs --import ./scripts/ui-migrat
 ## Before turning it on (owner)
 1. In Play Console, open App integrity and link a Google Cloud project. Then enable the Play Integrity API in that
    project.
-2. Cloud project number: **`487589193595`** (owner, 2026-12-14). It is built into the plugin
+2. Cloud project number: **`911926116096`** (owner, 2026-12-14; the project that also holds the Google sign-in
+   client. `487589193595` was linked by mistake first; make sure Play Console now links `911926116096`). It is built
+   into the plugin
    (`DEFAULT_CLOUD_PROJECT_NUMBER` in `native/play-integrity/.../PlayIntegrityPlugin.java`), so `capacitor.config.ts`
    needs no edit.
    - To override it, add a `PlayIntegrity: { cloudProjectNumber: '…' }` entry **inside** the existing `plugins: { … }`
      object, next to `GoogleSignIn`. `'0'` turns the plugin off.
-3. Create a service account **in project 487589193595** and give it a JSON key. Then set these in Vercel:
+3. Create a service account **in project 911926116096** and give it a JSON key. Then set these in Vercel:
    - `PLAY_INTEGRITY_SA_JSON` to the whole JSON. Never put it in the repo or the logs.
    - `INTEGRITY_MODE=monitor`.
 

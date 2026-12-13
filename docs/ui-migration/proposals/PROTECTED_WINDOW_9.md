@@ -188,6 +188,6 @@ async function handler(req, res) {
 | What | Steps |
 |---|---|
 | CarNET | Apply `2026-12-14_carnet_budget.sql`. Deploy with `CARNET_ENABLED=false` and `CARNET_API_KEY`. Accuracy test. Then `CARNET_ENABLED=true`. |
-| Play Integrity | Apply `2026-12-14_integrity_events.sql`. Cloud project `487589193595` is linked and built into the plugin (no `capacitor.config.ts` edit); create the service account in that project. Set `PLAY_INTEGRITY_SA_JSON` and `INTEGRITY_MODE=monitor` (`APPLY_integrity_events.md`). |
+| Play Integrity | Apply `2026-12-14_integrity_events.sql`. Cloud project `911926116096` is linked and built into the plugin (no `capacitor.config.ts` edit); create the service account in that project. Set `PLAY_INTEGRITY_SA_JSON` and `INTEGRITY_MODE=monitor` (`APPLY_integrity_events.md`). |
 | Admin route | `ADMIN_API_KEY` (32+ characters), or leave it unset to keep the route off. |
 | Release 1.1.0 / 33 | `npm install ./native/play-integrity`. Build. Your Android sync. Re-baseline. Gradle. |

@@ -1274,6 +1274,6 @@ welcome, home entry (each 3/3 alone).
   part 1 44/47 with 3 profile tests losing their page to a dev-server reload while the guard files were rewritten
   mid-run; `UI_E2E_ONLY=profile` rerun 12/12.
 - Still off in production: nothing is deployed. Owner to-dos: apply the 3 migrations (local_rarity_private,
-  carnet_budget, integrity_events), service account in Cloud project `487589193595` (number built into the plugin, 2026-12-14), Vercel env
+  carnet_budget, integrity_events), service account in Cloud project `911926116096` (number built into the plugin, 2026-12-14), Vercel env
   (`CARNET_API_KEY`, `CARNET_ENABLED=false`, `ADMIN_API_KEY` 32+ chars, `INTEGRITY_MODE=monitor`,
   `PLAY_INTEGRITY_SA_JSON`), then the accuracy test before CarNET goes on.
