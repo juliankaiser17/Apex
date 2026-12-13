@@ -7,7 +7,7 @@ var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require
 
 // src/api/analyze.ts
 import { createClient } from "@supabase/supabase-js";
-import crypto2 from "crypto";
+import crypto4 from "crypto";
 
 // src/ai-engine/caching/identificationCache.ts
 var VISION_PIPELINE_VERSION = "v3.5.0-launch-catalog-and-hk-roadcars";
@@ -350,7 +350,7 @@ var QualityGate = class {
         vehicle_present: false
       };
     }
-    const normName = (fileName || "").toLowerCase();
+    const normName2 = (fileName || "").toLowerCase();
     const nonCarKeywords = [
       "selfie",
       "portrait",
@@ -368,14 +368,14 @@ var QualityGate = class {
       "document",
       "invoice"
     ];
-    if (nonCarKeywords.some((kw) => normName.includes(kw))) {
+    if (nonCarKeywords.some((kw) => normName2.includes(kw))) {
       issues.push("NO_MOTOR_VEHICLE: Image appears to contain a person, pet, or non-automotive subject.");
       usable = false;
       vehiclePresent = false;
       score = 0.1;
     }
     const screenshotKeywords = ["screenshot", "screen_shot", "capture_", "display_", "monitor", "tv_photo"];
-    if (screenshotKeywords.some((kw) => normName.includes(kw))) {
+    if (screenshotKeywords.some((kw) => normName2.includes(kw))) {
       authenticity = "screenshot";
       issues.push("SCREEN_CAPTURE_DETECTED: Image appears to be a digital screenshot or display photo.");
       score -= 0.15;
@@ -397,15 +397,15 @@ var QualityGate = class {
       }
     } catch {
     }
-    if (normName.includes("front_3q") || normName.includes("front-three-quarter")) {
+    if (normName2.includes("front_3q") || normName2.includes("front-three-quarter")) {
       viewpoint = "front_3q";
-    } else if (normName.includes("rear_3q") || normName.includes("rear-three-quarter")) {
+    } else if (normName2.includes("rear_3q") || normName2.includes("rear-three-quarter")) {
       viewpoint = "rear_3q";
-    } else if (normName.includes("rear")) {
+    } else if (normName2.includes("rear")) {
       viewpoint = "rear";
-    } else if (normName.includes("front")) {
+    } else if (normName2.includes("front")) {
       viewpoint = "front";
-    } else if (normName.includes("side") || normName.includes("profile")) {
+    } else if (normName2.includes("side") || normName2.includes("profile")) {
       viewpoint = "side";
     }
     return {
@@ -9686,17 +9686,17 @@ var CanonicalVehicleRegistry = class {
   }
   registerVehicle(record) {
     this.registry.set(record.vehicleId, record);
-    const normMake = this.normalizeBrandKey(record.make);
-    if (!this.manufacturerScopedAliasLookup.has(normMake)) {
-      this.manufacturerScopedAliasLookup.set(normMake, /* @__PURE__ */ new Map());
+    const normMake2 = this.normalizeBrandKey(record.make);
+    if (!this.manufacturerScopedAliasLookup.has(normMake2)) {
+      this.manufacturerScopedAliasLookup.set(normMake2, /* @__PURE__ */ new Map());
     }
-    const scopedMap = this.manufacturerScopedAliasLookup.get(normMake);
+    const scopedMap = this.manufacturerScopedAliasLookup.get(normMake2);
     record.aliases.forEach((alias) => {
       const norm = this.normalize(alias);
       this.globalAliasLookup.set(norm, record.vehicleId);
       scopedMap.set(norm, record.vehicleId);
     });
-    const key = `${normMake}_${this.normalize(record.model)}`;
+    const key = `${normMake2}_${this.normalize(record.model)}`;
     const existing = this.makeModelIndex.get(key) || [];
     existing.push(record);
     this.makeModelIndex.set(key, existing);
@@ -9704,11 +9704,11 @@ var CanonicalVehicleRegistry = class {
   registerAliases(vehicleId, aliases) {
     const record = this.registry.get(vehicleId);
     if (!record) return;
-    const normMake = this.normalizeBrandKey(record.make);
-    if (!this.manufacturerScopedAliasLookup.has(normMake)) {
-      this.manufacturerScopedAliasLookup.set(normMake, /* @__PURE__ */ new Map());
+    const normMake2 = this.normalizeBrandKey(record.make);
+    if (!this.manufacturerScopedAliasLookup.has(normMake2)) {
+      this.manufacturerScopedAliasLookup.set(normMake2, /* @__PURE__ */ new Map());
     }
-    const scopedMap = this.manufacturerScopedAliasLookup.get(normMake);
+    const scopedMap = this.manufacturerScopedAliasLookup.get(normMake2);
     aliases.forEach((alias) => {
       const norm = this.normalize(alias);
       this.globalAliasLookup.set(norm, vehicleId);
@@ -9732,10 +9732,10 @@ var CanonicalVehicleRegistry = class {
   lookupByTextOrAlias(query, preferredMake) {
     if (!query) return null;
     const norm = this.normalize(query);
-    const normMake = preferredMake ? this.normalizeBrandKey(preferredMake) : "";
-    if (normMake) {
-      const scopedMap = this.manufacturerScopedAliasLookup.get(normMake);
-      const subNorm = norm.startsWith(normMake) ? norm.slice(normMake.length) : "";
+    const normMake2 = preferredMake ? this.normalizeBrandKey(preferredMake) : "";
+    if (normMake2) {
+      const scopedMap = this.manufacturerScopedAliasLookup.get(normMake2);
+      const subNorm = norm.startsWith(normMake2) ? norm.slice(normMake2.length) : "";
       if (scopedMap) {
         if (scopedMap.has(norm)) {
           const id = scopedMap.get(norm);
@@ -9748,7 +9748,7 @@ var CanonicalVehicleRegistry = class {
         if (query.includes("(")) {
           const cleanQuery = query.replace(/\s*\([^)]*\)/g, "").trim();
           const cleanNorm = this.normalize(cleanQuery);
-          const cleanSubNorm = cleanNorm.startsWith(normMake) ? cleanNorm.slice(normMake.length) : "";
+          const cleanSubNorm = cleanNorm.startsWith(normMake2) ? cleanNorm.slice(normMake2.length) : "";
           if (scopedMap.has(cleanNorm)) {
             const id = scopedMap.get(cleanNorm);
             return this.registry.get(id) || null;
@@ -9760,7 +9760,7 @@ var CanonicalVehicleRegistry = class {
         }
       }
       const makeCandidates = Array.from(this.registry.values()).filter(
-        (r) => this.normalizeBrandKey(r.make) === normMake
+        (r) => this.normalizeBrandKey(r.make) === normMake2
       );
       let bestRecord = null;
       let bestScore = -1;
@@ -9820,18 +9820,18 @@ var CanonicalVehicleRegistry = class {
    */
   findMatchingCandidates(make, model, generation) {
     const scoredResults = [];
-    const normMake = make ? this.normalizeBrandKey(make) : "";
+    const normMake2 = make ? this.normalizeBrandKey(make) : "";
     const normModel = model ? this.normalize(model) : "";
     const normGen = generation ? this.normalize(generation) : "";
     for (const record of this.registry.values()) {
       const recMake = this.normalizeBrandKey(record.make);
       const recModel = this.normalize(record.model);
       const recGen = this.normalize(record.generation);
-      if (normMake && recMake !== normMake && !recMake.includes(normMake) && !normMake.includes(recMake)) {
+      if (normMake2 && recMake !== normMake2 && !recMake.includes(normMake2) && !normMake2.includes(recMake)) {
         continue;
       }
       let score = 0;
-      if (normMake && (recMake === normMake || recMake.includes(normMake))) score += 5;
+      if (normMake2 && (recMake === normMake2 || recMake.includes(normMake2))) score += 5;
       if (normModel && (recModel.includes(normModel) || normModel.includes(recModel))) score += 5;
       if (normGen && (recGen.includes(normGen) || normGen.includes(recGen))) score += 4;
       if (score > 0) {
@@ -16874,11 +16874,11 @@ ${graphValidation.errors.join("\n")}`);
     return this.fingerprintCatalog.get(norm) || this.resolveFingerprintForCandidate(norm) || null;
   }
   findFingerprintsByMake(make) {
-    const normMake = make.toLowerCase().trim();
+    const normMake2 = make.toLowerCase().trim();
     const results = [];
     const seen = /* @__PURE__ */ new Set();
     for (const fp of MORPHOLOGICAL_FINGERPRINTS) {
-      if (fp.make.toLowerCase() === normMake && !seen.has(fp.vehicleId)) {
+      if (fp.make.toLowerCase() === normMake2 && !seen.has(fp.vehicleId)) {
         seen.add(fp.vehicleId);
         results.push(fp);
       }
@@ -18640,13 +18640,13 @@ function getEstimatedMarketValue(params) {
       confidence: "model_grounded"
     };
   }
-  const normMake = (make || "").toLowerCase().trim();
+  const normMake2 = (make || "").toLowerCase().trim();
   const normModel = (model || "").toLowerCase().trim();
-  if (normMake && normModel) {
+  if (normMake2 && normModel) {
     const presetMatch = CAR_PRESETS.find((p) => {
       const pMake = p.make.toLowerCase();
       const pModel = p.model.toLowerCase();
-      return (pMake.includes(normMake) || normMake.includes(pMake)) && (pModel.includes(normModel) || normModel.includes(pModel));
+      return (pMake.includes(normMake2) || normMake2.includes(pMake)) && (pModel.includes(normModel) || normModel.includes(pModel));
     });
     if (presetMatch && presetMatch.marketValueLowUsd > 0 && presetMatch.marketValueHighUsd > 0) {
       return {
@@ -18658,11 +18658,11 @@ function getEstimatedMarketValue(params) {
       };
     }
   }
-  if (normMake && normModel) {
+  if (normMake2 && normModel) {
     const dbMatch = APEX_LOCAL_VEHICLE_DATABASE.find((v) => {
       const vMake = v.manufacturer.toLowerCase();
       const vModel = v.model.toLowerCase();
-      return (vMake.includes(normMake) || normMake.includes(vMake)) && (vModel.includes(normModel) || normModel.includes(vModel));
+      return (vMake.includes(normMake2) || normMake2.includes(vMake)) && (vModel.includes(normModel) || normModel.includes(vModel));
     });
     if (dbMatch) {
       const baseline = RARITY_TIER_BASELINES[dbMatch.baselineRarity] || RARITY_TIER_BASELINES.common;
@@ -18725,9 +18725,9 @@ var GeminiProvider = class {
   async isAvailable() {
     return this.getApiKey().length > 5;
   }
-  async identify(request) {
+  async identify(request2) {
     const startTime = Date.now();
-    const model = request.options?.modelOverride || this.defaultModel;
+    const model = request2.options?.modelOverride || this.defaultModel;
     const apiKey = this.getApiKey();
     if (!apiKey) {
       return {
@@ -18742,13 +18742,13 @@ var GeminiProvider = class {
     }
     let base64Data = "";
     let mimeType = "image/jpeg";
-    if (request.imageDataUrl.includes(",")) {
-      const parts = request.imageDataUrl.split(",");
+    if (request2.imageDataUrl.includes(",")) {
+      const parts = request2.imageDataUrl.split(",");
       base64Data = parts[1];
       const match = parts[0].match(/:(.*?);/);
       if (match) mimeType = match[1];
     } else {
-      base64Data = request.imageDataUrl;
+      base64Data = request2.imageDataUrl;
     }
     const pass1Prompt = `You are the APEX Master Automotive Vision Classifier.
 You must analyze this image following strict evidentiary discipline. Every scan is completely independent.
@@ -19290,7 +19290,7 @@ function normalizeKey(str) {
   return str.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 function resolveCanonicalVehicleSpecs(params) {
-  const normMake = normalizeKey(params.make);
+  const normMake2 = normalizeKey(params.make);
   const normModel = normalizeKey(params.model);
   const normGen = normalizeKey(params.generation);
   const normTrim = normalizeKey(params.trim);
@@ -19349,8 +19349,8 @@ function resolveCanonicalVehicleSpecs(params) {
     const vModel = normalizeKey(v.model);
     const vGen = normalizeKey(v.generation);
     const vTrim = normalizeKey(v.trim);
-    const makeMatches = vMake === normMake || normMake.includes(vMake) || vMake.includes(normMake);
-    if (!makeMatches && normMake !== "") continue;
+    const makeMatches = vMake === normMake2 || normMake2.includes(vMake) || vMake.includes(normMake2);
+    if (!makeMatches && normMake2 !== "") continue;
     let score = 0;
     if (vModel === normModel) {
       score += 10;
@@ -19403,7 +19403,7 @@ function resolveCanonicalVehicleSpecs(params) {
   for (const p of CAR_PRESETS) {
     const pMake = normalizeKey(p.make);
     const pModel = normalizeKey(p.model);
-    if ((pMake === normMake || normMake.includes(pMake)) && (pModel === normModel || normModel.length >= 3 && pModel.length >= 3 && (normModel.includes(pModel) || pModel.includes(normModel)))) {
+    if ((pMake === normMake2 || normMake2.includes(pMake)) && (pModel === normModel || normModel.length >= 3 && pModel.length >= 3 && (normModel.includes(pModel) || pModel.includes(normModel)))) {
       return {
         isVerified: true,
         canonicalId: `preset-${p.make.toLowerCase()}-${p.model.toLowerCase()}`.replace(/[^a-z0-9]+/g, "-"),
@@ -19796,15 +19796,15 @@ var CloudflareVisionProvider = class {
     }
     return dataUrl;
   }
-  async identify(request) {
+  async identify(request2) {
     const startTime = Date.now();
-    const model = request.options?.modelOverride || this.defaultModel;
+    const model = request2.options?.modelOverride || this.defaultModel;
     const accountId = this.getAccountId();
     const token = this.getApiToken();
-    const isColdStart = request.options?.isColdStart ?? false;
+    const isColdStart = request2.options?.isColdStart ?? false;
     const warmState = !isColdStart;
-    const imagePreprocessingMs = request.options?.imagePreprocessingMs;
-    const imageDimensions = request.options?.imageDimensions;
+    const imagePreprocessingMs = request2.options?.imagePreprocessingMs;
+    const imageDimensions = request2.options?.imageDimensions;
     const uploadStartTimestamp = (/* @__PURE__ */ new Date()).toISOString();
     if (!accountId || !token) {
       return {
@@ -19823,9 +19823,9 @@ var CloudflareVisionProvider = class {
         durationMs: Date.now() - startTime
       };
     }
-    let fullDataUrl = request.imageDataUrl;
+    let fullDataUrl = request2.imageDataUrl;
     if (!fullDataUrl.startsWith("data:")) {
-      fullDataUrl = `data:image/jpeg;base64,${request.imageDataUrl}`;
+      fullDataUrl = `data:image/jpeg;base64,${request2.imageDataUrl}`;
     }
     fullDataUrl = await this.downscalePayloadIfOversized(fullDataUrl, 1280, 600 * 1024);
     const encodedImageBytes = typeof Buffer !== "undefined" ? Buffer.byteLength(fullDataUrl, "utf8") : fullDataUrl.length;
@@ -19898,13 +19898,13 @@ Rules:
 - Output only the JSON object starting with { and ending with } without any markdown prose or explanation.`;
     const systemPrompt = cleanSystemPrompt;
     const userPrompt = cleanUserPrompt;
-    const format = request.options?.format || "messages";
-    const stream = request.options?.stream ?? false;
-    const effectiveTimeoutMs = request.options?.timeoutMs || this.timeoutMs;
-    const defaultTokensForSchema = request.options?.schema === "monolithic" ? 1024 : this.maxTokens;
-    const effectiveMaxTokens = request.options?.maxTokens ?? defaultTokensForSchema;
-    const effectiveTemperature = request.options?.temperature ?? this.temperature;
-    const effectiveSeed = request.options?.seed ?? this.seed;
+    const format = request2.options?.format || "messages";
+    const stream = request2.options?.stream ?? false;
+    const effectiveTimeoutMs = request2.options?.timeoutMs || this.timeoutMs;
+    const defaultTokensForSchema = request2.options?.schema === "monolithic" ? 1024 : this.maxTokens;
+    const effectiveMaxTokens = request2.options?.maxTokens ?? defaultTokensForSchema;
+    const effectiveTemperature = request2.options?.temperature ?? this.temperature;
+    const effectiveSeed = request2.options?.seed ?? this.seed;
     let retriesAttempted = 0;
     let retryConsumed = false;
     try {
@@ -19941,7 +19941,7 @@ ${userPrompt} [/INST]`;
         } catch (err) {
           lastErr = err;
           const classified = this.classifyError(err);
-          if (request.options?.hasFallback) {
+          if (request2.options?.hasFallback) {
             console.warn(`[CloudflareVisionProvider] Provider error encountered with fallback configured. Bypassing internal retry to preserve 2-call invariant and failover:`, err?.message);
             break;
           }
@@ -20297,8 +20297,8 @@ ${verifyPrompt} [/INST]`;
         addUnifiedCandidate(candidateName, neutralBaseline);
       }
       if (rawMake) {
-        const normMake = rawMake.toLowerCase();
-        const peerVehicles = APEX_LOCAL_VEHICLE_DATABASE.filter((v) => v.manufacturer.toLowerCase() === normMake);
+        const normMake2 = rawMake.toLowerCase();
+        const peerVehicles = APEX_LOCAL_VEHICLE_DATABASE.filter((v) => v.manufacturer.toLowerCase() === normMake2);
         for (const peer of peerVehicles) {
           const peerName = peer.generation && peer.generation !== "Base" && peer.generation !== "Current" ? `${peer.manufacturer} ${peer.model} (${peer.generation})` : `${peer.manufacturer} ${peer.model}`;
           addUnifiedCandidate(peerName, neutralBaseline);
@@ -20760,7 +20760,7 @@ ${neutralVerifyPrompt} [/INST]`;
       const telemetry = {
         isColdStart,
         warmState,
-        idleBeforeRequestMs: request.options?.idleBeforeRequestMs,
+        idleBeforeRequestMs: request2.options?.idleBeforeRequestMs,
         timeToFirstByteMs: execResult.timeToFirstByteMs ?? execResult.cloudflareRequestDurationMs,
         imagePreprocessingMs,
         encodedImageBytes,
@@ -21258,7 +21258,7 @@ var AIProviderRouter = class {
   /**
    * Routes request through circuit breaker with backpressure & fallback
    */
-  async routeIdentification(request) {
+  async routeIdentification(request2) {
     if (this.fallbackProvider.name === "MockFallbackProvider" || this.fallbackProvider.name === "ApexFallbackEngine") {
       const isGeminiAvailable = Boolean(typeof process !== "undefined" && process.env?.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 5);
       const isCfAvailable = Boolean(typeof process !== "undefined" && process.env?.CLOUDFLARE_AUTH_TOKEN && process.env.CLOUDFLARE_AUTH_TOKEN.trim().length > 5);
@@ -21285,7 +21285,7 @@ var AIProviderRouter = class {
     const isMockFallback = this.fallbackProvider.name === "MockFallbackProvider" || this.fallbackProvider.name === "ApexFallbackEngine" || this.fallbackProvider instanceof MockFallbackProvider;
     const allowMockFallback = typeof process !== "undefined" && process.env?.ALLOW_MOCK_FALLBACK === "true";
     const isFallbackKillswitchActive = typeof process !== "undefined" && (this.fallbackProvider.name === "GeminiProvider" ? process.env?.GEMINI_SCANNING_ENABLED === "false" || process.env?.VISION_SCANNING_ENABLED === "false" : process.env?.CLOUDFLARE_SCANNING_ENABLED === "false" || process.env?.VISION_SCANNING_ENABLED === "false");
-    const isFallbackPermitted = !request.options?.disableFallback && (isMockFallback ? allowMockFallback && this.fallbackEnabled : !isFallbackKillswitchActive);
+    const isFallbackPermitted = !request2.options?.disableFallback && (isMockFallback ? allowMockFallback && this.fallbackEnabled : !isFallbackKillswitchActive);
     const isPrimaryAvailable = await this.primaryProvider.isAvailable();
     const isScanningEnabled = typeof process !== "undefined" ? this.primaryProvider.name === "CloudflareVisionProvider" ? process.env?.CLOUDFLARE_SCANNING_ENABLED !== "false" && process.env?.VISION_SCANNING_ENABLED !== "false" : process.env?.GEMINI_SCANNING_ENABLED !== "false" && process.env?.VISION_SCANNING_ENABLED !== "false" : true;
     const isBudgetExceeded = this.dailyCostEstimateUsd >= this.config.dailyBudgetUsd;
@@ -21330,9 +21330,9 @@ var AIProviderRouter = class {
         };
       }
       const fallbackResponse = await this.fallbackProvider.identify({
-        ...request,
+        ...request2,
         options: {
-          ...request.options,
+          ...request2.options,
           disableFallback: true
         }
       });
@@ -21345,9 +21345,9 @@ var AIProviderRouter = class {
     this.activeConcurrency += 1;
     try {
       const response = await this.primaryProvider.identify({
-        ...request,
+        ...request2,
         options: {
-          ...request.options,
+          ...request2.options,
           hasFallback: isFallbackPermitted
         }
       });
@@ -21382,9 +21382,9 @@ var AIProviderRouter = class {
       }
       console.warn(`[AIProviderRouter] Primary vision provider (${this.primaryProvider.name}) failed with ${response.errorType || "error"}: ${response.error}. Executing secondary provider fallback (${this.fallbackProvider.name})...`);
       const fallbackResponse = await this.fallbackProvider.identify({
-        ...request,
+        ...request2,
         options: {
-          ...request.options,
+          ...request2.options,
           disableFallback: true
           // strictly prevent recursive fallback chains
         }
@@ -21434,9 +21434,9 @@ var AIProviderRouter = class {
       }
       console.warn(`[AIProviderRouter] Primary vision provider exception: ${err?.message}. Executing secondary provider fallback (${this.fallbackProvider.name})...`);
       const fallbackResponse = await this.fallbackProvider.identify({
-        ...request,
+        ...request2,
         options: {
-          ...request.options,
+          ...request2.options,
           disableFallback: true
         }
       });
@@ -40705,6 +40705,701 @@ var ApexVehicleIdentificationEngine = class {
 };
 var apexEngine = new ApexVehicleIdentificationEngine();
 
+// src/scanner-decision/decisionV6.ts
+function scannerDecisionMode(value) {
+  const v = String(value ?? "").trim().toLowerCase();
+  return v === "on" || v === "shadow" ? v : "off";
+}
+var PLACEHOLDER_GEN = /^(unknown|unknown generation|model family uncertain|uncatalogued model|null|n\/?a|none)$/i;
+function fixGeneration(obj, key, where, changes) {
+  if (obj && typeof obj[key] === "string" && PLACEHOLDER_GEN.test(obj[key].trim())) {
+    changes.push(`generation_placeholder_removed:${where}`);
+    obj[key] = null;
+  }
+}
+function decisionV6(payload, ctx = {}) {
+  const out = JSON.parse(JSON.stringify(payload ?? {}));
+  const changes = [];
+  fixGeneration(out, "generation", "generation", changes);
+  fixGeneration(out.identification, "generation", "identification", changes);
+  fixGeneration(out.canonical_identity, "generation", "canonical_identity", changes);
+  let catalogueCandidateId = null;
+  if (out.status === "not_in_catalogue" && ctx.aiGuess) {
+    const raw = typeof ctx.rawIdentity === "string" ? ctx.rawIdentity.trim() : "";
+    const make = String(out.make ?? "");
+    const rawMake = raw.slice(0, make.length);
+    if (make && rawMake.toLowerCase() === make.toLowerCase() && rawMake !== make && /^[\p{L}\p{N} .&'-]+$/u.test(rawMake)) {
+      const swap = (s) => typeof s === "string" && s.startsWith(make) ? rawMake + s.slice(make.length) : s;
+      const swapIn = (s) => typeof s === "string" ? s.split(make).join(rawMake) : s;
+      out.make = rawMake;
+      if (out.identification) out.identification.make = swap(out.identification.make);
+      if (out.canonical_identity) {
+        out.canonical_identity.make = swap(out.canonical_identity.make);
+        out.canonical_identity.displayName = swap(out.canonical_identity.displayName);
+      }
+      out.canonical_display_name = swap(out.canonical_display_name);
+      out.reason = swapIn(out.reason);
+      changes.push("make_spelling_from_model");
+    }
+    if (ctx.lookup && out.model) {
+      try {
+        const rec = ctx.lookup(`${out.make} ${out.model}`, String(out.make));
+        catalogueCandidateId = rec?.vehicleId ?? null;
+      } catch {
+        catalogueCandidateId = null;
+      }
+    }
+    if (catalogueCandidateId) changes.push("catalogue_candidate_found");
+    out.catalogue_candidate_id = catalogueCandidateId;
+  }
+  out.decision_v6 = { version: 1, changes };
+  const pick = (p) => ({ status: p?.status ?? null, make: p?.make ?? null, model: p?.model ?? null, generation: p?.generation ?? null, specificity: p?.specificity_level ?? null });
+  const trace = {
+    old: pick(payload),
+    v6: pick(out),
+    changes,
+    raw: ctx.rawIdentity ? String(ctx.rawIdentity).slice(0, 80) : null,
+    classifierReason: ctx.classifierReason ? String(ctx.classifierReason).slice(0, 160) : null,
+    aiGuess: ctx.aiGuess ?? null,
+    aiGuessConfirmed: Boolean(ctx.aiGuessConfirmed),
+    secondOpinion: ctx.secondOpinion ? `${ctx.secondOpinion.make ?? ""} ${ctx.secondOpinion.model ?? ""}`.trim().slice(0, 60) : null,
+    catalogueCandidateId
+  };
+  return { payload: out, trace };
+}
+function agreesViaCatalogue(lookup, make, guess, scout) {
+  if (!lookup || !scout || !scout.make || !scout.model || !make || !guess) return false;
+  try {
+    const a = lookup(`${make} ${guess}`, make);
+    const b = lookup(`${scout.make} ${scout.model}`, scout.make);
+    return Boolean(a?.vehicleId && b?.vehicleId && a.vehicleId === b.vehicleId);
+  } catch {
+    return false;
+  }
+}
+
+// src/api/carnet/carnetConfig.ts
+var num = (v, def, min, max) => {
+  const n = Number(v);
+  return Number.isFinite(n) && v !== void 0 && v.trim() !== "" ? Math.min(max, Math.max(min, n)) : def;
+};
+function carnetConfig(env = process.env) {
+  return {
+    enabled: String(env.CARNET_ENABLED ?? "").trim().toLowerCase() === "true",
+    apiKey: String(env.CARNET_API_KEY ?? "").trim(),
+    minAppBuild: num(env.CARNET_MIN_APP_BUILD, 33, 0, 1e9),
+    minProbability: num(env.CARNET_MIN_PROBABILITY, 0.85, 0.5, 1),
+    dailyLimit: Math.floor(num(env.CARNET_DAILY_LIMIT, 100, 0, 1e6)),
+    resetUtcHour: Math.floor(num(env.CARNET_RESET_UTC_HOUR, 0, 0, 23)),
+    maxWaitMs: Math.floor(num(env.CARNET_MAX_WAIT_MS, 1500, 0, 1e4)),
+    timeoutMs: Math.floor(num(env.CARNET_TIMEOUT_MS, 2500, 500, 1e4)),
+    spacingMs: Math.floor(num(env.CARNET_SPACING_MS, 1100, 1e3, 5e3))
+  };
+}
+function appBuildFrom(header) {
+  const s = Array.isArray(header) ? header[0] : header;
+  if (typeof s !== "string" || !/^\d{1,9}$/.test(s.trim())) return null;
+  return Number(s.trim());
+}
+
+// src/api/carnet/carnetClient.ts
+var CARNET_URL = "https://api.carnet.ai/v2/mmg/detect?features=mmg,color,angle";
+async function callCarnet(bytes, o) {
+  const now = o.now ?? Date.now;
+  const start = now();
+  const controller = new AbortController();
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve({ ok: false, code: "timeout", ms: now() - start });
+    }, o.timeoutMs);
+  });
+  try {
+    return await Promise.race([request(bytes, o, controller, now, start), timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+async function request(bytes, o, controller, now, start) {
+  {
+    let res;
+    try {
+      res = await (o.fetchImpl ?? fetch)(CARNET_URL, {
+        method: "POST",
+        headers: { "api-key": o.apiKey, "Content-Type": "application/octet-stream", accept: "application/json" },
+        body: bytes,
+        signal: controller.signal
+      });
+    } catch (e) {
+      return { ok: false, code: controller.signal.aborted || e?.name === "AbortError" ? "timeout" : "network", ms: now() - start };
+    }
+    if (res.status === 429) return { ok: false, code: "http_429", ms: now() - start };
+    if (res.status >= 500) return { ok: false, code: "http_5xx", ms: now() - start };
+    if (!res.ok) return { ok: false, code: "http_4xx", ms: now() - start };
+    let body;
+    try {
+      body = await res.json();
+    } catch {
+      return { ok: false, code: controller.signal.aborted ? "timeout" : "bad_response", ms: now() - start };
+    }
+    if (!body || !Array.isArray(body.detections)) return { ok: false, code: "bad_response", ms: now() - start };
+    const det = body.detections.find((d) => d?.status?.selected === true);
+    if (!det) return { ok: true, detection: null, ms: now() - start };
+    const top = Array.isArray(det.mmg) && det.mmg.length ? det.mmg[0] : null;
+    const name = (v) => typeof v === "string" ? v : typeof v?.name === "string" ? v.name : null;
+    return {
+      ok: true,
+      ms: now() - start,
+      detection: {
+        mmg: top ? {
+          make_name: String(top.make_name ?? ""),
+          model_name: String(top.model_name ?? ""),
+          generation_name: String(top.generation_name ?? ""),
+          years: String(top.years ?? ""),
+          probability: Number(top.probability)
+        } : null,
+        color: Array.isArray(det.color) && det.color.length ? name(det.color[0]) : null,
+        angle: Array.isArray(det.angle) && det.angle.length ? name(det.angle[0]) : null
+      }
+    };
+  }
+}
+
+// src/api/carnet/carnetBudget.ts
+async function takeSlot(db, cfg) {
+  if (!db) return { ok: false, reason: "budget_unavailable" };
+  try {
+    const { data, error } = await db.rpc("carnet_take_slot", {
+      p_daily_limit: cfg.dailyLimit,
+      p_reset_utc_hour: cfg.resetUtcHour,
+      p_max_wait_ms: cfg.maxWaitMs,
+      p_spacing_ms: cfg.spacingMs
+    });
+    if (error || !data || typeof data !== "object") return { ok: false, reason: "budget_unavailable" };
+    if (data.ok === true) return { ok: true, waitMs: Math.max(0, Math.min(cfg.maxWaitMs, Number(data.wait_ms) || 0)) };
+    if (data.reason === "quota_exhausted" || data.reason === "busy") return { ok: false, reason: data.reason };
+    return { ok: false, reason: "budget_unavailable" };
+  } catch {
+    return { ok: false, reason: "budget_unavailable" };
+  }
+}
+async function countPath(db, cfg, path) {
+  if (!db) return;
+  try {
+    await db.rpc("carnet_count_path", { p_path: path, p_reset_utc_hour: cfg.resetUtcHour });
+  } catch {
+  }
+}
+async function recordAnswer(db, row) {
+  if (!db) return;
+  try {
+    await db.rpc("carnet_record_answer", {
+      p_image_sha256: row.imageSha256,
+      p_make: row.make,
+      p_model: row.model,
+      p_generation: row.generation,
+      p_years: row.years,
+      p_probability: row.probability,
+      p_canonical_id: row.canonicalId
+    });
+  } catch {
+  }
+}
+
+// src/api/carnet/carnetMappingTable.ts
+var CARNET_MAP = [
+  { make: "alpine", models: ["a110"], from: 2017, to: 2025, ids: ["alpine-a110"] },
+  { make: "audi", models: ["a8"], from: 2017, to: 2025, ids: ["audi-a8"] },
+  { make: "bmw", models: ["m4"], from: 2020, to: 2026, ids: ["bmw-m4-m4", "bmw-m4-csl-g82", "bmw-m4-csl"] },
+  { make: "bentley", models: ["continental gt"], from: 2017, to: 2019, ids: ["bentley-continental-gt"] },
+  { make: "bentley", models: ["bentayga"], from: 2015, to: 2016, ids: ["bentley-bentayga"] },
+  {
+    make: "bugatti",
+    models: ["chiron"],
+    from: 2016,
+    to: 2016,
+    ids: ["bugatti-chiron", "bugatti-chiron-sport", "bugatti-chiron-pur-sport", "bugatti-chiron-super-sport"]
+  },
+  { make: "cadillac", models: ["escalade"], from: 2020, to: 2021, ids: ["cadillac-escalade"] },
+  {
+    make: "chevrolet",
+    models: ["corvette"],
+    from: 2019,
+    to: 2020,
+    ids: ["chevrolet-corvette-c8-stingray", "chevrolet-corvette-stingray", "chevrolet-corvette-c8-z06", "chevrolet-corvette-z06-c8"]
+  },
+  {
+    make: "ferrari",
+    models: ["458", "458 italia", "458 spider", "458 speciale"],
+    from: 2009,
+    to: 2011,
+    ids: ["ferrari-458-italia", "ferrari-458-spider", "ferrari-458-speciale"]
+  },
+  {
+    make: "ferrari",
+    models: ["488", "488 gtb", "488 spider", "488 pista"],
+    from: 2015,
+    to: 2016,
+    ids: ["ferrari-488-gtb", "ferrari-488-spider", "ferrari-488-pista"]
+  },
+  {
+    make: "ferrari",
+    models: ["f8", "f8 tributo", "f8 spider"],
+    from: 2019,
+    to: 2019,
+    ids: ["ferrari-f8-tributo", "ferrari-f8-tributo-tributo", "ferrari-f8-spider"]
+  },
+  {
+    make: "ferrari",
+    models: ["sf90", "sf90 stradale", "sf90 spider"],
+    from: 2019,
+    to: 2020,
+    ids: ["ferrari-sf90-stradale", "ferrari-sf90-stradale-stradale", "ferrari-sf90-spider"]
+  },
+  { make: "ferrari", models: ["roma"], from: 2019, to: 2020, ids: ["ferrari-roma"] },
+  {
+    make: "ferrari",
+    models: ["296", "296 gtb", "296 gts"],
+    from: 2021,
+    to: 2022,
+    ids: ["ferrari-296-gtb", "ferrari-296-gtb-gtb", "ferrari-296-gts"]
+  },
+  {
+    make: "ferrari",
+    models: ["812", "812 superfast", "812 gts", "812 competizione"],
+    from: 2017,
+    to: 2017,
+    ids: ["ferrari-812-superfast", "ferrari-812-gts", "ferrari-812-competizione"]
+  },
+  { make: "ferrari", models: ["purosangue"], from: 2022, to: 2023, ids: ["ferrari-purosangue"] },
+  { make: "ferrari", models: ["laferrari"], from: 2013, to: 2013, ids: ["ferrari-laferrari"] },
+  { make: "ford", models: ["mustang"], from: 2022, to: 2024, ids: ["ford-mustang-s650-gt", "ford-mustang-gt"] },
+  { make: "genesis", models: ["g90"], from: 2021, to: 2022, ids: ["genesis-g90"] },
+  { make: "honda", models: ["civic"], from: 2021, to: 2022, ids: ["honda-civic"] },
+  { make: "honda", models: ["accord"], from: 2022, to: 2023, ids: ["honda-accord"] },
+  { make: "honda", models: ["cr v"], from: 2022, to: 2023, ids: ["honda-cr-v"] },
+  { make: "honda", models: ["fit", "jazz"], from: 2020, to: 2020, ids: ["honda-fit"] },
+  { make: "hyundai", models: ["elantra"], from: 2020, to: 2021, ids: ["hyundai-elantra"] },
+  { make: "hyundai", models: ["sonata"], from: 2019, to: 2020, ids: ["hyundai-sonata"] },
+  { make: "kia", models: ["forte", "k3", "cerato"], from: 2018, to: 2021, ids: ["kia-forte"] },
+  { make: "kia", models: ["ev9"], from: 2023, to: 2024, ids: ["kia-ev9"] },
+  {
+    make: "lamborghini",
+    models: ["huracan"],
+    from: 2014,
+    to: 2014,
+    ids: [
+      "lamborghini-huracan-lp610-4",
+      "lamborghini-hurac\xE1n-lp610-4",
+      "lamborghini-huracan-evo",
+      "lamborghini-huracan-performante",
+      "lamborghini-huracan-sto",
+      "lamborghini-huracan-tecnica",
+      "lamborghini-huracan-sterrato"
+    ]
+  },
+  { make: "lamborghini", models: ["urus"], from: 2018, to: 2018, ids: ["lamborghini-urus"] },
+  { make: "lamborghini", models: ["revuelto"], from: 2023, to: 2024, ids: ["lamborghini-revuelto"] },
+  { make: "lexus", models: ["ls"], from: 2017, to: 2018, ids: ["lexus-ls"] },
+  { make: "lexus", models: ["es"], from: 2018, to: 2019, ids: ["lexus-es"] },
+  { make: "lexus", models: ["rx"], from: 2022, to: 2023, ids: ["lexus-rx"] },
+  { make: "mazda", models: ["cx 5"], from: 2017, to: 2021, ids: ["mazda-cx-5"] },
+  { make: "mazda", models: ["3", "mazda3", "mazda 3"], from: 2019, to: 2019, ids: ["mazda-mazda3"] },
+  { make: "mazda", models: ["mx 5", "mx 5 miata"], from: 2015, to: 2015, ids: ["mazda-mx-5-miata"] },
+  { make: "maserati", models: ["mc20"], from: 2020, to: 2022, ids: ["maserati-mc20", "maserati-mc20-cielo"] },
+  { make: "mclaren", models: ["570s"], from: 2015, to: 2015, ids: ["mclaren-570s"] },
+  { make: "mclaren", models: ["600lt"], from: 2018, to: 2018, ids: ["mclaren-600lt"] },
+  { make: "mclaren", models: ["720s"], from: 2017, to: 2017, ids: ["mclaren-720s"] },
+  { make: "mclaren", models: ["750s"], from: 2023, to: 2023, ids: ["mclaren-750s"] },
+  { make: "mclaren", models: ["765lt"], from: 2020, to: 2020, ids: ["mclaren-765lt"] },
+  { make: "mclaren", models: ["artura"], from: 2021, to: 2022, ids: ["mclaren-artura"] },
+  {
+    make: "mercedes benz",
+    models: ["maybach s klasse", "maybach s class", "s class maybach"],
+    from: 2020,
+    to: 2021,
+    ids: ["mercedes-maybach-s-class", "mercedes-maybach-s-class-maybach"]
+  },
+  { make: "mercedes benz", models: ["s klasse", "s class"], from: 2020, to: 2021, ids: ["mercedes-s-class-w223", "mercedes-benz-s-class"] },
+  { make: "nissan", models: ["gt r"], from: 2007, to: 2017, ids: ["nissan-gt-r-r35", "nissan-gt-r-nismo", "nissan-gt-r-nismo-r35"] },
+  { make: "nissan", models: ["z"], from: 2021, to: 2023, ids: ["nissan-z"] },
+  { make: "nissan", models: ["x trail"], from: 2021, to: 2022, ids: ["nissan-x-trail"] },
+  { make: "nissan", models: ["note"], from: 2020, to: 2021, ids: ["nissan-note"] },
+  {
+    make: "porsche",
+    models: ["911"],
+    from: 2018,
+    to: 2019,
+    ids: [
+      "porsche-911-carrera-992",
+      "porsche-911-carrera",
+      "porsche-911-turbo",
+      "porsche-911-turbo-s-992",
+      "porsche-911-gt3-992",
+      "porsche-911-gt3",
+      "porsche-911-gt3-rs",
+      "porsche-911-gt3-rs-992",
+      "porsche-911-dakar"
+    ]
+  },
+  { make: "porsche", models: ["911"], from: 2004, to: 2005, ids: ["porsche-911-carrera-997"] },
+  { make: "porsche", models: ["911"], from: 1997, to: 1998, ids: ["porsche-911-carrera-996", "porsche-911-carrera-cabriolet-996"] },
+  { make: "porsche", models: ["taycan"], from: 2019, to: 2020, ids: ["porsche-taycan"] },
+  { make: "porsche", models: ["macan"], from: 2014, to: 2021, ids: ["porsche-macan"] },
+  { make: "porsche", models: ["panamera"], from: 2016, to: 2017, ids: ["porsche-panamera"] },
+  { make: "porsche", models: ["cayman", "718 cayman"], from: 2016, to: 2016, ids: ["porsche-718-cayman", "porsche-cayman-gt4-rs"] },
+  { make: "porsche", models: ["boxster", "718 boxster"], from: 2016, to: 2016, ids: ["porsche-718-boxster"] },
+  { make: "rolls royce", models: ["ghost"], from: 2020, to: 2021, ids: ["rolls-royce-ghost"] },
+  { make: "rolls royce", models: ["cullinan"], from: 2018, to: 2018, ids: ["rolls-royce-cullinan"] },
+  { make: "rolls royce", models: ["phantom"], from: 2017, to: 2018, ids: ["rolls-royce-phantom"] },
+  { make: "subaru", models: ["outback"], from: 2019, to: 2022, ids: ["subaru-outback"] },
+  { make: "tesla", models: ["model 3"], from: 2023, to: 2024, ids: ["tesla-model-3"] },
+  { make: "tesla", models: ["model y"], from: 2020, to: 2020, ids: ["tesla-model-y"] },
+  { make: "toyota", models: ["supra"], from: 1996, to: 1996, ids: ["toyota-supra"] },
+  { make: "toyota", models: ["supra", "gr supra"], from: 2019, to: 2020, ids: ["toyota-gr-supra-a90", "toyota-supra-gr-supra"] },
+  { make: "toyota", models: ["camry"], from: 2017, to: 2018, ids: ["toyota-camry", "toyota-camry-xv70"] },
+  { make: "toyota", models: ["corolla"], from: 2018, to: 2019, ids: ["toyota-corolla"] },
+  { make: "toyota", models: ["prius"], from: 2022, to: 2023, ids: ["toyota-prius"] },
+  { make: "toyota", models: ["rav 4", "rav4"], from: 2018, to: 2019, ids: ["toyota-rav4"] },
+  { make: "toyota", models: ["yaris"], from: 2019, to: 2020, ids: ["toyota-yaris"] },
+  { make: "toyota", models: ["gr86", "gr 86"], from: 2021, to: 2022, ids: ["toyota-gr86"] },
+  { make: "volkswagen", models: ["golf"], from: 2019, to: 2020, ids: ["volkswagen-golf"] },
+  { make: "volkswagen", models: ["tiguan"], from: 2023, to: 2024, ids: ["volkswagen-tiguan"] },
+  { make: "byd", models: ["seal"], from: 2022, to: 2023, ids: ["byd-seal"] },
+  { make: "byd", models: ["atto 3"], from: 2022, to: 2022, ids: ["byd-atto-3"] }
+];
+var CARNET_MAKE_ALIASES = {
+  "mercedes": "mercedes benz",
+  "mercedes amg": "mercedes benz",
+  "vw": "volkswagen",
+  "rolls": "rolls royce"
+};
+
+// src/api/carnet/carnetMapping.ts
+function normName(s) {
+  return String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function normMake(s) {
+  const n = normName(s);
+  return CARNET_MAKE_ALIASES[n] ?? n;
+}
+function firstYear(years) {
+  const m = String(years ?? "").match(/(\d{4})/);
+  return m ? Number(m[1]) : null;
+}
+function mapCarnet(mmg) {
+  const make = normMake(mmg?.make_name);
+  const model = normName(mmg?.model_name);
+  if (!make || !model || make === "other" || model === "other") return { miss: "other" };
+  const year = firstYear(mmg?.years);
+  if (year === null) return { miss: "no_years" };
+  if (year < 1995) return { miss: "pre_1995" };
+  const row = CARNET_MAP.find((r) => r.make === make && r.models.includes(model) && year >= r.from && year <= r.to);
+  if (!row) return { miss: "unmapped" };
+  const ids = row.ids.filter((id) => canonicalVehicleRegistry.getById(id));
+  if (!ids.length) return { miss: "not_in_registry" };
+  return { row, ids, firstYear: year };
+}
+
+// src/api/carnet/carnetPath.ts
+var CARNET_CREDIT = { text: "Powered by CarNET", url: "https://carnet.ai" };
+async function tryCarnet(o) {
+  const now = o.now ?? Date.now;
+  const start = now();
+  const done = async (path, reason, prob = null, answer) => {
+    const out = { path, reason, prob, ms: now() - start, ...answer ? { answer } : {} };
+    if (path !== "off") await countPath(o.db, o.cfg, path);
+    return out;
+  };
+  try {
+    if (!o.cfg.enabled) return { path: "off", reason: "disabled", prob: null, ms: 0 };
+    if (o.appBuild === null || o.appBuild < o.cfg.minAppBuild) return done("gated", o.appBuild === null ? "no_build" : `build_${o.appBuild}`);
+    if (!o.cfg.apiKey) return done("error", "no_key");
+    const slot = await takeSlot(o.db, o.cfg);
+    if (!slot.ok) return done(slot.reason === "budget_unavailable" ? "error" : slot.reason, slot.reason);
+    if (slot.waitMs > 0) await (o.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))))(slot.waitMs);
+    const call = await callCarnet(o.bytes, { apiKey: o.cfg.apiKey, timeoutMs: o.cfg.timeoutMs, fetchImpl: o.fetchImpl, now });
+    if (!call.ok) {
+      return done(call.code === "timeout" ? "timeout" : call.code === "http_429" ? "quota_exhausted" : "error", call.code);
+    }
+    const mmg = call.detection?.mmg;
+    if (!call.detection || !mmg) return done("fallback", "no_car");
+    const prob = Number.isFinite(mmg.probability) ? Number(mmg.probability) : 0;
+    if (prob < o.cfg.minProbability) return done("fallback", "low_probability", prob);
+    const mapped = mapCarnet(mmg);
+    if ("miss" in mapped) return done("fallback", mapped.miss, prob);
+    const answer = { ids: mapped.ids, detection: call.detection, probability: prob };
+    await recordAnswer(o.db, {
+      imageSha256: o.imageSha256,
+      make: String(mmg.make_name),
+      model: String(mmg.model_name),
+      generation: String(mmg.generation_name),
+      years: String(mmg.years),
+      probability: prob,
+      canonicalId: mapped.ids[0]
+    });
+    return done("carnet", mapped.ids.length === 1 ? "single_variant" : "multi_variant", prob, answer);
+  } catch {
+    return done("error", "exception");
+  }
+}
+function carnetScanResult(id, answer, imageSha256, variantUncertain) {
+  const rec = canonicalVehicleRegistry.getById(id);
+  if (!rec) return null;
+  const year = Number.isFinite(rec.yearStart) ? String(rec.yearStart) : "Unknown";
+  const p = answer.probability;
+  const displayName = variantUncertain ? `${rec.make} ${rec.model}${rec.generation ? ` (${rec.generation})` : ""}` : rec.displayName || void 0;
+  return {
+    status: "completed",
+    scanId: `carnet_${imageSha256.slice(0, 16)}`,
+    traceId: `carnet_${imageSha256.slice(0, 8)}`,
+    make: rec.make,
+    model: rec.model,
+    generation: rec.generation || null,
+    trim: variantUncertain ? null : rec.trim || null,
+    vehicleId: rec.vehicleId,
+    yearEstimate: year,
+    color: answer.detection.color || void 0,
+    bodyStyle: rec.bodyStyle,
+    confidence: { totalScore: p },
+    topCandidates: [],
+    v2Result: {
+      status: variantUncertain ? "identified_model" : "identified",
+      make: rec.make,
+      model: rec.model,
+      generation: rec.generation || null,
+      variant: variantUncertain ? null : rec.trim || null,
+      canonicalVehicleId: rec.vehicleId,
+      inCatalogue: true,
+      displayName,
+      calibratedConfidence: { make: p, model: p, generation: p, variant: variantUncertain ? 0 : p, overall: p },
+      candidateOptions: []
+    }
+  };
+}
+function withSource(payload, source) {
+  return source === "carnet" ? { ...payload, recognition_source: "carnet", credit: CARNET_CREDIT } : { ...payload, recognition_source: "pipeline" };
+}
+function mergeMultiVariant(pipelinePayload, answer, imageSha256, format) {
+  const pid = pipelinePayload?.canonical_vehicle_id;
+  if (pid && answer.ids.includes(pid)) return { payload: withSource(pipelinePayload, "carnet"), agreed: true };
+  const r = carnetScanResult(answer.ids[0], answer, imageSha256, true);
+  return r ? { payload: withSource(format(r), "carnet"), agreed: false } : { payload: withSource(pipelinePayload, "pipeline"), agreed: false };
+}
+
+// src/api/integrity/playIntegrityMonitor.ts
+import crypto3 from "crypto";
+
+// src/api/verifyIntegrity.ts
+import crypto2 from "crypto";
+function canonicalizeJson(obj) {
+  if (obj === null || typeof obj !== "object") {
+    return JSON.stringify(obj);
+  }
+  if (Array.isArray(obj)) {
+    return "[" + obj.map((item) => canonicalizeJson(item)).join(",") + "]";
+  }
+  const sortedKeys = Object.keys(obj).sort();
+  const keyValues = sortedKeys.map((key) => {
+    return `${JSON.stringify(key)}:${canonicalizeJson(obj[key])}`;
+  });
+  return "{" + keyValues.join(",") + "}";
+}
+function computeServerRequestHash(payload) {
+  const canonical = canonicalizeJson(payload);
+  return crypto2.createHash("sha256").update(canonical).digest("hex");
+}
+function evaluateIntegrityVerdict(decodedToken, expectedPayload) {
+  if (!decodedToken) {
+    return {
+      allowed: true,
+      tier: "FALLBACK_WEB",
+      reason: "No Play Integrity token provided; falling back to standard rate-limiting.",
+      leaderboardEligible: false
+    };
+  }
+  const requestDetails = decodedToken.requestDetails || {};
+  const appIntegrity = decodedToken.appIntegrity || {};
+  const deviceIntegrity = decodedToken.deviceIntegrity || {};
+  if (requestDetails.requestPackageName !== "org.juliankaiser.apex") {
+    return {
+      allowed: false,
+      tier: "TIER_4_TAMPERED",
+      reason: `Package name mismatch: expected org.juliankaiser.apex, received ${requestDetails.requestPackageName}`,
+      leaderboardEligible: false
+    };
+  }
+  const expectedHash = computeServerRequestHash(expectedPayload);
+  if (requestDetails.requestHash !== expectedHash) {
+    return {
+      allowed: false,
+      tier: "TIER_4_TAMPERED",
+      reason: "Cryptographic requestHash mismatch: payload was modified in transit.",
+      leaderboardEligible: false
+    };
+  }
+  const appVerdict = appIntegrity.appRecognitionVerdict;
+  if (appVerdict !== "PLAY_RECOGNIZED") {
+    return {
+      allowed: false,
+      tier: "TIER_4_TAMPERED",
+      reason: `App binary is not recognized by Google Play: ${appVerdict}`,
+      leaderboardEligible: false
+    };
+  }
+  const deviceVerdicts = deviceIntegrity.deviceRecognitionVerdict || [];
+  if (deviceVerdicts.includes("MEETS_STRONG_INTEGRITY") || deviceVerdicts.includes("MEETS_DEVICE_INTEGRITY")) {
+    return {
+      allowed: true,
+      tier: "TIER_1_CERTIFIED",
+      reason: "Device hardware and binary integrity fully verified.",
+      leaderboardEligible: true,
+      appRecognitionVerdict: appVerdict,
+      deviceRecognitionVerdict: deviceVerdicts
+    };
+  }
+  if (deviceVerdicts.includes("MEETS_BASIC_INTEGRITY")) {
+    return {
+      allowed: true,
+      tier: "TIER_2_BASIC",
+      reason: "Basic device integrity met (e.g. unlocked bootloader/rooted device). Allowed with tightened rate limits.",
+      leaderboardEligible: false,
+      appRecognitionVerdict: appVerdict,
+      deviceRecognitionVerdict: deviceVerdicts
+    };
+  }
+  if (deviceVerdicts.includes("MEETS_VIRTUAL_INTEGRITY")) {
+    return {
+      allowed: true,
+      tier: "TIER_3_VIRTUAL",
+      reason: "Virtual emulator environment detected. Sandboxed from competitive leaderboards.",
+      leaderboardEligible: false,
+      appRecognitionVerdict: appVerdict,
+      deviceRecognitionVerdict: deviceVerdicts
+    };
+  }
+  return {
+    allowed: false,
+    tier: "TIER_4_TAMPERED",
+    reason: "Device failed all integrity baselines.",
+    leaderboardEligible: false,
+    appRecognitionVerdict: appVerdict,
+    deviceRecognitionVerdict: deviceVerdicts
+  };
+}
+
+// src/api/integrity/playIntegrityMonitor.ts
+var PACKAGE_NAME = "org.juliankaiser.apex";
+var SCOPE = "https://www.googleapis.com/auth/playintegrity";
+function integrityMode(env = process.env) {
+  return String(env.INTEGRITY_MODE ?? "").trim().toLowerCase() === "monitor" ? "monitor" : "off";
+}
+function serviceAccountFrom(json) {
+  if (!json) return null;
+  try {
+    const o = JSON.parse(json);
+    if (typeof o?.client_email !== "string" || typeof o?.private_key !== "string") return null;
+    return { client_email: o.client_email, private_key: o.private_key, token_uri: typeof o.token_uri === "string" ? o.token_uri : "https://oauth2.googleapis.com/token" };
+  } catch {
+    return null;
+  }
+}
+var b64url = (b) => Buffer.from(b).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+function signedAssertion(sa, nowSec) {
+  const head = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = b64url(JSON.stringify({ iss: sa.client_email, scope: SCOPE, aud: sa.token_uri, iat: nowSec, exp: nowSec + 3600 }));
+  const sig = crypto3.createSign("RSA-SHA256").update(`${head}.${claims}`).sign(sa.private_key);
+  return `${head}.${claims}.${b64url(sig)}`;
+}
+var cachedToken = null;
+async function accessToken(sa, fetchImpl, now, signal) {
+  if (cachedToken && cachedToken.email === sa.client_email && cachedToken.expiresAt - 6e4 > now()) return cachedToken.value;
+  const res = await fetchImpl(sa.token_uri, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: signedAssertion(sa, Math.floor(now() / 1e3)) }).toString(),
+    signal
+  });
+  if (!res.ok) return null;
+  const body = await res.json().catch(() => null);
+  if (typeof body?.access_token !== "string") return null;
+  cachedToken = { value: body.access_token, expiresAt: now() + 1e3 * Math.max(60, Number(body.expires_in) || 3600), email: sa.client_email };
+  return cachedToken.value;
+}
+function reasonCode(v) {
+  if (v.tier !== "TIER_4_TAMPERED") return "verified";
+  if (/package name/i.test(v.reason)) return "package_mismatch";
+  if (/requestHash/i.test(v.reason)) return "hash_mismatch";
+  if (/not recognized/i.test(v.reason)) return "app_unrecognized";
+  return "device_failed";
+}
+async function monitorIntegrity(o) {
+  const env = o.env ?? process.env;
+  const now = o.now ?? Date.now;
+  const start = now();
+  const mode = integrityMode(env);
+  if (mode === "off") return { mode, tier: "UNVERIFIED", reason: "off", ms: 0 };
+  const capMs = Math.max(200, Math.min(5e3, Number(env.INTEGRITY_MAX_MS) || 1500));
+  const controller = new AbortController();
+  let timer;
+  const work = async () => {
+    if (!o.token) return { tier: "UNVERIFIED", reason: "no_token" };
+    const sa = serviceAccountFrom(env.PLAY_INTEGRITY_SA_JSON);
+    if (!sa) return { tier: "UNVERIFIED", reason: "no_credentials" };
+    const f = o.fetchImpl ?? fetch;
+    const at = await accessToken(sa, f, now, controller.signal);
+    if (!at) return { tier: "UNVERIFIED", reason: "auth_failed" };
+    const res = await f(`https://playintegrity.googleapis.com/v1/${PACKAGE_NAME}:decodeIntegrityToken`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ integrity_token: o.token }),
+      signal: controller.signal
+    });
+    if (!res.ok) return { tier: "UNVERIFIED", reason: `decode_http_${res.status}` };
+    const body = await res.json().catch(() => null);
+    const payload = body?.tokenPayloadExternal;
+    if (!payload) return { tier: "UNVERIFIED", reason: "decode_bad_response" };
+    const verdict = evaluateIntegrityVerdict(payload, { photoHash: o.imageSha256 });
+    const ts = Number(payload?.requestDetails?.timestampMillis);
+    const stale = Number.isFinite(ts) && Math.abs(now() - ts) > 10 * 6e4;
+    return {
+      tier: verdict.tier,
+      reason: stale && verdict.tier !== "TIER_4_TAMPERED" ? "stale" : reasonCode(verdict),
+      app: String(payload?.appIntegrity?.appRecognitionVerdict ?? "").slice(0, 40),
+      device: (Array.isArray(payload?.deviceIntegrity?.deviceRecognitionVerdict) ? payload.deviceIntegrity.deviceRecognitionVerdict : []).map(String).sort().join(",").slice(0, 120)
+    };
+  };
+  let r;
+  try {
+    r = await Promise.race([
+      work().catch(() => ({ tier: "UNVERIFIED", reason: controller.signal.aborted ? "timeout" : "error" })),
+      new Promise((resolve) => {
+        timer = setTimeout(() => {
+          controller.abort();
+          resolve({ tier: "UNVERIFIED", reason: "timeout" });
+        }, capMs);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  const counted = Boolean(o.token) || o.appBuild !== null && o.appBuild >= (o.minAppBuild ?? 33);
+  if (counted && o.db) {
+    try {
+      await o.db.rpc("integrity_record_event", {
+        p_user_id: o.userId,
+        p_tier: r.tier,
+        p_reason: r.reason,
+        p_app_verdict: r.app ?? "",
+        p_device_verdicts: r.device ?? ""
+      });
+    } catch {
+    }
+  }
+  return { mode, tier: r.tier, reason: r.reason, ms: now() - start };
+}
+
 // src/api/analyze.ts
 var config = {
   api: {
@@ -40862,7 +41557,7 @@ function setCorsHeaders(req, res) {
   }
   res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, apikey, x-client-info");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, apikey, x-client-info, x-apex-app-build, x-apex-integrity");
   res.setHeader("Access-Control-Max-Age", "86400");
 }
 function getTrustedClientIp(req) {
@@ -40949,77 +41644,6 @@ async function askSecondOpinion(imageDataUrl, o) {
     return null;
   } finally {
     clearTimeout(timer);
-  }
-}
-function scannerDecisionMode(value) {
-  const v = String(value ?? "").trim().toLowerCase();
-  return v === "on" || v === "shadow" ? v : "off";
-}
-const PLACEHOLDER_GEN = /^(unknown|unknown generation|model family uncertain|uncatalogued model|null|n\/?a|none)$/i;
-function fixGeneration(obj, key, where, changes) {
-  if (obj && typeof obj[key] === "string" && PLACEHOLDER_GEN.test(obj[key].trim())) {
-    changes.push(`generation_placeholder_removed:${where}`);
-    obj[key] = null;
-  }
-}
-function decisionV6(payload, ctx = {}) {
-  const out = JSON.parse(JSON.stringify(payload ?? {}));
-  const changes = [];
-  fixGeneration(out, "generation", "generation", changes);
-  fixGeneration(out.identification, "generation", "identification", changes);
-  fixGeneration(out.canonical_identity, "generation", "canonical_identity", changes);
-  let catalogueCandidateId = null;
-  if (out.status === "not_in_catalogue" && ctx.aiGuess) {
-    const raw = typeof ctx.rawIdentity === "string" ? ctx.rawIdentity.trim() : "";
-    const make = String(out.make ?? "");
-    const rawMake = raw.slice(0, make.length);
-    if (make && rawMake.toLowerCase() === make.toLowerCase() && rawMake !== make && /^[\p{L}\p{N} .&'-]+$/u.test(rawMake)) {
-      const swap = (s) => typeof s === "string" && s.startsWith(make) ? rawMake + s.slice(make.length) : s;
-      const swapIn = (s) => typeof s === "string" ? s.split(make).join(rawMake) : s;
-      out.make = rawMake;
-      if (out.identification) out.identification.make = swap(out.identification.make);
-      if (out.canonical_identity) {
-        out.canonical_identity.make = swap(out.canonical_identity.make);
-        out.canonical_identity.displayName = swap(out.canonical_identity.displayName);
-      }
-      out.canonical_display_name = swap(out.canonical_display_name);
-      out.reason = swapIn(out.reason);
-      changes.push("make_spelling_from_model");
-    }
-    if (ctx.lookup && out.model) {
-      try {
-        const rec = ctx.lookup(`${out.make} ${out.model}`, String(out.make));
-        catalogueCandidateId = rec?.vehicleId ?? null;
-      } catch {
-        catalogueCandidateId = null;
-      }
-    }
-    if (catalogueCandidateId) changes.push("catalogue_candidate_found");
-    out.catalogue_candidate_id = catalogueCandidateId;
-  }
-  out.decision_v6 = { version: 1, changes };
-  const pick = (p) => ({ status: p?.status ?? null, make: p?.make ?? null, model: p?.model ?? null, generation: p?.generation ?? null, specificity: p?.specificity_level ?? null });
-  const trace = {
-    old: pick(payload),
-    v6: pick(out),
-    changes,
-    raw: ctx.rawIdentity ? String(ctx.rawIdentity).slice(0, 80) : null,
-    classifierReason: ctx.classifierReason ? String(ctx.classifierReason).slice(0, 160) : null,
-    aiGuess: ctx.aiGuess ?? null,
-    aiGuessConfirmed: Boolean(ctx.aiGuessConfirmed),
-    secondOpinion: ctx.secondOpinion ? `${ctx.secondOpinion.make ?? ""} ${ctx.secondOpinion.model ?? ""}`.trim().slice(0, 60) : null,
-    catalogueCandidateId
-  };
-  return { payload: out, trace };
-}
-function agreesViaCatalogue(lookup, make, guess, scout) {
-  if (!lookup || !scout || !scout.make || !scout.model || !make || !guess) return false;
-  try {
-    const a = lookup(`${make} ${guess}`, make);
-    const b = lookup(`${scout.make} ${scout.model}`, scout.make);
-    return Boolean(a?.vehicleId && b?.vehicleId && a.vehicleId === b.vehicleId);
-  } catch {
-    return false;
   }
 }
 function formatScanResponse(r, opts) {
@@ -41284,13 +41908,13 @@ async function handler(req, res) {
   const sanitizedMime = (mimeType || "image/jpeg").toLowerCase();
   const fullDataUrl = imageBase64.startsWith("data:") ? imageBase64 : `data:${sanitizedMime};base64,${imageBase64}`;
   {
-    const num = (v, d) => Number.isFinite(Number(v)) && v !== "" && v != null ? Number(v) : d;
-    const freeCap = num(process.env.USER_DAILY_SCAN_CAP, pipelineConfig.freeTierBudgets.userDailyScanCap);
-    const proCap = num(process.env.PRO_DAILY_SCAN_CAP, 30);
-    const globalCap = num(process.env.GLOBAL_DAILY_SCAN_BUDGET, pipelineConfig.freeTierBudgets.globalDailyScanBudget);
-    const guestIpCap = num(process.env.GUEST_DAILY_SCAN_CAP, 3);
-    const guestPoolCap = num(process.env.GUEST_DAILY_SCAN_BUDGET, 100);
-    const ipCap = num(process.env.IP_DAILY_SCAN_CAP, 100);
+    const num2 = (v, d) => Number.isFinite(Number(v)) && v !== "" && v != null ? Number(v) : d;
+    const freeCap = num2(process.env.USER_DAILY_SCAN_CAP, pipelineConfig.freeTierBudgets.userDailyScanCap);
+    const proCap = num2(process.env.PRO_DAILY_SCAN_CAP, 30);
+    const globalCap = num2(process.env.GLOBAL_DAILY_SCAN_BUDGET, pipelineConfig.freeTierBudgets.globalDailyScanBudget);
+    const guestIpCap = num2(process.env.GUEST_DAILY_SCAN_CAP, 3);
+    const guestPoolCap = num2(process.env.GUEST_DAILY_SCAN_BUDGET, 100);
+    const ipCap = num2(process.env.IP_DAILY_SCAN_CAP, 100);
     let quota = null;
     if (supabase) {
       try {
@@ -41356,7 +41980,7 @@ async function handler(req, res) {
     });
   }
   const imageBytes = Buffer.from(rawBase64.replace(/[\r\n\s]/g, ""), "base64");
-  const imageSha256 = crypto2.createHash("sha256").update(imageBytes).digest("hex");
+  const imageSha256 = crypto4.createHash("sha256").update(imageBytes).digest("hex");
   const versionedCacheKey = `${VISION_PIPELINE_VERSION}:${imageSha256}`;
   const cachedScan = scanResultImageCache.get(versionedCacheKey);
   if (cachedScan && Date.now() - cachedScan.timestamp < 864e5) {
@@ -41366,6 +41990,31 @@ async function handler(req, res) {
       cached: true,
       trace_id: `cached_${imageSha256.slice(0, 8)}`
     });
+  }
+  const carnetCfg = carnetConfig();
+  const appBuild = appBuildFrom(req.headers["x-apex-app-build"]);
+  const integrityHeader = req.headers["x-apex-integrity"];
+  const integrityP = monitorIntegrity({
+    token: typeof integrityHeader === "string" ? integrityHeader : null,
+    imageSha256,
+    appBuild,
+    minAppBuild: carnetCfg.minAppBuild,
+    userId: authenticatedUserId,
+    db: supabase
+  }).then((r) => {
+    if (r.mode !== "off") console.log("[api/analyze] integrity", { tier: r.tier, reason: r.reason, ms: r.ms });
+    return r;
+  });
+  const carnet = await tryCarnet({ cfg: carnetCfg, appBuild, bytes: imageBytes, imageSha256, db: supabase });
+  if (carnet.path !== "off") console.log("[api/analyze] recognition_path", { path: carnet.path, reason: carnet.reason, prob: carnet.prob, ms: carnet.ms });
+  if (carnet.answer && carnet.answer.ids.length === 1) {
+    const r = carnetScanResult(carnet.answer.ids[0], carnet.answer, imageSha256, false);
+    if (r) {
+      const responsePayload = withSource(formatScanResponse(r), "carnet");
+      scanResultImageCache.set(versionedCacheKey, { responsePayload, timestamp: Date.now() });
+      await integrityP;
+      return res.status(200).json(responsePayload);
+    }
   }
   try {
     console.log("[BACKEND] vision_provider_request_started", {
@@ -41469,6 +42118,13 @@ async function handler(req, res) {
         console.log("[api/analyze] decision_v6", { mode: v6Mode, viaCatalogue: v6ViaCatalogue, ...v6.trace });
         if (v6Mode === "on") responsePayload = v6.payload;
       }
+      if (carnet.answer && carnet.answer.ids.length > 1) {
+        const merged = mergeMultiVariant(responsePayload, carnet.answer, imageSha256, formatScanResponse);
+        console.log("[api/analyze] carnet_variant", { agreed: merged.agreed });
+        responsePayload = merged.payload;
+      } else if (carnet.path !== "off") {
+        responsePayload = withSource(responsePayload, "pipeline");
+      }
       console.log("[api/analyze] Production Debug Trace:", {
         requestId: req.headers["x-vercel-id"] || ingestion.traceId,
         traceId: ingestion.traceId,
@@ -41490,6 +42146,7 @@ async function handler(req, res) {
         responsePayload,
         timestamp: Date.now()
       });
+      await integrityP;
       return res.status(200).json(responsePayload);
     }
     return res.status(202).json({
@@ -41520,10 +42177,7 @@ export {
   askSecondOpinion,
   carNameKey,
   config,
-  agreesViaCatalogue,
-  decisionV6,
+  handler as default,
   formatScanResponse,
-  scannerDecisionMode,
-  secondOpinionAgrees,
-  handler as default
+  secondOpinionAgrees
 };

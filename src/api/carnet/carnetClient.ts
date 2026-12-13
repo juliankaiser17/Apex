@@ -20,8 +20,26 @@ export async function callCarnet(
   const now = o.now ?? Date.now;
   const start = now();
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), o.timeoutMs);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // The cap holds even if a request or its body ignores the abort signal.
+  const timeout = new Promise<CarnetCallResult>(resolve => {
+    timer = setTimeout(() => { controller.abort(); resolve({ ok: false, code: 'timeout', ms: now() - start }); }, o.timeoutMs);
+  });
   try {
+    return await Promise.race([request(bytes, o, controller, now, start), timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function request(
+  bytes: Uint8Array,
+  o: { apiKey: string; fetchImpl?: typeof fetch },
+  controller: AbortController,
+  now: () => number,
+  start: number,
+): Promise<CarnetCallResult> {
+  {
     let res: Response;
     try {
       res = await (o.fetchImpl ?? fetch)(CARNET_URL, {
@@ -58,7 +76,5 @@ export async function callCarnet(
         angle: Array.isArray(det.angle) && det.angle.length ? name(det.angle[0]) : null,
       },
     };
-  } finally {
-    clearTimeout(timer);
   }
 }

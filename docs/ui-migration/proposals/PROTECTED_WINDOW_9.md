@@ -7,7 +7,13 @@
 >   local-rarity privacy) are done and on update1/polish; if not, do those first."
 > - "I approve --no-verify only for the window 9 commits in the same pattern as window 8; ask me before using it."
 >
-> Status: **waiting for the guard lift.** Everything unprotected is committed:
+> Owner, 2026-12-13: "guard lifted. Yes: my --no-verify approval covers 0a (admin key) and 0b (Play Integrity
+> wiring) together with window 9, in the same commit pattern as window 8 … Keep CARNET_ENABLED=false and Play
+> Integrity in monitor mode only."
+>
+> Status: **landed** (see PROGRESS, "window 9 landed"). Edits as in section 3 below, plus one unprotected fix found by
+> the new handler test: `carnetClient.ts` now enforces `CARNET_TIMEOUT_MS` with a race, so a request that ignores
+> its abort can no longer hold a scan for 20 s. Before the lift, the unprotected work was committed in:
 >
 > | Commit | What |
 > |---|---|

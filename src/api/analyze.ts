@@ -16,6 +16,9 @@ import { VISION_PIPELINE_VERSION } from '../ai-engine/caching/identificationCach
 import { canonicalVehicleRegistry } from '../ai-engine/canonical/canonicalVehicleRegistry';
 import { decisionV6, scannerDecisionMode, agreesViaCatalogue } from '../scanner-decision/decisionV6';
 import { pipelineConfig } from '../ai-engine/config/pipelineConfig';
+import { carnetConfig, appBuildFrom } from './carnet/carnetConfig';
+import { tryCarnet, carnetScanResult, mergeMultiVariant, withSource } from './carnet/carnetPath';
+import { monitorIntegrity } from './integrity/playIntegrityMonitor';
 
 export const config = {
   api: {
@@ -229,7 +232,7 @@ function setCorsHeaders(req: VercelRequest, res: VercelResponse) {
   }
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, apikey, x-client-info');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, apikey, x-client-info, x-apex-app-build, x-apex-integrity');
   res.setHeader('Access-Control-Max-Age', '86400');
 }
 
@@ -776,6 +779,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
+  // Window 9 (D57) + Part 0b: CarNET first (CARNET_ENABLED, default off) and Play Integrity in monitor mode
+  // (INTEGRITY_MODE, default off). Both off = today's response bytes. Neither can fail or block a scan.
+  const carnetCfg = carnetConfig();
+  const appBuild = appBuildFrom(req.headers['x-apex-app-build']);
+  const integrityHeader = req.headers['x-apex-integrity'];
+  const integrityP = monitorIntegrity({
+    token: typeof integrityHeader === 'string' ? integrityHeader : null, imageSha256, appBuild,
+    minAppBuild: carnetCfg.minAppBuild, userId: authenticatedUserId, db: supabase
+  }).then(r => { if (r.mode !== 'off') console.log('[api/analyze] integrity', { tier: r.tier, reason: r.reason, ms: r.ms }); return r; });
+  const carnet = await tryCarnet({ cfg: carnetCfg, appBuild, bytes: imageBytes, imageSha256, db: supabase });
+  if (carnet.path !== 'off') console.log('[api/analyze] recognition_path', { path: carnet.path, reason: carnet.reason, prob: carnet.prob, ms: carnet.ms });
+  if (carnet.answer && carnet.answer.ids.length === 1) {
+    const r = carnetScanResult(carnet.answer.ids[0], carnet.answer, imageSha256, false);
+    if (r) {
+      const responsePayload = withSource(formatScanResponse(r), 'carnet');
+      scanResultImageCache.set(versionedCacheKey, { responsePayload, timestamp: Date.now() });
+      await integrityP;
+      return res.status(200).json(responsePayload);
+    }
+  }
+
   try {
     console.log('[BACKEND] vision_provider_request_started', {
       provider: rawProvider,
@@ -897,6 +921,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         console.log('[api/analyze] decision_v6', { mode: v6Mode, viaCatalogue: v6ViaCatalogue, ...v6.trace });
         if (v6Mode === 'on') responsePayload = v6.payload;
       }
+      // Window 9 (D57): a multi-variant CarNET generation takes the pipeline's variant only if it is one of them,
+      // else the generation alone (variant uncertain). With CarNET on, other answers say they came from the pipeline.
+      if (carnet.answer && carnet.answer.ids.length > 1) {
+        const merged = mergeMultiVariant(responsePayload, carnet.answer, imageSha256, formatScanResponse);
+        console.log('[api/analyze] carnet_variant', { agreed: merged.agreed });
+        responsePayload = merged.payload;
+      } else if (carnet.path !== 'off') {
+        responsePayload = withSource(responsePayload, 'pipeline');
+      }
 
       // Non-sensitive production debug trace (never logs secrets, auth tokens, or base64)
       console.log('[api/analyze] Production Debug Trace:', {
@@ -922,6 +955,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         timestamp: Date.now()
       });
 
+      await integrityP;
       return res.status(200).json(responsePayload);
     }
 

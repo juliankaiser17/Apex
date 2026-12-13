@@ -9,6 +9,7 @@ import { offlineRecognitionEngine } from './offlineRecognitionEngine';
 import type { NormalizedVehicle } from '../data/vehicleDatabase';
 import { supabase } from '../lib/supabase';
 import { Capacitor } from '@capacitor/core';
+import { scanRequestHeaders } from './scanRequestHeaders';
 
 export interface AftermarketPart {
   part_name: string;
@@ -67,6 +68,8 @@ export interface AiIdentificationPayload {
   specificity_level_numeric?: number;
   scan_id?: string;
   trace_id?: string;
+  /** Window 9 (D57): 'carnet' when CarNET answered (the reveal shows its credit), 'pipeline' otherwise. */
+  recognition_source?: string;
   timing?: {
     upload_and_ai_ms?: number;
     total_ms?: number;
@@ -352,6 +355,9 @@ export async function identifyVehicleWithAi(
 
   // 4. Stable scanId and idempotencyKey across any 1-shot auth retry (prevents duplicate jobs/XP)
   const idempotencyKey = `scan_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+  // Window 9 + Part 0b (D57): app build (CarNET credit gate) and a Play Integrity token bound to this photo.
+  // At most ~600 ms, never throws, empty on the web.
+  const extraHeaders = await scanRequestHeaders(photoDataUrl);
 
   const executePost = async (token?: string | null): Promise<Response> => {
     const headers: Record<string, string> = {
@@ -362,6 +368,7 @@ export async function identifyVehicleWithAi(
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
+    Object.assign(headers, extraHeaders);
 
     return await fetch(analyzeEndpoint, {
       method: 'POST',
@@ -795,7 +802,8 @@ function parseBackendResponse(r: any): AiIdentificationPayload {
     canonical_display_name: finalDisplayName,
     specificity_level_numeric: isModelUnknown ? 0 : r.specificity_level_numeric,
     scan_id: r.scan_id || r.scanId,
-    trace_id: r.trace_id || r.traceId
+    trace_id: r.trace_id || r.traceId,
+    recognition_source: typeof r.recognition_source === 'string' ? r.recognition_source : undefined
   };
 }
 

@@ -854,6 +854,48 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
 - Also from the audit, not in these files: leaked-password protection (owner, dashboard); Play Integrity verification
   and the admin-key fallback (protected window); aggregates k-threshold, random upload names, npm audit (later).
 
+### D57 CarNET-first recognition, Play Integrity monitor, admin key, local-rarity privacy (owner, 2026-12-13; window 9)
+Owner: "Approved"; "guard lifted"; `--no-verify` approved for window 9 with 0a and 0b in the same pattern as window 8.
+Proposal and exact edits: `proposals/PROTECTED_WINDOW_9.md`.
+
+**CarNET-first in `/api/analyze`**, behind `CARNET_ENABLED` (default false; the owner turns it on after the accuracy
+test).
+- One photo per scan, the one the scanner already sends.
+- CarNET only for app builds ≥ `CARNET_MIN_APP_BUILD` (33), read from `X-Apex-App-Build`. Web and older builds keep
+  the pipeline.
+- Answer rules:
+  - CarNET answers only when its probability is ≥ `CARNET_MIN_PROBABILITY` (0.85, revisited after the test), the
+    answer is not "Other", the generation starts in 1995 or later, and the generation is in the mapping table
+    (`src/api/carnet/carnetMappingTable.ts`). Matching is on years, not names; generations the registry doesn't
+    cover are left out.
+  - One registry variant: that variant. Several: the pipeline's variant if it is one of them, else the generation
+    alone (variant uncertain, no trim; the app shows it as uncertain, like today's `identified_model`).
+  - Anything else, including quota, busy, timeout and errors, is today's pipeline. A scan never fails because of
+    CarNET.
+- Free-plan limits come from database RPCs (`2026-12-14_carnet_budget.sql`): `CARNET_DAILY_LIMIT` (100) per CarNET
+  day (`CARNET_RESET_UTC_HOUR`), 1-per-1.1 s slots shared by all instances, `CARNET_MAX_WAIT_MS` (1500),
+  `CARNET_TIMEOUT_MS` (2500, enforced even if the request ignores its abort).
+- Per-scan path logged (`recognition_path`) and counted in `carnet_usage.by_path`.
+- The response gains `recognition_source` and, on CarNET answers, `credit`; the reveal shows a tappable
+  "Powered by CarNET" link.
+- "Wrong car?" review: CarNET's answer per photo hash in `carnet_answers` (no user, photo or location; 180 days),
+  plus a weekly query. It joins on the photo hash, so camera scans only.
+- The key lives only in `CARNET_API_KEY` and the request header; never in the client, logs or responses (tested).
+
+**0b Play Integrity**, monitor mode only (`INTEGRITY_MODE=monitor`, default off; there is no enforce mode).
+- Local plugin package `native/play-integrity` (Standard API), so the protected Android folder is unchanged.
+- The client sends `X-Apex-Integrity` (request hash bound to the photo, 600 ms cap).
+- The server decodes it with a service account (`PLAY_INTEGRITY_SA_JSON`), scores it with the existing
+  `evaluateIntegrityVerdict`, and counts the result in `integrity_events`. It never changes a response (1.5 s cap).
+
+**0a admin route:** `ADMIN_API_KEY` only (32+ characters, else 503), `x-admin-key` only, constant-time comparison; no
+service-role fallback.
+
+**0c:** `vehicle_local_rarity_aggregates` is server-only (`2026-12-14_local_rarity_private.sql`).
+
+**Bundle:** `api/analyze.js` is rebuilt with esbuild from `analyze.ts` only, instead of being hand-edited. The
+decision-V6 block moves and 3 unused exports drop; `test-ai-guess` confirms source = bundle.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

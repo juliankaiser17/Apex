@@ -589,6 +589,7 @@ export const ScannerModal: React.FC = () => {
       };
       (newCard as any).geoBucket = locationSample.geoBucket;
       (newCard as any).canonicalVehicleId = canonicalVehicleId;
+      (newCard as any).recognitionSource = aiResult?.recognition_source || null; // window 9 (D57): CarNET credit
 
       if (import.meta.env.DEV) {
         console.log('[Apex Diagnostic Log] Scan Pipeline:', {
@@ -803,6 +804,7 @@ export const ScannerModal: React.FC = () => {
           <DiscoveryReveal
             card={createdCard}
             isDuplicate={phase === 'ALREADY_COLLECTED'}
+            recognitionSource={(createdCard as any).recognitionSource ?? null}
             onContinueHunt={() => {
               continueHunting();
             }}

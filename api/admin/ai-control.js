@@ -5360,14 +5360,20 @@ var ApexVehicleIdentificationEngine = class {
 var apexEngine = new ApexVehicleIdentificationEngine();
 
 // api/admin/ai-control.ts
+// Part 0a (window 9, D57): ADMIN_API_KEY only (32+ characters, else the route is off), x-admin-key only,
+// constant-time comparison of SHA-256 digests. No service-role fallback; Authorization carries user tokens elsewhere.
+import { createHash as adminKeyHash, timingSafeEqual as adminKeyEqual } from "node:crypto";
+function adminKeyMatches(given, expected) {
+  return adminKeyEqual(adminKeyHash("sha256").update(String(given)).digest(), adminKeyHash("sha256").update(String(expected)).digest());
+}
 async function handler(req, res) {
-  const adminSecret = process.env.ADMIN_API_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!adminSecret) {
-    return res.status(500).json({ error: "Server configuration error: ADMIN_API_KEY is not configured on server." });
+  const adminSecret = String(process.env.ADMIN_API_KEY || "").trim();
+  if (adminSecret.length < 32) {
+    return res.status(503).json({ error: "Admin API is disabled." });
   }
-  const authHeader = req.headers["x-admin-key"] || req.headers["authorization"];
-  const reqKey = typeof authHeader === "string" ? authHeader.replace(/^Bearer\s+/i, "").trim() : "";
-  if (!reqKey || reqKey !== adminSecret) {
+  const given = req.headers["x-admin-key"];
+  const reqKey = typeof given === "string" ? given.trim() : "";
+  if (!reqKey || !adminKeyMatches(reqKey, adminSecret)) {
     return res.status(401).json({ error: "Unauthorized: Valid admin credentials required." });
   }
   const action = req.query?.action || req.body?.action || "get_telemetry";
