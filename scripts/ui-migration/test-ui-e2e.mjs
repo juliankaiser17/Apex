@@ -840,6 +840,12 @@ test('profile (F10, D54): a new user sees honest empty states; All stats opens t
   assert((await pf.locator('[data-stat="followers"]').count()) === 0, 'Followers tile shown for a guest');
   // D53: sharing is on (text + Play Store link through the system sheet; on the web: copy)
   assert((await pf.locator('[data-testid="pf-share"][aria-label="Share profile"]').count()) === 1, 'no share icon on the Profile');
+  // polish (owner, 2026-12-13): the link is apexcars.app/get (Android → Play, iOS → waitlist), not the Play page
+  await page.evaluate(() => { window.__shared = null; navigator.share = async d => { window.__shared = d; }; });
+  await pf.locator('[data-testid="pf-share"]').click();
+  await page.waitForFunction(() => window.__shared !== null, null, { timeout: 5000 });
+  const shared = await page.evaluate(() => window.__shared);
+  assert(shared.url === 'https://apexcars.app/get' && shared.text.endsWith('https://apexcars.app/get'), `rank share link: ${JSON.stringify(shared)}`);
   assert((await pf.locator('[data-testid="pf-friends"]').count()) === 0, 'a guest sees a friends count');
   await pf.locator('[data-testid="pf-stats-open"]').click();
   await page.waitForSelector('[data-testid="all-stats"]', { timeout: 8000 });
@@ -3307,6 +3313,35 @@ test('reveal (D54): Add to Garage first; Post / Share story / Wrong car? / Scan 
   assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// Polish 2a (D55): the card is mounted hidden under the build-up and lands at 640 ms; a tap lands it at once; with
+// reduced motion it is there from the start (no transform). Record path unchanged (the D54 test above covers it).
+test('reveal motion (D55): hidden card under the build-up; tap lands it at once; reduced motion lands with no transform', async ({ page, errors }) => {
+  await ccSetup(page);
+  await page.evaluate(() => { window.__p7Card = window.useApexStore.getState().garage[0]; });
+  const R = '[data-testid="dev-reveal-root"]';
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => import('/src/components/scanner/DiscoveryReveal.tsx'));
+  await p7Mount(page, '00000000-0000-4000-8000-0000000d5501');
+  await page.locator(`${R} [data-testid="reveal-card"]`).waitFor({ state: 'attached', timeout: 15000 });
+  const early = await page.locator(`${R} [data-testid="reveal-card"]`).evaluate(e => ({ hidden: e.getAttribute('aria-hidden'), landed: e.hasAttribute('data-landed'), add: !!document.querySelector('[data-testid="reveal-add"]') }));
+  assert(early.hidden === 'true' && !early.landed && !early.add, `card shown before the build-up ends: ${JSON.stringify(early)}`);
+  await page.locator(R).click({ position: { x: 180, y: 400 } });
+  await page.locator(`${R} [data-testid="reveal-card"][data-landed]`).waitFor({ timeout: 300 });
+  await page.locator(`${R} [data-testid="reveal-add"]`).waitFor({ timeout: 1000 });
+  assert((await page.locator(`${R} [data-testid="reveal-card"]`).getAttribute('aria-hidden')) === null, 'landed card still aria-hidden');
+  await page.evaluate(() => window.__closeReveal());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Framer Motion hears the media change through an async listener; a phone's setting is fixed before the app starts
+  await page.waitForTimeout(400);
+  await p7Mount(page, '00000000-0000-4000-8000-0000000d5502');
+  await page.locator(`${R} [data-testid="reveal-card"][data-landed]`).waitFor({ timeout: 2000 });
+  await page.waitForTimeout(250);
+  const still = await page.locator(`${R} [data-testid="reveal-card"]`).evaluate(e => getComputedStyle(e).transform);
+  assert(still === 'none' || still === 'matrix(1, 0, 0, 1, 0, 0)', `reduced motion card has a transform: ${still}`);
+  await page.evaluate(() => window.__closeReveal());
+  assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 test('share story (D54): 9:16 image with photo, card, name, rarity, @handle, APEX, "Get Apex on Google Play"; never the location; web fallback saves the image', async ({ page, errors }) => {
   await ccSetup(page);
   const out = await page.evaluate(async () => {
@@ -3316,11 +3351,12 @@ test('share story (D54): 9:16 image with photo, card, name, rarity, @handle, APE
     const node = m.buildStoryNode(input);
     const blob = await m.renderStory(input);
     const bmp = await createImageBitmap(blob);
-    return { keys: Object.keys(input).sort().join(','), text: node.textContent, w: bmp.width, h: bmp.height, type: blob.type, size: blob.size };
+    return { keys: Object.keys(input).sort().join(','), text: node.textContent, share: m.storyCopy.shareText(input.name), w: bmp.width, h: bmp.height, type: blob.type, size: blob.size };
   });
   assert(out.keys === 'handle,name,photo,rarity', `story input carries more than it may show: ${out.keys}`);
-  for (const want of ['APEX', 'Porsche 911 GT3 RS', 'Legendary', '@fixture_spotter', 'Get Apex on Google Play', 'apexcars.app'])
+  for (const want of ['APEX', 'Porsche 911 GT3 RS', 'Legendary', '@fixture_spotter', 'Get Apex on Google Play', 'apexcars.app/get'])
     assert(out.text.includes(want), `story misses "${want}": ${out.text}`);
+  assert(out.share.endsWith('apexcars.app/get'), `share text: ${out.share}`);
   assert(!/FIXTURE_(CITY|COUNTRY|STREET|ZONE)|51\.5|-0\.12/.test(out.text), `story shows a location: ${out.text}`);
   assert(out.w === 1080 && out.h === 1920 && out.type === 'image/png' && out.size > 5000, `story image ${out.w}×${out.h} ${out.type} ${out.size} B`);
   // from the reveal: no native plugin and no file share in this browser → the image is saved
