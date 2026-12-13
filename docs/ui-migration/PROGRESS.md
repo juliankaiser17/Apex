@@ -1259,3 +1259,21 @@ welcome, home entry (each 3/3 alone).
 - Found: the card's `image_hash` equals the server's photo hash only for camera scans (sent unchanged); resized
   gallery photos don't join in the "Wrong car?" review. The app maps `identified_model` to `uncertain` (shows "Try
   Another Angle for Exact Trim"), as for today's pipeline.
+
+### Window 9 landed (2026-12-13; owner: "guard lifted", --no-verify for window 9 with 0a + 0b)
+- `d6a77f0` window commit (`--no-verify`): admin key (0a), analyze source + esbuild bundle (CarNET-first behind
+  `CARNET_ENABLED=false`, Play Integrity monitor behind `INTEGRITY_MODE`, off unless "monitor"), aiVisionService
+  (build + integrity headers, `recognition_source`), ScannerModal (passes the source to the reveal). Unprotected fix:
+  `carnetClient.ts` enforces the timeout with a race. D57.
+- `4409411` re-protect (`--no-verify`): guard restored for the 5 files, checksums, BASE_COMMIT `d6a77f0`.
+- `826b4b8` GUARD_COMMIT `4409411` (normal commit). `check:protected` OK, 781/781 checksums.
+- Tests: `test-analyze-carnet.ts` 29/29 (new handler test), `test-admin-key` 10/10, `test-carnet` 63/63,
+  `test-carnet-budget-sql` 27/27, `test-integrity-monitor` 32/32, `test-local-rarity-private-sql` 13/13,
+  `test-ai-guess` all passed, `test-scan-quota` 39/39, `test:scans` 42/42 + 20/20, `test:scanner` 12/15 (baseline,
+  same 3), `tsc` 0, build + bundle audit passed (no CarNET key or SA JSON in the client). UI e2e part 2 47/47;
+  part 1 44/47 with 3 profile tests losing their page to a dev-server reload while the guard files were rewritten
+  mid-run; `UI_E2E_ONLY=profile` rerun 12/12.
+- Still off in production: nothing is deployed. Owner to-dos: apply the 3 migrations (local_rarity_private,
+  carnet_budget, integrity_events), Play Console cloud project + `cloudProjectNumber`, Vercel env
+  (`CARNET_API_KEY`, `CARNET_ENABLED=false`, `ADMIN_API_KEY` 32+ chars, `INTEGRITY_MODE=monitor`,
+  `PLAY_INTEGRITY_SA_JSON`), then the accuracy test before CarNET goes on.
