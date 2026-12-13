@@ -21,13 +21,31 @@ import {
   parseRules,
   parseSeason,
   parseSync,
-  rankText,
   rankView,
   type EarnRule,
   type LadderStep,
   type Season,
 } from './rankMath';
 import type { RankName, RankTier } from '../../types/dbUpdate1';
+import { isNewUiEnabled } from '../../ui/flags';
+
+/**
+ * The celebration after a scan (polish 2b, D55): "+N RP" as a compact card, a rank change as a sheet. Level-ups (the
+ * old XP level) are folded in as one line, so a scan gets one celebration (the old LevelUpModal is legacy UI only).
+ * Shown once the scanner has closed, as the toast was.
+ */
+export interface RankMoment {
+  id: number;
+  /** RP paid since the last moment (0 when only a level-up) */
+  points: number;
+  /** rank points before and after, for the progress bar */
+  from: number;
+  to: number;
+  /** set when the rank or tier changed */
+  rankUp: { rank: RankName; tier: RankTier; label: string } | null;
+  /** the new XP level, when the scan reached one */
+  level: number | null;
+}
 
 export interface MyRank {
   points: number;
@@ -44,8 +62,10 @@ export interface RankState {
   season: Season | null;
   ladder: readonly LadderStep[];
   rules: readonly EarnRule[];
-  /** a short message for the rank toast ("+25 RP", "You're now Hunter II"); shown once the scanner is closed */
+  /** a short plain message ("Link copied") */
   toast: { id: number; text: string } | null;
+  /** the "+RP" / rank-up / level celebration, once the scanner is closed */
+  moment: RankMoment | null;
 }
 
 export const useRank = create<RankState>(() => ({
@@ -56,6 +76,7 @@ export const useRank = create<RankState>(() => ({
   ladder: LADDER_FALLBACK,
   rules: RULES_FALLBACK,
   toast: null,
+  moment: null,
 }));
 
 export const rankCacheKey = (uid: string) => `apex.rank.v1.${uid}`;
@@ -84,16 +105,44 @@ function writeCache(uid: string, r: MyRank): void {
 }
 
 let toastSeq = 1;
-const pendingToasts: string[] = [];
+type Pending = Omit<RankMoment, 'id'>;
+let pending: Pending | null = null;
 
-function flushToasts(): void {
-  if (useApexStore.getState().scannerOpen || !pendingToasts.length) return;
-  // one message: "+45 RP · You're now Hunter II"
-  useRank.setState({ toast: { id: toastSeq++, text: pendingToasts.splice(0).join(' · ') } });
+function addPending(p: Partial<Pending>): void {
+  const cur = pending ?? { points: 0, from: p.from ?? p.to ?? 0, to: p.to ?? p.from ?? 0, rankUp: null, level: null };
+  pending = {
+    points: cur.points + (p.points ?? 0),
+    from: cur.from,
+    to: p.to ?? cur.to,
+    rankUp: p.rankUp ?? cur.rankUp,
+    level: p.level ?? cur.level,
+  };
+}
+
+/**
+ * Shows what is pending once the scanner is closed. A compact card still on screen takes the new numbers in place
+ * (same id), so a sync that answers after a level-up does not stack a second celebration.
+ */
+function flushMoment(): void {
+  if (useApexStore.getState().scannerOpen || !pending) return;
+  const p = pending;
+  pending = null;
+  const cur = useRank.getState().moment;
+  if (cur && !cur.rankUp) {
+    useRank.setState({
+      moment: { id: cur.id, points: cur.points + p.points, from: cur.from, to: p.to, rankUp: p.rankUp, level: p.level ?? cur.level },
+    });
+    return;
+  }
+  useRank.setState({ moment: { id: toastSeq++, ...p } });
 }
 
 export function dismissRankToast(): void {
   useRank.setState({ toast: null });
+}
+
+export function dismissRankMoment(): void {
+  useRank.setState({ moment: null });
 }
 
 let token = 0;
@@ -140,10 +189,17 @@ export async function syncRank(announce = false): Promise<void> {
   const before = useRank.getState();
   useRank.setState({ userId: uid, mine: next, fresh: true });
   if (announce && res && before.fresh && before.userId === uid) {
-    const t = rankText.awardToast(res.awarded);
-    if (t) pendingToasts.push(t);
-    if (res.rankChanged) pendingToasts.push(rankText.rankUpToast(rankView(next.points, useRank.getState().ladder, { rank: next.rank, tier: next.tier })));
-    flushToasts();
+    const paid = res.awarded.reduce((s, a) => s + Math.max(0, a.points), 0);
+    if (paid > 0 || res.rankChanged) {
+      const v = rankView(next.points, useRank.getState().ladder, { rank: next.rank, tier: next.tier });
+      addPending({
+        points: paid,
+        from: before.mine?.points ?? Math.max(0, next.points - paid),
+        to: next.points,
+        rankUp: res.rankChanged ? { rank: v.rank, tier: v.tier, label: v.label } : undefined,
+      });
+      flushMoment();
+    }
   }
 }
 
@@ -195,13 +251,20 @@ export function startRankSync(): void {
     garageCount = count;
     if (now !== account) {
       account = now;
-      pendingToasts.length = 0;
-      useRank.setState({ toast: null });
+      pending = null;
+      useRank.setState({ toast: null, moment: null });
       void syncRank(false);
       return;
     }
+    // new UI: the old full-screen level-up becomes a line in the moment (one celebration per scan)
+    if (state.levelUpLevel && isNewUiEnabled()) {
+      const pts = useRank.getState().mine?.points ?? 0;
+      addPending({ level: state.levelUpLevel, from: pts, to: pts });
+      state.dismissLevelUp();
+      flushMoment();
+    }
     if (scanned) void syncRank(true);
-    if (closed) flushToasts();
+    if (closed) flushMoment();
   });
 
   const onFront = () => {

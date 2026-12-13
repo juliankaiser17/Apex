@@ -66,7 +66,7 @@ import { startOwnSpotsSync } from './features/privacy/ownSpots';
 import { startProSync } from './features/pro/proStatus';
 import { startScanQuotaSync } from './features/scans/scanQuotaClient';
 import { startRankSync } from './features/rank/rankClient';
-import RankToast from './features/rank/RankToast';
+import RankMoment from './features/rank/RankMoment';
 import { startReferralSync } from './features/pro/referral';
 import { startDiscoveryAttributionSync } from './features/onboarding/discoveryAttribution';
 import { startBackNavigation } from './features/nav/backNavigation';
@@ -387,8 +387,8 @@ export const App: React.FC = () => {
         </ModuleErrorBoundary>
       )}
 
-      {/* "+25 RP" after a scan, once the scanner has closed (D53) */}
-      {isNewUiEnabled() && <RankToast />}
+      {/* "+25 RP" / rank-up / level-up after a scan, once the scanner has closed (D53, D55) */}
+      {isNewUiEnabled() && <RankMoment />}
 
       {/* Modals & Overlays */}
       <ModuleErrorBoundary moduleName="Vision Scanner">
@@ -439,7 +439,8 @@ export const App: React.FC = () => {
         />
       )}
       
-      <LevelUpModal />
+      {/* legacy UI only: the new UI shows level-ups as a line in the rank moment (D55) */}
+      {!isNewUiEnabled() && <LevelUpModal />}
       {AuthDiagnosticPanel && (
         <React.Suspense fallback={null}>
           <AuthDiagnosticPanel />

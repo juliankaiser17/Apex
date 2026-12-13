@@ -1277,41 +1277,83 @@ test('rank (D10, D53): a new user is Rookie III on the Profile and "Unranked" on
   assert(errors.filter(e => !/Error fetching feed posts/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
-// D53: rank points are paid by the server (sync RPC); the toast waits for the scanner to close and sums one sync's
-// awards; a rank change is added to the same toast. The first load of an account never announces its old spots.
-test('rank (D53): "+RP" toast after a sync that paid something, held while the scanner is open; rank change in the same toast; none on first load', async ({ page, errors }) => {
+// D53 / D55: rank points are paid by the server (sync RPC); the celebration waits for the scanner to close and sums one
+// sync's awards: "+RP" as a compact card (auto-closes), a rank change as a sheet (See ladder / Done). The first load of
+// an account never announces its old spots. A level-up is a line in it; the old LevelUpModal does not show (new UI).
+test('rank moment (D53, D55): "+RP" card held while the scanner is open, auto-closes; rank change → sheet; level-up is a line; none on first load', async ({ page, errors }) => {
   await bootApp(page);
   await asRanked(page);
   let answer = syncBody(2140, 'Hunter', 2);
   await stubRest(page, c => (c.table === 'rpc/sync_my_rank_points' ? { status: 200, body: answer } : undefined));
   const sync = announce => page.evaluate(async a => { const m = await import('/src/features/rank/rankClient.ts'); await m.syncRank(a); }, announce);
-  // first load of the account (its past spots arrive at once): no toast
+  const M = '[data-testid="rank-moment"]', UP = '[data-testid="rank-up-sheet"]';
+  // the number counts up (450 ms): wait for its end value
+  const points = async want => (await page.waitForFunction(w => document.querySelector('[data-testid="rank-moment-points"]')?.textContent === w, want, { timeout: 2000 }).then(() => true, () => false)) || (await page.locator('[data-testid="rank-moment-points"]').textContent());
+  // first load of the account (its past spots arrive at once): nothing
   answer = { ...syncBody(2140, 'Hunter', 2), awarded: [{ card_id: 'old', reason: 'spot', points: 2140 }] };
   await sync(true);
-  assert((await page.locator('[data-testid="rank-toast"]').count()) === 0, 'a toast for the first load');
+  assert((await page.locator(`${M}, ${UP}`).count()) === 0, 'a celebration for the first load');
   // a scan while the scanner is open (store flag only; the scanner is not opened): held until it closes
   await page.evaluate(() => window.useApexStore.setState({ scannerOpen: true }));
   answer = { ...syncBody(2165, 'Hunter', 2), awarded: [{ card_id: 'c1', reason: 'spot', points: 25 }] };
   await sync(true);
-  assert((await page.locator('[data-testid="rank-toast"]').count()) === 0, 'the toast covered the scanner');
+  assert((await page.locator(M).count()) === 0, 'the moment covered the scanner');
   await page.evaluate(() => window.useApexStore.setState({ scannerOpen: false }));
-  await page.waitForSelector('[data-testid="rank-toast"]', { timeout: 3000 });
-  assert((await page.locator('[data-testid="rank-toast"]').innerText()) === '+25 RP', `toast: ${await page.locator('[data-testid="rank-toast"]').innerText()}`);
-  await page.locator('[data-testid="rank-toast"]').click();
-  await page.waitForSelector('[data-testid="rank-toast"]', { state: 'detached', timeout: 3000 });
-  // a sync that crosses a tier: points and the new rank in one toast
+  await page.waitForSelector(M, { timeout: 3000 });
+  const p1 = await points('+25 RP');
+  assert(p1 === true, `points: ${p1}`);
+  assert((await page.locator(`${M} [data-testid="rank-moment-sub"]`).innerText()) === 'rank points', 'sub line');
+  assert((await page.locator(UP).count()) === 0, 'a sheet for points only');
+  // no scrim: Home stays usable; it goes by itself after 2.6 s
+  const box = await page.locator(M).boundingBox();
+  assert(box && box.y > 400, `the card is not near the bottom (y ${box && box.y})`);
+  await page.waitForSelector(M, { state: 'detached', timeout: 4500 });
+  // a sync that crosses a tier: a sheet with the badge, the new rank and the points; Done closes
   answer = { ...syncBody(2645, 'Hunter', 1), rank_changed: true, awarded: [{ card_id: 'c2', reason: 'spot', points: 300 }, { card_id: 'c2', reason: 'first_model', points: 20 }, { card_id: 'c3', reason: 'spot', points: 120 }, { card_id: 'c3', reason: 'first_model', points: 20 }, { card_id: 'c4', reason: 'spot', points: 20 }] };
   await sync(true);
-  await page.waitForSelector('[data-testid="rank-toast"]', { timeout: 3000 });
-  assert((await page.locator('[data-testid="rank-toast"]').innerText()) === "+480 RP · You're now Hunter I", `toast: ${await page.locator('[data-testid="rank-toast"]').innerText()}`);
-  // nothing new: no toast
-  await page.locator('[data-testid="rank-toast"]').click();
-  await page.waitForSelector('[data-testid="rank-toast"]', { state: 'detached', timeout: 3000 });
+  await page.waitForSelector(UP, { timeout: 3000 });
+  assert((await page.locator('[data-testid="rank-up-title"]').innerText()) === "You're now Hunter I", `title: ${await page.locator('[data-testid="rank-up-title"]').innerText()}`);
+  assert((await page.locator('[data-testid="rank-up-points"]').innerText()) === '+480 RP · 2,645 RP', `points: ${await page.locator('[data-testid="rank-up-points"]').innerText()}`);
+  assert((await page.locator(`${UP} .rk-badge`).getAttribute('data-tier')) === '1', 'badge tier');
+  await sleep(3000);
+  assert((await page.locator(UP).count()) === 1, 'the rank-up sheet closed by itself');
+  await page.locator('[data-testid="rank-up-done"]').click();
+  await page.waitForSelector(UP, { state: 'detached', timeout: 3000 });
+  // nothing new: nothing
   answer = syncBody(2645, 'Hunter', 1);
   await sync(true);
   await sleep(300);
-  assert((await page.locator('[data-testid="rank-toast"]').count()) === 0, 'a toast for a sync that paid nothing');
-  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+  assert((await page.locator(`${M}, ${UP}`).count()) === 0, 'a celebration for a sync that paid nothing');
+  // level-up from the store (old XP level), then the scan's sync answers: the same card takes the points (ONE
+  // celebration); no LevelUpModal. (The scanner is not opened here: scannerOpen would start its camera.)
+  await page.evaluate(() => window.useApexStore.setState({ levelUpLevel: 12 }));
+  assert((await page.evaluate(() => window.useApexStore.getState().levelUpLevel)) === null, 'levelUpLevel not taken by the moment');
+  await page.waitForSelector(M, { timeout: 3000 });
+  assert((await page.locator('[data-testid="rank-moment-level-only"]').innerText()) === 'Level 12 reached', 'level only first');
+  answer = { ...syncBody(2670, 'Hunter', 1), awarded: [{ card_id: 'c5', reason: 'spot', points: 25 }] };
+  await sync(true);
+  assert((await page.locator(M).count()) === 1, 'two celebrations for one scan');
+  const p2 = await points('+25 RP');
+  assert(p2 === true, `level + points: points ${p2}`);
+  assert((await page.locator(`${M} [data-testid="rank-moment-sub"]`).innerText()) === 'Level 12 reached', 'level + points: level line');
+  assert((await page.locator('text=LEVEL UP!').count()) === 0, 'the old LevelUpModal showed');
+  await page.locator(M).click();
+  await page.waitForSelector(M, { state: 'detached', timeout: 3000 });
+  // rank change + level: the sheet carries the level line; See ladder opens the ladder
+  await page.evaluate(() => window.useApexStore.setState({ levelUpLevel: 13 }));
+  await page.waitForSelector(M, { timeout: 3000 });
+  assert((await page.locator('[data-testid="rank-moment-level-only"]').innerText()) === 'Level 13 reached', 'level only');
+  answer = { ...syncBody(3200, 'Tracker', 3), rank_changed: true, awarded: [{ card_id: 'c6', reason: 'spot', points: 530 }] };
+  await sync(true);
+  await page.waitForSelector(UP, { timeout: 3000 });
+  assert(await page.waitForSelector(M, { state: 'detached', timeout: 1000 }).then(() => true, () => false), 'the compact card stayed under the sheet');
+  assert((await page.locator('[data-testid="rank-up-level"]').innerText()) === 'Level 13 reached', 'level line in the sheet');
+  await page.locator('[data-testid="rank-up-ladder"]').click();
+  await page.waitForSelector('[data-testid="rank-ladder"]', { timeout: 5000 });
+  assert((await page.locator(UP).count()) === 0, 'the sheet stayed over the ladder');
+  // the scannerOpen flag above mounts the scanner; the headless browser has no camera (as in the back-button test)
+  const errs = errors.filter(e => !/NativeCamera|NotSupportedError|getUserMedia/.test(e));
+  assert(errs.length === 0, `console errors: ${errs.slice(0, 2).join(' | ')}`);
 });
 
 // D53: Settings › Privacy: who can see your profile and hiding the collection value, saved only through
@@ -2380,11 +2422,14 @@ test('monetisation OFF & ON: OFF hides all purchase/coin/skin UI while preservin
     await page.click('button:has-text("History")');
     assert((await page.locator('button:has-text("Change Card Skin")').count()) === 0, 'Change Card Skin shown when OFF');
     await page.locator('[data-testid="card-close"]').click();
-    // LevelUpModal: +100 Coin Reward hidden when OFF
+    // level-up (D55: the new UI shows it as a line in the rank moment, not the old LevelUpModal): no coins when OFF
     await page.evaluate(() => window.useApexStore.setState({ levelUpLevel: 5 }));
-    await page.waitForSelector('text=LEVEL UP!', { timeout: 5000 });
-    assert((await page.locator('text=+100 Coin Reward').count()) === 0, 'LevelUpModal coin reward shown when OFF');
-    await page.click('button:has-text("CONTINUE HUNTING")');
+    await page.waitForSelector('[data-testid="rank-moment"]', { timeout: 5000 });
+    assert((await page.locator('[data-testid="rank-moment"]').innerText()).includes('Level 5 reached'), 'level line missing');
+    assert((await page.locator('text=LEVEL UP!').count()) === 0, 'the old LevelUpModal showed in the new UI');
+    assert((await page.locator('text=/Coin/i').count()) === 0, 'a coin reward shown when OFF');
+    await page.locator('[data-testid="rank-moment"]').click();
+    await page.waitForSelector('[data-testid="rank-moment"]', { state: 'detached', timeout: 3000 });
     // Existing Pro subscriber: entitlement preserved (isPremium=true, scan limit lifted, active status + Manage + Restore in Settings, NO purchase UI)
     entitlement = [{ is_pro: true, pro_expires_at: '2099-01-31T00:00:00Z' }];
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

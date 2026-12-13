@@ -61,7 +61,18 @@ async function boot(env, extra = () => {}) {
 }
 
 // ---- the moments: prepare (not recorded), trigger (time 0), length in ms ----
+const rankMoment = m => ({
+  ms: 900,
+  async prepare(page) {
+    await page.evaluate(async () => { window.__rank = await import('/src/features/rank/rankClient.ts'); await import('/src/features/rank/RankMoment.tsx'); });
+  },
+  async trigger(page) {
+    await page.evaluate(mm => window.__rank.useRank.setState({ moment: { id: Date.now(), ...mm } }), m);
+  },
+});
 const moments = {
+  'rank-rp': rankMoment({ points: 25, from: 2140, to: 2165, rankUp: null, level: null }),
+  'rank-up': rankMoment({ points: 480, from: 2165, to: 2645, rankUp: { rank: 'Hunter', tier: 1, label: 'Hunter I' }, level: 12 }),
   reveal: {
     ms: 1500,
     async prepare(page) {

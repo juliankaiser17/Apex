@@ -17,9 +17,11 @@ export interface RankBadgeProps {
   markColor?: string;
   /** decorative when the rank name is written next to it (the usual case) */
   title?: string;
+  /** rank-up moment (D55): the newest mark fades in after the badge lands (rank.css .rk-badge-new) */
+  newMark?: boolean;
 }
 
-export function RankBadge({ rank, tier, size = 24, filled = false, markColor = 'var(--bg)', title }: RankBadgeProps) {
+export function RankBadge({ rank, tier, size = 24, filled = false, markColor = 'var(--bg)', title, newMark = false }: RankBadgeProps) {
   const ink = 'currentColor';
   const mark = filled ? markColor : 'currentColor';
   const n = chevrons(rank, tier);
@@ -44,8 +46,17 @@ export function RankBadge({ rank, tier, size = 24, filled = false, markColor = '
       style={{ flex: 'none', display: 'block' }}
     >
       <path d={HEX} fill={filled ? ink : 'none'} stroke={ink} strokeWidth={4} strokeLinejoin="round" />
-      {marks.map(d => (
-        <path key={d} d={d} fill="none" stroke={mark} strokeWidth={n === 0 ? 5 : 4.5} strokeLinecap="round" strokeLinejoin="round" />
+      {marks.map((d, i) => (
+        <path
+          key={d}
+          d={d}
+          className={newMark && i === marks.length - 1 ? 'rk-badge-new' : undefined}
+          fill="none"
+          stroke={mark}
+          strokeWidth={n === 0 ? 5 : 4.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       ))}
     </svg>
   );
