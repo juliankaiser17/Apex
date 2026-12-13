@@ -1277,3 +1277,14 @@ welcome, home entry (each 3/3 alone).
   carnet_budget, integrity_events), service account in Cloud project `911926116096` (number built into the plugin, 2026-12-14), Vercel env
   (`CARNET_API_KEY`, `CARNET_ENABLED=false`, `ADMIN_API_KEY` 32+ chars, `INTEGRITY_MODE=monitor`,
   `PLAY_INTEGRITY_SA_JSON`), then the accuracy test before CarNET goes on.
+
+### Production deploy of release/update1 (2026-12-14, owner: "Go: promote … to production")
+- Promoted Vercel deployment `BpSYJEqFS…` (`release/update1` @ `5834bd0`) to production; the new build is
+  `NgVTaDcc3UogENU545phEDQ2MVuH`, live on `apex-spotter.vercel.app` at 19:24 UTC (00:54 IST).
+- Rollback target (previous production): `77Ke2p3tZcWcoSe7H487NdhDhe4s`
+  (`apex-hp9us1mgi-pg8089981-6826s-projects.vercel.app`, `ui/replace-v1` @ `0f30ffe`).
+- Production env names present: `CARNET_ENABLED`, `INTEGRITY_MODE`, `ADMIN_API_KEY`, `CARNET_API_KEY`,
+  `PLAY_INTEGRITY_SA_JSON` (values not read; Vercel asks the owner's code to reveal them).
+- Smoke, before → after: analyze CORS 200 (now allows `x-apex-app-build`, `x-apex-integrity`), empty request
+  400 → 400, unsigned RevenueCat webhook 401 → 401, admin without key 401 → 401 (so `ADMIN_API_KEY` is 32+ chars).
+- Function logs 19:24–19:34 UTC: no errors; no traffic besides the smoke checks. Owner's real scan with 1.0.24 next.
