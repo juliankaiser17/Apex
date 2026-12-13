@@ -46,5 +46,9 @@
 	{
 		"pkg": "@revenuecat/purchases-capacitor",
 		"classpath": "com.revenuecat.purchases.capacitor.PurchasesPlugin"
+	},
+	{
+		"pkg": "apex-play-integrity",
+		"classpath": "org.juliankaiser.apex.playintegrity.PlayIntegrityPlugin"
 	}
 ]

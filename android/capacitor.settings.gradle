@@ -37,3 +37,6 @@ project(':capawesome-capacitor-google-sign-in').projectDir = new File('../node_m
 
 include ':revenuecat-purchases-capacitor'
 project(':revenuecat-purchases-capacitor').projectDir = new File('../node_modules/@revenuecat/purchases-capacitor/android')
+
+include ':apex-play-integrity'
+project(':apex-play-integrity').projectDir = new File('../native/play-integrity/android')
