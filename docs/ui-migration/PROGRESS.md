@@ -1218,3 +1218,15 @@ welcome, home entry (each 3/3 alone).
   `2026-12-13_function_grants.sql` (+ rollbacks), guide `db/APPLY_prerelease_security.md`.
   `node scripts/ui-migration/test-prerelease-security-sql.mjs` → 65 passed, 0 failed.
 - Open: the grid needs new location copy (app + privacy.html) and a rebuild of 1.1.0 before it ships.
+
+### 1.1.0 / 33 rebuild with the grid location copy (2026-12-13, owner: "update and rebuild")
+- `af6e2bc` copy: "Approx. · ~1.5 km area, after 5 min", privacy.html describes the cell centre, map ring 1.06 km.
+  tsc / oxlint clean; e2e "settings (D54)", "map sheet follow-ups", "location sharing (A2" 3/3.
+- Web build from `af6e2bc` (monetization on, admin off), bundle audit passed. Owner ran the Android sync.
+  `b56af59` sync and `bf3d4f0` checksums + BASE_COMMIT (both `--no-verify`, owner's OK), `1d8cade` GUARD_COMMIT;
+  `check:protected` OK 781/781.
+- Gradle (jbr-21) OK. APK `org.juliankaiser.apex` 33 / 1.1.0, target 36, same signer as live (`acdb12c2…d037a`);
+  128/128 web files identical to the synced build; 12 plugins; new copy present, "0.8–2.5 km" absent.
+  Desktop `Apex-1.1.0-33-grid.apk` (SHA-256 `b7bc18c3…c0c4`); AAB in the shell's `bundle/release`. Replaces the
+  earlier 1.1.0 build (`Apex-1.1.0-33.apk`), which was not uploaded.
+- The DB migrations (D56) are still NOT applied; the grid should be applied when this build is released.
