@@ -1242,3 +1242,20 @@ welcome, home entry (each 3/3 alone).
   get_app_config / get_public_profile / apex_blocked_with_me / apex_is_admin). Advisors: anon-callable definer
   functions 23 → 15, mutable search_path 11 → 7 (the 7 left are scan-path helpers, protected). Leaked-password
   protection still off (owner, Auth settings).
+
+### Part 0 + CarNET-first, window 9 (2026-12-13/14; plan approved; nothing pushed, applied or deployed)
+- **0c local-rarity privacy** `a6efbbe`: migration + rollback; `test-local-rarity-private-sql.mjs` 13/13; owner applies
+  (`db/APPLY_local_rarity_private.md`).
+- **CarNET server modules** `429f854` (`src/api/carnet/*`, not wired): config (off by default), client, budget RPCs,
+  years-based mapping table (37 single / 30 multi-variant of the 140 cached answers; the rest fall back), decision and
+  merge. Migration `2026-12-14_carnet_budget.sql` + weekly "Wrong car?" query (`db/APPLY_carnet_budget.md`).
+  `test-carnet.ts` 63/63, `test-carnet-budget-sql.mjs` 27/27.
+- **0b pieces + credit line** `d44349b`: `native/play-integrity` plugin package (not installed), `scanRequestHeaders.ts`,
+  `playIntegrityMonitor.ts`, `integrity_events` migration (`db/APPLY_integrity_events.md`); `test-integrity-monitor.ts`
+  32/32. DiscoveryReveal "Powered by CarNET" link; e2e "CarNET credit (D57)" 1/1, reveal e2e 3/3.
+- **0a** test `test-admin-key.mjs`: 6/10 on today's route (fails as expected until the fix).
+- **Waiting:** guard lift for the 5 protected files listed in `proposals/PROTECTED_WINDOW_9.md` (admin route, analyze
+  source + bundle, aiVisionService, ScannerModal), and the owner's `--no-verify` answer for 0a/0b.
+- Found: the card's `image_hash` equals the server's photo hash only for camera scans (sent unchanged); resized
+  gallery photos don't join in the "Wrong car?" review. The app maps `identified_model` to `uncertain` (shows "Try
+  Another Angle for Exact Trim"), as for today's pipeline.
