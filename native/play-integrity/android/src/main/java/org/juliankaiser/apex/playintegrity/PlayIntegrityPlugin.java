@@ -15,8 +15,9 @@ import com.google.android.play.core.integrity.StandardIntegrityManager.StandardI
  * Play Integrity Standard API (Part 0b, D57). Monitor mode only: the app never waits long for it and the server never
  * blocks on it.
  *
- * - The token provider is prepared once, when the plugin loads at app start. It needs the Cloud project number from
- *   capacitor.config: plugins.PlayIntegrity.cloudProjectNumber. Without it the plugin stays idle.
+ * - The token provider is prepared once, when the plugin loads at app start, with Apex's Cloud project number
+ *   (DEFAULT_CLOUD_PROJECT_NUMBER, the project linked in Play Console; not a secret). capacitor.config
+ *   plugins.PlayIntegrity.cloudProjectNumber overrides it if set; "0" turns the plugin off.
  * - requestIntegrityToken({ requestHash }) resolves { token }. It rejects "not_ready" while the provider is being
  *   prepared, and "request_failed" on any error, after which the provider is prepared again.
  */
@@ -24,15 +25,22 @@ import com.google.android.play.core.integrity.StandardIntegrityManager.StandardI
 public class PlayIntegrityPlugin extends Plugin {
     private StandardIntegrityTokenProvider provider;
     private boolean preparing = false;
+    /** Google Cloud project number linked to org.juliankaiser.apex in Play Console (owner, 2026-12-14). */
+    static final long DEFAULT_CLOUD_PROJECT_NUMBER = 487589193595L;
     private long cloudProjectNumber = 0;
 
     @Override
     public void load() {
         String n = getConfig().getString("cloudProjectNumber", "");
-        try {
-            cloudProjectNumber = Long.parseLong(n == null ? "" : n.trim());
-        } catch (NumberFormatException e) {
-            cloudProjectNumber = 0;
+        String v = n == null ? "" : n.trim();
+        if (v.isEmpty()) {
+            cloudProjectNumber = DEFAULT_CLOUD_PROJECT_NUMBER;
+        } else {
+            try {
+                cloudProjectNumber = Long.parseLong(v);
+            } catch (NumberFormatException e) {
+                cloudProjectNumber = 0;
+            }
         }
         prepare();
     }

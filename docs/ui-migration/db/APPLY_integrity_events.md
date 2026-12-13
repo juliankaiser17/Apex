@@ -14,17 +14,17 @@ Tested offline: `node node_modules/tsx/dist/cli.mjs --import ./scripts/ui-migrat
 ## Before turning it on (owner)
 1. In Play Console, open App integrity and link a Google Cloud project. Then enable the Play Integrity API in that
    project.
-2. Put the Cloud project number in `capacitor.config.ts`:
-   `plugins: { PlayIntegrity: { cloudProjectNumber: '<number>' } }`.
-   - This file is deny-listed for Claude, so you make this edit.
-   - If you link the project that holds the Google sign-in client `911926116096-…`, the number is `911926116096`.
-3. Create a service account in that project and give it a JSON key. Then set these in Vercel:
+2. Cloud project number: **`487589193595`** (owner, 2026-12-14). It is built into the plugin
+   (`DEFAULT_CLOUD_PROJECT_NUMBER` in `native/play-integrity/.../PlayIntegrityPlugin.java`), so `capacitor.config.ts`
+   needs no edit.
+   - To override it, add a `PlayIntegrity: { cloudProjectNumber: '…' }` entry **inside** the existing `plugins: { … }`
+     object, next to `GoogleSignIn`. `'0'` turns the plugin off.
+3. Create a service account **in project 487589193595** and give it a JSON key. Then set these in Vercel:
    - `PLAY_INTEGRITY_SA_JSON` to the whole JSON. Never put it in the repo or the logs.
    - `INTEGRITY_MODE=monitor`.
 
-Until then the code ships and does nothing:
-- with no project number, the plugin stays idle and the app sends no token;
-- with no service account, the server logs `unverified:no_credentials`.
+Until then the server does nothing with the tokens: with no service account, it counts `no_credentials`. The app
+sends a token once the plugin is installed (`npm install ./native/play-integrity`, then the Android sync).
 
 ## Weekly look (read-only)
 ```sql
