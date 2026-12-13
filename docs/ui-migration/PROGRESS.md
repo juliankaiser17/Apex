@@ -1089,7 +1089,7 @@ Commits:
   Gate on this commit + the fix after it (2026-12-11): `test:ui:e2e` part 1 40/40, part 2 39/39 (79/79);
   `test:scanner` 12/15 (baseline, unchanged); `test:rank` 30 + 47/47; `build` OK (bundle audit passed);
   `check:protected` 740/740.
-- (7b) after the owner's nav pick: remove the other variants and the switch, final e2e / shots.
+- (7b) superseded by the owner's navigation map (D54): the variants and their switch were removed in D54 P1.
 
 Known, not in this task: Garage list view shows a broken-image icon for a card without a photo (seen in the D52
 shots; was already so).
@@ -1104,3 +1104,43 @@ shots; was already so).
   Rank board no longer does (D53). Still reading other users' `level`: `friendsData.ts` (Friends board + search),
   `CommentsModal.tsx`, `MediaPostComposerModal.tsx`, and the feed load in `useApexStore.ts` (**protected**: needs an
   owner window). `get_public_profile()` returns level / XP / spots itself, so it is not a blocker.
+
+## Update 1 navigation map (same branch `update1/profile-ranks`, after `ec5e6b3`, 2026-12-11/12; DECISIONS D54)
+Owner's map: tabs Home · Map · [Scan] · Garage · Profile; feed-first Home; ranks / friends under Profile; Settings
+regrouped; back top left, actions top right, details as sheets, tabs keep scroll, re-tap to top, old jumps redirect.
+Plan approved 2026-12-11 (order P1, P2, P3, P4, P7, then P5, P6; screenshots before each commit; no push / merge).
+No protected file edited (check:protected 740/740 before every commit).
+
+Commits (screenshots `docs/ui-migration/visual-diff/nav-map/<phase>/`, `node scripts/ui-migration/shots-nav-map.mjs <phase>`):
+- P1 `4fb30b3` tab bar Home · Map · Scan · Garage · Profile (variants removed), tab scroll memory + re-tap to top,
+  social layers (profile, chat, inbox, board, friends, post, search, ladder, stats, edit profile), old jumps redirect.
+- P2 `1a01613` feed-first Home: header logo + search / bell / inbox; Today strip (streak, scans left, spotlight,
+  quests, rank this week, Apex Pro last and only while buying is on) with sheets; For you · Friends feed with paging
+  and "You're all caught up"; post detail + comments sheet; inbox; spotter search.
+- P3 `c22e566` Profile: "n Friends" → Friends · Requests, Edit profile screen, All stats (Verified / All, badges),
+  rank plate → ladder → Leaderboard (Friends / City / Country / Global), posts → post detail.
+- P4 `438cf59` Settings: Apex Pro · Privacy · Notifications · App · Help & legal · Account · Admin;
+  `openSettings(section)`; Help centre `LEGAL_LINKS.help` = https://apexcars.app/help (**owner confirms the path
+  before release**).
+- P7 `352db5e` reveal: Add to Garage first and largest; Post to feed, Share story, Wrong car?, Scan again;
+  scans-left line; "Save this card to your Garage?" Save / Discard on an unsaved close / back; story image 1080×1920
+  (`src/features/share/storyImage.ts`); `@capacitor/filesystem` 8.1.6 added.
+- P5 `255e217` Map: "My map" + city, city search top right, pin → bottom sheet, "Hunts nearby" only with the Hunts
+  flag (Hunts chip hidden otherwise).
+- P6 `14583fa` Garage: sliders → "Sort and filter" sheet (Newest / Oldest / Rarity / A–Z kept on the phone, Grid / List,
+  "Recently deleted (n)" restore bin; bin cards are out of the grid); card detail Post (composer with the car and
+  its photo) · Share (story image) · Favourite (per account on the phone) · Delete / Restore.
+
+Gates (each phase, offline): `test:ui:e2e` both halves (P5: 44/44 + 44/44; P6: 44/45 + 42/45, the 4 were
+timeouts while the PC slept overnight and each passes alone, switch and discovery 3/3), `test:scanner` 12/15 (baseline, the
+same 3), `check:protected` 740/740, `build` + bundle audit, `tsc`, oxlint on the changed folders. Known flake: the
+rank "+RP" toast test failed once under full load (P7 gate) and passes alone (3/3); seen before.
+
+Owner steps before release:
+1. Apply migrations 4b `2026-12-11_scan_caps_single_source.sql` and 4c `2026-12-12_rank_points_sync.sql`.
+2. Release build: the Capacitor sync must add `@capacitor/local-notifications` and `@capacitor/filesystem` to
+   `android/`; check both (commands in `test-runs/2026-12-10_trial-device-test.md`, release checklist step 3). On
+   2026-12-12 neither is in `android/` yet.
+3. On a device: Share story opens in Instagram Stories and WhatsApp (image: photo, card, name, rarity, @handle, APEX,
+   "Get Apex on Google Play" + apexcars.app, no location).
+4. Confirm the Help centre URL.

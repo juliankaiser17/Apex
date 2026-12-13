@@ -786,6 +786,33 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
   unchanged + avatar button top right on every screen). The owner picks one; the other two are removed.
 - **Share:** system share sheet, text + Play Store link.
 
+### D54 Navigation map (owner, 2026-12-11; branch `update1/profile-ranks`; replaces D53's tab-bar variants)
+- **Tabs:** Home · Map · [Scan] · Garage · Profile. The Feed lives in Home; Ranks and Friends under Profile. Old
+  jumps (Feed tab, Rank board, Friends, settings routes) redirect to the new places (`activeTab 'social'` shows Home).
+- **Screen rules:** back top left; screen actions top right; details are bottom sheets except Scan, card detail and
+  post detail; tabs keep their scroll; tapping the active tab scrolls to the top.
+- **Home:** For you = newest posts from everyone, **not personalised** yet. Friends = accepted friends' posts. The
+  comments sheet reuses the old `CommentsModal` data calls. The Scans card at 0 left opens the out-of-scans screen.
+  The Apex Pro card is last, hidden for Pro users and only while buying is on.
+- **Leaderboard tabs** in the map's order Friends / City / Country / Global (default still Global).
+- **Settings:** Apex Pro · Privacy · Notifications · App · Help & legal · Account · Admin (admins only). Coins stay
+  hidden while monetisation hides them. The Notifications row cannot open the phone's settings page (no plugin for
+  it); once denied it shows the path in words. Help centre URL in one constant (`LEGAL_LINKS.help`).
+- **Reveal (owner answer A):** Add to Garage stays the primary button; Post to feed / Share story / Wrong car? / Scan
+  again under it; an unsaved new card asks "Save this card to your Garage?" (Save / Discard) on close, Scan again or
+  back. Done in `DiscoveryReveal.tsx` only (ScannerModal unchanged). "Save on reveal (auto-mint every identified
+  car)" is in the scanner-rebuild backlog.
+- **Share story (answer A):** 9:16 image with html2canvas (no export code was left to reuse): own photo, card frame,
+  name, rarity, @handle, APEX, "Get Apex on Google Play" + the short link **apexcars.app instead of a QR** (no QR
+  library in the project; adding one is a separate choice). Never location or zone. Android via
+  `@capacitor/filesystem` + share sheet after the release sync; web share sheet / saved image until then.
+- **Hunts (answer A):** the Map's "Hunts nearby" button and the Nearby sheet's Hunts chip show only while the Hunts
+  flag is on; no "coming soon" anywhere.
+- **Garage:** sort and the restore bin in the sliders sheet; cards in their 3-day delete window sit in "Recently
+  deleted", not the grid. Favourites are a per-account list on the phone (`apex.favourites.v1.<uid>`), no tab until
+  Update 2 (a server column then). Sets / Albums / Favourites tabs not shown. Card detail: Post opens the composer
+  over the current screen with the car picked and its photo added.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
