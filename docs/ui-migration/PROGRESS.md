@@ -1230,3 +1230,15 @@ welcome, home entry (each 3/3 alone).
   Desktop `Apex-1.1.0-33-grid.apk` (SHA-256 `b7bc18c3…c0c4`); AAB in the shell's `bundle/release`. Replaces the
   earlier 1.1.0 build (`Apex-1.1.0-33.apk`), which was not uploaded.
 - The DB migrations (D56) are still NOT applied; the grid should be applied when this build is released.
+
+### D56 migrations applied by the owner (2026-12-13), verified read-only
+- Live bodies of `apex_grid_point`, `apex_ring_point`, `apex_garage_insert_guard`, `apex_garage_reward_lock` match the
+  committed files by md5; `apex_garage_location_guard` unchanged (`c6b05…`); publish cron active every minute.
+- Grid: 12/12 stored public points and 12/12 shown cards at their cell centre (0 off grid), 6 distinct points,
+  nothing shown for hidden or waiting spots.
+- Guard: trigger `aa_apex_garage_insert_guard` enabled (BEFORE INSERT); `apex_garage_xp_compat` runs after it but only
+  fills a null `xp_earned`. 7 cards in the last 2 h, all with receipts.
+- Grants exactly as planned (4 signed-in only, 4 service role only, 4 with `search_path=""`; anon keeps
+  get_app_config / get_public_profile / apex_blocked_with_me / apex_is_admin). Advisors: anon-callable definer
+  functions 23 → 15, mutable search_path 11 → 7 (the 7 left are scan-path helpers, protected). Leaked-password
+  protection still off (owner, Auth settings).

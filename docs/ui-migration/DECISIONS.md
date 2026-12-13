@@ -839,7 +839,7 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
   (`scripts/ui-migration/record-polish.mjs`, slow-motion page clock + timed screenshots, offline, grey placeholders).
   Frame rate in Chromium at 4× CPU throttle (rAF deltas); a real mid-range phone is the release device test.
 
-### D56 Pre-release security migrations (owner: "write them", 2026-12-13; written, NOT applied)
+### D56 Pre-release security migrations (owner: "write them", 2026-12-13; applied by the owner 2026-12-13, verified)
 - From the read-only security audit of 2026-12-13 (location privacy A1, client-written cards B1, function grants B5).
   Three files in `db/migrations/2026-12-13_*`, each with a rollback; guide `db/APPLY_prerelease_security.md`; offline
   test `scripts/ui-migration/test-prerelease-security-sql.mjs` (PGlite, 65/65).
