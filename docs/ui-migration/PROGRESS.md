@@ -1144,3 +1144,55 @@ Owner steps before release:
 3. On a device: Share story opens in Instagram Stories and WhatsApp (image: photo, card, name, rarity, @handle, APEX,
    "Get Apex on Google Play" + apexcars.app, no location).
 4. Confirm the Help centre URL.
+
+## Update 1 polish (branch `update1/polish` from `update1/profile-ranks` @ `42ff6a5`, 2026-12-13; DECISIONS D55)
+Owner's task: the get link, motion on four moments (D49 look, Framer Motion / CSS, reduced motion, smooth at 4× CPU),
+then the release plan. Plan approved 2026-12-13 with notes (rank share uses the get link; LevelUpModal retired in the
+new UI; internal testing then staged production; compare with Apex-main's Android shell). Strips before each commit.
+No protected file edited (`check:protected` before every commit).
+
+Commits (strips + mp4s `docs/ui-migration/visual-diff/polish/<moment>/`, `node scripts/ui-migration/record-polish.mjs <moment>`):
+- 1 `6651640` `GET_APP_URL` = https://apexcars.app/get on the story image, its share text and the Profile rank share.
+- 2a `83cfdad` reveal: make 100 / model 260 / rarity 420 ms, card lands at 640 ms (spring) under the leaving text,
+  buttons at 760 / 800 ms; card pre-mounted (no 90 px jump); tap to skip; sound + haptic once on landing.
+- 2b `1f71ec5` `RankMoment`: "+N RP" compact card (count-up, bar, 2.6 s) and the rank-up sheet (badge, "You're now
+  …", See ladder / Done); LevelUpModal legacy-only, a level-up is a line in the same moment.
+- 2c `a62eeba` `ProWelcome`: circle → tick, "Your free trial has started" / "Welcome to Apex Pro", fine print, perks,
+  Start scanning; trial offer + out-of-scans plans (full screen), paywall sheet success, onboarding tick line; not
+  after restore or pending.
+- 2d `7f8dd75` Home first entry once per app session: Today cards 0/40/75/105/130 ms, posts 1–3 90/140/180 ms.
+
+Frame rate (Chromium, 4× CPU, frames over 20 ms / longest): reveal 2–3 of ~90 (29–38 ms; before: 1–2, 30–40 ms);
+"+RP" 3/55; rank-up 1/57; welcome 1/56 (the mount frame, ~62 ms); Home 1–2/44, the long one is Home's own mount
+(101–168 ms with the entrance off, 109–137 ms with it). A real mid-range phone check is in the device test.
+
+Gate (2026-12-13, at `7f8dd75`, offline): `test:ui:e2e` part 1 46/47 (friends: a page reload mid-test, 3/3 alone),
+part 2 46/46; `test:scanner` 12/15 (baseline, the same 3); `test:rank` 30 + 47; `build` + bundle audit passed;
+`check:protected` OK; `tsc` and oxlint clean on the changed folders. New e2e: reveal motion, rank moment, pro
+welcome, home entry (each 3/3 alone).
+
+### Release plan (proposal, 2026-12-13; nothing done by Claude: no merge, push, sync or release)
+- **Branch:** the Update 1 branches are one line (db-foundations ⊂ onboarding ⊂ scans-left ⊂ profile-ranks ⊂ polish),
+  so `release/update1` is a new branch at the polish tip; no merge needed. `main` can fast-forward to it later.
+- **Android shell (owner note 4, compared read-only):** release builds come from
+  `Downloads\Apex-main\Apex-main\android` (D33/D35: it reads this repo's plugin list and copies this repo's synced web
+  build). The version is set there: 32 / 1.0.24 → **33 / "1.1.0"** (by hand; the prepare script only adds 1). This
+  repo's protected `android/app/build.gradle` (6 / 1.0.5) is not used for releases: no protected window needed.
+  Differences: Java 17 (here) vs 21 (shell); the shell alone has the manifest, icons, splash, MainActivity,
+  variables.gradle (min 24 / target 36 / compile 36) and signing with env variables **plus hardcoded fallback
+  passwords in its uncommitted working copy** (never committed or pushed; keystore untracked): remove the fallbacks.
+  Same applicationId, Capacitor config, plugin JSON, camera plugin (line endings only). No google-services.json in
+  either (Google sign-in uses the Web client ID).
+- **Checklist, in order:**
+  1. Apply migrations 4b `2026-12-11_scan_caps_single_source.sql` and 4c `2026-12-12_rank_points_sync.sql`.
+  2. `apexcars.app/get` (Android → Play, iOS → waitlist) and `apexcars.app/help` live.
+  3. Create `release/update1` at the polish tip; full offline gate on it.
+  4. In this repo: build, then the Capacitor sync (adds local-notifications + filesystem); re-protect (guard baseline).
+  5. Check both plugins in the three files (`test-runs/2026-12-10_trial-device-test.md`, checklist step 3). No match = stop.
+     Optional: drop `SCHEDULE_EXACT_ALARM` in the shell's manifest (`tools:node="remove"`); a 2-days-before reminder
+     does not need an exact alarm.
+  6. In the shell: versionCode 33 / "1.1.0"; build the signed AAB (the release guard copies this repo's build).
+  7. Device test (mid-range Android): trial reminder scheduled + cancelled, Share story into Instagram / WhatsApp,
+     the four motion moments, Hunts hidden, an old link opens Home.
+  8. Play Console: internal testing, then production staged rollout 20% → 50% → 100% (no closed testing).
+  9. Later: raise `min_supported_version_code` once most users have 33.

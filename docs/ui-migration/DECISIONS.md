@@ -813,6 +813,32 @@ service key, webhook secret, Vercel token, keystore or AAB. Commits `07c2686` (A
   Update 2 (a server column then). Sets / Albums / Favourites tabs not shown. Card detail: Post opens the composer
   over the current screen with the car picked and its photo added.
 
+### D55 Update 1 polish: get link and four motion moments (owner, 2026-12-13; branch `update1/polish` from `42ff6a5`)
+- **Get link:** one constant `GET_APP_URL` = https://apexcars.app/get (`src/features/share/links.ts`), on the story
+  image, in the story share text and in the Profile "share rank" (owner note 1). The owner sets the redirect (Android →
+  Play Store, iOS → waitlist) before release.
+- **Motion rules (all four):** D49 look (no glow, no gradient); transform + opacity only; the project's tokens
+  (`motion.bezier.out`, `--ease-out`); framer-motion 12 values as full `transform` strings (its x / y / scale props
+  only reach the compositor in 14.2); CSS keyframes for simple entrances; reduced motion = one short fade, no
+  movement or delays (`useReducedMotion` per component, no global MotionConfig); nothing blocks a tap.
+- **Card reveal** (`DiscoveryReveal.tsx` only, ScannerModal unchanged, both `addCardToGarage` calls unchanged): make
+  100 ms, model 260 ms, rarity 420 ms, card lands at 640 ms (spring 0.5 s, bounce 0.15, from 16 px / 0.96) while the
+  build-up text leaves; buttons follow at 760 / 800 ms. The card is mounted hidden under the build-up (the old one
+  jumped ~90 px when the header left). Tap skips to the card. Rarity sound + light haptic once, on landing.
+- **"+RP" and rank-up** (owner note 2): `RankMoment.tsx` replaces `RankToast`. "+N RP" = a compact card above the tab
+  bar, no scrim, count-up and a bar to the next step, gone after 2.6 s / tap / swipe. A rank change = a bottom sheet
+  (badge, "You're now Hunter II", points, See ladder / Done). The old `LevelUpModal` is mounted for the legacy UI only;
+  in the new UI a level-up is a line in the same moment ("Level 12 reached"), so a scan gets one celebration.
+- **Trial started** (`ProWelcome.tsx`): circle then tick, "Your free trial has started" / "Welcome to Apex Pro", fine
+  print, what Pro includes (only perks the build delivers), Start scanning. After a purchase from the trial offer and
+  the out-of-scans plans (full screen) and in the paywall sheet's success state; onboarding's notifications step gets a
+  tick line. Never after a restore or a pending payment.
+- **Home entering:** the Today cards (0/40/75/105/130 ms) and posts 1–3 (90/140/180 ms) stagger in once per app session
+  only (Home opens many times a day): not on tab return, For you ↔ Friends, paging or refresh.
+- **Checks:** frame strips and mp4s per moment in `docs/ui-migration/visual-diff/polish/<moment>/`
+  (`scripts/ui-migration/record-polish.mjs`, slow-motion page clock + timed screenshots, offline, grey placeholders).
+  Frame rate in Chromium at 4× CPU throttle (rAF deltas); a real mid-range phone is the release device test.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
