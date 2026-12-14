@@ -1,0 +1,8 @@
+{
+  "_comment": "Release flags for the Android app (D58). Committed on purpose: non-secret values only. The RevenueCat key is the public goog_ SDK key that ships inside every APK. scripts/build-release.mjs applies these; scripts/check-release-config.mjs verifies the built bundle.",
+  "VITE_NEW_UI": "true",
+  "VITE_MONETIZATION_ENABLED": "true",
+  "VITE_PRO_BILLING": "true",
+  "VITE_ENABLE_ADMIN": "false",
+  "VITE_REVENUECAT_ANDROID_KEY": "goog_bptYIwnlYYppibtjhCothRRYMMP"
+}

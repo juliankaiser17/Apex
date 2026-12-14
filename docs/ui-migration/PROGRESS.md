@@ -1302,3 +1302,43 @@ welcome, home entry (each 3/3 alone).
   SCHEDULE_EXACT_ALARM; 126/126 web files identical to the synced copy (124 = dist + 2 cordova files).
   Output: the shell's `app/build/outputs/bundle/release/app-release.aab`, SHA-256 `1ee341a1…f005bdce`. Nothing
   uploaded or pushed.
+
+### 1.1.0 / 33 device test diagnosis, then release blockers (2026-12-14, D58)
+Diagnosis (read-only):
+- The phone was on **1.0.21 / 29** (Play install, `adb dumpsys`), not 33. That explains both the old navigation (no
+  Profile tab before `4fb30b3`) and the purchase.
+- The 33 AAB itself has the new UI forced on and the Profile tab. Play's 33 was uploaded 01:26 IST from the 01:16
+  build.
+- Billing:
+  - key `goog_`;
+  - real Play offering;
+  - webhook OK;
+  - `apex_pro` checked.
+- All 19 events (purchases at 10:43 and 11:58 UTC, account `4d8ec738`) are `ignored_sandbox`, because
+  `revenuecat_sandbox_grants_pro = false`.
+
+A1, release flags from committed files:
+- `src/ui/flags.ts`: new UI on by default.
+- `config/release-android.json`, `scripts/build-release.mjs` (`npm run build:release`),
+  `scripts/check-release-config.mjs` (`npm run check:release`).
+- Shell `apex-release-guard.gradle` step 1c runs the check for release tasks. Backup
+  `apex-release-guard.gradle.bak-2026-12-14`. A Gradle run of `:app:apexReleaseGuard` printed the check's OK line.
+- `build:release` passed tsc, vite, the bundle audit and the release check. The web build is byte-identical to 33's
+  (`index-C-1ZACEk.js`, 0 differences against the synced copy).
+- `test-release-config.mjs` 4/4: release passes; these fail:
+  - `VITE_NEW_UI=false`;
+  - a `test_` key;
+  - a plain build with `.env.local` only, which misses monetization.
+
+A2, sandbox Pro for named testers:
+- `2026-12-14_revenuecat_tester_sandbox.sql` + rollback + `APPLY_revenuecat_tester_sandbox.md`.
+- The live body matches the saved copy (md5 `c3a4a2e9`); one line changes (→ `5ec04cf8`).
+- `test-revenuecat-tester-sql.mjs` 21/21. Not applied (owner).
+
+Checks:
+- `check:protected` OK 781/781.
+- lint OK.
+- `test:scanner` 12/15 (baseline, the same 3).
+- `test:onboarding` 89/89, `test:scans` 20/20, `test:rank` 47/47.
+- `test:ui:e2e`: 93/94 with the new-UI default. The one failure, moderation (A2), was "Execution context was
+  destroyed" (a reload mid-test); it passed 1/1 when rerun alone.

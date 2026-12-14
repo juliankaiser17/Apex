@@ -1,17 +1,20 @@
 /**
- * NEW_UI flag (brief §13): the new UI is built in parallel and stays off by default until the P12 cutover.
- * On when VITE_NEW_UI=true at build time, or (dev/testing) when localStorage "apex.newUi" is "1".
- * Nothing reads it yet in P1; screens will switch on it from P3 onward.
+ * NEW_UI flag (brief §13). The new UI is the default in every build (D58, owner 2026-12-14: release builds must
+ * never depend on the untracked .env.local). Off only with VITE_NEW_UI=false at build time, or in a dev build when
+ * localStorage "apex.newUi" is "0". Release builds are checked by scripts/check-release-config.mjs.
  */
 const STORAGE_KEY = 'apex.newUi';
 
 export function isNewUiEnabled(): boolean {
-  if (import.meta.env.VITE_NEW_UI === 'true') return true;
-  try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem(STORAGE_KEY) === '1';
-  } catch {
-    return false;
+  if (import.meta.env.VITE_NEW_UI === 'false') return false;
+  if (import.meta.env.DEV) {
+    try {
+      return !(typeof localStorage !== 'undefined' && localStorage.getItem(STORAGE_KEY) === '0');
+    } catch {
+      return true;
+    }
   }
+  return true;
 }
 
 /**
@@ -62,8 +65,8 @@ export function isServerLocationSharingLive(): boolean {
 
 export function setNewUiEnabled(on: boolean): void {
   try {
-    if (on) localStorage.setItem(STORAGE_KEY, '1');
-    else localStorage.removeItem(STORAGE_KEY);
+    if (on) localStorage.removeItem(STORAGE_KEY);
+    else localStorage.setItem(STORAGE_KEY, '0');
   } catch {
     /* storage unavailable: the flag stays at its build-time value */
   }

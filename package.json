@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build:api": "node scripts/build_api.mjs",
+    "build:release": "node scripts/build-release.mjs",
+    "check:release": "node scripts/check-release-config.mjs",
     "build:ios": "node scripts/build-ios-debug.mjs",
     "build": "tsc -b && vite build && node scripts/check-client-bundle.mjs",
     "lint": "oxlint && node scripts/lint-boundaries.mjs",

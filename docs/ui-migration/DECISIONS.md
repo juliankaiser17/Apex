@@ -896,6 +896,39 @@ service-role fallback.
 **Bundle:** `api/analyze.js` is rebuilt with esbuild from `analyze.ts` only, instead of being hand-edited. The
 decision-V6 block moves and 3 unused exports drop; `test-ai-guess` confirms source = bundle.
 
+### D58 Release flags from committed files; sandbox Pro for named testers (owner, 2026-12-14)
+Owner: "Make the new UI (and new nav) the default in release builds without relying on .env.local … Add a
+build-time check that fails the build if the release config isn't the new UI." And: "Finish the billing diagnosis …
+and fix it."
+
+**Release flags**
+- `isNewUiEnabled()` is on by default (the P12 cutover). It is off only with `VITE_NEW_UI=false`, or in a dev build
+  with localStorage `apex.newUi = '0'`. The release bundle has no runtime switch back.
+- The Android release flags are in the committed `config/release-android.json`: new UI, monetization and billing on,
+  admin off, and RevenueCat's public `goog_` SDK key. No `.env*` file is committed (rule 3), and the protected
+  `vite.config.ts` is unchanged.
+- `npm run build:release` applies those flags to the process environment, which takes priority over `.env.local` and
+  the shell. It then runs tsc, vite build, the bundle audit, and `scripts/check-release-config.mjs dist`.
+- `check-release-config` reads the built files and fails unless all of these hold:
+  - env new UI, monetization and billing are true, and admin is not true;
+  - the key starts with `goog_`;
+  - the Home · Map · Garage · Profile tab list is present;
+  - there is no `apex.newUi` read.
+- The release shell's `apex-release-guard.gradle` runs the same check on the synced copy for every task with
+  "release" in its name. Test: `scripts/ui-migration/test-release-config.mjs` (4 builds).
+
+**Billing**
+- The 1.1.0 / 33 device-test failure was not a build fault:
+  - key `goog_`;
+  - real Play offering;
+  - webhook OK;
+  - `apex_pro` checked.
+- All test purchases were SANDBOX and ignored by design (`revenuecat_sandbox_grants_pro = false`). The purchase was
+  made in 1.0.21, which Play had installed.
+- Fix: `2026-12-14_revenuecat_tester_sandbox.sql` (owner applies) adds one condition to
+  `apex_apply_revenuecat_event`. Sandbox events also grant Pro for accounts in `revenuecat_sandbox_tester_ids`.
+- The global switch stays off, and referrals are untouched. Empty the list before launch.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
