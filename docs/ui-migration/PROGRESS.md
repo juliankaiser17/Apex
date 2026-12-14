@@ -1342,3 +1342,16 @@ Checks:
 - `test:onboarding` 89/89, `test:scans` 20/20, `test:rank` 47/47.
 - `test:ui:e2e`: 93/94 with the new-UI default. The one failure, moderation (A2), was "Execution context was
   destroyed" (a reload mid-test); it passed 1/1 when rerun alone.
+
+### 1.1.0 / 34 AAB (2026-12-14, owner: "Rebuild as 1.1.0 / 34 with both fixes")
+- Commit `412ab2f` (D58). `release/update1` fast-forwarded locally to it; nothing pushed. `check:protected` OK 781/781.
+- `npm run build:release` from the committed state: release check OK. The web build is byte-identical to 33's
+  (`index-C-1ZACEk.js`, 0 differences against the synced copy), so no new Android sync was needed.
+- Shell: `versionCode 34` (backup `app/build.gradle.bak-33`). `bundleRelease`: the guard's release check printed OK.
+- AAB: `org.juliankaiser.apex` 34 / 1.1.0, target 36. Signer SHA-256 `AC:DB:12:C2…1C:9D:03:7A` (same as the live app).
+  13 plugins incl. RevenueCat and apex-play-integrity. 126/126 web files identical to the synced copy; release check
+  on the extracted AAB OK.
+- Output: the shell's `app/build/outputs/bundle/release/app-release.aab`, SHA-256 `1c88eb61…e70624d3e`. Nothing
+  uploaded.
+- The billing fix is server-side: the owner applies `2026-12-14_revenuecat_tester_sandbox.sql` before the purchase
+  test.
