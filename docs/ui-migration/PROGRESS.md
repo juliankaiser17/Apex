@@ -1380,3 +1380,19 @@ Checks:
     onboarding comes straight after sign-in, and time it.
 - Also seen: every feed request (`posts` with `profiles(…)` and `garage(*)`) returns HTTP 300, PostgREST's
   ambiguous-join answer. The feed probably never loads. Not looked into yet.
+
+### 1.1.0 / 35 AAB with D60 + feed fix (2026-12-15, owner: "push the update so that i can upload it to google play")
+- Feed fix `7436f75`: production answered every Home feed query with HTTP 300 (PGRST201: posts reach profiles directly
+  and through `post_likes` / `post_comments`), so no posts showed. The author join now names `posts_user_id_fkey`.
+  Checked read-only against production: the old query 300, the fixed one 200 with authors. `test:feed` OK, feed e2e 6/6.
+  The old UI's `fetchFeedPosts` in the protected store still uses the unnamed join; the new UI doesn't call it.
+- Owner's Capacitor Android sync: identical to `dist/` (plus Capacitor's `cordova*.js`).
+  - `50d9093` sync and `0ef7e2a` re-protect (BASE_COMMIT -> `50d9093`), both `--no-verify` on the owner's OK.
+  - `8fc9435` GUARD_COMMIT, normal commit. `check:protected` OK, 781/781.
+- `release/update1` fast-forwarded to `8fc9435` locally. Nothing pushed.
+- Shell: `versionCode 35` (backup `app/build.gradle.bak-34`). `bundleRelease`: the guard's release check OK.
+- AAB: `org.juliankaiser.apex` 35 / 1.1.0, target 36, signer `AC:DB:12:C2…1C:9D:03:7A`.
+  - 13 plugins; 126 web files identical to `dist/`; the release check on the extracted AAB OK.
+  - Both fixes present in the bundle.
+  - SHA-256 `9b5324bf…0459f6a2`, built 23:44 IST.
+  - Output: the shell's `app/build/outputs/bundle/release/app-release.aab`. Not uploaded.
