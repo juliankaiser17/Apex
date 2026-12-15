@@ -1355,3 +1355,28 @@ Checks:
   uploaded.
 - The billing fix is server-side: the owner applies `2026-12-14_revenuecat_tester_sandbox.sql` before the purchase
   test.
+
+### 1.1.0 / 34 device test: Pro and sign-in diagnosis, D60 fixes (2026-12-15)
+- Pro didn't activate: the purchase was made on a new account (`d168e77d`, 19:33 IST) that isn't on the sandbox
+  tester list.
+  - The tester migration is applied (function md5 `5ec04cf8…`); the list holds only `4d8ec738`.
+  - The webhook stored all three events as `ignored_sandbox`.
+  - RevenueCat used the real account ID, not an anonymous one.
+  - Owner: add `d168e77d` to `revenuecat_sandbox_tester_ids`, or test on `4d8ec738`.
+- Slow sign-in, and Home before onboarding: see D60.
+  - Landed in a protected-change window (owner: "Guard lifted, go"; both guard entries lifted, then restored):
+    - `38a462b` (`--no-verify`): the 7-line store edit (`proposals/PROTECTED_D60_session.md`),
+      `src/features/auth/sessionRules.ts`, `loadSessionOnce` in `OnboardingModal.tsx`, the `registerOrUpdateUser`
+      phone-only option, and `test-session-rules.ts` (now in `test:onboarding`);
+    - `c865311` (`--no-verify`): re-protect, with checksums and BASE_COMMIT moved to `38a462b`;
+    - `7457d51`: GUARD_COMMIT moved to `c865311`.
+  - Checks:
+    - type check and lint pass;
+    - session rules 31/31, onboarding 89/89, scans 20/20, rank 47/47, other suite 42/42;
+    - scanner 12/15 (the baseline 3);
+    - e2e 94/94;
+    - `check:protected` OK, 781/781.
+  - Not in a build yet. The next AAB (35) carries it. Device test: sign up with a brand-new Google account, check that
+    onboarding comes straight after sign-in, and time it.
+- Also seen: every feed request (`posts` with `profiles(…)` and `garage(*)`) returns HTTP 300, PostgREST's
+  ambiguous-join answer. The feed probably never loads. Not looked into yet.
