@@ -1396,3 +1396,23 @@ Checks:
   - Both fixes present in the bundle.
   - SHA-256 `9b5324bf…0459f6a2`, built 23:44 IST.
   - Output: the shell's `app/build/outputs/bundle/release/app-release.aab`. Not uploaded.
+
+### 1.1.0 / 36 AAB with D61 Pro confirmation (2026-12-16, owner: "Fix and build 36")
+- Diagnosis (read-only): tonight's test purchases (00:02 `174710a8` annual, 00:06 `d168e77d` monthly) and the 00:07
+  Restore TRANSFER were stored as `ignored_sandbox`. At 00:06 the tester list was set to `4d8ec738` only. The chain
+  works: while `d168e77d` was listed, renewals applied within seconds. Owner: put all three test accounts on the list.
+- Fix D61 `eabc4e4`: a shared ~2-minute background check after a purchase or restore (`src/features/pro/proConfirm.ts`).
+  - The paywall shows "Confirming your plan…" for the whole check; Restore screens answer after 15 s.
+  - Pro and the scan count update on their own when the server confirms.
+  - Tests: `test-pro-confirm.ts` 20/20 (fake clock), onboarding 89 + 31, scans 42 + 20, e2e 94/94. The monetisation
+    test failed once (Windows refused to write `paywall-free.png`) and passed alone.
+- Owner's Capacitor Android sync: identical to `dist/`.
+  - `7cc5c5e` sync and `ce8f5be` re-protect (BASE_COMMIT -> `7cc5c5e`), both `--no-verify` on the owner's OK.
+  - `d8787ec` GUARD_COMMIT, normal commit. `check:protected` OK, 781/781.
+  - `release/update1` at `d8787ec` locally. Nothing pushed.
+- Shell: `versionCode 36` (backup `app/build.gradle.bak-35`). `bundleRelease`: the guard's release check OK.
+- AAB: `org.juliankaiser.apex` 36 / 1.1.0, target 36, signer `AC:DB:12:C2…1C:9D:03:7A`.
+  - 13 plugins; 126 web files identical to `dist/`; the release check on the extracted AAB OK.
+  - D60, the feed fix and D61 all present in the bundle.
+  - SHA-256 `2e245921…18b9f26a`, built 00:40 IST.
+  - Output: the shell's `app/build/outputs/bundle/release/app-release.aab`. Not uploaded.
