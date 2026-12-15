@@ -54,6 +54,7 @@ import { setHapticsEnabled } from '../utils/haptics';
 import { getCoinPack } from '../utils/coinPacks';
 import { getCardSkin } from '../utils/cardSkins';
 import { canStartScan, todayDateString } from '../utils/scanLimit';
+import { PROFILE_EXTRA_WAIT_MS, profileAnswered, profileLooksEstablished } from '../features/auth/sessionRules';
 
 // PERSISTENT GLOBAL EVENT EXPIRATION TIMESTAMPS (Pinned to UTC midnight daily boundary)
 export const GLOBAL_QUEST_EXPIRES_AT = getDailyExpirationTimestamp();
@@ -1793,18 +1794,25 @@ export const useApexStore = create<ApexState>((set, get) => ({
         // 1. Authoritatively fetch profile from Supabase with resilient 4s timeout & schema fallback
         let profile: any = null;
         let garage: any[] | null = null;
+        let profileWasAnswered = false;
         try {
           const fullColumns = 'id, username, display_name, avatar_url, level, xp, coins, streak_days, last_scan_at, total_spots, rarest_find, created_at, daily_scans_count, daily_scans_reset_at, last_login_at, city, country';
           const coreColumns = 'id, username, display_name, avatar_url, level, xp, coins, streak_days, last_scan_at, total_spots, rarest_find, created_at, daily_scans_count, daily_scans_reset_at, last_login_at';
 
-          const profilePromise = supabase
+          // Promise.resolve: one request shared by both waits (a query builder re-sends on every then)
+          const profilePromise = Promise.resolve(supabase
             .rpc('get_my_profile')
             .select(fullColumns)
-            .maybeSingle();
-          const profileTimeout = new Promise<any>((resolve) => 
+            .maybeSingle());
+          const profileTimeout = new Promise<any>((resolve) =>
             setTimeout(() => resolve({ data: null, error: new Error('TIMEOUT') }), 4000)
           );
           let res = await Promise.race([profilePromise, profileTimeout]);
+          if (res?.error?.message === 'TIMEOUT') {
+            // D60: a slow answer is not "no profile". Wait a little longer for the same request.
+            res = await Promise.race([profilePromise, new Promise<any>((resolve) =>
+              setTimeout(() => resolve({ data: null, error: new Error('TIMEOUT') }), PROFILE_EXTRA_WAIT_MS))]);
+          }
           if (res?.error && (res.error.code === '42703' || res.error.message?.includes('city') || res.error.message?.includes('does not exist'))) {
             // Fallback to core columns if city/country does not exist in the remote database yet
             res = await supabase
@@ -1813,6 +1821,7 @@ export const useApexStore = create<ApexState>((set, get) => ({
               .maybeSingle();
           }
           if (res?.data) profile = res.data;
+          profileWasAnswered = profileAnswered(res);
         } catch (err) {
           console.warn('[initializeSession] Profile query error/timeout:', err);
         }
@@ -1853,7 +1862,7 @@ export const useApexStore = create<ApexState>((set, get) => ({
         // If missing profile row in Supabase and we have network, create one idempotently
         // IMPORTANT: NEVER send xp, level, coins, total_spots, rarest_find in client upsert!
         // Client modification of those protected stats violates protect_profile_stats_trigger.
-        if (!profile && isValidUuid(userId)) {
+        if (!profile && profileWasAnswered && isValidUuid(userId)) {
           const newProfileRow = {
             id: userId,
             username: derivedUsername,
@@ -1868,12 +1877,7 @@ export const useApexStore = create<ApexState>((set, get) => ({
 
         // Determine if this account is an established existing active profile
         const isExistingActiveUser = Boolean(
-          (profile && (
-            (profile.username && !profile.username.startsWith('hunter_') && !profile.username.startsWith('spotter_')) ||
-            (profile.xp && profile.xp > 0) ||
-            (profile.level && profile.level > 1) ||
-            (profile.total_spots && profile.total_spots > 0)
-          )) ||
+          profileLooksEstablished(profile) ||
           (garage && garage.length > 0) ||
           (isCachedSameUser && (cached.totalSpots > 0 || cached.xp > 0)) ||
           getSavedOnboarding()
@@ -2136,7 +2140,7 @@ export const useApexStore = create<ApexState>((set, get) => ({
         }
       } catch (e) {}
 
-      await registerOrUpdateUser(mergedUser);
+      await registerOrUpdateUser(mergedUser, { syncServer: profileWasAnswered });
       logAuthTransition('PROFILE_LOADED', userId, resolvedEmail);
 
       set({

@@ -43,8 +43,10 @@ const saveRegisteredUsers = (users: UserProfile[]): void => {
 
 /**
  * Register or update a real user profile in the persistent registry.
+ * syncServer false keeps the write on this phone only: used when the server profile could not be read, so a guessed
+ * username never overwrites the real one (D60).
  */
-export const registerOrUpdateUser = async (profile: UserProfile): Promise<void> => {
+export const registerOrUpdateUser = async (profile: UserProfile, opts: { syncServer?: boolean } = {}): Promise<void> => {
   if (!profile.username || !profile.id) return;
   const cleanHandle = normalizeUsername(profile.username);
   const users = getRegisteredUsers();
@@ -65,7 +67,7 @@ export const registerOrUpdateUser = async (profile: UserProfile): Promise<void> 
   saveRegisteredUsers(users);
 
   // Sync to Supabase if valid UUID authenticated user
-  if (isValidUuid(updatedProfile.id)) {
+  if (opts.syncServer !== false && isValidUuid(updatedProfile.id)) {
     try {
       await supabase.from('profiles').upsert([{
         id: updatedProfile.id,

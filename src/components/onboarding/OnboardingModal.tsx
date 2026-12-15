@@ -41,6 +41,14 @@ import {
   retryPendingAnswers,
   type RpcFn,
 } from '../../features/onboarding/onboardingAnswers';
+import { sessionAlreadyLoaded } from '../../features/auth/sessionRules';
+
+/** Load the session unless sign-in already did: the app's auth listener loads it before sign-in returns (D60). */
+async function loadSessionOnce(uid: string, email: string, provider: string, meta?: Record<string, any>): Promise<void> {
+  const store = useApexStore.getState();
+  if (sessionAlreadyLoaded(store, uid)) return;
+  await store.initializeSession(uid, email, provider, meta);
+}
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -439,7 +447,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
       if (signInData?.user) {
         const u = signInData.user;
         const userEmail = u.email || cleanEmail;
-        await useApexStore.getState().initializeSession(u.id, userEmail, 'email', u.user_metadata);
+        await loadSessionOnce(u.id, userEmail, 'email', u.user_metadata);
 
         if (await isReturningAccount(u, true)) {
           completeExistingUserLogin(u.id);
@@ -516,7 +524,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         const userEmail = u.email || cleanEmail;
         const derivedUsername = userEmail.split('@')[0].replace(/[^a-z0-9_]/gi, '').toLowerCase();
 
-        await useApexStore.getState().initializeSession(u.id, userEmail, 'email', u.user_metadata);
+        await loadSessionOnce(u.id, userEmail, 'email', u.user_metadata);
         setDisplayNameInput(derivedUsername);
         setUsernameInput(derivedUsername);
         advanceStep('profile_setup', u.id, { discoveryEligible: true });
@@ -604,7 +612,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             try {
               const sessionRes = await supabase.auth.getSession().catch(() => null);
               const sessionUser = sessionRes?.data?.session?.user;
-              await useApexStore.getState().initializeSession(gUser.id, userEmail, 'google', {
+              await loadSessionOnce(gUser.id, userEmail, 'google', {
                 ...sessionUser?.user_metadata,
                 full_name: dName,
                 username: uName
@@ -715,7 +723,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
       if (!error && data.user) {
         const u = data.user;
         const realEmail = u.email || emailInput.trim();
-        await useApexStore.getState().initializeSession(u.id, realEmail, 'email', u.user_metadata);
+        await loadSessionOnce(u.id, realEmail, 'email', u.user_metadata);
         if (await isReturningAccount(u, true)) {
           completeExistingUserLogin(u.id);
           return;

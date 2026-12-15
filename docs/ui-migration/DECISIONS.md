@@ -929,6 +929,23 @@ and fix it."
   `apex_apply_revenuecat_event`. Sandbox events also grant Pro for accounts in `revenuecat_sandbox_tester_ids`.
 - The global switch stays off, and referrals are untouched. Empty the list before launch.
 
+### D60 New accounts must not skip onboarding; one session load per sign-in (owner, 2026-12-15: "Yes, both fixes")
+- Found on a Google sign-up (account `d168e77d`, 19:32 IST), from the Supabase request log:
+  - The store gave up on the profile after 4 s. The request reached the server at 5 s.
+  - "No answer" was taken as "no profile", and a username made from the email overwrote the server's `hunter_…`
+    placeholder.
+  - The onboarding's own second session load read that name as a returning user and marked onboarding finished.
+  - Home opened ~50 s after sign-in, and the Pro trial offer opened over it. The test purchase came from that offer.
+- Rules in `src/features/auth/sessionRules.ts`:
+  - A profile counts as "existing" from progress (XP, level, spots), or from a chosen-looking name on an account
+    older than a day.
+  - A timeout or an error is not "no profile": wait up to 10 s more for the same request.
+  - With no answer, create no profile and send no guessed name to the server.
+- Onboarding loads the session only when sign-in hasn't already (`loadSessionOnce`). Supabase waits for the app's
+  auth listener before sign-in returns, so the second load was pure delay.
+- The store part is a protected edit: `docs/ui-migration/proposals/PROTECTED_D60_session.md`.
+- Not explained yet: requests leaving the phone 5–12 s late. That needs a phone log of a fresh sign-up.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
