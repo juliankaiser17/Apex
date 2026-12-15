@@ -14,9 +14,12 @@ import type { FeedPost } from '../../types/apex';
 import { fetchFriendIds } from '../friends/friendsData';
 
 export const PAGE_SIZE = 20;
+// The author join names its foreign key: posts also reach profiles through post_likes / post_comments, and an
+// unnamed `profiles ( … )` makes the server answer 300 (PGRST201) with no posts. The result key stays `profiles`.
+export const POST_AUTHOR = 'profiles!posts_user_id_fkey ( id, username, avatar_url, level )';
 const COLUMNS = `id, caption, likes_count, comments_count, created_at, media_type, media_url, thumbnail_url,
-  profiles ( id, username, avatar_url, level ), garage ( * )`;
-const LEGACY_COLUMNS = `id, caption, likes_count, comments_count, created_at, profiles ( id, username, avatar_url, level ), garage ( * )`;
+  ${POST_AUTHOR}, garage ( * )`;
+const LEGACY_COLUMNS = `id, caption, likes_count, comments_count, created_at, ${POST_AUTHOR}, garage ( * )`;
 
 export type FeedTab = 'forYou' | 'friends';
 type LoadState = 'idle' | 'loading' | 'error' | 'end';
