@@ -1,6 +1,6 @@
 # Baseline for the UI migration
 
-BASE_COMMIT: `38a462b969ec97dc1f523714874a7e0c9106ac53`
+BASE_COMMIT: `50d90932053af20a34063085081dea3a6eda3142`
 
 **Base moves (owner-approved).** `check:protected` compares every protected file with this commit, so after an approved
 protected change the base moves to that change's commit (together with new checksums), and anything changed after it
@@ -23,6 +23,7 @@ is flagged again.
   `b56af59`.
 - 2026-12-15, D60 sign-in fix (owner: "Guard lifted, go"; `proposals/PROTECTED_D60_session.md`): from `1d05016` to
   `38a462b` (`useApexStore.ts` only).
+- 2026-12-15, owner's Android sync for 1.1.0 / 35 (D60 + feed fix): from `38a462b` to `50d9093` (web assets only).
 
 | Item | Value |
 |---|---|
