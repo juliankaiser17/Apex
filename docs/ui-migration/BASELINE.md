@@ -1,6 +1,6 @@
 # Baseline for the UI migration
 
-BASE_COMMIT: `1d050161fbc2a33b33edf136186f381d3a0a6d4a`
+BASE_COMMIT: `38a462b969ec97dc1f523714874a7e0c9106ac53`
 
 **Base moves (owner-approved).** `check:protected` compares every protected file with this commit, so after an approved
 protected change the base moves to that change's commit (together with new checksums), and anything changed after it
@@ -21,6 +21,8 @@ is flagged again.
   local-notifications): from `3c5eedc` to `7e7bebe` (the manifest now lists 781 files).
 - 2026-12-13, owner's Android sync for the 1.1.0 rebuild ("~1.5 km area" location copy, D56): from `7e7bebe` to
   `b56af59`.
+- 2026-12-15, D60 sign-in fix (owner: "Guard lifted, go"; `proposals/PROTECTED_D60_session.md`): from `1d05016` to
+  `38a462b` (`useApexStore.ts` only).
 
 | Item | Value |
 |---|---|
