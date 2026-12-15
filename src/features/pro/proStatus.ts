@@ -14,6 +14,7 @@ import { isValidUuid, supabase } from '../../lib/supabase';
 import { useApexStore } from '../../store/useApexStore';
 import { isMonetizationEnabled } from '../../ui/flags';
 import { billingLogIn, billingLogOut, restore } from './billing';
+import { CONFIRM_WINDOW_MS, RESTORE_SCREEN_WAIT_MS, confirmDelays, watchUntilPro } from './proConfirm';
 
 /** Trial reminder (Update 1): drop it once the trial is cancelled, converted or Pro ended. Lazy: Android only. */
 const syncReminder = (serverPro: boolean | null) => {
@@ -54,16 +55,42 @@ export async function refreshProStatus(): Promise<ProState> {
   return useProStatus.getState();
 }
 
-/**
- * After a purchase or restore: the webhook usually lands within seconds. Checks a few times; resolves with the last
- * state (the sheet says "being confirmed" if the server has not caught up).
- */
-export async function waitForServerPro(tries = 6, delayMs = 2000): Promise<boolean> {
-  for (let i = 0; i < tries; i++) {
-    if ((await refreshProStatus()).isPro) return true;
-    await new Promise(r => setTimeout(r, delayMs));
+const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
+
+/** The one background check after a purchase or restore (proConfirm.ts). A second request restarts its schedule. */
+let watch: { uid: string; promise: Promise<boolean>; restart: boolean } | null = null;
+
+/** Starts (or restarts) the ~2-minute background check for Pro on the signed-in account. */
+export function watchServerPro(): Promise<boolean> {
+  const uid = signedInId();
+  if (!uid) return Promise.resolve(false);
+  if (watch && watch.uid === uid) {
+    watch.restart = true;
+    return watch.promise;
   }
-  return false;
+  const entry: { uid: string; promise: Promise<boolean>; restart: boolean } = { uid, promise: Promise.resolve(false), restart: false };
+  entry.promise = watchUntilPro(confirmDelays(), {
+    check: async () => (await refreshProStatus()).isPro,
+    sleep,
+    stillValid: () => signedInId() === uid,
+    takeRestart: () => {
+      const r = entry.restart;
+      entry.restart = false;
+      return r;
+    },
+  }).finally(() => {
+    if (watch === entry) watch = null;
+  });
+  watch = entry;
+  return entry.promise;
+}
+
+/**
+ * After a purchase or restore: true as soon as the server has Pro, false if `screenMs` passes first. The background
+ * check keeps going for its full ~2 minutes either way, and Pro shows up on its own when it lands.
+ */
+export async function waitForServerPro(screenMs: number = CONFIRM_WINDOW_MS): Promise<boolean> {
+  return Promise.race([watchServerPro(), sleep(screenMs).then(() => false)]);
 }
 
 export type RestoreOutcome =
@@ -82,7 +109,7 @@ export async function restoreExistingSubscription(): Promise<RestoreOutcome> {
   if (r.kind === 'failed') return { kind: 'failed', message: r.message };
   if (r.kind === 'pending') return { kind: 'failed', message: 'A payment is still pending with Google Play. Try again once it’s confirmed.' };
   if (r.proNow) {
-    const confirmed = await waitForServerPro(5, 1500);
+    const confirmed = await waitForServerPro(RESTORE_SCREEN_WAIT_MS);
     return { kind: 'restored', confirmed };
   }
   const st = await refreshProStatus();

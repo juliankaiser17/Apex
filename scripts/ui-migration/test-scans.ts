@@ -68,7 +68,7 @@ check('out of scans follows a changed server cap (free 3)', outOfScansCopy(quota
 const old = scanCopy(OFF);
 check('copy, tiers off: exactly today\'s strings (30 / 10)',
   old.homeProEntry === '30 scans a day instead of 10' && old.proBenefit === '30 scans a day' && old.proBenefitFree === 'Free: 10 a day' && old.proConfirmed === 'Your 30 scans a day are on.'
-  && old.proNotYet === 'Payment done. It can take a minute before your 30 scans a day show up.'
+  && old.proNotYet === 'Payment done. Google Play is still confirming it. Your 30 scans a day turn on by themselves when it does.'
   && old.settingsProRow(true) === '30 scans a day' && old.settingsProRow(false) === '30 scans a day instead of 10'
   && old.subscriptionActive === '30 scans a day' && old.subscriptionUntil('1 Jan') === 'Active until 1 Jan · 30 scans a day'
   && old.profileActive === 'Active · 30 scans a day' && old.scanLimitButton === 'GET APEX PRO · 30 A DAY', old);

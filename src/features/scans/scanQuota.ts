@@ -130,7 +130,8 @@ export function scanCopy(c: AppConfig): ScanCopy {
     proBenefit: `${pro} scans a day`,
     proBenefitFree: `Free: ${free} a day`,
     proConfirmed: `Your ${pro} scans a day are on.`,
-    proNotYet: `Payment done. It can take a minute before your ${pro} scans a day show up.`,
+    // Shown only after ~2 minutes without the server's confirmation (proConfirm.ts); the check goes on in the background
+    proNotYet: `Payment done. Google Play is still confirming it. Your ${pro} scans a day turn on by themselves when it does.`,
     settingsProRow: isPro => (isPro ? `${pro} scans a day` : `${pro} scans a day instead of ${free}`),
     subscriptionActive: `${pro} scans a day`,
     subscriptionUntil: d => `Active until ${d} · ${pro} scans a day`,

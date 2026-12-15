@@ -946,6 +946,18 @@ and fix it."
 - The store part is a protected edit: `docs/ui-migration/proposals/PROTECTED_D60_session.md`.
 - Not explained yet: requests leaving the phone 5–12 s late. That needs a phone log of a fresh sign-up.
 
+### D61 Pro shows up by itself after a purchase or restore (owner, 2026-12-16: "Fix and build 36")
+- Before: after a purchase the app checked the server for 12 s (7.5 s on restore), then said "Payment done. It can
+  take a minute…" and stopped checking until the app came back to the front.
+- Now: one shared background check runs for ~2 minutes (`src/features/pro/proConfirm.ts`).
+  - Checks at 0, 1.5, 3.5, 5.5, 8.5 and 11.5 s, then slower, ending by 120 s.
+  - A new purchase or restore restarts the schedule; signing out or switching accounts stops it.
+- The paywall shows "Confirming your plan…" for the whole check. Restore screens answer after 15 s; the check goes on.
+- When the server turns Pro on, the Pro status updates and the scan count reloads, with no reopening.
+- "Payment done…" now appears only after ~2 minutes without confirmation, and says Google Play is still confirming.
+- The same day's test purchases were ignored for a different reason: the accounts used weren't on the sandbox tester
+  list (D58). The owner updates the list.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
