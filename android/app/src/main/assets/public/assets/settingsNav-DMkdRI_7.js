@@ -1,0 +1,1 @@
+import{p as e}from"./jsx-runtime-BH_DmqPC.js";import{n as t}from"./useApexStore-Bqn8EKrT.js";var n=e(()=>({section:null}));function r(e){n.setState({section:e??null}),t.getState().setSettingsModalOpen(!0)}function i(){let e=n.getState().section;return e&&n.setState({section:null}),e}export{i as n,n as r,r as t};
