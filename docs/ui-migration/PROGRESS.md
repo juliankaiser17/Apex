@@ -1417,32 +1417,48 @@ Checks:
   - SHA-256 `2e245921…18b9f26a`, built 00:40 IST.
   - Output: the shell's `app/build/outputs/bundle/release/app-release.aab`. Not uploaded.
 
-### Update 1.1.1 in progress: handoff (2026-12-17)
+### Update 1.1.1: state for the owner (2026-12-17, evening)
 Branch `update/1.1.1` from `e37fdc4`. Plan: `C:\Users\DELL\.claude\plans\fuzzy-crafting-axolotl-of-d6aa1b2e-b974-4358-bff7-3f9b234de428.md`.
-Owner's order: 3 → 2 → 1 → 4 (4 may slip to 1.1.2). Test subscriptions are off in production (global switch false,
-tester list empty).
+Owner's order: 3 → 2 → 1 → 4 (4 may slip to 1.1.2). Nothing pushed, applied or deployed.
 
-- **Item 3, purchase safety: DONE** `248deb1`.
-  - `billingUser.ts` + `billing.ts`: RevenueCat must be on the signed-in account before a purchase or restore;
-    a failed log-in is retried.
-  - Tests: `test-billing-user.ts` 11/11, `test:onboarding` all green, types, lint, `check:protected` OK.
-  - **The full e2e was still running at commit time: rerun `npm run test:ui:e2e` first.**
-- **Item 4, Google photo: PART DONE** `d7e4e0f` (wip).
-  - Written: `api/account/import-avatar.js` and the migration `2026-12-17_avatar_imports.sql` + rollback (NOT applied).
-  - To do:
-    - offline test `scripts/ui-migration/test-import-avatar.mjs`, in the style of `test-account-delete.mjs`: wrong
-      host, redirect, too large, wrong type, once only, never overwrites a photo, stored URL passes
-      `apex_avatar_allowed`;
-    - the app call `src/features/profile/importGoogleAvatar.ts`, started in `App.tsx` next to
-      `startDiscoveryAttributionSync()`, which updates the store photo via `updateUserProfile`;
-    - check that `sharp` loads on Vercel in the preview.
-- **Item 2, faster sign-in: NOT STARTED.** Next: add timed `[AuthDiag]` logs (picker → token → listener → profile →
-  garage → onboarding step shown), and write the owner's adb steps:
-  - `adb logcat -c`;
-  - sign up with a new Google account;
-  - `adb logcat -d | findstr AuthDiag`.
-- **Item 1, window 10: NOT STARTED.** Next: `proposals/PROTECTED_WINDOW_10.md` with the make table and the examples
-  (E-Type, early 911, DS, 1990 Corolla, XC60, Golf R, Escalade, Ghost, unknown make). STOP for review; no guard lift.
-  The owner's accuracy test `carnet-test-owner/` doesn't exist yet.
-- **Still owed:** a read-only SQL comparing RevenueCat active subscribers (needs a RevenueCat export or API list from
-  the owner) with `apex_entitlements.is_pro`.
+**Commits are blocked.** At 15:32 the graphify plugin added 3 hooks (`graphify hook-guard …`) to
+`.claude/settings.json`, a guard file. `check:protected` now fails every commit. Not reverted (guard files are the
+owner's). Owner: keep them (then the guard file update and checksums) or move them to `.claude/settings.local.json`.
+Until then the work below is uncommitted.
+
+- **Item 3, purchase safety: DONE**, commit `248deb1`. `billingUser.ts` + `billing.ts`; `test-billing-user.ts` 11/11.
+- **Item 4, Google photo: code DONE, not deployed.**
+  - Committed: `d7e4e0f` (endpoint `api/account/import-avatar.js`, migration `2026-12-17_avatar_imports.sql` +
+    rollback, NOT applied).
+  - Staged, not committed:
+    - app side `src/features/profile/importGoogleAvatar.ts` + `.rules.ts`, started in `App.tsx`; Google accounts
+      without a photo only, after onboarding, once per account per phone;
+    - `scripts/ui-migration/test-import-avatar.ts` (`npm run test:avatar`) 42/42;
+    - one privacy sentence in `public/privacy.html` and `docs/store/PRIVACY_POLICY_DRAFT.md`.
+  - The PostgREST "photo still empty" filter was checked read-only on production: 200 (broken control 400).
+    174 of 178 profiles have no photo.
+  - Owner, in order:
+    1. apply the migration;
+    2. a preview deploy;
+    3. check that `sharp` loads there (it is a devDependency; move it to dependencies if the function can't find it).
+    The endpoint fails (retry_later) until the table exists, so deploy only after the migration.
+- **Item 2, faster sign-in: READY FOR THE PHONE RUN** (uncommitted).
+  - Finding: release builds never wrote `[AuthDiag]` to logcat (Capacitor `loggingBehavior` default "debug"), so the
+    old plan (adb logcat on 36) could not work.
+  - New `src/features/auth/authTimeline.ts` (+ `authTimelineLabel.ts`):
+    - steps, every request to our servers (paths only) and main-thread freezes, for 3 min after the Google tap;
+    - stored on the phone only;
+    - shown by tapping "Apex · Beta" 5× at the bottom of Settings.
+  - Marks in `googleAuthService.ts`, `App.tsx` (auth listener), `OnboardingModal.tsx`.
+  - Test `test-auth-timeline.ts` 14/14, in `test:onboarding`.
+  - Owner steps: `docs/ui-migration/proposals/SIGNIN_TIMING_RUN.md`.
+- **Item 1, window 10: STOPPED FOR REVIEW.** `docs/ui-migration/proposals/PROTECTED_WINDOW_10.md`:
+  - the make table (113 makes);
+  - the worked examples from the cached 140-photo CarNET answers: 20 would become outside cards, 2 were caught by the
+    make check;
+  - questions R1–R6 and the exact protected edits.
+  - No guard lifted. D59 is still to be written into DECISIONS after review.
+- **RevenueCat check:** `docs/ui-migration/queries/revenuecat_vs_entitlements.sql` (read-only; both parts run).
+  - As of 15:50 IST every stored webhook event is SANDBOX and nobody has Pro, so no production purchase has reached
+    the server.
+  - If RevenueCat lists a real active subscriber, part 2 shows where it broke.
