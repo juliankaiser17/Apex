@@ -1,6 +1,6 @@
 # Baseline for the UI migration
 
-BASE_COMMIT: `7cc5c5e27fc4d071db736bb2182e8b1051bbb114`
+BASE_COMMIT: `1d73e4c559f8be3638a3536881d3f48f199d0c59`
 
 **Base moves (owner-approved).** `check:protected` compares every protected file with this commit, so after an approved
 protected change the base moves to that change's commit (together with new checksums), and anything changed after it
@@ -25,6 +25,8 @@ is flagged again.
   `38a462b` (`useApexStore.ts` only).
 - 2026-12-15, owner's Android sync for 1.1.0 / 35 (D60 + feed fix): from `38a462b` to `50d9093` (web assets only).
 - 2026-12-16, owner's Android sync for 1.1.0 / 36 (D61 Pro confirmation): from `50d9093` to `7cc5c5e` (web assets only).
+- 2026-12-17, owner's Android sync for the 1.1.1 / 37 release candidate (purchase safety, sign-in timeline, Google
+  photo app side): from `7cc5c5e` to `1d73e4c` (web assets only).
 
 | Item | Value |
 |---|---|
