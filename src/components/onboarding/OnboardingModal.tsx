@@ -4,6 +4,7 @@ import { User, AtSign, ChevronLeft, MapPin, AlertCircle, Calendar } from 'lucide
 import { useApexStore } from '../../store/useApexStore';
 import { isUsernameTaken } from '../../services/userService';
 import { triggerGoogleSignIn, type AuthDiagnosticInfo } from '../../services/googleAuthService';
+import { markAuth, startAuthTimeline } from '../../features/auth/authTimeline';
 import { sounds } from '../../utils/audio';
 import { SPRING_HEAVY, SPRING_POP, SPRING_SETTLE, GLOW_ORANGE } from '../../utils/animationConfig';
 import confetti from 'canvas-confetti';
@@ -147,6 +148,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
   const themeMode = useThemeMode();
   const errorColor = themeMode === 'dark' ? '#e0909e' : '#b3261e';
   const [step, setStep] = useState<OnboardingStep>('auth');
+  // 1.1.1 item 2: when each onboarding step (or Home, once closed) is actually on screen, for the sign-in timeline
+  useEffect(() => {
+    const what = isOpen ? `step ${step}` : 'closed (Home)';
+    const id = requestAnimationFrame(() => markAuth(`Onboarding on screen: ${what}`));
+    return () => cancelAnimationFrame(id);
+  }, [step, isOpen]);
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const isNewAccountRef = useRef(false);
   const celebrationDoneRef = useRef(false);
@@ -591,6 +598,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     setIsAuthLoading(true);
     setAuthError('');
     setAuthDiag(null);
+    startAuthTimeline('tap Continue with Google');
 
     try {
       console.log('[AuthDiag:Google] Triggering Google Sign-In flow from OnboardingModal...');
@@ -610,13 +618,16 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             const uName = (gUser.name || userEmail.split('@')[0]).replace(/[^a-z0-9_]/gi, '').toLowerCase() || '';
 
             try {
+              markAuth('Onboarding: getSession start');
               const sessionRes = await supabase.auth.getSession().catch(() => null);
               const sessionUser = sessionRes?.data?.session?.user;
+              markAuth('Onboarding: loadSessionOnce start');
               await loadSessionOnce(gUser.id, userEmail, 'google', {
                 ...sessionUser?.user_metadata,
                 full_name: dName,
                 username: uName
               });
+              markAuth('Onboarding: loadSessionOnce done');
 
               const returning = await isReturningAccount(
                 {
@@ -626,6 +637,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
                 },
                 false,
               );
+              markAuth(`Onboarding: returning account = ${returning}`);
               if (returning) {
                 console.log('[AuthDiag:Google] 9a. Existing account detected. Dismissing onboarding...');
                 completeExistingUserLogin(gUser.id);

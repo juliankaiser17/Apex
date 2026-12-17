@@ -83,6 +83,7 @@ import RestrictionNotice from './features/moderation/RestrictionNotice';
 import TermsGateHost from './features/legal/termsGate';
 import { huntsEnabled } from './features/hunts/huntsFlag';
 import { startGoogleAvatarImport } from './features/profile/importGoogleAvatar';
+import { markAuth } from './features/auth/authTimeline';
 
 // The "AUTH: …" debug badge exists only in dev builds: release builds do not contain its code at all (it also
 // returns null outside dev). Owner request 2026-11-20.
@@ -200,16 +201,19 @@ export const App: React.FC = () => {
     // ─── PHASE 7: SINGLE APPLICATION-LEVEL AUTH LISTENER ───
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       logAuthTransition(event as any, session?.user?.id, session?.user?.email);
+      markAuth(`App listener: ${event}`);
 
       if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
         if (session?.user && isValidUuid(session.user.id)) {
           const provider = session.user.app_metadata?.provider || (session.user.email?.includes('gmail') ? 'google' : 'email');
+          markAuth('App listener: initializeSession start');
           await useApexStore.getState().initializeSession(
-            session.user.id, 
-            session.user.email, 
-            provider, 
+            session.user.id,
+            session.user.email,
+            provider,
             session.user.user_metadata
           );
+          markAuth('App listener: initializeSession done');
           if (typeof window !== 'undefined' && window.location.hash && window.location.hash.includes('access_token=')) {
             window.history.replaceState(null, '', window.location.pathname);
           }

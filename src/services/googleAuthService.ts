@@ -11,6 +11,7 @@
 import { GoogleSignIn } from '@capawesome/capacitor-google-sign-in';
 import { Capacitor } from '@capacitor/core';
 import { supabase, isValidUuid, OAUTH_REDIRECT_URL } from '../lib/supabase';
+import { markAuth } from '../features/auth/authTimeline';
 
 export interface GoogleUserData {
   id: string;
@@ -142,10 +143,14 @@ export async function triggerGoogleSignIn(
   if (Capacitor.isNativePlatform()) {
     console.log('[AuthDiag:Google] Native platform detected. Opening in-app Credential Manager dialog...');
     try {
+      markAuth('Google: plugin init start');
       await ensureNativeGoogleInitialized(clientId);
+      markAuth('Google: plugin ready');
 
       console.log('[AuthDiag:Google] 3. Calling GoogleSignIn.signIn(). Awaiting account selection...');
+      markAuth('Google: account picker opened');
       const result = await GoogleSignIn.signIn();
+      markAuth(`Google: account picker returned (${result?.idToken ? 'token' : 'no token'})`);
 
       if (!result) {
         console.log('[AuthDiag:Google] Account picker returned null (user cancelled).');
@@ -180,11 +185,13 @@ export async function triggerGoogleSignIn(
       if (result.idToken) {
         console.log('[AuthDiag:Google] 5. Exchanging Google ID token with Supabase auth...');
         try {
+          markAuth('Supabase: signInWithIdToken start');
           const { data: supabaseSession, error: supabaseError } = await supabase.auth.signInWithIdToken({
             provider: 'google',
             token: result.idToken,
             access_token: result.accessToken || undefined
           });
+          markAuth(`Supabase: signInWithIdToken returned (${supabaseError ? 'error' : 'ok'})`);
 
           if (supabaseError || !supabaseSession?.user) {
             console.error('[AuthDiag:Google] Supabase signInWithIdToken error:', supabaseError?.message);

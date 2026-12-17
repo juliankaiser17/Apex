@@ -4,7 +4,8 @@
  * 106 / 24 / 60 px. Back, Escape and Android back close it (overlayStack). Content cross-fades in over 150 ms
  * (4B "screen and tab changes"). Shown instead of the old ProfileSettingsModal only when NEW_UI is on (App.tsx).
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { readAuthTimeline } from '../auth/authTimeline';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft } from 'lucide-react';
@@ -42,6 +43,17 @@ function SettingsLayer({ onClose }: { onClose: () => void }) {
     });
     return () => cancelAnimationFrame(r);
   }, []);
+  // 1.1.1 item 2: 5 taps on the footer show the last sign-in timeline (hidden diagnostics, nothing leaves the phone)
+  const taps = useRef<number[]>([]);
+  const [timeline, setTimeline] = useState<string | null>(null);
+  const tapFooter = () => {
+    const now = Date.now();
+    taps.current = [...taps.current.filter(x => now - x < 3000), now];
+    if (taps.current.length >= 5) {
+      taps.current = [];
+      setTimeline(v => (v === null ? readAuthTimeline() : null));
+    }
+  };
 
   return (
     <UiRoot style={{ position: 'fixed', inset: 0, zIndex: 60 }}>
@@ -90,9 +102,23 @@ function SettingsLayer({ onClose }: { onClose: () => void }) {
             <section data-settings-section="admin">
               <AdminSection />
             </section>
-            <div className="ui-caps" style={{ textAlign: 'center', fontSize: 9, marginTop: 28 }}>
+            <div className="ui-caps" data-testid="settings-footer" onClick={tapFooter} style={{ textAlign: 'center', fontSize: 9, marginTop: 28 }}>
               {t.footer}
             </div>
+            {timeline !== null && (
+              <div data-testid="auth-timeline" style={{ marginTop: 16 }}>
+                <pre style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'inherit', fontSize: 11, lineHeight: 1.45, userSelect: 'text' }}>
+                  {timeline}
+                </pre>
+                <button
+                  type="button"
+                  onClick={() => void navigator.clipboard?.writeText(timeline).catch(() => {})}
+                  style={{ marginTop: 10, fontSize: 12, padding: '8px 12px', border: '1px solid var(--line, #ddd)', borderRadius: 8, background: 'transparent', color: 'inherit' }}
+                >
+                  Copy
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </motion.div>
