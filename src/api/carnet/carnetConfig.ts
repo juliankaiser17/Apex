@@ -9,6 +9,10 @@ export interface CarnetConfig {
   maxWaitMs: number;
   timeoutMs: number;
   spacingMs: number;
+  /** Window 10 (D59, planned for 1.1.2): CarNET cards for cars outside the catalogue. Off unless CARNET_OUTSIDE_ENABLED=true. */
+  outsideEnabled: boolean;
+  /** Oldest app build that shows outside cards correctly: 38 = 1.1.2, the build that ships window 10's app changes. */
+  outsideMinAppBuild: number;
 }
 
 const num = (v: string | undefined, def: number, min: number, max: number) => {
@@ -27,6 +31,8 @@ export function carnetConfig(env: Record<string, string | undefined> = process.e
     maxWaitMs: Math.floor(num(env.CARNET_MAX_WAIT_MS, 1500, 0, 10000)),
     timeoutMs: Math.floor(num(env.CARNET_TIMEOUT_MS, 2500, 500, 10000)),
     spacingMs: Math.floor(num(env.CARNET_SPACING_MS, 1100, 1000, 5000)),
+    outsideEnabled: String(env.CARNET_OUTSIDE_ENABLED ?? '').trim().toLowerCase() === 'true',
+    outsideMinAppBuild: Math.floor(num(env.CARNET_OUTSIDE_MIN_APP_BUILD, 38, 0, 1e9)),
   };
 }
 

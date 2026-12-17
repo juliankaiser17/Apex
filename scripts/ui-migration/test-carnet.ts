@@ -30,6 +30,9 @@ const def = carnetConfig({});
 check(!def.enabled && def.minAppBuild === 33 && def.minProbability === 0.85 && def.dailyLimit === 100 && def.resetUtcHour === 0
   && def.maxWaitMs === 1500 && def.timeoutMs === 2500 && def.spacingMs === 1100, 'defaults: off, 33, 0.85, 100/day, UTC 0, 1.5 s wait, 2.5 s timeout');
 check(carnetConfig({ CARNET_ENABLED: 'TRUE ' }).enabled && !carnetConfig({ CARNET_ENABLED: '1' }).enabled, 'only "true" turns it on');
+check(!def.outsideEnabled && def.outsideMinAppBuild === 38 && carnetConfig({ CARNET_OUTSIDE_ENABLED: 'true' }).outsideEnabled
+  && carnetConfig({ CARNET_OUTSIDE_MIN_APP_BUILD: '39' }).outsideMinAppBuild === 39,
+  'window 10 (D59): outside cards off by default; gate build 38 (1.1.2), not 37');
 check(carnetConfig({ CARNET_RESET_UTC_HOUR: '30', CARNET_MIN_PROBABILITY: '0.2', CARNET_SPACING_MS: '10' }).resetUtcHour === 23
   && carnetConfig({ CARNET_MIN_PROBABILITY: '0.2' }).minProbability === 0.5 && carnetConfig({ CARNET_SPACING_MS: '10' }).spacingMs === 1000,
   'out-of-range values are clamped (hour 0-23, probability >= 0.5, spacing >= 1 s)');

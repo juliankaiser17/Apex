@@ -173,8 +173,9 @@ already passes status, year and image hash.
 
 **Not protected** (normal commits):
 - `src/api/carnet/*`:
-  - `CARNET_OUTSIDE_ENABLED` (default false);
-  - `CARNET_OUTSIDE_MIN_APP_BUILD` = **37** (1.1.1);
+  - `CARNET_OUTSIDE_ENABLED` (default false) and `CARNET_OUTSIDE_MIN_APP_BUILD` = **38** (1.1.2). Both are already
+    in `carnetConfig.ts` (2026-12-17; nothing reads them yet). Window 10 moved to 1.1.2 / 38 on the owner's
+    decision, because 1.1.1 / 37 ships without it;
   - the `outside` candidate in `tryCarnet`;
   - `mergeOutside`.
 - `RelicCard.tsx`: the card back reads "CarNET · Not a catalogue card".
@@ -190,6 +191,6 @@ already passes status, year and image hash.
    1. migration;
    2. preview deploy and smoke test;
    3. promote with the switches off;
-   4. AAB 37;
+   4. AAB 38 (1.1.2);
    5. `CARNET_ENABLED`, then `CARNET_OUTSIDE_ENABLED`;
    6. watch the weekly views.
