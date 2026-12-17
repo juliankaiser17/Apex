@@ -1434,8 +1434,24 @@ Owner's order: 3 → 2 → 1 → 4 (4 may slip to 1.1.2). Nothing pushed, applie
   - e2e 93/94, with the map sheet passing alone.
 - `npm run build:release` OK: the bundle check and the release config check pass; 71 JS files; every 1.1.1 string is
   present.
-- Next: the owner's Capacitor Android sync; then the sync and re-protect commits (`--no-verify` on the owner's OK);
-  then `versionCode 37` / `versionName "1.1.1"` in the shell; then `bundleRelease` and the AAB checks.
+- Done the same day:
+  - the owner's Capacitor Android sync, committed `1d73e4c` with `--no-verify`;
+  - re-protect `cc9f7cd` (`--no-verify`, owner OK; BASE_COMMIT → `1d73e4c`);
+  - GUARD_COMMIT `47226ae` (normal commit);
+  - the shell's `app/build.gradle` set to `versionCode 37` / `versionName "1.1.1"` (backup `.bak-36`).
+- **AAB 1.1.1 / 37**, built 2026-12-17 17:05 IST:
+  `C:\Users\DELL\Downloads\Apex-main\Apex-main\android\app\build\outputs\bundle\release\app-release.aab`,
+  SHA-256 `e4d7608ac465844f5bfb86f0581183fc8a493da974edfca2da43276cf6731115`.
+  - Package and version: `org.juliankaiser.apex` 37 / 1.1.1, target 36.
+  - Signer: the Play upload key `AC:DB:12:C2…1C:9D:03:7A`.
+  - 13 plugins.
+  - Web files: 126 in the AAB = `dist` + `cordova*.js`, all identical.
+  - The release config check passes on the extracted copy.
+  - 1.1.1 strings present: the billing guard, import-avatar with its timeout, the timeline, and the feed join.
+- Owner next:
+  - upload to **Internal testing** first and do the sign-in timing run (`proposals/SIGNIN_TIMING_RUN.md`);
+  - then production;
+  - item 4 goes live only after its migration and an endpoint deploy, and the app call is harmless until then.
 
 Guard files: the graphify plugin added 3 hooks to `.claude/settings.json` at 15:32. On the owner's choice they were
 moved to `.claude/settings.local.json` (git-ignored, this PC only) and `.claude/settings.json` was restored to the
