@@ -33,7 +33,25 @@ function markDone(uid: string): void {
   }
 }
 
+export const IMPORT_TIMEOUT_MS = 15_000;
+
+/**
+ * Fire-and-forget: never throws, never shows anything. Endpoint not deployed yet (404 / 405), offline, timeout or a
+ * server error: nothing happens and nothing is remembered, so the next launch asks again (once per launch).
+ */
 async function importOnce(uid: string): Promise<void> {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), IMPORT_TIMEOUT_MS) : null;
+  try {
+    await importRequest(uid, ctrl?.signal);
+  } catch {
+    /* harmless: asked again next launch */
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function importRequest(uid: string, signal?: AbortSignal): Promise<void> {
   const { data } = await supabase.auth.getSession();
   const session = data?.session;
   if (!session || session.user.id !== uid) return;
@@ -41,6 +59,7 @@ async function importOnce(uid: string): Promise<void> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
     body: '{}',
+    signal,
   });
   if (!r.ok) return;
   const body = (await r.json().catch(() => null)) as { status?: string; avatarUrl?: string } | null;
@@ -61,6 +80,14 @@ export function startGoogleAvatarImport(): void {
   let checking = false;
 
   const check = async () => {
+    try {
+      await decide();
+    } catch {
+      /* harmless: checked again on the next store change or launch */
+    }
+  };
+
+  const decide = async () => {
     const s = useApexStore.getState();
     const uid = s.authStatus === 'AUTHENTICATED' ? s.user?.id ?? null : null;
     if (!uid || asked.has(uid) || timer || checking) return;
@@ -82,7 +109,7 @@ export function startGoogleAvatarImport(): void {
     asked.add(uid);
     timer = setTimeout(() => {
       timer = null;
-      void importOnce(uid).catch(() => {});
+      void importOnce(uid);
     }, IMPORT_DELAY_MS);
   };
 

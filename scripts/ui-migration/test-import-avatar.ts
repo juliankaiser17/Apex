@@ -230,5 +230,18 @@ check('app skips: signed out', !shouldImportGoogleAvatar({ ...base, authenticate
 check('final answers stop the asking; retry_later does not',
   ['imported', 'already', 'has_photo', 'no_picture', 'refused'].every(isFinalImportStatus) && !isFinalImportStatus('retry_later') && !isFinalImportStatus(undefined));
 
+// ── app side stays harmless while the endpoint isn't deployed (owner, 1.1.1): source checks ──
+{
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync('src/features/profile/importGoogleAvatar.ts', 'utf8');
+  const once = app.slice(app.indexOf('async function importOnce('), app.indexOf('async function importRequest('));
+  check('import call never throws (try/catch around the request) and has a timeout',
+    /try \{\s*await importRequest\(uid, ctrl\?\.signal\);\s*\} catch \{/.test(once) && once.includes('ctrl.abort()') && /IMPORT_TIMEOUT_MS = 15_000/.test(app));
+  check('a failed answer (404 / 405 / 5xx) is not remembered: asked again next launch',
+    /if \(!r\.ok\) return;/.test(app) && app.indexOf('if (!r.ok) return;') < app.indexOf('markDone(uid);'));
+  check('the decision step cannot leave an unhandled rejection', /const check = async \(\) => \{\s*try \{\s*await decide\(\);\s*\} catch \{/.test(app));
+  check('nothing is shown to the user (no toast, alert or error UI)', !/toast|alert\(|showError|setError/i.test(app));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
