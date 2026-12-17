@@ -1421,16 +1421,15 @@ Checks:
 Branch `update/1.1.1` from `e37fdc4`. Plan: `C:\Users\DELL\.claude\plans\fuzzy-crafting-axolotl-of-d6aa1b2e-b974-4358-bff7-3f9b234de428.md`.
 Owner's order: 3 → 2 → 1 → 4 (4 may slip to 1.1.2). Nothing pushed, applied or deployed.
 
-**Commits are blocked.** At 15:32 the graphify plugin added 3 hooks (`graphify hook-guard …`) to
-`.claude/settings.json`, a guard file. `check:protected` now fails every commit. Not reverted (guard files are the
-owner's). Owner: keep them (then the guard file update and checksums) or move them to `.claude/settings.local.json`.
-Until then the work below is uncommitted.
+Guard files: the graphify plugin added 3 hooks to `.claude/settings.json` at 15:32. On the owner's choice they were
+moved to `.claude/settings.local.json` (git-ignored, this PC only) and `.claude/settings.json` was restored to the
+committed version. `check:protected` OK.
 
 - **Item 3, purchase safety: DONE**, commit `248deb1`. `billingUser.ts` + `billing.ts`; `test-billing-user.ts` 11/11.
 - **Item 4, Google photo: code DONE, not deployed.**
   - Committed: `d7e4e0f` (endpoint `api/account/import-avatar.js`, migration `2026-12-17_avatar_imports.sql` +
     rollback, NOT applied).
-  - Staged, not committed:
+  - Committed `27b6488`:
     - app side `src/features/profile/importGoogleAvatar.ts` + `.rules.ts`, started in `App.tsx`; Google accounts
       without a photo only, after onboarding, once per account per phone;
     - `scripts/ui-migration/test-import-avatar.ts` (`npm run test:avatar`) 42/42;
@@ -1442,7 +1441,8 @@ Until then the work below is uncommitted.
     2. a preview deploy;
     3. check that `sharp` loads there (it is a devDependency; move it to dependencies if the function can't find it).
     The endpoint fails (retry_later) until the table exists, so deploy only after the migration.
-- **Item 2, faster sign-in: READY FOR THE PHONE RUN** (uncommitted).
+- **Item 2, faster sign-in: READY FOR THE PHONE RUN**, commit `91cf3e5`. Checked in the dev preview: hidden until 5 taps; a request logged as
+  path only; a 1 s busy loop logged as "frozen 947 ms". Full e2e 91/94; the 3 failures pass alone.
   - Finding: release builds never wrote `[AuthDiag]` to logcat (Capacitor `loggingBehavior` default "debug"), so the
     old plan (adb logcat on 36) could not work.
   - New `src/features/auth/authTimeline.ts` (+ `authTimelineLabel.ts`):
