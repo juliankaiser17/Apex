@@ -56,6 +56,7 @@
     "react-dom": "^19.2.7",
     "react-image-crop": "^11.1.2",
     "react-leaflet": "^5.0.0",
+    "sharp": "^0.35.4",
     "tailwind-merge": "^3.6.0",
     "zustand": "^5.0.14"
   },
@@ -72,7 +73,6 @@
     "esbuild": "^0.27.0",
     "oxlint": "^1.71.0",
     "playwright": "^1.63.0",
-    "sharp": "^0.35.4",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.2",
     "vite": "^8.1.1"
