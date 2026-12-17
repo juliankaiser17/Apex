@@ -1421,6 +1421,22 @@ Checks:
 Branch `update/1.1.1` from `e37fdc4`. Plan: `C:\Users\DELL\.claude\plans\fuzzy-crafting-axolotl-of-d6aa1b2e-b974-4358-bff7-3f9b234de428.md`.
 Owner's order: 3 → 2 → 1 → 4 (4 may slip to 1.1.2). Nothing pushed, applied or deployed.
 
+**Release candidate 1.1.1 / 37 (owner, 2026-12-17):**
+- Contents: items 3, 2 (the timeline) and 4 (app side).
+- **Window 10 (D59) moves to 1.1.2 / 38.** `CARNET_OUTSIDE_MIN_APP_BUILD` defaults to 38 and `CARNET_OUTSIDE_ENABLED`
+  to false (`carnetConfig.ts`, `aa9f3b8`).
+- `sharp` is now a production dependency (`cab66f9`).
+- The Google photo call stays silent while the endpoint isn't deployed (`8475425`).
+- Checks on `8475425`:
+  - test:onboarding, scans, rank, feed and avatar all pass;
+  - type check, lint and `check:protected` OK;
+  - scanner 12/15 (the same 3 baseline failures);
+  - e2e 93/94, with the map sheet passing alone.
+- `npm run build:release` OK: the bundle check and the release config check pass; 71 JS files; every 1.1.1 string is
+  present.
+- Next: the owner's Capacitor Android sync; then the sync and re-protect commits (`--no-verify` on the owner's OK);
+  then `versionCode 37` / `versionName "1.1.1"` in the shell; then `bundleRelease` and the AAB checks.
+
 Guard files: the graphify plugin added 3 hooks to `.claude/settings.json` at 15:32. On the owner's choice they were
 moved to `.claude/settings.local.json` (git-ignored, this PC only) and `.claude/settings.json` was restored to the
 committed version. `check:protected` OK.
