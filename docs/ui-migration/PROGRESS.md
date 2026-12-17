@@ -1416,3 +1416,33 @@ Checks:
   - D60, the feed fix and D61 all present in the bundle.
   - SHA-256 `2e245921…18b9f26a`, built 00:40 IST.
   - Output: the shell's `app/build/outputs/bundle/release/app-release.aab`. Not uploaded.
+
+### Update 1.1.1 in progress: handoff (2026-12-17)
+Branch `update/1.1.1` from `e37fdc4`. Plan: `C:\Users\DELL\.claude\plans\fuzzy-crafting-axolotl-of-d6aa1b2e-b974-4358-bff7-3f9b234de428.md`.
+Owner's order: 3 → 2 → 1 → 4 (4 may slip to 1.1.2). Test subscriptions are off in production (global switch false,
+tester list empty).
+
+- **Item 3, purchase safety: DONE** `248deb1`.
+  - `billingUser.ts` + `billing.ts`: RevenueCat must be on the signed-in account before a purchase or restore;
+    a failed log-in is retried.
+  - Tests: `test-billing-user.ts` 11/11, `test:onboarding` all green, types, lint, `check:protected` OK.
+  - **The full e2e was still running at commit time: rerun `npm run test:ui:e2e` first.**
+- **Item 4, Google photo: PART DONE** `d7e4e0f` (wip).
+  - Written: `api/account/import-avatar.js` and the migration `2026-12-17_avatar_imports.sql` + rollback (NOT applied).
+  - To do:
+    - offline test `scripts/ui-migration/test-import-avatar.mjs`, in the style of `test-account-delete.mjs`: wrong
+      host, redirect, too large, wrong type, once only, never overwrites a photo, stored URL passes
+      `apex_avatar_allowed`;
+    - the app call `src/features/profile/importGoogleAvatar.ts`, started in `App.tsx` next to
+      `startDiscoveryAttributionSync()`, which updates the store photo via `updateUserProfile`;
+    - check that `sharp` loads on Vercel in the preview.
+- **Item 2, faster sign-in: NOT STARTED.** Next: add timed `[AuthDiag]` logs (picker → token → listener → profile →
+  garage → onboarding step shown), and write the owner's adb steps:
+  - `adb logcat -c`;
+  - sign up with a new Google account;
+  - `adb logcat -d | findstr AuthDiag`.
+- **Item 1, window 10: NOT STARTED.** Next: `proposals/PROTECTED_WINDOW_10.md` with the make table and the examples
+  (E-Type, early 911, DS, 1990 Corolla, XC60, Golf R, Escalade, Ghost, unknown make). STOP for review; no guard lift.
+  The owner's accuracy test `carnet-test-owner/` doesn't exist yet.
+- **Still owed:** a read-only SQL comparing RevenueCat active subscribers (needs a RevenueCat export or API list from
+  the owner) with `apex_entitlements.is_pro`.
