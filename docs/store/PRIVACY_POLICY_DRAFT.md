@@ -22,7 +22,8 @@ messages with other spotters.
 ## 2. What we collect
 **When you create an account**
 - Your e-mail address and a sign-in ID (from e-mail sign-up or Google Sign-In). With Google Sign-In we also receive
-  your name and profile photo from Google.
+  your name and profile photo from Google. If you have no profile photo, we copy that Google photo once into Apex’s own
+  storage and show it as your profile photo; you can change it any time in Edit profile.
 - What you choose to add: username, display name, profile photo, bio, driver title, dream car, city and country.
 
 **When you scan a car**

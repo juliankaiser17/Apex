@@ -82,6 +82,7 @@ import OutOfScansHost from './features/scans/OutOfScansHost';
 import RestrictionNotice from './features/moderation/RestrictionNotice';
 import TermsGateHost from './features/legal/termsGate';
 import { huntsEnabled } from './features/hunts/huntsFlag';
+import { startGoogleAvatarImport } from './features/profile/importGoogleAvatar';
 
 // The "AUTH: …" debug badge exists only in dev builds: release builds do not contain its code at all (it also
 // returns null outside dev). Owner request 2026-11-20.
@@ -112,6 +113,8 @@ export const App: React.FC = () => {
     startRankSync();
     // Onboarding acquisition attribution: syncs guest / offline selections once authenticated and cleans interrupted checkpoints on sign-out.
     startDiscoveryAttributionSync();
+    // 1.1.1 item 4 (OQ-27): a Google account without a photo gets its Google photo copied once, after onboarding.
+    startGoogleAvatarImport();
     // Part C (D29): Play install referrer read once; attached to the account at sign-in (server decides).
     if (isMonetizationEnabled()) startReferralSync();
     // D37: Android back steps back through tabs and asks for a second press on Home before leaving the app.
