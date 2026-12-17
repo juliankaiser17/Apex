@@ -15,6 +15,7 @@ import { Capacitor } from '@capacitor/core';
 import { isMonetizationEnabled } from '../../ui/flags';
 import type { TrialPeriod } from '../onboarding/flow';
 import { PRO_ENTITLEMENT_ID } from './proEntitlement';
+import { BILLING_ACCOUNT_NOT_READY, BILLING_SIGN_IN_FIRST, ensureRcUser } from './billingUser';
 
 export type ProPackage = {
   id: string;
@@ -77,6 +78,9 @@ type RcModule = typeof import('@revenuecat/purchases-capacitor');
 // bug on device, 2026-11-26). It is always wrapped in a plain object.
 type RcHandle = { P: RcModule['Purchases'] };
 let rcPromise: Promise<RcHandle> | null = null;
+/** The signed-in Supabase account RevenueCat should use (set by billingLogIn / billingLogOut). */
+let wantUser: string | null = null;
+/** The account RevenueCat confirmed (set only after a successful log-in, so a failed one is retried). */
 let rcUser: string | null = null;
 
 function rc(): Promise<RcHandle> {
@@ -84,7 +88,7 @@ function rc(): Promise<RcHandle> {
     rcPromise = import('@revenuecat/purchases-capacitor').then(async m => {
       // DEBUG logs go to Logcat (tag "[Purchases]") so store problems can be read from a connected phone
       await m.Purchases.setLogLevel({ level: 'DEBUG' as never }).catch(() => {});
-      await m.Purchases.configure({ apiKey: rcKey(), appUserID: rcUser ?? undefined });
+      await m.Purchases.configure({ apiKey: rcKey(), appUserID: wantUser ?? undefined });
       return { P: m.Purchases };
     });
     rcPromise.catch(() => {
@@ -96,17 +100,28 @@ function rc(): Promise<RcHandle> {
 
 /** Called when the signed-in Supabase user changes (proStatus.ts). Never with a guest id. */
 export async function billingLogIn(userId: string): Promise<void> {
-  if (!hasRevenueCatSdkConfig() || rcUser === userId) return;
-  rcUser = userId;
+  if (!hasRevenueCatSdkConfig()) return;
+  wantUser = userId;
+  if (rcUser === userId) return;
   try {
     const { P: p } = await rc();
-    await p.logIn({ appUserID: userId });
+    if ((await ensureRcUser(p, userId)) && wantUser === userId) rcUser = userId;
   } catch {
-    /* retried on the next sign-in / paywall open */
+    /* not confirmed: purchase() and restore() check again first (item 3, 1.1.1) */
   }
 }
 
+/** Before a purchase or restore: RevenueCat must be on the signed-in account, logging in again if needed. */
+async function ensureBillingUser(p: RcHandle['P']): Promise<{ ok: true } | { ok: false; message: string }> {
+  const uid = wantUser;
+  if (!uid) return { ok: false, message: BILLING_SIGN_IN_FIRST };
+  if (!(await ensureRcUser(p, uid)) || wantUser !== uid) return { ok: false, message: BILLING_ACCOUNT_NOT_READY };
+  rcUser = uid;
+  return { ok: true };
+}
+
 export async function billingLogOut(): Promise<void> {
+  wantUser = null;
   if (!hasRevenueCatSdkConfig() || rcUser === null) return;
   rcUser = null;
   try {
@@ -195,6 +210,8 @@ export async function purchase(pkg: ProPackage): Promise<PurchaseOutcome> {
   if (!usesRevenueCat()) return { kind: 'failed', message: 'Purchases aren’t available in this build.' };
   try {
     const { P: p } = await rc();
+    const who = await ensureBillingUser(p);
+    if (!who.ok) return { kind: 'failed', message: who.message };
     const { current } = await p.getOfferings();
     const aPackage = current?.availablePackages.find(x => x.identifier === pkg.id);
     if (!aPackage) return { kind: 'failed', message: 'This plan isn’t available right now.' };
@@ -209,6 +226,8 @@ export async function restore(): Promise<PurchaseOutcome> {
   if (!hasRevenueCatSdkConfig()) return { kind: 'failed', message: 'Purchases aren’t available in this build.' };
   try {
     const { P: p } = await rc();
+    const who = await ensureBillingUser(p);
+    if (!who.ok) return { kind: 'failed', message: who.message };
     const { customerInfo } = await p.restorePurchases();
     return { kind: 'success', proNow: Boolean(customerInfo.entitlements.active[PRO_ENTITLEMENT_ID]) };
   } catch (err) {
