@@ -1,0 +1,39 @@
+/* Looks (DECISIONS D62): the frame around the generated art (art/looks.generated.css). Every look animates only
+   transform and opacity. Rest pose (no animation at all): feeds and lists (.lk-still), reduced motion (OS or the app's
+   own setting). Paused off-screen, in the background and while the Scanner is open (usePauseOffscreen). */
+
+/* avatar decoration: the wrapper keeps the avatar's own size, the art overflows around it */
+.lk-av { position: relative; display: inline-flex; flex: none; vertical-align: middle; }
+.lk-av > .ui-avatar, .lk-hole { position: relative; z-index: 1; }
+.lk-hole { display: block; width: 100%; height: 100%; transform-origin: 50% 50%; }
+.lk-hole > * { width: 100%; height: 100%; }
+.lk-stage { position: absolute; pointer-events: none; overflow: visible; }
+.lk-stage.lk-back { z-index: 0; }
+.lk-stage.lk-front { z-index: 2; }
+.lk-sc { position: absolute; left: 0; top: 0; width: 180px; height: 180px; transform-origin: 0 0; }
+.lk-f .fx-root { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+
+/* light theme: the Pro set was drawn for a dark page. On the light profile, white smoke turns grey and Premiere (a
+   night scene: spotlights, bulbs) gets a soft dark halo so it reads. Banners carry their own scene and are untouched. */
+:root:not([data-theme='dark']) .lk-stage .puff { background: radial-gradient(circle, rgba(120,122,132,.55) 0, rgba(140,142,150,.25) 42%, rgba(140,142,150,0) 70%); }
+:root:not([data-theme='dark']) .lk-stage .smoke { background: radial-gradient(circle, rgba(118,120,130,.5) 0, rgba(140,142,150,.22) 45%, rgba(140,142,150,0) 70%); }
+:root:not([data-theme='dark']) .lk-av[data-look='premiere'] .lk-back::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle closest-side, #101018 0, #101018 88%, rgba(16,16,24,0) 100%);
+}
+
+/* banner: the 390-wide art scaled to cover its box, centred */
+.lk-banner { position: absolute; inset: 0; overflow: hidden; }
+.lk-bi { position: absolute; left: 0; top: 0; width: 390px; transform-origin: 0 0; overflow: hidden; }
+.lk-p .lk-bi { height: 220px; background: #09090b; }
+.lk-f .lk-bi { height: 200px; }
+.lk-f .lk-bi.bn-in { background: var(--cover, #f3f3f1); }
+
+/* rest pose */
+.lk-still .lk *, .lk-still.lk *, .lk.lk-still * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .lk, .lk * { animation: none !important; }
+}
+.apex-ui[data-reduce-motion='true'] .lk,
+.apex-ui[data-reduce-motion='true'] .lk * { animation: none !important; }
+[data-paused='true'] .lk *, .lk[data-paused='true'] * { animation-play-state: paused !important; }

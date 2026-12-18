@@ -1,0 +1,51 @@
+/* Apex animated avatar effects + profile banners: preview styles. D49: line art, no glow, no gradient.
+   Every animation moves only transform or opacity, so it runs on the compositor. */
+.dark { --av: #2b2b2b; --cover: #1c1c1c; --hair: rgba(255,255,255,.14); color: #f5f5f5; background: #111111; }
+
+/* ---------- avatar effects ---------- */
+.fx-root { position: relative; flex: none; color: inherit; }
+.fx-av { position: absolute; inset: 15%; border-radius: 50%; background: var(--av, #e8e8e5); display: flex; align-items: center; justify-content: center; font-weight: 700; overflow: hidden; }
+.fx-l { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.spin { animation: fx-spin var(--d, 8s) linear infinite; }
+.rev { animation-direction: reverse; }
+@keyframes fx-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.breathe { animation: fx-breathe 1.6s cubic-bezier(.45,0,.55,1) infinite alternate; }
+@keyframes fx-breathe { from { transform: scale(1); } to { transform: scale(.93); } }
+.sonar { opacity: 0; animation: fx-sonar 2.8s cubic-bezier(.2,.6,.3,1) infinite; }
+.sonar.d2 { animation-delay: 1.4s; }
+@keyframes fx-sonar { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.24); opacity: 0; } }
+.needle { transform: rotate(-135deg); animation: fx-needle 3.6s cubic-bezier(.45,0,.55,1) infinite; }
+@keyframes fx-needle {
+  0%, 8% { transform: rotate(-135deg); } 45% { transform: rotate(112deg); } 53% { transform: rotate(100deg); }
+  60% { transform: rotate(112deg); } 100% { transform: rotate(-135deg); }
+}
+
+/* ---------- banners (inner box is always 390 x 200, scaled to fit) ---------- */
+.bn-root { position: relative; overflow: hidden; flex: none; color: inherit; }
+.bn-in { position: absolute; left: 0; top: 0; width: 390px; height: 200px; transform-origin: 0 0; background: var(--cover, #f3f3f1); overflow: hidden; }
+.bn-l { position: absolute; left: 0; top: 0; width: 390px; height: 200px; overflow: visible; }
+.strip { position: absolute; left: 0; top: 0; width: 780px; height: 200px; animation: fx-slide var(--d, 3s) linear infinite; }
+@keyframes fx-slide { from { transform: translateX(0); } to { transform: translateX(-390px); } }
+.light { position: absolute; top: 85px; width: 30px; height: 30px; border-radius: 50%; background: currentColor; opacity: 1; animation: 6s linear infinite; }
+.l1 { animation-name: fx-l1; } .l2 { animation-name: fx-l2; } .l3 { animation-name: fx-l3; } .l4 { animation-name: fx-l4; } .l5 { animation-name: fx-l5; }
+@keyframes fx-l1 { 0%, 9.9% { opacity: 0; } 10%, 59.9% { opacity: 1; } 60%, 100% { opacity: 0; } }
+@keyframes fx-l2 { 0%, 19.9% { opacity: 0; } 20%, 59.9% { opacity: 1; } 60%, 100% { opacity: 0; } }
+@keyframes fx-l3 { 0%, 29.9% { opacity: 0; } 30%, 59.9% { opacity: 1; } 60%, 100% { opacity: 0; } }
+@keyframes fx-l4 { 0%, 39.9% { opacity: 0; } 40%, 59.9% { opacity: 1; } 60%, 100% { opacity: 0; } }
+@keyframes fx-l5 { 0%, 49.9% { opacity: 0; } 50%, 59.9% { opacity: 1; } 60%, 100% { opacity: 0; } }
+/* circuit: two eased translations a quarter-cycle apart trace the oval (both composited) */
+.ox { position: absolute; left: 45px; top: 100px; transform: translateX(150px); animation: fx-ox 2.2s cubic-bezier(.37,0,.63,1) infinite alternate; }
+@keyframes fx-ox { from { transform: translateX(0); } to { transform: translateX(300px); } }
+.oy { transform: translateY(-60px); animation: fx-oy 2.2s cubic-bezier(.37,0,.63,1) -1.1s infinite alternate; }
+@keyframes fx-oy { from { transform: translateY(-60px); } to { transform: translateY(60px); } }
+.dot { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: currentColor; }
+/* apex line: the car turns about the racing line's centre */
+.ap { position: absolute; left: 450px; top: 380px; width: 0; height: 0; transform: rotate(240deg); animation: fx-ap 3.2s cubic-bezier(.45,0,.55,1) infinite; }
+.ap i { position: absolute; left: 307.1px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+@keyframes fx-ap { 0% { transform: rotate(208deg); opacity: 0; } 12%, 82% { opacity: 1; } 100% { transform: rotate(266deg); opacity: 0; } }
+.apx { position: absolute; left: 224.3px; top: 154.3px; width: 10px; height: 10px; border-radius: 50%; background: #ffd23f; animation: fx-pulse 1.6s cubic-bezier(.45,0,.55,1) infinite alternate; }
+@keyframes fx-pulse { from { transform: scale(1); } to { transform: scale(1.35); } }
+
+/* ---------- still (feed, leaderboards) and reduced motion: the rest pose ---------- */
+.still *, .rm .fx-root *, .rm .bn-root * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .fx-root *, .bn-root * { animation: none !important; } }

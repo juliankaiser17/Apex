@@ -63,10 +63,16 @@ function TokensDemo() {
 
 /** /dev/ui?screen=<name>: a new screen on its own, over the store's default (guest) state, for screenshots and tests. */
 const SettingsScreen = lazy(() => import('../../features/settings/SettingsScreen'));
+const LooksDemo = lazy(() => import('./LooksDemo').then(m => ({ default: m.LooksDemo })));
 const SCREENS: Record<string, () => JSX.Element> = {
   settings: () => (
     <Suspense fallback={null}>
       <SettingsScreen open onClose={() => {}} />
+    </Suspense>
+  ),
+  looks: () => (
+    <Suspense fallback={null}>
+      <LooksDemo />
     </Suspense>
   ),
 };

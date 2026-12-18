@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Avatar effect</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/01a9fd33744ad9620b87ab747d381613">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="fx-root {{stillClass}}" style="width: {{box}}px; height: {{box}}px; margin: {{margin}}; font-family: Manrope, system-ui, sans-serif">
+  <div class="fx-av" style="font-size: {{fontSize}}px">{{initial}}</div>
+
+  <sc-if value="{{isLap}}" hint-placeholder-val="{{ true }}">
+    <svg class="fx-l" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="47" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="1.5"></circle></svg>
+    <svg class="fx-l spin" style="--d: 8s" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="47" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="40 255.3"></circle></svg>
+  </sc-if>
+
+  <sc-if value="{{isTread}}" hint-placeholder-val="{{ false }}">
+    <svg class="fx-l" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="1.5"></circle></svg>
+    <svg class="fx-l spin" style="--d: 14s" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="7" stroke-dasharray="5 8.61"></circle></svg>
+  </sc-if>
+
+  <sc-if value="{{isCheck}}" hint-placeholder-val="{{ false }}">
+    <svg class="fx-l spin" style="--d: 24s" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="47.5" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="8.29 8.29"></circle>
+      <circle cx="60" cy="60" r="52.5" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="9.163 9.163" stroke-dashoffset="9.163"></circle>
+    </svg>
+  </sc-if>
+
+  <sc-if value="{{isFinder}}" hint-placeholder-val="{{ false }}">
+    <svg class="fx-l breathe" viewBox="0 0 120 120" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 30 V8 H30"></path><path d="M90 8 H112 V30"></path><path d="M112 90 V112 H90"></path><path d="M30 112 H8 V90"></path>
+    </svg>
+  </sc-if>
+
+  <sc-if value="{{isOrbit}}" hint-placeholder-val="{{ false }}">
+    <svg class="fx-l" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5"></circle></svg>
+    <svg class="fx-l spin" style="--d: 5s" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="10" r="4.5" fill="currentColor"></circle></svg>
+  </sc-if>
+
+  <sc-if value="{{isSonar}}" hint-placeholder-val="{{ false }}">
+    <svg class="fx-l" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="2"></circle></svg>
+    <svg class="fx-l sonar" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="1.5"></circle></svg>
+    <svg class="fx-l sonar d2" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="1.5"></circle></svg>
+  </sc-if>
+
+  <sc-if value="{{isRedline}}" hint-placeholder-val="{{ false }}">
+    <svg class="fx-l" viewBox="0 0 120 120" aria-hidden="true" stroke-linecap="round">
+      <g stroke="currentColor" stroke-width="2">
+        <line x1="60" y1="5" x2="60" y2="11" transform="rotate(-135 60 60)"></line>
+        <line x1="60" y1="5" x2="60" y2="11" transform="rotate(-112.5 60 60)"></line>
+        <line x1="60" y1="5" x2="60" y2="11" transform="rotate(-90 60 60)"></line>
+        <line x1="60" y1="5" x2="60" y2="11" transform="rotate(-67.5 60 60)"></line>
+        <line x1="60" y1="5" x2="60" y2="11" transform="rotate(-45 60 60)"></line>
+        <line x1="60" y1="5" x2="60" y2="11" transform="rotate(-22.5 60 60)"></line>
+        <line x1="60" y1="5" x2="60" y2="11" transform="rotate(0 60 60)"></line>
+        <line x1="60" y1="5" x2="60" y2="11" transform="rotate(22.5 60 60)"></line>
+        <line x1="60" y1="5" x2="60" y2="11" transform="rotate(45 60 60)"></line>
+        <line x1="60" y1="5" x2="60" y2="11" transform="rotate(67.5 60 60)"></line>
+      </g>
+      <g stroke="#ffd23f" stroke-width="3.5">
+        <line x1="60" y1="5" x2="60" y2="12" transform="rotate(90 60 60)"></line>
+        <line x1="60" y1="5" x2="60" y2="12" transform="rotate(112.5 60 60)"></line>
+        <line x1="60" y1="5" x2="60" y2="12" transform="rotate(135 60 60)"></line>
+      </g>
+    </svg>
+    <svg class="fx-l needle" viewBox="0 0 120 120" aria-hidden="true"><line x1="60" y1="2" x2="60" y2="16" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"></line></svg>
+  </sc-if>
+
+  <sc-if value="{{isPin}}" hint-placeholder-val="{{ false }}">
+    <svg class="fx-l" viewBox="0 0 120 120" aria-hidden="true" fill="none" stroke="#c8a97a" stroke-width="1.5">
+      <circle cx="60" cy="60" r="47"></circle><circle cx="60" cy="60" r="54"></circle>
+    </svg>
+    <svg class="fx-l spin rev" style="--d: 12s" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="#c8a97a" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="34 305.3"></circle></svg>
+    <svg class="fx-l spin" style="--d: 18s" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 9.5 L62.5 13 L60 16.5 L57.5 13 Z" fill="#c8a97a"></path></svg>
+  </sc-if>
+
+  <sc-if value="{{isApex}}" hint-placeholder-val="{{ false }}">
+    <svg class="fx-l spin rev" style="--d: 16s" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="47" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="1 5.15"></circle></svg>
+    <svg class="fx-l spin" style="--d: 10s" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="53" fill="none" stroke="#ffd23f" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="44 67"></circle></svg>
+    <svg class="fx-l" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="53" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="1"></circle></svg>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"fx":{"editor":"enum","options":["lap","tread","check","finder","orbit","sonar","redline","pin","apex"],"default":"lap"},"size":{"editor":"int","default":84,"min":24,"max":160},"still":{"editor":"boolean","default":false},"bleed":{"editor":"boolean","default":false},"initial":{"editor":null,"default":"K"},"$preview":{"width":120,"height":120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const fx = this.props.fx ?? 'lap';
+    const size = this.props.size ?? 84;
+    const box = Math.round(size / 0.7);
+    const pad = Math.round((box - size) / 2);
+    return {
+      box,
+      margin: this.props.bleed ? '-' + pad + 'px' : '0',
+      fontSize: Math.round(size * 0.4),
+      initial: this.props.initial ?? 'K',
+      stillClass: this.props.still ? 'still' : '',
+      isLap: fx === 'lap', isTread: fx === 'tread', isCheck: fx === 'check', isFinder: fx === 'finder',
+      isOrbit: fx === 'orbit', isSonar: fx === 'sonar', isRedline: fx === 'redline', isPin: fx === 'pin', isApex: fx === 'apex',
+    };
+  }
+}
+</script>
+</body>
+</html>
