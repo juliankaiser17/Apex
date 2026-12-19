@@ -21,7 +21,8 @@
     "test:scans": "tsx scripts/ui-migration/test-scans.ts && tsx scripts/ui-migration/test-scan-limit.ts",
     "test:rank": "tsx scripts/ui-migration/test-rank.ts && node scripts/ui-migration/test-rank-points-sql.mjs",
     "test:feed": "tsx scripts/ui-migration/test-feed-query.ts",
-    "test:avatar": "tsx scripts/ui-migration/test-import-avatar.ts"
+    "test:avatar": "tsx scripts/ui-migration/test-import-avatar.ts",
+    "test:looks": "tsx scripts/ui-migration/test-looks.ts && node scripts/ui-migration/test-looks-sql.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",

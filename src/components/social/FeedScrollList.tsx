@@ -26,6 +26,7 @@ import { ModerationModal } from '../moderation/ModerationModal';
 import { THEME } from '../../utils/designTokens';
 import { isNewUiEnabled } from '../../ui/flags';
 import { preloadShareSheet, requestPostShare } from '../../features/share/shareBridge';
+import { LookFx } from '../../features/looks/LookAvatar';
 
 /** D54: "Just now", "12m", "3h", "2d", then "3 Dec" (the store passes the server's ISO time through). */
 export function postTime(at: string | undefined, now: number = Date.now()): string {
@@ -267,11 +268,13 @@ const FeedPostCard = React.memo<FeedPostCardProps>(({
       <div className="flex items-center justify-between px-3 py-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <button onClick={() => onOpenProfile?.(post.user.id, post.user.username)} className="shrink-0 active:scale-95 transition-transform">
-            <img
-              src={avatarSrc(post.user.avatarUrl)}
-              alt={post.user.username}
-              className="w-9 h-9 rounded-full object-cover border border-[var(--apex-line)]"
-            />
+            <LookFx userId={post.user.id} size={36}>
+              <img
+                src={avatarSrc(post.user.avatarUrl)}
+                alt={post.user.username}
+                className="w-9 h-9 rounded-full object-cover border border-[var(--apex-line)]"
+              />
+            </LookFx>
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">

@@ -958,6 +958,31 @@ and fix it."
 - The same day's test purchases were ignored for a different reason: the accounts used weren't on the sandbox tester
   list (D58). The owner updates the list.
 
+### D62 Looks: animated profile banners and avatar decorations (owner, 2026-12-18: "Lock them in"; branch `looks/cosmetics`)
+- **What:** 36 looks, all drawn in code (no photos; photo licence rule).
+  - Free set (D49 line art): 9 avatar effects and 8 banners, each earned through a goal.
+  - Pro set: 10 avatar decorations and 9 banners (retro cars, lit scenes, two cockpit views). Included with Apex Pro
+    while subscribed; no new store products.
+- **Pro set and D49:** the Pro set breaks D49 on purpose (colour, glow-like light, gradients), inside the banner and
+  around the avatar only. The rest of the app stays D49.
+- **Unlocks are checked on the server** (`claim_looks()`): spot count, best rarity, rank, friends, cities. Goals the
+  server could not check were swapped for these. Rank goals unlock only once migration 4c (`rank_points_sync`) is applied.
+- **Cover:** the user picks which car photo is the cover (default: the rarest find). With a banner equipped, tapping
+  the cover flips between banner and photo, on your own and on public profiles. The caption shows on the photo side only.
+- **Monetisation OFF** hides the Pro looks, the PRO tags and the Apex Pro button in the picker. A Pro look someone
+  already wears keeps showing (and stays listed, so it can be taken off).
+- **Motion budget:** only profiles animate (your own, public, and the picker preview). Feeds, rank and friends rows
+  and picker tiles show the still pose. Reduced motion (OS or the app switch) shows the still pose everywhere. Only
+  `transform` and `opacity` animate; off-screen looks pause (`usePauseOffscreen`). A look counts as one moving item.
+- **Banner fit:** the art fits the cover's width, sits at the bottom and the strip above takes the colour at the art's
+  top edge, so nothing at the sides is cut on a 390×265 cover.
+- **Server:** `profiles.equipped_banner`, `equipped_avatar_fx`, `cover_card_id` get **no column grants** (a change from
+  the plan): every read goes through `profile_looks(ids[])`, which applies Pro lapse, blocks and collection privacy.
+  Writes only through `equip_look` / `set_profile_cover`.
+- **Switch:** off until the owner applies `2026-12-18_looks.sql` (`db/APPLY_looks.md`): `VITE_LOOKS=true`, or
+  localStorage `apex.looks=1` on a dev build. While off, no Looks request is made and nothing shows.
+- **Not settled:** recognisable car shapes in the Pro art (OQ-31), before release.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

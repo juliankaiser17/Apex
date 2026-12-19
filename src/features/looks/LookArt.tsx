@@ -9,6 +9,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePauseOffscreen } from '../../ui/usePauseOffscreen';
 import type { Look } from './catalog';
+import { backdropOf } from './art/backdrop';
 
 type Art = typeof import('./art');
 let artPromise: Promise<Art> | null = null;
@@ -123,7 +124,13 @@ export interface LookBannerProps {
   className?: string;
 }
 
-/** A banner that fills its (positioned) parent: the art is scaled to cover the box and centred. */
+
+/**
+ * A banner that fills its (positioned) parent. The art fits the box's width, so nothing at its sides is cut (the
+ * Digital Dash readouts, the Night Drive deck). A box taller than the art keeps the art at the bottom and continues
+ * its background above it (the profile cover: 390x265 over 390x220 art); a much taller box, or a shorter one, is
+ * covered and centred instead.
+ */
 export function LookBanner({ look, still = false, className }: LookBannerProps) {
   const bn = look && look.kind === 'banner' ? look : null;
   const art = useLookArt(!!bn);
@@ -152,15 +159,21 @@ export function LookBanner({ look, still = false, className }: LookBannerProps) 
   if (!bn) return null;
   const pro = bn.set === 'pro';
   const ih = pro ? 220 : 200;
-  const k = dims && dims.w > 0 ? Math.max(dims.w / 390, dims.h / ih) : 1;
+  const fitW = dims && dims.w > 0 ? dims.w / 390 : 1;
+  const strip = dims ? dims.h - ih * fitW : 0;
+  const fit = !!dims && strip > 0 && strip <= dims.h * 0.3;
+  const k = dims && dims.w > 0 ? (fit ? fitW : Math.max(fitW, dims.h / ih)) : 1;
   const x = dims ? (dims.w - 390 * k) / 2 : 0;
-  const y = dims ? (dims.h - ih * k) / 2 : 0;
+  const y = dims ? (fit ? strip : (dims.h - ih * k) / 2) : 0;
+  const backdrop = fit && html ? (pro ? backdropOf(html) : 'var(--cover, #f3f3f1)') : undefined;
   return (
     <div
       ref={el => { boxRef.current = el; if (!still) pauseRef(el); }}
       className={`lk ${pro ? 'lk-p' : 'lk-f'} lk-banner${still ? ' lk-still' : ''}${className ? ` ${className}` : ''}`}
       data-look={bn.id}
       data-testid="look-banner"
+      data-fit={fit ? 'width' : 'cover'}
+      style={backdrop ? { background: backdrop } : undefined}
       aria-hidden="true"
     >
       {html && dims && (

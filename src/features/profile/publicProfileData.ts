@@ -49,6 +49,8 @@ export interface PublicProfileTarget {
 
 /** Latest cards read for the rarest row (the count tile uses the exact total). */
 export const PUBLIC_CARD_SAMPLE = 60;
+/** The garage columns a public card is built from (toPublicCard). */
+export const PUBLIC_CARD_COLUMNS = 'id, make, model, rarity, image_url, card_number, year_estimate, year, color, body_style, horsepower, top_speed_kmh, xp_earned, confidence, city, country, scanned_at';
 export const PUBLIC_POST_LIMIT = 60;
 
 export const publicCopy = {
@@ -245,7 +247,7 @@ export function usePublicProfile(target: PublicProfileTarget, meId: string | und
       const them = profile.id;
       const showCards = profile.collectionVisible;
       const [cards, posts, followers, rel] = await Promise.all([
-        !showCards ? Promise.resolve(null) : supabase.from('garage').select('id, make, model, rarity, image_url, card_number, year_estimate, year, color, body_style, horsepower, top_speed_kmh, xp_earned, confidence, city, country, scanned_at', { count: 'exact' }).eq('user_id', them).order('scanned_at', { ascending: false }).limit(PUBLIC_CARD_SAMPLE).then(r => r, () => null),
+        !showCards ? Promise.resolve(null) : supabase.from('garage').select(PUBLIC_CARD_COLUMNS, { count: 'exact' }).eq('user_id', them).order('scanned_at', { ascending: false }).limit(PUBLIC_CARD_SAMPLE).then(r => r, () => null),
         readPosts(them).catch(() => null),
         fetchFollowerCount(them),
         meId && isValidUuid(meId) && isValidUuid(them) && meId !== them ? readRelationship(meId, them).catch(() => null) : Promise.resolve(null),

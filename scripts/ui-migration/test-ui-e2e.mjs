@@ -4560,6 +4560,188 @@ test('profile (D54): "n Friends" by the handle opens Friends · Requests; plate 
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 }, { context: { viewport: { width: 375, height: 812 } } });
 
+// ── Looks (DECISIONS D62): animated banners, avatar decorations, the chosen cover ──
+// The Looks RPCs are answered by the page stub (stubRest); LOOKS_SHOTS=1 also saves screenshots to
+// docs/ui-migration/visual-diff/looks/ (run with UI_E2E_ONLY=looks).
+const LOOK_SHOTS = process.env.LOOKS_SHOTS === '1';
+const lookShot = async (page, name) => {
+  if (!LOOK_SHOTS) return;
+  const dir = path.join(process.cwd(), 'docs/ui-migration/visual-diff/looks');
+  fs.mkdirSync(dir, { recursive: true });
+  await sleep(700);
+  await page.screenshot({ path: path.join(dir, `${name}.png`) });
+};
+const LK_CARD1 = '00000000-0000-4000-8000-0000000000c1';
+const LK_CARD2 = '00000000-0000-4000-8000-0000000000c2';
+// a local picture (no network): a grey car-photo stand-in
+const lkPhoto = color => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="390" height="260"><rect width="390" height="260" fill="${color}"/><rect x="90" y="140" width="210" height="50" rx="20" fill="#222"/></svg>`)}`;
+const bootLooks = async (page, { monetization = false } = {}) => {
+  await page.addInitScript(m => {
+    localStorage.setItem('apex.looks', '1');
+    if (m) localStorage.setItem('apex.monetization', '1');
+  }, monetization);
+  await bootApp(page);
+  await page.evaluate(([me, c1, c2, p1, p2]) => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore;
+    const card = (id, model, rarity, imageUrl) => ({ id, make: 'Fixture', model, rarity, rarityScore: 50, xpEarned: 100, imageUrl, cardNumber: `#F-${model}`, city: 'Leeds', country: 'GB', createdAt: '2026-11-01T00:00:00Z' });
+    s.setState({ user: { ...s.getState().user, id: me, username: 'fixture_spotter', avatarUrl: '' }, garage: [card(c1, 'Supra', 'epic', p1), card(c2, 'Countach', 'legendary', p2), card('c-3', 'Golf', 'common', '')] });
+  }, [ME, LK_CARD1, LK_CARD2, lkPhoto('#9aa3ad'), lkPhoto('#c9b28a')]);
+};
+const looksStub = (page, worn, { pro = false, extra = () => undefined } = {}) => stubRest(page, c => {
+  const x = extra(c);
+  if (x) return x;
+  if (c.table === 'rpc/profile_looks') {
+    const ids = JSON.parse(c.body).p_user_ids;
+    return { status: 200, body: Object.entries(worn).filter(([id]) => ids.includes(id)).map(([id, w]) => ({ user_id: id, banner: w.banner ?? null, avatar_fx: w.fx ?? null, cover_card_id: w.cover ?? null })) };
+  }
+  if (c.table === 'rpc/claim_looks') {
+    const w = worn[ME] ?? {};
+    return { status: 200, body: { owned: ['lanes', 'lap', 'orbit', 'tread'], new: ['tread'], equipped: { banner: w.banner ?? null, fx: w.fx ?? null, cover: w.cover ?? null } } };
+  }
+  if (c.table === 'rpc/equip_look') {
+    const { p_slot, p_item } = JSON.parse(c.body);
+    if (p_item && ['nitro', 'drift', 'nightdrive', 'synthwave'].includes(p_item) && !pro) return { status: 403, body: { code: '42501', message: `apex looks: ${p_item} comes with Apex Pro` } };
+    worn[ME] = { ...worn[ME], [p_slot === 'banner' ? 'banner' : 'fx']: p_item };
+    return { status: 200, body: { slot: p_slot, item: p_item } };
+  }
+  if (c.table === 'rpc/set_profile_cover') {
+    worn[ME] = { ...worn[ME], cover: JSON.parse(c.body).p_card };
+    return { status: 200, body: { cover: JSON.parse(c.body).p_card } };
+  }
+  if (c.table === 'apex_entitlements') return { body: pro ? [{ is_pro: true, pro_expires_at: new Date(Date.now() + 864e5).toISOString() }] : [] };
+});
+const running = (page, sel) => page.evaluate(s => [...document.querySelectorAll(s)].flatMap(e => e.getAnimations({ subtree: true })).filter(a => a.playState === 'running').length, sel);
+
+test('looks (D62): flag off: no Looks call, no Looks icon, the plain profile', async ({ page, errors }) => {
+  await bootApp(page);
+  await page.evaluate(me => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore;
+    s.setState({ user: { ...s.getState().user, id: me } });
+  }, ME);
+  const calls = await looksStub(page, { [ME]: { banner: 'lanes', fx: 'orbit' } });
+  await openProfile(page);
+  await sleep(800);
+  assert(!calls.some(c => /profile_looks|claim_looks/.test(c.table)), `Looks calls with the flag off: ${calls.map(c => c.table).join(',')}`);
+  assert((await page.locator('[data-testid="pf-looks"], [data-testid="look-banner"], [data-testid="look-fx"], [data-testid="pf-cover-flip"]').count()) === 0, 'Looks UI shown with the flag off');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
+test('looks (D62): own profile wears banner + decoration; the cover flips; the picker puts looks on, shows goals and Pro (monetisation ON)', async ({ page, errors }) => {
+  await bootLooks(page, { monetization: true });
+  const worn = { [ME]: { banner: 'lanes', fx: 'orbit' } };
+  const calls = await looksStub(page, worn);
+  await openProfile(page);
+  const cover = page.locator('[data-testid="pf-cover"]');
+  await page.waitForSelector('[data-testid="pf-cover"] [data-testid="look-banner"][data-look="lanes"]', { timeout: 10000 });
+  await page.waitForSelector('[data-testid="new-profile"] [data-testid="look-fx"][data-look="orbit"] .pf-avatar', { timeout: 10000 });
+  assert((await cover.getAttribute('data-side')) === 'banner', 'the cover does not start on the banner');
+  assert((await page.locator('[data-testid="pf-cover-caption"]').count()) === 0, 'the caption shows over the banner');
+  assert((await running(page, '[data-testid="pf-cover"] .lk')) > 0, 'the profile banner does not animate');
+  const profileCalls = calls.filter(c => c.table === 'rpc/profile_looks');
+  assert(profileCalls.length === 1 && JSON.parse(profileCalls[0].body).p_user_ids.includes(ME), `profile_looks calls: ${profileCalls.length}`);
+  await lookShot(page, 'own-profile-banner');
+  await page.click('[data-testid="pf-cover-flip"]');
+  assert((await cover.getAttribute('data-side')) === 'photo', 'tap did not flip to the photo');
+  assert(/Rarest find · Countach/.test(await page.locator('[data-testid="pf-cover-caption"]').innerText()), 'photo side caption');
+  assert((await page.getAttribute('[data-testid="pf-cover-flip"]', 'aria-pressed')) === 'true', 'flip aria-pressed');
+  await lookShot(page, 'own-profile-photo');
+  await page.click('[data-testid="pf-cover-flip"]');
+  assert((await cover.getAttribute('data-side')) === 'banner', 'second tap did not flip back');
+
+  // the picker
+  await page.click('[data-testid="pf-looks"]');
+  await page.waitForSelector('[data-testid="layer-looks"][data-settled] [data-testid="looks-screen"]', { timeout: 10000 });
+  assert(calls.some(c => c.table === 'rpc/claim_looks'), 'claim_looks not called on open');
+  assert((await running(page, '.lkp-grid')) === 0, 'picker tiles animate (only the preview should)');
+  await page.click('[data-testid="looks-tile-flag"]');
+  assert(/Spot 25 cars · 3 \/ 25/.test(await page.locator('[data-testid="looks-goal"]').innerText()), `goal: ${await page.locator('[data-testid="looks-goal"]').innerText()}`);
+  assert((await page.locator('[data-testid="looks-preview"] [data-testid="look-banner"][data-look="flag"]').count()) === 1, 'try-on preview did not change');
+  await page.click('[data-testid="looks-tile-nightdrive"]');
+  assert(/get apex pro/i.test(await page.locator('[data-testid="looks-action"]').innerText()), 'a Pro banner without Pro does not offer Apex Pro');
+  await lookShot(page, 'picker-banner-pro');
+  await page.click('[data-testid="looks-banner-none"]');
+  await page.click('[data-testid="looks-action"]');
+  for (let i = 0; i < 20 && !calls.some(c => c.table === 'rpc/equip_look'); i++) await sleep(100);
+  const off = JSON.parse(calls.filter(c => c.table === 'rpc/equip_look').pop().body);
+  assert(off.p_slot === 'banner' && off.p_item === null, `take off: ${JSON.stringify(off)}`);
+  // avatar tab: put on an earned decoration
+  await page.locator('[data-testid="looks-screen"] [role="tab"]', { hasText: /avatar/i }).click();
+  await page.click('[data-testid="looks-tile-tread"]');
+  assert(/new/i.test(await page.locator('[data-testid="looks-tile-tread"] .lkp-tag').innerText()), 'a newly earned look is not marked New');
+  await page.click('[data-testid="looks-action"]');
+  for (let i = 0; i < 20 && JSON.parse(calls.filter(c => c.table === 'rpc/equip_look').pop().body).p_item !== 'tread'; i++) await sleep(100);
+  assert(JSON.parse(calls.filter(c => c.table === 'rpc/equip_look').pop().body).p_slot === 'fx', 'fx not equipped');
+  await page.click('[data-testid="looks-tile-nitro"]');
+  await lookShot(page, 'picker-avatar');
+  // cover tab: choose a car
+  await page.locator('[data-testid="looks-screen"] [role="tab"]', { hasText: /cover/i }).click();
+  assert((await page.locator('[data-testid="looks-cover-card"]').count()) === 2, 'only cards with a photo can be the cover');
+  await page.locator('[data-testid="looks-cover-card"]').first().click();
+  await page.click('[data-testid="looks-action"]');
+  for (let i = 0; i < 20 && !calls.some(c => c.table === 'rpc/set_profile_cover'); i++) await sleep(100);
+  assert(JSON.parse(calls.find(c => c.table === 'rpc/set_profile_cover').body).p_card === LK_CARD1, 'set_profile_cover card');
+  await lookShot(page, 'picker-cover');
+  await page.click('[data-testid="layer-looks-back"]');
+  await page.waitForSelector('[data-testid="layer-looks"]', { state: 'detached', timeout: 3000 });
+  // back on the profile: what was saved shows at once
+  await page.waitForSelector('[data-testid="new-profile"] [data-testid="look-fx"][data-look="tread"]', { timeout: 5000 });
+  assert((await page.locator('[data-testid="pf-cover"] [data-testid="look-banner"]').count()) === 0, 'the banner is still on');
+  assert((await page.locator('[data-testid="pf-cover-caption"]').innerText()).trim().endsWith('Supra') && !/Rarest/.test(await page.locator('[data-testid="pf-cover-caption"]').innerText()), 'the chosen cover is not shown');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { viewport: { width: 390, height: 844 } } });
+
+test('looks (D62): monetisation OFF hides Pro looks in the picker; a Pro look you wear still shows', async ({ page, errors }) => {
+  await bootLooks(page);
+  await looksStub(page, { [ME]: { banner: 'nightdrive', fx: 'orbit' } }, { pro: true });
+  await openProfile(page);
+  await page.waitForSelector('[data-testid="pf-cover"] [data-testid="look-banner"][data-look="nightdrive"]', { timeout: 10000 });
+  await lookShot(page, 'own-profile-pro-banner');
+  await page.click('[data-testid="pf-looks"]');
+  await page.waitForSelector('[data-testid="looks-screen"]', { timeout: 10000 });
+  assert((await page.locator('[data-testid="looks-tile-synthwave"]').count()) === 0, 'Pro banners listed with monetisation off');
+  assert((await page.locator('[data-testid="looks-tile-nightdrive"]').count()) === 1, 'the Pro banner you wear is not listed (cannot take it off)');
+  assert((await page.locator('[data-testid="looks-screen"] .lkp-tag.pro').count()) <= 1, 'PRO tags shown with monetisation off');
+  assert((await page.locator('text=Get Apex Pro').count()) === 0, 'Apex Pro offered with monetisation off');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { viewport: { width: 390, height: 844 } } });
+
+test('looks (D62): another profile animates; the feed row is still; dark theme', async ({ page, errors }) => {
+  await page.addInitScript(() => localStorage.setItem('apex.theme', 'dark'));
+  await bootLooks(page);
+  const calls = await looksStub(page, { [THEM]: { banner: 'synthwave', fx: 'nitro' } }, { extra: c => (c.table === 'rpc/get_public_profile' ? { status: 200, body: themPublic() } : c.table === 'profiles' && c.method === 'GET' ? { body: c.query.includes(THEM) ? [THEM_ROW] : [] } : undefined) });
+  await openRival(page);
+  await page.waitForSelector('[data-testid="public-profile"] [data-testid="look-banner"][data-look="synthwave"]', { timeout: 10000 });
+  await page.waitForSelector('[data-testid="public-profile"] [data-testid="look-fx"][data-look="nitro"]', { timeout: 10000 });
+  assert((await running(page, '[data-testid="public-profile"] .lk')) > 0, 'their profile does not animate');
+  await lookShot(page, 'public-profile-dark');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-testid="public-profile"]', { state: 'detached', timeout: 5000 });
+  // the feed post header wears the same decoration, still
+  const feedFx = page.locator('.lk-av.lk-still[data-look="nitro"]').first();
+  await feedFx.waitFor({ timeout: 8000 });
+  assert((await running(page, '.lk-still')) === 0, 'a still look animates in the feed');
+  const batched = calls.filter(c => c.table === 'rpc/profile_looks');
+  assert(batched.length >= 1 && batched.every(c => JSON.parse(c.body).p_user_ids.length <= 200), 'profile_looks not batched');
+  await lookShot(page, 'feed-still-dark');
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { viewport: { width: 390, height: 844 } } });
+
+test('looks (D62): reduced motion: nothing animates on a profile with a banner and decoration', async ({ page, errors }) => {
+  await bootLooks(page);
+  await looksStub(page, { [ME]: { banner: 'digidash', fx: 'drift' } }, { pro: true });
+  await openProfile(page);
+  await page.waitForSelector('[data-testid="pf-cover"] [data-testid="look-banner"][data-look="digidash"]', { timeout: 10000 });
+  await sleep(500);
+  await lookShot(page, 'own-profile-reduced-motion');
+  // the cover is taller than the art: it fits the width (nothing at the sides is cut), sits at the bottom, sky above
+  const fit = await page.evaluate(() => { const b = document.querySelector('[data-testid="pf-cover"] [data-testid="look-banner"]'); const i = b.querySelector('.lk-bi').getBoundingClientRect(), r = b.getBoundingClientRect(); return { fit: b.dataset.fit, bg: getComputedStyle(b).backgroundColor, left: Math.round(i.left - r.left), right: Math.round(r.right - i.right), bottom: Math.round(r.bottom - i.bottom) }; });
+  assert(fit.fit === 'width' && fit.left === 0 && fit.right === 0 && fit.bottom === 0 && fit.bg === 'rgb(5, 7, 13)', `banner fit: ${JSON.stringify(fit)}`);
+  assert((await running(page, '.lk')) === 0, `${await running(page, '.lk')} look animations running under reduced motion`);
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+}, { context: { reducedMotion: 'reduce', viewport: { width: 390, height: 844 } } });
+
 // ── runner ──
 const env = await startOffline();
 const failDir = path.join(env.repo, 'docs/ui-migration/test-runs', `ui-e2e-${new Date().toISOString().replace(/[:.]/g, '-')}`);

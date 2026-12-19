@@ -92,3 +92,19 @@ export function isMonetizationEnabled(): boolean {
   }
   return false;
 }
+
+/**
+ * LOOKS (DECISIONS D62): animated profile banners, avatar decorations and the chosen cover car. Needs the migration
+ * docs/ui-migration/db/migrations/2026-12-18_looks.sql (APPLY_looks.md), so it is OFF until a build sets
+ * VITE_LOOKS=true. VITE_LOOKS=false always wins; otherwise (dev/testing) localStorage "apex.looks" = "1" turns it on.
+ * Off: nothing about Looks shows anywhere and no Looks call is made.
+ */
+export function isLooksEnabled(): boolean {
+  if (import.meta.env.VITE_LOOKS === 'false') return false;
+  if (import.meta.env.VITE_LOOKS === 'true') return true;
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem('apex.looks') === '1';
+  } catch {
+    return false;
+  }
+}

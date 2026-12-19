@@ -10,6 +10,7 @@ import { Button } from '../../ui';
 import { LEGAL_LINKS } from '../settings/settingsData';
 import { annualSavingPercent, type ProOffering, type ProPackage } from '../pro/billing';
 import { NO_PERKS_LINE, visiblePerks } from '../pro/proPerks';
+import { isLooksEnabled } from '../../ui/flags';
 import { useAppConfig } from '../update/appConfigClient';
 import { formatZeroPrice, monthlyLine, periodText, trialBadge, trialFinePrint } from './flow';
 import { ONBOARDING_PHOTOS } from './photos';
@@ -141,7 +142,7 @@ export function PlansScreen({ flow, onBack }: PlansProps) {
   const [sel, setSel] = useState<'annual' | 'monthly'>('annual');
   const pkg: ProPackage | null = o ? ((sel === 'annual' ? o.annual : o.monthly) ?? o.annual ?? o.monthly) : null;
   const saving = o ? annualSavingPercent(o) : null;
-  const perks = visiblePerks(cfg);
+  const perks = visiblePerks(cfg, { looks: isLooksEnabled() });
 
   const Plan = ({ p }: { p: ProPackage }) => {
     const on = pkg?.id === p.id;

@@ -1494,3 +1494,50 @@ committed version. `check:protected` OK.
   - As of 15:50 IST every stored webhook event is SANDBOX and nobody has Pro, so no production purchase has reached
     the server.
   - If RevenueCat lists a real active subscriber, part 2 shows where it broke.
+
+## Looks: animated banners and avatar decorations (branch `looks/cosmetics` from `e78bf44`, 2026-12-18/19; DECISIONS D62)
+**State: built and tested offline; switched off (`isLooksEnabled()`); migration NOT applied; nothing pushed.**
+- Commits: `fd9dbc7` art (phase 1), `9e5bbe4` server migration (phase 2), and the client + tests commit (phase 3/4).
+- **Owner steps to turn it on:**
+  1. apply `docs/ui-migration/db/migrations/2026-12-18_looks.sql` as `db/APPLY_looks.md` says (after cost_guards,
+     moderation, ranks, profile_settings; with or after 4c `rank_points_sync`, or the rank goals never unlock);
+  2. run the verify SQL there;
+  3. build with `VITE_LOOKS=true` (a dev build can use localStorage `apex.looks=1`).
+- **What the user gets:** a "Profile looks" layer (sparkle icon on the Profile cover, and Edit profile → Profile looks)
+  with Cover / Banner / Avatar tabs and a live preview; the chosen cover car; a banner that flips with the photo
+  when the cover is tapped; decorations on the Profile, public profiles, feed post headers, rank and friends rows
+  (still outside profiles).
+- **Files:**
+  - `src/features/looks/`: `catalog.ts`, `LookArt.tsx`, `art/` (generated + `backdrop.ts`), `looks.css`,
+    `looksClient.ts`, `LookAvatar.tsx`, `LooksScreen.tsx`, `looks-screen.css`;
+  - `src/features/profile/profileLooks.ts`, `RareTiles.tsx` (cover flip), `ProfileScreen.tsx`,
+    `PublicProfileScreen.tsx`, `EditProfileScreen.tsx`, `publicProfileData.ts`, `profile.css`;
+  - `src/features/social/socialLayers.ts`, `SocialLayerHost.tsx` (the `looks` layer);
+  - `FeedScrollList.tsx`, `RankBoard.tsx`, `FriendsBoard.tsx` (still decorations);
+  - `src/ui/flags.ts` (`isLooksEnabled`), `proPerks.ts` + `ProScreens.tsx` + `ProWelcome.tsx` (the Pro perk shows
+    only with the switch on);
+  - generator `scripts/looks/` (`node scripts/looks/build-looks.mjs`).
+- **Not touched:** `App.tsx`, every protected file.
+- **Tests (all offline):**
+  - `npm run test:looks`: `test-looks.ts` 28/28 (catalogue = server seed, goal maths, art ids/keyframes, banner
+    backdrop, rebuild identical) + `test-looks-sql.mjs` 55/55 (PGlite);
+  - 5 e2e tests `looks (D62)` in `test-ui-e2e.mjs` (RPCs stubbed on the page): flag off makes no Looks call; own
+    profile banner + decoration, cover flip, picker (goal line, Pro button, take off, put on, choose cover);
+    monetisation OFF hides Pro looks but keeps the one worn; public profile animates, feed row still (dark theme);
+    reduced motion 0 running animations, banner fits the width. 5/5 three runs in a row.
+    Two earlier runs failed on a full page reload while `npm run build` ran at the same time (the dev server
+    reloaded); not a Looks fault, gone when run alone.
+  - `test:onboarding` 89/31/20/11/14 all pass (perk hidden by default).
+- **Screens:** `docs/ui-migration/visual-diff/looks/` (light and dark, 390 px): own profile banner / photo side / Pro
+  banner / reduced motion, picker banner / avatar / cover, public profile dark, feed still dark
+  (`LOOKS_SHOTS=1 UI_E2E_ONLY="looks (D62)" npm run test:ui:e2e`).
+- **Banner fit:** at 390 px the 390×265 cover used to cut Digital Dash (TURBO, gear) and Night Drive (deck); the art
+  now fits the width at the bottom with its top colour above (`data-fit="width"`).
+- **Bundle:** art is lazy (`art-*.js` 226 kB / 27 kB gzip, `art-*.css` 15 kB); the picker is its own chunk (9 kB).
+- **Gate (2026-12-19):**
+  - `npm run build` OK (bundle audit passed); `npm run lint`: no warnings in the changed files, boundaries passed;
+  - `check:protected` OK, 781/781; `test:scanner` 12/15 = baseline;
+  - full e2e: part 2 49/49; part 1 45/50 on the first run, where 5 profile/friends tests lost the page to a dev-server
+    reload during start-up (blank page, "Execution context was destroyed"). All 5 passed alone, then part 1 passed
+    50/50 on a full rerun.
+- **Open before release:** OQ-31 car shapes. `graphify update` could not run (binary: permission denied).

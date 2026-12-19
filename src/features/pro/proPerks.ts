@@ -6,7 +6,9 @@
  * - Scans: shown only once the server enforces the tiers (`scan_tiers_live` from get_app_config()), so the app never
  *   advertises limits the server is not enforcing yet. Its numbers are the server's caps (apex_settings via
  *   get_app_config(), 2026-12-11 one-source rule); SCAN_TIERS only when the config has no caps.
- * - A better, faster scanner; rank cosmetics (badge styles, profile extras; Pro never earns Rank Points): not built.
+ * - Looks (DECISIONS D62): the 19 Pro banners and avatar decorations, shown only while the Looks flag is on (the caller
+ *   passes isLooksEnabled(); this file stays free of build flags so Node tests can import it). Cosmetic only.
+ * - A better, faster scanner: not built.
  * With nothing ready, the screen shows NO_PERKS_LINE instead of an empty list.
  */
 import type { AppConfig } from '../update/appConfig';
@@ -27,7 +29,8 @@ export function tierCaps(c: AppConfig): TierCaps {
 }
 
 export type PerkId = 'scans' | 'scanner' | 'rank_cosmetics';
-export type Perk = { id: PerkId; title: (k: TierCaps) => string; detail: (k: TierCaps) => string; ready: (c: AppConfig) => boolean };
+export type PerkOpts = { looks?: boolean };
+export type Perk = { id: PerkId; title: (k: TierCaps) => string; detail: (k: TierCaps) => string; ready: (c: AppConfig, o: PerkOpts) => boolean };
 export type ShownPerk = { id: PerkId; title: string; detail: string };
 
 export const PRO_PERKS: readonly Perk[] = [
@@ -38,12 +41,12 @@ export const PRO_PERKS: readonly Perk[] = [
     ready: c => c.scanTiersLive,
   },
   { id: 'scanner', title: () => 'A better, faster scanner', detail: () => 'Sharper IDs, quicker results', ready: () => false },
-  { id: 'rank_cosmetics', title: () => 'Rank badge styles and profile extras', detail: () => 'Cosmetic only: Pro never buys rank', ready: () => false },
+  { id: 'rank_cosmetics', title: () => 'Animated profile looks', detail: () => '19 Pro banners and avatar decorations · cosmetic only', ready: (_c, o) => o.looks === true },
 ];
 
 export const NO_PERKS_LINE = 'Pro unlocks more scans and upcoming perks';
 
-export function visiblePerks(c: AppConfig): ShownPerk[] {
+export function visiblePerks(c: AppConfig, o: PerkOpts = {}): ShownPerk[] {
   const k = tierCaps(c);
-  return PRO_PERKS.filter(p => p.ready(c)).map(p => ({ id: p.id, title: p.title(k), detail: p.detail(k) }));
+  return PRO_PERKS.filter(p => p.ready(c, o)).map(p => ({ id: p.id, title: p.title(k), detail: p.detail(k) }));
 }

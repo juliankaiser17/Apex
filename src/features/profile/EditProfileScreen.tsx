@@ -10,10 +10,14 @@ import { ToastHost } from '../../ui';
 import { ProfileSection } from '../settings/SettingsSections';
 import { settingsCopy } from '../settings/settingsData';
 import { openProfileAppearance } from './appearanceStore';
+import { isLooksEnabled } from '../../ui/flags';
+import { openLooks } from '../social/socialLayers';
 
 export const editCopy = {
   title: 'Edit profile',
   appearance: 'Photo, name and bio',
+  looks: 'Profile looks',
+  looksDesc: 'Cover car, animated banner and avatar decoration',
 } as const;
 
 export default function EditProfileScreen({ onClose }: { onClose: () => void }) {
@@ -35,6 +39,15 @@ export default function EditProfileScreen({ onClose }: { onClose: () => void }) 
         </span>
         <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
       </button>
+      {isLooksEnabled() && (
+        <button type="button" className="ep-row ui-press" data-testid="edit-looks" onClick={openLooks}>
+          <span className="ep-row-text">
+            <span className="ep-row-title">{editCopy.looks}</span>
+            <span className="ep-row-desc">{editCopy.looksDesc}</span>
+          </span>
+          <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
+        </button>
+      )}
       <ToastHost />
     </div>
   );

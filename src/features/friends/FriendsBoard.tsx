@@ -9,6 +9,7 @@ import { useApexStore } from '../../store/useApexStore';
 import { Avatar, Button, Segmented, Skeleton, UiRoot } from '../../ui';
 import type { ConversationRecipient } from '../profile/PublicProfileScreen';
 import { cleanQuery, friendsCopy as t, useFriends, type PendingRequest, type Spotter } from './friendsData';
+import { LookAvatar } from '../looks/LookAvatar';
 import './friends.css';
 
 type Tab = 'friends' | 'requests';
@@ -67,7 +68,7 @@ export default function FriendsBoard({ onOpenProfile, onOpenConversation, onInco
 
   const who = (s: Spotter, sub: string) => (
     <button type="button" className="fr-who ui-press" aria-label={t.openProfile(s.handle)} onClick={() => onOpenProfile({ userId: s.id, username: s.handle })}>
-      <Avatar name={s.handle || '?'} src={s.avatarUrl} size={40} className="fr-av" decorative />
+      <LookAvatar userId={s.id} name={s.handle || '?'} src={s.avatarUrl} size={40} className="fr-av" decorative />
       <span className="fr-txt">
         <span className="fr-h">@{s.handle}</span>
         <span className="fr-sub">{sub}</span>

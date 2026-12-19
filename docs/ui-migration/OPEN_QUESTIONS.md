@@ -536,3 +536,9 @@ Server `claim_mission_reward` treats `profiles.xp` as TOTAL XP and sets `level =
 3. **Android status bar.** `index.html` sets `theme-color` per theme. The native status-bar style (Capacitor config, not touched) may still be "dark"; check on the phone.
 4. **Font aliases stay for now.** The protected `src/App.tsx` sets an inline `'DM Sans'`; `src/ui/fonts.css` maps that name (and the other old names) to Manrope, so it renders Manrope. Remove the aliases only after App.tsx is changed in an approved protected window.
 5. **Still dark on purpose:** `ImageCropModal` (photo editor), the camera overlays (white on the camera image), admin and dev panels, and the protected `ScannerModal` / `AiControlCenterModal`.
+
+### OQ-31 (owner, before release) Car shapes in the Pro looks (D62, 2026-12-19)
+- Several Pro banners and decorations draw retro cars whose outlines echo real models (wedge supercar, pop-up-lamp
+  coupe, 80s dashboards). No names, badges or logos are drawn.
+- Question: is the owner comfortable shipping these shapes, or should the closest ones be made more generic first?
+  Files: `scripts/looks/source/premium.mjs` (rebuild with `node scripts/looks/build-looks.mjs`).

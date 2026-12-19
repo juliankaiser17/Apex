@@ -7,12 +7,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { isValidUuid } from '../../lib/supabase';
 import { useApexStore } from '../../store/useApexStore';
-import { Avatar, Button, Segmented, Skeleton, UiRoot } from '../../ui';
+import { Button, Segmented, Skeleton, UiRoot } from '../../ui';
 import { fetchFriendIds } from '../friends/friendsData';
 import { fetchBoard, fetchMyRank, isUnranked, rankCopy as t, scopeBlocked, type RankRow, type RankScope } from './rankData';
 import { RankBadge } from './RankBadge';
 import { rankLabel } from './rankMath';
 import { useMyRankView, useRank } from './rankClient';
+import { LookAvatar } from '../looks/LookAvatar';
 import './rank.css';
 
 // D54 map order: Friends · City · Country · Global (Global stays the first one shown)
@@ -102,7 +103,7 @@ export default function RankBoard({ onOpenProfile }: RankBoardProps) {
             <div className="rk-n rk-n--me" data-testid="rk-me-rank">
               {unranked ? '—' : myRank === 'loading' ? <Skeleton width={26} height={18} /> : myRank === null ? '—' : myRank.toLocaleString('en-US')}
             </div>
-            <Avatar name={handle || '?'} src={user.avatarUrl || null} size={40} className="rk-av rk-av--me" decorative />
+            <LookAvatar userId={user.id} name={handle || '?'} src={user.avatarUrl || null} size={40} className="rk-av rk-av--me" decorative />
             <div className="rk-who">
               <div className="rk-h">@{handle}</div>
               <div className="rk-sub" data-testid="rk-me-sub">{unranked ? `${t.unranked} · ${ownSub}` : ownSub ?? <RankSub rank={mine.rank} tier={mine.tier} />}</div>
@@ -149,7 +150,7 @@ export default function RankBoard({ onOpenProfile }: RankBoardProps) {
                   >
                     <span className="rk-l">
                       <span className="rk-n">{i + 1}</span>
-                      <Avatar name={r.handle || '?'} src={r.avatarUrl} size={40} className="rk-av" decorative />
+                      <LookAvatar userId={r.id} name={r.handle || '?'} src={r.avatarUrl} size={40} className="rk-av" decorative />
                       <span className="rk-who">
                         <span className="rk-h">@{r.handle}{me ? ` ${t.you}` : ''}</span>
                         <span className="rk-sub"><RankSub rank={r.rank} tier={r.tier} /></span>

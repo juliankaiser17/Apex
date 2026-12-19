@@ -6,15 +6,17 @@
  * Update 1 (D52 / D53): the same cover and read-only rank plate as your own Profile, read through
  * get_public_profile(); a private collection shows "This collection is private" instead of stats and cards.
  */
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import type { CarCard, FeedPost } from '../../types/apex';
-import { Avatar, Button, Skeleton, UiRoot } from '../../ui';
+import { Button, Skeleton, UiRoot } from '../../ui';
 import { pushLayer } from '../../ui/overlayStack';
 import { useFocusTrap } from '../../ui/useFocusTrap';
 import { PostTile } from './PostTile';
 import { ProfileCover, RareTiles, coverCard } from './RareTiles';
+import { useProfileLooks } from './profileLooks';
+import { LookAvatar } from '../looks/LookAvatar';
 import { RankPlate } from '../rank/RankPlate';
 import { rankView, seasonLine } from '../rank/rankMath';
 import { useRank } from '../rank/rankClient';
@@ -60,6 +62,8 @@ export default function PublicProfileScreen({ target, meId, onClose, onOpenConve
   useFocusTrap(ref, !moderationOpen);
 
   const prof = pf.profile;
+  const rarestCover = useMemo(() => coverCard(pf.rarest), [pf.rarest]);
+  const looks = useProfileLooks(pf.status === 'ready' ? prof?.id : null, pf.rarest, rarestCover, false);
   const isSelf = Boolean(prof && meId && prof.id === meId);
   const ladder = useRank(s => s.ladder);
   const season = useRank(s => s.season);
@@ -101,7 +105,7 @@ export default function PublicProfileScreen({ target, meId, onClose, onOpenConve
         >
           <div className="pf-col">
             {pf.status === 'ready' && prof ? (
-              <ProfileCover card={coverCard(pf.rarest)} icons={icons} emptyText={null} />
+              <ProfileCover card={looks.cover} icons={icons} emptyText={null} banner={looks.banner} chosen={looks.chosen} />
             ) : (
               <div className="pf-top" style={{ justifyContent: 'space-between' }}>{icons}</div>
             )}
@@ -130,7 +134,7 @@ export default function PublicProfileScreen({ target, meId, onClose, onOpenConve
               <>
                 <div className="pf-pad">
                   <div className="pf-who">
-                    <Avatar name={prof.handle || '?'} src={prof.avatarUrl} size={72} className="pf-avatar" decorative />
+                    <LookAvatar userId={prof.id} still={false} name={prof.handle || '?'} src={prof.avatarUrl} size={72} className="pf-avatar" decorative />
                     {prof.visibility !== 'public' && (
                       <span className="pf-vis" data-testid="pf-visibility">{prof.visibility === 'friends' ? 'Friends' : 'Private'}</span>
                     )}

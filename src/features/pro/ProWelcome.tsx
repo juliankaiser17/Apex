@@ -21,6 +21,7 @@ import { useAppConfig } from '../update/appConfigClient';
 import { trialFinePrint, type TrialPeriod } from '../onboarding/flow';
 import type { PurchaseDone } from '../onboarding/usePurchaseFlow';
 import { NO_PERKS_LINE, visiblePerks } from './proPerks';
+import { isLooksEnabled } from '../../ui/flags';
 import './pro-welcome.css';
 
 export const welcomeCopy = {
@@ -61,7 +62,7 @@ export function WelcomeTick({ size = 72, still }: { size?: number; still: boolea
 
 export function ProWelcomeBody({ info, still, titleId = 'pw-welcome-title' }: { info: WelcomeInfo; still: boolean; titleId?: string }) {
   const cfg = useAppConfig(s => s.config);
-  const perks = visiblePerks(cfg);
+  const perks = visiblePerks(cfg, { looks: isLooksEnabled() });
   useEffect(() => {
     const id = setTimeout(() => void hapticSuccess(), still ? 0 : 540);
     return () => clearTimeout(id);

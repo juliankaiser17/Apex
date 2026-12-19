@@ -13,14 +13,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useApexStore } from '../../store/useApexStore';
-import { Avatar, Button, Skeleton, UiRoot } from '../../ui';
-import { featureFlags } from '../../ui/flags';
+import { isValidUuid } from '../../lib/supabase';
+import { Button, Skeleton, UiRoot } from '../../ui';
+import { featureFlags, isLooksEnabled } from '../../ui/flags';
 import { PostTile } from './PostTile';
 import { buildProfileView, fetchFollowerCount, profileCopy as t } from './profileData';
 import { fetchFriendIds } from '../friends/friendsData';
-import { openAllStats, openEditProfile, openFriends, openLadder, openPost } from '../social/socialLayers';
+import { openAllStats, openEditProfile, openFriends, openLadder, openLooks, openPost } from '../social/socialLayers';
 import { openSettings } from '../settings/settingsNav';
 import { ProfileCover, RareTiles, coverCard } from './RareTiles';
+import { useProfileLooks } from './profileLooks';
+import { LookAvatar } from '../looks/LookAvatar';
 import { RankPlate } from '../rank/RankPlate';
 import { notifyRank, useMyRankView, useRank } from '../rank/rankClient';
 import { rankText, seasonLine } from '../rank/rankMath';
@@ -46,7 +49,9 @@ export default function ProfileScreen() {
   const setSelectedCardForDetail = useApexStore(s => s.setSelectedCardForDetail);
 
   const view = useMemo(() => buildProfileView({ user, garage, badges, feedPosts }), [user, garage, badges, feedPosts]);
-  const cover = useMemo(() => coverCard(garage), [garage]);
+  const rarestCover = useMemo(() => coverCard(garage), [garage]);
+  const looks = useProfileLooks(user.id, garage, rarestCover, true);
+  const cover = looks.cover;
   const rank = useMyRankView();
   const season = useRank(s => s.season);
   const visibility = useProfilePrivacy(s => s.visibility);
@@ -102,6 +107,14 @@ export default function ProfileScreen() {
           </svg>
         </button>
       )}
+      {isLooksEnabled() && isValidUuid(user.id) && (
+        <button type="button" className="pf-icon pf-icon-solid ui-press" data-testid="pf-looks" aria-label="Profile looks" onClick={openLooks}>
+          <svg {...stroke}>
+            <path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z" />
+            <path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
+          </svg>
+        </button>
+      )}
       <button type="button" className="pf-icon pf-icon-solid ui-press" data-testid="pf-gear" aria-label={t.settings} onClick={() => setSettingsModalOpen(true)}>
         <svg {...stroke} strokeLinecap="butt" strokeLinejoin="miter">
           <circle cx="12" cy="12" r="3" />
@@ -116,11 +129,11 @@ export default function ProfileScreen() {
     <UiRoot className="pf-screen">
       <motion.div data-testid="new-profile" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.15 } }}>
         <div className="pf-col">
-          <ProfileCover card={cover} icons={icons} onScan={() => setScannerOpen(true)} />
+          <ProfileCover card={cover} icons={icons} onScan={() => setScannerOpen(true)} banner={looks.banner} chosen={looks.chosen} />
 
           <div className="pf-pad">
             <div className="pf-who">
-              <Avatar name={view.handle || view.initial} src={view.avatarUrl} size={72} className="pf-avatar" decorative />
+              <LookAvatar userId={user.id} still={false} name={view.handle || view.initial} src={view.avatarUrl} size={72} className="pf-avatar" decorative />
               {visibility !== 'public' && (
                 <button
                   type="button"
