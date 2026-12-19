@@ -1541,3 +1541,19 @@ committed version. `check:protected` OK.
     reload during start-up (blank page, "Execution context was destroyed"). All 5 passed alone, then part 1 passed
     50/50 on a full rerun.
 - **Open before release:** OQ-31 car shapes. `graphify update` could not run (binary: permission denied).
+
+## Empty feed fix (D63, 2026-12-20, branch looks/cosmetics)
+- **Cause:** since post_likes (2026-11-26) the server API sees two links from posts to profiles; the protected
+  store's feed query reads `profiles ( … )` without naming one and is refused (PGRST201), so the feed stayed empty
+  in every app version. The paging already named its link but only ran at the end of a non-empty list.
+- **Server:** `db/migrations/2026-12-20_post_likes_author_link.sql` (+ rollback): `post_likes.user_id` points at
+  `auth.users` instead of `profiles`. Not applied (owner). Offline test
+  `node scripts/ui-migration/test-post-likes-link-sql.mjs`: 19/19 (the second link is gone, likes, rules, count
+  trigger, cascade, rerun, rollback).
+- **App:** `src/features/feed/feedSync.ts` reads the first page through the paging query when the list is still
+  empty after the store load. New e2e `feed (D63)` (server answers 300 PGRST201 to the unnamed query): passes with
+  the fix, fails on the old code ("no post"); feed tests 4/4 (D43, D54 x2, D63).
+- **Gate:** `npm run build` OK (bundle audit passed); tsc clean; lint: no new warnings; `check:protected` OK,
+  781/781; `test:scanner` 12/15 = baseline. Full e2e not rerun for this change (feed tests only).
+- **After applying:** the console line "Error fetching feed posts: Could not embed…" must be gone and the feed shows
+  posts on the 1.1.1 app without an update.

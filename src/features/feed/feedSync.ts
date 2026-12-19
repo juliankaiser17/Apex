@@ -7,7 +7,7 @@
  */
 import { useApexStore } from '../../store/useApexStore';
 import { isNewUiEnabled } from '../../ui/flags';
-import { keepPagedPosts, resetFeedPages } from './feedPages';
+import { keepPagedPosts, loadMore, resetFeedPages } from './feedPages';
 
 // D54: in the new UI the feed is part of Home (and the old Feed tab shows Home)
 const feedOpen = (tab: string) => tab === 'social' || (tab === 'home' && isNewUiEnabled());
@@ -18,6 +18,17 @@ let started = false;
 let bootTimer: ReturnType<typeof setTimeout> | null = null;
 let inflight: Promise<void> | null = null;
 
+/**
+ * Owner report 2026-12-20 (D63): the store's query reads the author as an unnamed `profiles ( … )`. Since post_likes
+ * the server sees two links from posts to profiles and refuses it (PGRST201), the store keeps an empty list, and the
+ * paging (which names its link) only runs at the end of a list, so the feed stayed empty. When the list is still empty
+ * after the store's load, read the first page here. Does nothing once the store's own load brings posts.
+ */
+async function firstPageIfEmpty(): Promise<void> {
+  if (useApexStore.getState().feedPosts.length > 0) return;
+  await loadMore('forYou');
+}
+
 function maybeLoad() {
   const now = Date.now();
   const empty = useApexStore.getState().feedPosts.length === 0;
@@ -25,7 +36,11 @@ function maybeLoad() {
   if (!(empty && now - last >= 3000) && !stale) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   last = now;
-  const p = useApexStore.getState().fetchFeedPosts().then(keepPagedPosts, () => {});
+  const p = useApexStore
+    .getState()
+    .fetchFeedPosts()
+    .then(keepPagedPosts, () => {})
+    .then(firstPageIfEmpty);
   inflight = p;
   void p.finally(() => {
     if (inflight === p) inflight = null;

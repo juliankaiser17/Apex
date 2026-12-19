@@ -2691,6 +2691,35 @@ test('feed (D43): opening the Feed tab loads the posts from the server', async (
   assert(errors.filter(e => !/Failed to load resource|p\.jpg|a\.jpg/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// D63: the server refuses the store's unnamed `profiles ( … )` (PGRST201, two links since post_likes); the feed still
+// loads its first page through the paging query, which names the author link.
+test('feed (D63): the store\'s feed query is refused (two posts-profiles links); Home still shows the posts', async ({ page, errors }) => {
+  await bootApp(page);
+  const POST = '00000000-0000-4000-8000-0000000000e8';
+  const row = { id: POST, caption: 'NAMED LINK POST', likes_count: 0, comments_count: 0, created_at: new Date().toISOString(), media_type: 'image', media_url: '/__fixture__/p.jpg', thumbnail_url: null, profiles: { id: '00000000-0000-4000-8000-0000000000bb', username: 'apex_rival', avatar_url: '/__fixture__/a.jpg', level: 2 }, garage: null };
+  const calls = await stubRest(page, c => {
+    if (c.table !== 'posts' || c.method !== 'GET') return undefined;
+    if (c.query.includes('profiles(')) return { status: 300, body: { code: 'PGRST201', message: "Could not embed because more than one relationship was found for 'posts' and 'profiles'", details: [], hint: null } };
+    return { body: [row] };
+  });
+  await page.evaluate(me => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore.getState();
+    window.useApexStore.setState({ user: { ...s.user, id: me }, feedPosts: [], activeTab: 'map' });
+  }, ME);
+  await settleFeed(page);
+  await page.evaluate(() => window.useApexStore.setState({ feedPosts: [] }));
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('home'));
+  await page.waitForFunction(id => window.useApexStore.getState().feedPosts.some(p => p.id === id), POST, { timeout: 10000 })
+    .catch(async () => { throw new Error(`no post; posts calls: ${JSON.stringify(calls.filter(c => c.table === 'posts').map(c => c.query.slice(0, 120)))}`); });
+  await page.locator('text=NAMED LINK POST').first().waitFor({ timeout: 5000 });
+  const posts = calls.filter(c => c.table === 'posts' && c.method === 'GET');
+  assert(posts.some(c => c.query.includes('profiles(')), 'the store query was not tried (the test does not show the bug)');
+  assert(posts.some(c => c.query.includes('profiles!posts_user_id_fkey(') && !c.query.includes('created_at=lt')), 'no first page with the named link');
+  assert((await page.locator('text=Nothing here yet').count()) === 0, 'still the empty state');
+  assert(errors.filter(e => !/Failed to load resource|p\.jpg|a\.jpg|Error fetching feed posts/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // D41: a like is saved on the server and comes back after a restart; a refused save undoes the heart.
 test('likes (D41): saved, read back after a feed reload, unlike deletes, a refused save reverts', async ({ page, errors }) => {
   await bootApp(page);

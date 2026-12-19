@@ -983,6 +983,20 @@ and fix it."
   localStorage `apex.looks=1` on a dev build. While off, no Looks request is made and nothing shows.
 - **Not settled:** recognisable car shapes in the Pro art (OQ-31), before release.
 
+### D63 The empty feed: one link from posts to profiles (owner, 2026-12-20: "Write both fixes")
+- **Cause:** since `2026-11-26_post_likes.sql` the server API sees two links from `posts` to `profiles`: the author
+  (`posts.user_id`) and `post_likes`, whose primary key (post_id, user_id) points at both. The protected store's feed
+  query reads `profiles ( … )` without naming a link, the API refuses it (PGRST201, "more than one relationship was
+  found for 'posts' and 'profiles'") and the feed stays empty, in every app version. The paging (`feedPages.ts`)
+  already named its link, but it only runs at the end of a list, so it never started on an empty one.
+- **Server fix (helps every version, no update needed):** `2026-12-20_post_likes_author_link.sql` points
+  `post_likes.user_id` at `auth.users (id)` instead of `profiles (id)`. Same ids, same cascade, same rules and
+  trigger. Comments keep their link to profiles (the comment list reads authors through it; its key is its own id).
+  Offline test: `node scripts/ui-migration/test-post-likes-link-sql.mjs`. The owner applies it; afterwards the console
+  error "Error fetching feed posts: Could not embed…" is gone.
+- **App fix (next version):** `feedSync.ts` reads the first page through the paging query (named link) when the list
+  is still empty after the store's load, so a refused store query can no longer leave the feed blank.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.
