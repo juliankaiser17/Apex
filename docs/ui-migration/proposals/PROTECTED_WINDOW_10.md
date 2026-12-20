@@ -1,5 +1,8 @@
 # Window 10 (D59): CarNET cards for cars outside the catalogue. FOR OWNER REVIEW, nothing applied
 
+Status 2026-12-20: R1–R6 answered by the owner (see "Owner answers" below). Waiting for the owner's OK on the final
+rarities before any migration code or guard lift.
+
 Status 2026-12-17: step 2 of the window 10 plan (seed tables and worked examples). **STOP here for review.** No guard
 is lifted, nothing is applied or deployed. After your answers I write the migration, the unprotected server code and
 the tests. The protected edits below then go in one guard-lift window, using the usual 3-commit pattern.
@@ -12,7 +15,31 @@ Decided by you on 2026-12-14 (not re-asked):
 - an unknown make gives common and goes on the review list;
 - the cards get the CarNET credit, no specs, and are clearly not catalogue collectibles.
 
-## Questions for you (answer by number)
+## Owner answers, 2026-12-20 (these replace the recommendations in the table below)
+- **R1:** keep the make list, except for R5.
+- **R2:** keep the strict cut-offs: +1 if the generation ended before 1995, +2 if it ended before 1975.
+- **R3:** yes. The classic bump also applies to server model rules (E30 M3 → epic). Legendary stays the cap.
+- **R4:** add every listed override, including Citroën DS → rare, plus Countach → legendary, Miura → legendary,
+  Skyline GT-R (R32–R34) → epic, Supra A80 → epic and NSX (first generation) → epic. **Overrides are final:** no
+  classic bump on top.
+- **R5:** Ferrari, Lamborghini and McLaren drop to **rare**, matching the catalogue's Ferrari Roma. Old models still
+  get the bump, and the icons come from overrides. Rolls-Royce stays epic.
+- **R6:** 0.85 for now. Check again after the owner's own photo test.
+
+**What this changes in the 2026-12-14 order.** The order was server model rule > override > make tier. Final
+overrides only work if they come first. Example: the server rule "supra" gives rare, so with the old order an A80
+override to epic would never be reached. **New order: override (final, no bump) > server model rule + bump > make
+tier + bump > common, capped at legendary.**
+
+**Overrides for a single generation.** The Skyline GT-R, A80 and NSX overrides apply to one generation each, so each
+gets a year window. The override applies only when CarNET's generation years fall inside it:
+- Skyline GT-R: R32–R34, 1989–2002;
+- Supra: A80, 1993–2002;
+- NSX: first generation, 1990–2005.
+
+Outside its window (a 2016 NSX, say), the car goes through the normal rule.
+
+## Questions for you (answered 2026-12-20, see above)
 
 | # | Question | My recommendation |
 |---|---|---|
@@ -32,13 +59,35 @@ Makes are matched normalised, the same as `normMake` in `src/api/carnet/carnetMa
 |---|---|
 | **common** (mass market) | Toyota, Honda, Nissan, Hyundai, Kia, Suzuki, Maruti, Maruti Suzuki, Tata, Mahindra, Renault, Dacia, Peugeot, Citroën, Opel, Vauxhall, Ford, Chevrolet, Volkswagen, Škoda, SEAT, Fiat, Mazda, Mitsubishi, Subaru, MG, BYD, Chery, Geely, Haval, Great Wall, Dodge, Chrysler, Jeep, Ram, Buick, GMC, Isuzu, Daihatsu, Proton, Perodua, Lada, Datsun, Tesla, smart, Hindustan, Premier, SsangYong, Changan, Force, GAZ, UAZ, Trabant, ZAZ |
 | **uncommon** (premium) | Mercedes-Benz, BMW, Audi, Lexus, Volvo, Jaguar, Land Rover, Infiniti, Acura, Genesis, Cadillac, Lincoln, Alfa Romeo, DS, Polestar, MINI, Cupra, Lancia, Abarth, Saab, Hummer, Rivian, NIO, Zeekr, Hongqi |
-| **rare** (sports and luxury) | Porsche, Maserati, Aston Martin, Bentley, Lotus, Alpine, Morgan, TVR, Caterham, Ariel, Lucid, AC, Shelby, Maybach |
-| **epic** (supercar) | Ferrari, Lamborghini, McLaren, Rolls-Royce, De Tomaso, Noble, Spyker, Ascari, Bizzarrini |
+| **rare** (sports, luxury and, from R5, supercar makes) | Porsche, Maserati, Aston Martin, Bentley, Lotus, Alpine, Morgan, TVR, Caterham, Ariel, Lucid, AC, Shelby, Maybach, Ferrari, Lamborghini, McLaren |
+| **epic** | Rolls-Royce, De Tomaso, Noble, Spyker, Ascari, Bizzarrini |
 | **legendary** (hypercar) | Bugatti, Koenigsegg, Pagani, Rimac, Hennessey, SSC, Gordon Murray, Czinger, Zenvo, Aspark, W Motors |
 
 113 makes. Any other make is **common** and appears in the weekly `carnet_unmapped_weekly` list, so it can be added.
 
-## Model overrides (R4, seed of `model_rarity_overrides`; only if you say yes)
+## Model overrides (R4, seed of `model_rarity_overrides`; approved 2026-12-20)
+
+| Make | Model (CarNET's name, normalised) | Years | Rarity | Why |
+|---|---|---|---|---|
+| Mitsubishi | lancer evolution | any | rare | otherwise common |
+| Volkswagen | golf gti | any | uncommon | otherwise common |
+| Honda | s2000 | any | rare | otherwise common |
+| Mazda | rx 7 | any | rare | otherwise uncommon at most |
+| Ford | gt40 | any | legendary | the server rule "ford gt" doesn't match "GT40" |
+| Toyota | 2000gt | any | legendary | otherwise rare (common +2) |
+| Mercedes-Benz | 300 sl | any | legendary | otherwise epic |
+| Citroën | ds | any | rare | otherwise uncommon (R2) |
+| Lamborghini | countach | any | legendary | otherwise epic (rare +1) |
+| Lamborghini | miura | any | legendary | otherwise legendary by the bump; the override makes it independent of CarNET's years |
+| Nissan | skyline gt r | 1989–2002 | epic | R32–R34 |
+| Toyota | supra | 1993–2002 | epic | A80; replaces the server rule's rare |
+| Honda | nsx | 1990–2005 | epic | first generation |
+
+Overrides are **final**: they come before the server model rule and get no classic bump. The new rows are matched on
+CarNET's name as written above. For the final match on spelling ("Skyline GT-R" against "GT-R"), see step 7's SQL
+test, which uses CarNET's real labels.
+
+### Earlier draft (2026-12-17, replaced)
 
 | Make | Model (CarNET's name, normalised) | Rarity | Why |
 |---|---|---|---|
@@ -54,6 +103,32 @@ Makes are matched normalised, the same as `normMake` in `src/api/carnet/carnetMa
 An override replaces the make tier. The classic bump still applies (R3), and the result is capped at legendary.
 
 ## Worked examples
+
+### Final rarities under the 2026-12-20 rules
+Checked with the offline script `w10.mjs` (kept in the session scratchpad). The order is: override (final) > server
+model rule + bump > make tier + bump, capped at legendary.
+
+| Car | Card rarity | Why | Change from the 2026-12-17 draft |
+|---|---|---|---|
+| Ferrari California · T · 2014–2017 | **rare** | make rare (R5) | epic → rare |
+| Ferrari 308 · GTB/GTS · 1975–1985 | **epic** | make rare +1 (ended 1985) | legendary → epic |
+| Lamborghini Countach · LP400 · 1974–1978 | **legendary** | override | same |
+| BMW M3 · E30 · 1986–1991 | **epic** | server rule rare +1 (R3) | rare → epic |
+| BMW 3 Series · E30 · 1982–1994 | **rare** | make uncommon +1 | same |
+| Citroën DS · 1968–1976 | **rare** | override | uncommon → rare |
+| Mercedes-Benz 300 SL · W198 · 1954–1963 | **legendary** | override | epic → legendary |
+| Mitsubishi Lancer Evolution · VIII · 2003–2005 | **rare** | override | common → rare |
+| Volkswagen Golf GTI · VIII · 2020– | **uncommon** | override | common → uncommon |
+| Volvo XC60 · II · 2017– | **uncommon** | make uncommon | same |
+
+Other changes in the examples below under the new rules:
+- Lamborghini Urus becomes **rare**, the same as the Roma.
+- The A80 Supra becomes **epic** (override).
+- The Porsche, Jaguar, Rolls-Royce, Bentley, Lexus, Cadillac, Golf R, Civic and Volvo rows don't change.
+
+The tables below are the 2026-12-17 draft, kept for the record.
+
+### Draft examples (2026-12-17 rules)
 **From the 140-photo test set.** These are CarNET's real cached answers (`carnet-results.csv`), run through today's
 mapping and the proposed rule. The rule is applied exactly as decided, without R3 or R4.
 - 67 answers map to the catalogue (unchanged, today's path).
