@@ -1557,3 +1557,13 @@ committed version. `check:protected` OK.
   781/781; `test:scanner` 12/15 = baseline. Full e2e not rerun for this change (feed tests only).
 - **After applying:** the console line "Error fetching feed posts: Could not embed…" must be gone and the feed shows
   posts on the 1.1.1 app without an update.
+
+## Looks on for release (D62, 2026-12-20, owner: "generate the aab")
+- `config/release-android.json`: `VITE_LOOKS: "true"`. `check-release-config.mjs` now refuses a release bundle
+  without it; `test-release-config.mjs` has a case for that: 5/5.
+- `npm run build:release` on this commit: tsc, vite, bundle audit and release check OK (78 JS files, looks on).
+- Full e2e on the merged state (`update/1.1.1` = `looks/cosmetics` at `d1932d7` + this change): part 2 50/50;
+  part 1 48/50, the 2 failures (gallery page.goto timeout as the first test of the run; button error shake) both
+  passed alone. Screenshots the run rewrote were restored.
+- Not done by Claude (auto-mode rule and the shell is outside this session): `npx cap sync android`, the shell's
+  versionCode, the signed `bundleRelease`. Steps handed to the owner: 1.1.2 / 38.

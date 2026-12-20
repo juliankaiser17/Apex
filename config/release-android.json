@@ -4,5 +4,6 @@
   "VITE_MONETIZATION_ENABLED": "true",
   "VITE_PRO_BILLING": "true",
   "VITE_ENABLE_ADMIN": "false",
+  "VITE_LOOKS": "true",
   "VITE_REVENUECAT_ANDROID_KEY": "goog_bptYIwnlYYppibtjhCothRRYMMP"
 }

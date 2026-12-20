@@ -2,8 +2,8 @@
 /**
  * Release config check (D58, owner 2026-12-14). Reads a BUILT web bundle, not the environment, and fails (exit 1)
  * unless it is the Android release setup:
- *   - the compiled env object has VITE_NEW_UI, VITE_MONETIZATION_ENABLED and VITE_PRO_BILLING "true", and
- *     VITE_ENABLE_ADMIN not "true";
+ *   - the compiled env object has VITE_NEW_UI, VITE_MONETIZATION_ENABLED, VITE_PRO_BILLING and VITE_LOOKS (D62,
+ *     from 1.1.2) "true", and VITE_ENABLE_ADMIN not "true";
  *   - the RevenueCat Android key is present and starts with goog_ (never test_);
  *   - the tab bar's compiled tab list is Home · Map · Garage · Profile;
  *   - no runtime switch back to the old UI is left (no "apex.newUi" read in the bundle).
@@ -29,7 +29,7 @@ export function checkReleaseBundle(webDir) {
   }
   if (!env) problems.push('compiled env object not found');
   else {
-    for (const k of ['VITE_NEW_UI', 'VITE_MONETIZATION_ENABLED', 'VITE_PRO_BILLING']) {
+    for (const k of ['VITE_NEW_UI', 'VITE_MONETIZATION_ENABLED', 'VITE_PRO_BILLING', 'VITE_LOOKS']) {
       if (env[k] !== 'true') problems.push(`${k} is ${JSON.stringify(env[k] ?? null)}, expected "true"`);
     }
     if (env.VITE_ENABLE_ADMIN === 'true') problems.push('VITE_ENABLE_ADMIN is "true"');
@@ -63,5 +63,5 @@ if (isMain) {
     for (const p of r.problems) console.error(`  - ${p}`);
     process.exit(1);
   }
-  console.log(`[check-release-config] OK ${dir}: new UI, monetization, billing on; admin off; RevenueCat ${r.info.keyPrefix}…; ${r.info.files} JS files`);
+  console.log(`[check-release-config] OK ${dir}: new UI, monetization, billing, looks on; admin off; RevenueCat ${r.info.keyPrefix}…; ${r.info.files} JS files`);
 }

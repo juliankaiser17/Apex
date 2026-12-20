@@ -981,6 +981,8 @@ and fix it."
   Writes only through `equip_look` / `set_profile_cover`.
 - **Switch:** off until the owner applies `2026-12-18_looks.sql` (`db/APPLY_looks.md`): `VITE_LOOKS=true`, or
   localStorage `apex.looks=1` on a dev build. While off, no Looks request is made and nothing shows.
+  On for release from 1.1.2 (owner, 2026-12-20, after applying the migration): `VITE_LOOKS: "true"` in
+  `config/release-android.json`, and `check-release-config.mjs` refuses a release bundle without it.
 - **Not settled:** recognisable car shapes in the Pro art (OQ-31), before release.
 
 ### D63 The empty feed: one link from posts to profiles (owner, 2026-12-20: "Write both fixes")
