@@ -999,6 +999,55 @@ and fix it."
 - **App fix (next version):** `feedSync.ts` reads the first page through the paging query (named link) when the list
   is still empty after the store's load, so a refused store query can no longer leave the feed blank.
 
+### D64 Window 10: CarNET cards for cars outside the catalogue (owner answers R1–R6, 2026-12-20; proposal `proposals/PROTECTED_WINDOW_10.md`, called D59 there)
+- **Rule (final):** model override (final, no bump) > the server's model rule if not common, + classic bump > make
+  tier + classic bump > common. Classic bump +1 if the generation ended before 1995, +2 before 1975; a generation still
+  built ("2018–") gets none. Legendary is the cap; mythic stays catalogue-only. An unknown make is common and goes on
+  the weekly review view (`carnet_unmapped_weekly`).
+- **Seeds:** `make_rarity_tiers` (Ferrari, Lamborghini, McLaren rare; Rolls-Royce epic; 113 makes) and
+  `model_rarity_overrides` with optional year windows (Skyline GT-R 1989–2002, Supra 1993–2002, NSX 1990–2005, …).
+  One spelling row added by Claude: Nissan "GT-R" 1989–2002 epic, so CarNET's "GT-R" naming hits the Skyline
+  override. **Owner to confirm** (OQ-32); delete the row if not wanted.
+- **Make check:** an outside answer is used only when the pipeline names the same make (aliases: Mercedes/Mercedes-AMG,
+  VW, Rolls). The answer is stored by the server with the photo's hash (`carnet_record_outside`), and
+  `record_car_scan` rates the card from that stored row: make, model and years come from the server, the phone only
+  sends the hash and the make.
+- **Switches:** `CARNET_OUTSIDE_ENABLED` stays off by default; `CARNET_OUTSIDE_MIN_APP_BUILD` default 39 (1.1.3);
+  `CARNET_OUTSIDE_MIN_PROBABILITY` default 0.85 (R6), never lower.
+- **App:** the card back says "CarNET · Not a catalogue card"; the reveal shows "generation · years" and the CarNET
+  credit; with only the make known: "<Make> · model not in Apex yet".
+- **Files:** `db/migrations/2026-12-21_carnet_outside.sql` (+ rollback, `db/APPLY_carnet_outside.md`), not applied.
+  The migration stops with "nothing changed" if the live `derive_authoritative_rarity` disagrees with the approved table.
+- **Protected edits still to do, after the owner lifts the guard (3-commit pattern):** `src/api/analyze.ts`
+  (`mergeOutside` after the multi-variant merge), `src/services/aiVisionService.ts` (keep recognition_source,
+  generation, year_estimate, colour for not_in_catalogue; suggested: also keep `rarity`), `ScannerModal.tsx` (stage
+  label CarNET vs AI guess). The `record_car_scan` change is already written inside the migration.
+
+### D65 Purchase funnel log and app version per account (owner request via the release session, 2026-12-21)
+- **Table** `funnel_events` (user id from `auth.uid()`, step, source, plan, result, reason, app build, time). Steps:
+  trial_seen, plans_seen, out_of_scans_seen, try_tapped, purchase_tapped, purchase_result, offering_loaded,
+  offering_failed. Sources: onboarding, plans (the existing-user offer), out_of_scans, settings. Reason codes for
+  offering_failed: no_current_offering, timeout, sdk_error, no_packages, not_signed_in, billing_disabled.
+  No device id, IP, location, error text or prices. RLS on, no client reads; written only by `log_funnel_event`.
+- **One row per user, step, result and reason an hour** (a change from "per step": a success after a cancel in the
+  same hour is kept). The app also sends the same event at most once an hour per run.
+- **When each is sent:** trial_seen / plans_seen once the screen shows its plans (not while loading or on the error
+  state); try_tapped on the trial button ("Try for 0" on the trial and plans screens, "Start free trial" on the paywall sheet);
+  purchase_tapped before the store sheet opens and purchase_result with the outcome kind (`purchase()`);
+  offering_loaded (trial / no_trial for the annual plan) or offering_failed from `loadOffering()`, and again from
+  onboarding when it skips the trial because the offering failed; out_of_scans_seen when a free user at 0 is offered
+  Pro. The paywall sheet maps its source: scan_cap → out_of_scans, others → settings. `not_signed_in` is never sent by
+  the app (a guest has no session); it stays in the list for a server-side use.
+- **App version:** a table `app_versions` keyed by user id (build, version name, platform, last seen), not a profiles
+  column, so it needs no grant changes on profiles and can be dropped alone. `report_app_version` (server user id) at
+  most once a day per account unless the values change; the app calls it after sign-in (`proStatus.ts`), at most once
+  a day. View `app_versions_active`: active users by version, last 7 and 28 days, labelled "1.1.3+ only".
+- **Views:** `funnel_weekly` (with trials started from `subscription_events`, period_type TRIAL, sandbox apart),
+  `funnel_offering_failures_weekly`. Rows older than 180 days are deleted daily (pg_cron if present, else
+  `apex_funnel_purge()` by hand). Files: `db/migrations/2026-12-21_funnel_events.sql` (+ rollback,
+  `db/APPLY_funnel_events.md`), not applied. The app logs nothing useful until it is applied (the RPC call fails
+  quietly).
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

@@ -542,3 +542,11 @@ Server `claim_mission_reward` treats `profiles.xp` as TOTAL XP and sets `level =
   coupe, 80s dashboards). No names, badges or logos are drawn.
 - Question: is the owner comfortable shipping these shapes, or should the closest ones be made more generic first?
   Files: `scripts/looks/source/premium.mjs` (rebuild with `node scripts/looks/build-looks.mjs`).
+
+### OQ-32 (owner, before applying window 10) The extra "GT-R" spelling row (D64, 2026-12-21)
+- `model_rarity_overrides` has one row the owner did not list: Nissan "GT-R", 1989–2002, epic. CarNET may name an R32–R34
+  Skyline "GT-R" rather than "Skyline GT-R"; without the row such a card gets the server's own model rule for "GT-R", if it has one,
+  else the Nissan make tier (common).
+- A 2007+ GT-R (R35) is outside the window and is not affected.
+- Question: keep the row, or drop it? (Remove its line from the seed in `2026-12-21_carnet_outside.sql` before applying,
+  and the self-check still passes.)

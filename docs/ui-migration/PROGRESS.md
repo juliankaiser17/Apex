@@ -1567,3 +1567,20 @@ committed version. `check:protected` OK.
   passed alone. Screenshots the run rewrote were restored.
 - Not done by Claude (auto-mode rule and the shell is outside this session): `npx cap sync android`, the shell's
   versionCode, the signed `bundleRelease`. Steps handed to the owner: 1.1.2 / 38.
+
+## Window 10 + funnel logging for 1.1.3 / 39 (2026-12-21, branch `claude/window10-funnel-6adfd3` from `fad7af5`; D64, D65)
+Started by the release session for the owner. Nothing pushed, merged, applied or deployed; no Android sync, no AAB.
+- **Window 10, unprotected part (D64):** `0bceb49` migration `2026-12-21_carnet_outside.sql` + rollback + APPLY notes
+  (PGlite test 88/88); `94fa092` server code in `src/api/carnet/*` (`outside` candidate in `tryCarnet`, min
+  probability 0.85, make must match; `mergeOutside`; `CARNET_OUTSIDE_MIN_APP_BUILD` default 39; switch still off),
+  `test-carnet` 101/101, `test-analyze-carnet` 29/29; `7debd6c` card back "CarNET · Not a catalogue card" and the
+  reveal's "generation · years" / "<Make> · model not in Apex yet" lines, e2e test PASS; `2011785` lint fix.
+- **Funnel (D65):** `fd16556` migration `2026-12-21_funnel_events.sql` (funnel_events, app_versions, views, purge) +
+  rollback + APPLY notes, PGlite test 74/74. Then the app hooks: `src/features/funnel/funnelLog.ts` (fire-and-forget,
+  once an hour per event, never throws), `loadOffering(source)` / `purchase(pkg, source)` in billing.ts, trial and
+  plans screens, paywall sheet, out-of-scans screens, onboarding's skip on a failed offering, app version after
+  sign-in (`proStatus.ts`). `test-funnel.ts` 41/41; e2e "funnel log (D65)" PASS with stubbed RPCs.
+- **Gate:** Build, tsc, lint (no new warnings on the changed files) and the client-bundle audit OK; `check:protected` OK 781/781; `test:scanner` 12/15 = baseline; `test:carnet` 101 + 29 + 88, `test:funnel` 41 + 74, `test:onboarding` all pass; full e2e 99/102, the 3 failures (two Profile 4b tests and the new-user rank test, "execution context destroyed") passed 1/1 each when run alone. Screenshots the run rewrote were restored. The worktree has no node_modules: the scanner runner was run with a temporary tsx junction to the parent checkout, removed afterwards.
+- **Waiting on the owner:** the guard lift for the 3 protected code edits (analyze.ts, aiVisionService.ts,
+  ScannerModal.tsx), then `npm run build:api`; applying both migrations; OQ-32 (the "GT-R" spelling row).
+  Hand-over note for the release session: side-session notes `WINDOW10_FUNNEL_HANDOVER.md`.
