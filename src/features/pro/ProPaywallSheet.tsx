@@ -30,6 +30,7 @@ import { refreshProStatus, useProStatus, waitForServerPro } from './proStatus';
 import { applyCreatorCode } from './referral';
 import { useAppConfig } from '../update/appConfigClient';
 import { scanCopy } from '../scans/scanQuota';
+import { logFunnel, type FunnelSource } from '../funnel/funnelLog';
 import './pro.css';
 
 export const paywallCopy = {
@@ -140,6 +141,8 @@ type View =
 
 export default function ProPaywallSheet() {
   const open = usePaywall(s => s.open);
+  // funnel (D65): opened from the scan limit → out_of_scans; Settings, Profile, Home → settings
+  const funnelSource: FunnelSource = usePaywall(s => s.source) === 'scan_cap' ? 'out_of_scans' : 'settings';
   const sc = scanCopy(useAppConfig(s => s.config));
   const meId = useApexStore(s => s.user.id);
   const signedIn = isValidUuid(meId);
@@ -153,7 +156,7 @@ export default function ProPaywallSheet() {
   const load = async () => {
     setView({ s: 'loading' });
     try {
-      const offering = await loadOffering();
+      const offering = await loadOffering(funnelSource);
       setView({ s: 'ready', offering });
       setSelected(offering.annual ? 'annual' : 'monthly');
     } catch (err) {
@@ -182,7 +185,7 @@ export default function ProPaywallSheet() {
   const buy = async (pkg: ProPackage) => {
     setBusy('buy');
     setMessage(null);
-    const r = await purchase(pkg);
+    const r = await purchase(pkg, funnelSource);
     setBusy(null);
     if (r.kind === 'success') return afterSuccess(pkg);
     if (r.kind === 'cancelled') return; // not an error
@@ -208,6 +211,10 @@ export default function ProPaywallSheet() {
   const pkg = ready ? (selected === 'annual' ? ready.annual : ready.monthly) ?? ready.annual ?? ready.monthly : null;
   const saving = ready ? annualSavingPercent(ready) : null;
   const alreadyPro = pro.isPro && view.s !== 'success';
+  const plansShown = open && ready !== null && !alreadyPro;
+  useEffect(() => {
+    if (plansShown) logFunnel('plans_seen', funnelSource);
+  }, [plansShown, funnelSource]);
   const until = pro.expiresAt ? new Date(pro.expiresAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : null;
 
   const Option = ({ p }: { p: ProPackage }) => {
@@ -292,7 +299,10 @@ export default function ProPaywallSheet() {
                       data-testid="pw-buy"
                       status={busy === 'buy' ? 'loading' : 'idle'}
                       disabled={busy !== null}
-                      onClick={() => void buy(pkg)}
+                      onClick={() => {
+                        if (pkg.kind === 'annual' && pkg.trialPeriod) logFunnel('try_tapped', funnelSource, { plan: 'annual' });
+                        void buy(pkg);
+                      }}
                       style={{ width: '100%' }}
                     >
                       {pkg.trial ? t.startTrial : t.continue}

@@ -43,6 +43,7 @@ import {
   type RpcFn,
 } from '../../features/onboarding/onboardingAnswers';
 import { sessionAlreadyLoaded } from '../../features/auth/sessionRules';
+import { logFunnel } from '../../features/funnel/funnelLog';
 
 /** Load the session unless sign-in already did: the app's auth listener loads it before sign-in returns (D60). */
 async function loadSessionOnce(uid: string, email: string, provider: string, meta?: Record<string, any>): Promise<void> {
@@ -190,7 +191,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
       }
     }
     advanceStep('notif_perm');
-  });
+  }, 'onboarding');
   const [plansRequested, setPlansRequested] = useState(false);
   const [trialStarted, setTrialStarted] = useState(false);
   const still = useReducedMotion() === true;
@@ -227,6 +228,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
   useEffect(() => {
     if (step !== 'trial' || purchaseFlow.state === 'loading' || purchaseFlow.busy || purchaseFlow.pendingDone) return;
     const s = sellStep(flowCtx);
+    // funnel (D65): no trial or plans in this onboarding because the offering failed (a fixed code, never the error)
+    if (s === null && purchaseFlow.state === 'error' && purchaseFlow.failReason) logFunnel('offering_failed', 'onboarding', { reason: purchaseFlow.failReason });
     if (s === null) advanceStep('notif_perm');
     else if (s === 'plans') advanceStep('plans');
   }, [step, purchaseFlow.state, purchaseFlow.busy, purchaseFlow.pendingDone, isPro, flowCtx.trialEligible]);

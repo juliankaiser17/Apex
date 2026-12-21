@@ -16,6 +16,7 @@ import { isMonetizationEnabled } from '../../ui/flags';
 import type { TrialPeriod } from '../onboarding/flow';
 import { PRO_ENTITLEMENT_ID } from './proEntitlement';
 import { BILLING_ACCOUNT_NOT_READY, BILLING_SIGN_IN_FIRST, ensureRcUser } from './billingUser';
+import { logFunnel, offeringError, offeringFailReason, type FunnelSource } from '../funnel/funnelLog';
 
 export type ProPackage = {
   id: string;
@@ -176,12 +177,30 @@ export function describeBillingError(err: unknown): string {
   return parts.join(' · ').replace(/goog_[A-Za-z0-9]+/g, 'goog_…').slice(0, 220) || 'unknown error';
 }
 
-export async function loadOffering(): Promise<ProOffering> {
-  if (!isProBillingEnabled()) throw new Error('Purchases are temporarily unavailable.');
+/**
+ * The store's "default" offering. With a source, the outcome is logged for the funnel (D65): offering_loaded (does the
+ * annual plan have a trial) or offering_failed with a fixed reason code. Logging never changes what is returned.
+ */
+export async function loadOffering(source?: FunnelSource): Promise<ProOffering> {
+  try {
+    const o = await loadOfferingFromStore();
+    if (source) {
+      if (!o.annual && !o.monthly) logFunnel('offering_failed', source, { reason: 'no_packages' });
+      else logFunnel('offering_loaded', source, { result: o.annual?.trialPeriod ? 'trial' : 'no_trial' });
+    }
+    return o;
+  } catch (err) {
+    if (source) logFunnel('offering_failed', source, { reason: offeringFailReason(err) });
+    throw err;
+  }
+}
+
+async function loadOfferingFromStore(): Promise<ProOffering> {
+  if (!isProBillingEnabled()) throw offeringError('Purchases are temporarily unavailable.', 'billing_disabled');
   if (!usesRevenueCat()) return MOCK;
   const { P: p } = await withTimeout(rc(), 15000, 'Connecting to the store');
   const { current } = await withTimeout(p.getOfferings(), 15000, 'Loading plans');
-  if (!current) throw new Error('No current offering in RevenueCat');
+  if (!current) throw offeringError('No current offering in RevenueCat', 'no_current_offering');
   const map = (pkg: (typeof current)['monthly'], kind: ProPackage['kind']): ProPackage | null =>
     pkg
       ? {
@@ -205,7 +224,18 @@ function errorOutcome(err: unknown): PurchaseOutcome {
   return { kind: 'failed', message: 'The purchase didn’t go through. You were not charged.' };
 }
 
-export async function purchase(pkg: ProPackage): Promise<PurchaseOutcome> {
+/**
+ * Buys one package. With a source, the funnel gets purchase_tapped before the store sheet opens and then
+ * purchase_result with the outcome kind (D65; never the error text).
+ */
+export async function purchase(pkg: ProPackage, source?: FunnelSource): Promise<PurchaseOutcome> {
+  if (source) logFunnel('purchase_tapped', source, { plan: pkg.kind });
+  const r = await purchaseFromStore(pkg);
+  if (source) logFunnel('purchase_result', source, { plan: pkg.kind, result: r.kind });
+  return r;
+}
+
+async function purchaseFromStore(pkg: ProPackage): Promise<PurchaseOutcome> {
   if (!isProBillingEnabled()) return { kind: 'failed', message: 'Purchases are temporarily unavailable.' };
   if (!usesRevenueCat()) return { kind: 'failed', message: 'Purchases aren’t available in this build.' };
   try {

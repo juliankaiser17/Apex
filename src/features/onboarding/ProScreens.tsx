@@ -5,7 +5,7 @@
  * package's price and its default free phase. Motion: one step transition, off under reduced motion.
  */
 import { motion, useReducedMotion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '../../ui';
 import { LEGAL_LINKS } from '../settings/settingsData';
 import { annualSavingPercent, type ProOffering, type ProPackage } from '../pro/billing';
@@ -15,6 +15,7 @@ import { useAppConfig } from '../update/appConfigClient';
 import { formatZeroPrice, monthlyLine, periodText, trialBadge, trialFinePrint } from './flow';
 import { ONBOARDING_PHOTOS } from './photos';
 import type { PurchaseFlow } from './usePurchaseFlow';
+import { logFunnel } from '../funnel/funnelLog';
 import './onboarding-pro.css';
 
 export const proScreenCopy = {
@@ -81,6 +82,11 @@ export function TrialScreen({ flow, onSeePlans, onNotNow }: TrialProps) {
   const trial = annual?.trialPeriod ?? null;
   const ready = flow.state === 'ready' && annual && trial;
   const [days, unit] = trial ? [String(trial.value), periodText(trial).replace(/^\d+\s/, '')] : ['7', 'days'];
+  // funnel (D65): "seen" once the trial and its button are on screen, not while it loads or before it moves on
+  const shown = Boolean(ready);
+  useEffect(() => {
+    if (shown) logFunnel('trial_seen', flow.source);
+  }, [shown, flow.source]);
   return (
     <motion.section key="ob-trial" className="ob" data-testid="ob-trial" aria-labelledby="ob-trial-h" {...m}>
       <Photo which="trial" size="tall" />
@@ -104,7 +110,10 @@ export function TrialScreen({ flow, onSeePlans, onNotNow }: TrialProps) {
                 data-testid="ob-try"
                 status={flow.busy === 'buy' ? 'loading' : 'idle'}
                 disabled={flow.busy !== null}
-                onClick={() => void flow.buy(annual)}
+                onClick={() => {
+                  logFunnel('try_tapped', flow.source, { plan: 'annual' });
+                  void flow.buy(annual);
+                }}
               >
                 {t.tryFor(formatZeroPrice(annual.currency))}
               </Button>
@@ -143,6 +152,11 @@ export function PlansScreen({ flow, onBack }: PlansProps) {
   const pkg: ProPackage | null = o ? ((sel === 'annual' ? o.annual : o.monthly) ?? o.annual ?? o.monthly) : null;
   const saving = o ? annualSavingPercent(o) : null;
   const perks = visiblePerks(cfg, { looks: isLooksEnabled() });
+  // funnel (D65): "seen" once the plans are on screen (not the loading or error state)
+  const shown = Boolean(o && flow.state === 'ready');
+  useEffect(() => {
+    if (shown) logFunnel('plans_seen', flow.source);
+  }, [shown, flow.source]);
 
   const Plan = ({ p }: { p: ProPackage }) => {
     const on = pkg?.id === p.id;
@@ -220,7 +234,10 @@ export function PlansScreen({ flow, onBack }: PlansProps) {
                   data-testid="ob-buy"
                   status={flow.busy === 'buy' ? 'loading' : 'idle'}
                   disabled={flow.busy !== null}
-                  onClick={() => void flow.buy(pkg)}
+                  onClick={() => {
+                    if (trialPkg) logFunnel('try_tapped', flow.source, { plan: 'annual' });
+                    void flow.buy(pkg);
+                  }}
                 >
                   {trialPkg ? t.tryFor(formatZeroPrice(trialPkg.currency)) : t.subscribe}
                 </Button>

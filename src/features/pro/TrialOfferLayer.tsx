@@ -16,7 +16,7 @@ export default function TrialOfferLayer({ onClose }: { onClose: () => void }) {
   const flow = usePurchaseFlow(true, d => {
     showProWelcome(d);
     onClose();
-  });
+  }, 'plans');
   const isPro = useProStatus(s => s.isPro);
 
   useEffect(() => {

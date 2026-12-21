@@ -4296,6 +4296,122 @@ test('discovery + age gate (returning accounts): Sign In has no age prompt & ski
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// D65: the purchase funnel log and the app version per account, with Supabase's RPCs stubbed (mock offering: buying is
+// refused, so the outcome logged is "failed"). Only fixed fields are sent; a failing log RPC changes nothing on screen.
+test('funnel log (D65): offering_loaded, plans_seen, try/purchase tapped + result, trial_seen, out_of_scans_seen, app version; fixed fields only', async ({ page, errors }) => {
+  const exp = Math.floor(Date.now() / 1000) + 3600 * 24;
+  await page.addInitScript(([me, exp]) => {
+    localStorage.setItem('apex.proBilling', '1');
+    localStorage.setItem('apex.monetization', '1');
+    const user = { id: me, aud: 'authenticated', role: 'authenticated', email: 'fixture@example.test', app_metadata: {}, user_metadata: {} };
+    localStorage.setItem('sb-nxrtnexhyieiszgglhbn-auth-token', JSON.stringify({ access_token: 'fixture-access', refresh_token: 'fixture-refresh', token_type: 'bearer', expires_in: 86400, expires_at: exp, user }));
+  }, [ME, exp]);
+  await page.route('**/auth/v1/**', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ id: ME, aud: 'authenticated', role: 'authenticated' }) }));
+  let failLog = false;
+  const calls = await stubRest(page, c => {
+    if (c.table === 'apex_entitlements') return { body: [] };
+    if (c.table === 'rpc/log_funnel_event') return failLog ? { status: 500, body: { message: 'boom' } } : { status: 200, body: true };
+    if (c.table === 'rpc/report_app_version') return { status: 200, body: true };
+  });
+  await bootApp(page);
+  const monetizationOn = await page.evaluate(() => import('/src/ui/flags.ts').then(m => m.isMonetizationEnabled()));
+  if (!monetizationOn) {
+    console.log('      (VITE_MONETIZATION_ENABLED=false in this build: funnel screens are off; nothing to log)');
+    return;
+  }
+  await page.evaluate(me => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore;
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    s.setState({ user: { ...s.getState().user, id: me, freeScansUsedToday: 10, freeScansResetDate: today } });
+  }, ME);
+  const logs = () => calls.filter(c => c.table === 'rpc/log_funnel_event').map(c => JSON.parse(c.body));
+  const has = (want) => logs().some(b => Object.entries(want).every(([k, v]) => b[k] === v));
+  const waitLog = async (want, what) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < 5000) {
+      if (has(want)) return;
+      await sleep(100);
+    }
+    assert(false, `${what} not logged: ${JSON.stringify(logs())}`);
+  };
+
+  // app version once after sign-in (web: no build, platform web)
+  const t0 = Date.now();
+  while (!calls.some(c => c.table === 'rpc/report_app_version') && Date.now() - t0 < 5000) await sleep(100);
+  const versions = calls.filter(c => c.table === 'rpc/report_app_version').map(c => JSON.parse(c.body));
+  assert(versions.length === 1, `report_app_version calls: ${JSON.stringify(versions)}`);
+  assert(JSON.stringify(versions[0]) === JSON.stringify({ p_build: null, p_version_name: null, p_platform: 'web' }), `version fields: ${JSON.stringify(versions[0])}`);
+
+  // the paywall sheet from Settings: offering_loaded (annual has a trial), plans_seen; Start free trial → tapped + result
+  await page.evaluate(() => import('/src/features/pro/paywall.ts').then(m => m.openProPaywall('settings')));
+  const pw = page.locator('[data-testid="pro-paywall"]');
+  await pw.locator('[data-testid="pw-mock"]').waitFor({ timeout: 8000 });
+  await waitLog({ p_step: 'offering_loaded', p_source: 'settings', p_result: 'trial' }, 'offering_loaded');
+  await waitLog({ p_step: 'plans_seen', p_source: 'settings' }, 'plans_seen (sheet)');
+  await pw.locator('[data-testid="pw-buy"]').click();
+  await pw.locator('[data-testid="pw-error"]').waitFor({ timeout: 5000 });
+  await waitLog({ p_step: 'try_tapped', p_source: 'settings', p_plan: 'annual' }, 'try_tapped');
+  await waitLog({ p_step: 'purchase_tapped', p_source: 'settings', p_plan: 'annual' }, 'purchase_tapped');
+  await waitLog({ p_step: 'purchase_result', p_source: 'settings', p_plan: 'annual', p_result: 'failed' }, 'purchase_result');
+  await page.evaluate(() => import('/src/features/pro/paywall.ts').then(m => m.closeProPaywall()));
+  await pw.waitFor({ state: 'detached', timeout: 5000 });
+
+  // the scan limit (scan_tiers_live off: the old screen with its Pro button) → out_of_scans_seen; its sheet → out_of_scans
+  await page.evaluate(async () => {
+    const { mountScanLimitPaywall } = await import('/src/dev/ui/mountScanLimitPaywall.tsx');
+    window.__closeScanLimit = mountScanLimitPaywall();
+  });
+  await page.locator('[data-testid="dev-scan-limit-root"] [data-testid="scan-cap-pro"]').waitFor({ timeout: 5000 });
+  await waitLog({ p_step: 'out_of_scans_seen', p_source: 'out_of_scans' }, 'out_of_scans_seen');
+  await page.evaluate(() => window.__closeScanLimit?.());
+  await page.evaluate(() => import('/src/features/pro/paywall.ts').then(m => m.openProPaywall('scan_cap')));
+  await pw.locator('[data-testid="pw-mock"]').waitFor({ timeout: 8000 });
+  await waitLog({ p_step: 'plans_seen', p_source: 'out_of_scans' }, 'plans_seen (scan cap)');
+  await page.evaluate(() => import('/src/features/pro/paywall.ts').then(m => m.closeProPaywall()));
+  await pw.waitFor({ state: 'detached', timeout: 5000 });
+
+  // the trial screen (onboarding's component): trial_seen once it shows, try_tapped on "Try for 0"
+  await page.evaluate(async () => {
+    const { mountOnboardingPro } = await import('/src/dev/ui/mountOnboardingPro.tsx');
+    window.__closeOb = mountOnboardingPro('trial');
+  });
+  await page.locator('[data-testid="ob-try"]').waitFor({ timeout: 5000 });
+  await waitLog({ p_step: 'trial_seen', p_source: 'onboarding' }, 'trial_seen');
+  await page.locator('[data-testid="ob-try"]').click();
+  await waitLog({ p_step: 'try_tapped', p_source: 'onboarding', p_plan: 'annual' }, 'try_tapped (trial screen)');
+  await page.evaluate(() => window.__closeOb?.());
+
+  // the same event again within the hour is not sent twice
+  const n = logs().filter(b => b.p_step === 'offering_loaded' && b.p_source === 'settings').length;
+  await page.evaluate(() => import('/src/features/pro/paywall.ts').then(m => m.openProPaywall('settings')));
+  await pw.locator('[data-testid="pw-mock"]').waitFor({ timeout: 8000 });
+  await sleep(400);
+  assert(logs().filter(b => b.p_step === 'offering_loaded' && b.p_source === 'settings').length === n, 'offering_loaded sent twice within the hour');
+  await page.evaluate(() => import('/src/features/pro/paywall.ts').then(m => m.closeProPaywall()));
+  await pw.waitFor({ state: 'detached', timeout: 5000 });
+
+  // offering_failed with a fixed code; a failing log RPC never reaches the screen
+  failLog = true;
+  const r = await page.evaluate(async () => {
+    const f = await import('/src/features/funnel/funnelLog.ts');
+    return f.logFunnel('offering_failed', 'plans', { reason: 'timeout' });
+  });
+  assert(r === true, 'offering_failed not queued');
+  await waitLog({ p_step: 'offering_failed', p_source: 'plans', p_reason: 'timeout' }, 'offering_failed');
+  failLog = false;
+
+  // only fixed fields, never text
+  const keys = 'p_app_build,p_plan,p_reason,p_result,p_source,p_step';
+  for (const b of logs()) {
+    assert(Object.keys(b).sort().join(',') === keys, `extra fields: ${JSON.stringify(b)}`);
+    assert(b.p_app_build === null, `web build: ${JSON.stringify(b)}`);
+  }
+  const errs = errors.filter(e => !/Failed to load resource|status of 500/.test(e));
+  assert(errs.length === 0, `console errors: ${errs.slice(0, 2).join(' | ')}`);
+});
+
 // Scans left (plan 2026-12-11): the server's count (get_my_scan_quota) and caps (get_app_config) on Home, the
 // out-of-scans screen (plans for a free user, none for Pro), the 30/10 copy while scan_tiers_live is off.
 test('scans left (2026-12-11, D54): Today Scans card from the server; 0 → out-of-scans with plans (free) / without (Pro day, month); tiers off unchanged', async ({ page, errors }) => {

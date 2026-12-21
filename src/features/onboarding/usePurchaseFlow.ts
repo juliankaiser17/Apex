@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { describeBillingError, loadOffering, purchase, type ProOffering, type ProPackage } from '../pro/billing';
+import { offeringFailReason, type FunnelSource, type OfferingFailReason } from '../funnel/funnelLog';
 import { restoreExistingSubscription, waitForServerPro } from '../pro/proStatus';
 import { loadAppConfig } from '../update/appConfigClient';
 import type { OfferingState } from './flow';
@@ -20,10 +21,13 @@ export const purchaseCopy = {
 
 export type PurchaseDone = { trialStarted: boolean; pending: boolean; pkg: ProPackage | null };
 
-export function usePurchaseFlow(enabled: boolean, onDone: (d: PurchaseDone) => void) {
+/** `source`: where these screens are, for the funnel log (D65): onboarding, plans (the existing-user offer), out_of_scans. */
+export function usePurchaseFlow(enabled: boolean, onDone: (d: PurchaseDone) => void, source: FunnelSource) {
   const [state, setState] = useState<OfferingState>('loading');
   const [offering, setOffering] = useState<ProOffering | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  /** Why the plans did not load, as a fixed code (the funnel log; never shown). */
+  const [failReason, setFailReason] = useState<OfferingFailReason | null>(null);
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pendingDone, setPendingDone] = useState(false);
@@ -33,15 +37,18 @@ export function usePurchaseFlow(enabled: boolean, onDone: (d: PurchaseDone) => v
   const load = useCallback(async () => {
     setState('loading');
     setErrorDetail(null);
+    setFailReason(null);
     try {
-      const o = await loadOffering();
+      const o = await loadOffering(source);
       setOffering(o);
       setState(o.annual || o.monthly ? 'ready' : 'error');
+      if (!o.annual && !o.monthly) setFailReason('no_packages');
     } catch (err) {
       setErrorDetail(describeBillingError(err));
+      setFailReason(offeringFailReason(err));
       setState('error');
     }
-  }, []);
+  }, [source]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -53,7 +60,7 @@ export function usePurchaseFlow(enabled: boolean, onDone: (d: PurchaseDone) => v
     if (busy) return;
     setBusy('buy');
     setMessage(null);
-    const r = await purchase(pkg);
+    const r = await purchase(pkg, source);
     setBusy(null);
     if (r.kind === 'cancelled') return;
     if (r.kind === 'pending') {
@@ -69,7 +76,7 @@ export function usePurchaseFlow(enabled: boolean, onDone: (d: PurchaseDone) => v
     if (trial) await import('../pro/trialReminder').then(m => m.scheduleTrialReminder(trial)).catch(() => false);
     void waitForServerPro().catch(() => {});
     doneRef.current({ trialStarted: Boolean(pkg.kind === 'annual' && pkg.trialPeriod), pending: false, pkg });
-  }, [busy]);
+  }, [busy, source]);
 
   const restore = useCallback(async () => {
     if (busy) return;
@@ -88,7 +95,7 @@ export function usePurchaseFlow(enabled: boolean, onDone: (d: PurchaseDone) => v
     doneRef.current({ trialStarted: false, pending: true, pkg: null });
   }, []);
 
-  return { state, offering, errorDetail, busy, message, pendingDone, load, buy, restore, continueAfterPending };
+  return { state, offering, errorDetail, failReason, source, busy, message, pendingDone, load, buy, restore, continueAfterPending };
 }
 
 export type PurchaseFlow = ReturnType<typeof usePurchaseFlow>;

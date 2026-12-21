@@ -15,6 +15,7 @@ import { isProBillingEnabled } from '../pro/billing';
 import { useProStatus } from '../pro/proStatus';
 import { PlansScreen, useStepMotion } from '../onboarding/ProScreens';
 import { usePurchaseFlow } from '../onboarding/usePurchaseFlow';
+import { logFunnel } from '../funnel/funnelLog';
 import { showProWelcome } from '../pro/ProWelcome';
 import { useAppConfig } from '../update/appConfigClient';
 import { outOfScansCopy, quotaView, tierCaps, type QuotaView } from './scanQuota';
@@ -84,7 +85,7 @@ function PlansStep({ onBack, onDone }: { onBack: () => void; onDone: () => void 
   const flow = usePurchaseFlow(true, d => {
     showProWelcome(d);
     onDone();
-  });
+  }, 'out_of_scans');
   return <PlansScreen key="oos-plans" flow={flow} onBack={onBack} />;
 }
 
@@ -99,6 +100,10 @@ export default function OutOfScansLayer({ onClose }: { onClose: () => void }) {
     const t = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(t);
   }, []);
+  // funnel (D65): a free user at 0 who is offered Pro (once an hour at most, funnelLog.ts)
+  useEffect(() => {
+    if (upsell && step === 'screen') logFunnel('out_of_scans_seen', 'out_of_scans');
+  }, [upsell, step]);
   // scans came back (new day, Pro bought, a cap raised): nothing to block any more
   useEffect(() => {
     if (step === 'screen' && view.left > 0) onClose();

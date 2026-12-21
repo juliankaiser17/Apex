@@ -22,7 +22,9 @@
     "test:rank": "tsx scripts/ui-migration/test-rank.ts && node scripts/ui-migration/test-rank-points-sql.mjs",
     "test:feed": "tsx scripts/ui-migration/test-feed-query.ts",
     "test:avatar": "tsx scripts/ui-migration/test-import-avatar.ts",
-    "test:looks": "tsx scripts/ui-migration/test-looks.ts && node scripts/ui-migration/test-looks-sql.mjs"
+    "test:looks": "tsx scripts/ui-migration/test-looks.ts && node scripts/ui-migration/test-looks-sql.mjs",
+    "test:carnet": "tsx --import ./scripts/ui-migration/no-network.mjs scripts/ui-migration/test-carnet.ts && tsx --import ./scripts/ui-migration/no-network.mjs scripts/ui-migration/test-analyze-carnet.ts && node scripts/ui-migration/test-carnet-outside-sql.mjs",
+    "test:funnel": "tsx --import ./scripts/ui-migration/no-network.mjs scripts/ui-migration/test-funnel.ts && node scripts/ui-migration/test-funnel-sql.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",

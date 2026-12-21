@@ -6,6 +6,7 @@ import { openProPaywall } from '../../features/pro/paywall';
 import { useProStatus } from '../../features/pro/proStatus';
 import { useAppConfig } from '../../features/update/appConfigClient';
 import { scanCopy } from '../../features/scans/scanQuota';
+import { logFunnel } from '../../features/funnel/funnelLog';
 
 // Scans left (plan 2026-12-11): with scan_tiers_live on, the server's numbers and the plans screen (lazy chunk).
 const OutOfScansLayer = lazy(() => import('../../features/scans/OutOfScansLayer'));
@@ -56,6 +57,10 @@ const LegacyScanLimitPaywall: React.FC<{ onClose: () => void }> = ({ onClose }) 
     const t = setInterval(() => setRemaining(msUntilMidnight()), 30000);
     return () => clearInterval(t);
   }, []);
+  // funnel (D65): a free user at the limit who is offered Pro (scan_tiers_live on: OutOfScansLayer logs it)
+  useEffect(() => {
+    if (showPro) logFunnel('out_of_scans_seen', 'out_of_scans');
+  }, [showPro]);
 
   return (
     <div className="absolute inset-0 z-50 bg-[var(--apex-surface)]/97 flex flex-col items-center justify-center p-6 select-none text-center" style={{ fontFamily: "'Apex Manrope', sans-serif" }}>

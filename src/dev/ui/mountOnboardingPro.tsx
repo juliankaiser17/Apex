@@ -34,6 +34,8 @@ const fakeFlow = (trial: boolean): PurchaseFlow => ({
   state: 'ready',
   offering: offering(trial),
   errorDetail: null,
+  failReason: null,
+  source: 'onboarding',
   busy: null,
   message: null,
   pendingDone: false,
