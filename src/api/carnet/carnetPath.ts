@@ -265,7 +265,7 @@ export async function mergeOutside(
       origin_country: 'Global',
       historical_information: '',
       interesting_facts: '',
-      confidence: { ...(p.confidence || {}), make_score: prob, model_score: prob, generation_score: prob, variant_score: 0, overall_score: prob },
+      confidence: { ...p.confidence, make_score: prob, model_score: prob, generation_score: prob, variant_score: 0, overall_score: prob },
       legacy_confidence: prob,
       needs_retake: false,
       needs_better_angle: false,
