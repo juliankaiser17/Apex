@@ -1,0 +1,67 @@
+# Apply guide: CarNET cards outside the catalogue (window 10, D59 / D64)
+
+**Not applied. The owner applies it, in the window 10 guard-lift window** (it changes `record_car_scan`, a protected
+scan RPC). Rules approved on 2026-12-20: `proposals/PROTECTED_WINDOW_10.md`, "Owner answers" and "Final rarities".
+
+| File | What it does | Needs |
+|---|---|---|
+| `migrations/2026-12-21_carnet_outside.sql` | seeds `make_rarity_tiers` (113 makes) and `model_rarity_overrides` (13 approved rows + 1 spelling row), adds `apex_outside_rarity(make, model, years)`, lets `carnet_answers` keep outside answers (`mapped_canonical_id` null) through `carnet_record_outside`, counts the path `outside`, adds the view `carnet_unmapped_weekly`, and gives `record_car_scan` one branch (4b). Stops with "nothing changed" if window 9 is missing, if the live `record_car_scan` is not the saved copy with the uuid fix, or if the live `derive_authoritative_rarity` gives other rarities than the approved table. | `2026-12-14_carnet_budget.sql` (window 9, live), `2026-12-06_record_car_scan_uuid_fix.sql` (live) |
+| `migrations/2026-12-21_carnet_outside_rollback.sql` | undo: `record_car_scan` back to the uuid-fixed text, outside answers deleted, seed tables / rule / view gone, window 9 functions as they were. Cards already given keep their rarity and XP. | — |
+
+## The rule (`apex_outside_rarity`)
+1. **Override** (`model_rarity_overrides`, normalised make + model; a row with years applies only when CarNET's
+   generation lies inside them): that rarity, **final**, no bump.
+2. **Server model rule** `derive_authoritative_rarity(make, model, first year, 1.0)`, when it says more than common:
+   that tier **+ classic bump**.
+3. **Make tier** (`make_rarity_tiers`) **+ classic bump**.
+4. Unknown make: **common** (listed in `carnet_unmapped_weekly`).
+
+Classic bump: +1 if the generation ended before 1995, +2 if before 1975 (strict: "1968–1976" is +1). A generation still
+built ("2018-", "2016 - Now") gets none. Everything is capped at **legendary**; mythic stays catalogue-only.
+
+**Spelling row (not in the approved list, please confirm):** `Nissan GT-R 1989–2002 → epic`, next to `Skyline GT-R`,
+in case CarNET labels the R32–R34 as "GT-R". The R35 (2007–) is outside the window and unaffected.
+
+## How a card gets its rarity
+- `/api/analyze` (after the window 10 code edit): CarNET is confident (≥ 0.85), the car is not in the catalogue, and
+  the pipeline names the **same make**. Then it calls `carnet_record_outside(hash, make, model, generation, years,
+  probability)`, which keeps the answer for this photo and returns the rarity shown on the reveal.
+- `record_car_scan` branch 4b: when the phone records a `not_in_catalogue` card whose image hash has such a row and
+  the same normalised make, the rarity comes from that row (`apex_outside_rarity` on the server's make, model and
+  years). XP, rank points, the receipt and the ledger follow from it as for any card. Anything else: today's rule.
+
+## Steps (owner)
+1. Supabase → SQL Editor → paste the whole of `2026-12-21_carnet_outside.sql` → **Run**. Expect "Success".
+   - "carnet_outside migration stopped, nothing changed: …" → send me the whole message. The likely one is the
+     self-check ("the live derive_authoritative_rarity gives other rarities than the approved table: …"): the live
+     server rule's text is not in the repository, so the test used a stand-in.
+2. Check (read-only):
+   ```sql
+   select (select count(*) from make_rarity_tiers) makes,             -- 113
+          (select count(*) from model_rarity_overrides) overrides,    -- 14
+          public.apex_outside_rarity('Ferrari', '308', '1975-1985') f308,          -- epic
+          public.apex_outside_rarity('Lamborghini', 'Countach', '1974-1978') countach, -- legendary
+          public.apex_outside_rarity('Honda', 'NSX', '2016-2022') nsx_2016,        -- common (normal rule)
+          strpos(p.prosrc, 'Window 10 (D59)') > 0 as rpc_branch                  -- true
+     from pg_proc p
+    where p.oid = to_regprocedure('public.record_car_scan(text,text,text,text,text,text,text,double precision,double precision,integer,integer,text,text,text,text,text,double precision,boolean)');
+   ```
+3. Nothing changes for players until `CARNET_OUTSIDE_ENABLED=true` on the server **and** the app is 1.1.3 / 39
+   (`CARNET_OUTSIDE_MIN_APP_BUILD`, default 39).
+
+## Weekly review
+```sql
+select * from carnet_unmapped_weekly limit 20;            -- makes to add to make_rarity_tiers
+select by_path from carnet_usage order by day desc limit 7; -- 'outside' = outside answers used (part of 'fallback')
+select carnet_make, carnet_model, carnet_years, probability, created_at
+  from carnet_answers where mapped_canonical_id is null order by created_at desc limit 50;
+```
+Add a make: `insert into make_rarity_tiers (make, rarity) values (apex_norm_make('VinFast'), 'common');`
+
+## Privacy
+`carnet_answers` stays as in window 9: photo hash, CarNET's answer, probability, time. No user, photo or location.
+Kept 180 days. The seed tables and the view are server-only (RLS on, no client grants).
+
+**Tested offline:** `node scripts/ui-migration/test-carnet-outside-sql.mjs` (PGlite): every row of the approved table,
+windows, cap, unknown make, bump boundaries, XP for one outside card through the real `record_car_scan`, phone
+claims refused, access, the three stops, rollback and re-apply.
