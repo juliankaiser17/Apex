@@ -9,10 +9,13 @@ export interface CarnetConfig {
   maxWaitMs: number;
   timeoutMs: number;
   spacingMs: number;
-  /** Window 10 (D59, planned for 1.1.2): CarNET cards for cars outside the catalogue. Off unless CARNET_OUTSIDE_ENABLED=true. */
+  /** Window 10 (D59, ships in 1.1.3): CarNET cards for cars outside the catalogue. Off unless CARNET_OUTSIDE_ENABLED=true. */
   outsideEnabled: boolean;
-  /** Oldest app build that shows outside cards correctly: 38 = 1.1.2, the build that ships window 10's app changes. */
+  /** Oldest app build that shows outside cards correctly: 39 = 1.1.3, the build that ships window 10's app changes
+   *  (1.1.2 / 38 ships without them). */
   outsideMinAppBuild: number;
+  /** Lowest CarNET probability for an outside answer (R6, owner 2026-12-20: 0.85). Never below 0.85. */
+  outsideMinProbability: number;
 }
 
 const num = (v: string | undefined, def: number, min: number, max: number) => {
@@ -32,7 +35,8 @@ export function carnetConfig(env: Record<string, string | undefined> = process.e
     timeoutMs: Math.floor(num(env.CARNET_TIMEOUT_MS, 2500, 500, 10000)),
     spacingMs: Math.floor(num(env.CARNET_SPACING_MS, 1100, 1000, 5000)),
     outsideEnabled: String(env.CARNET_OUTSIDE_ENABLED ?? '').trim().toLowerCase() === 'true',
-    outsideMinAppBuild: Math.floor(num(env.CARNET_OUTSIDE_MIN_APP_BUILD, 38, 0, 1e9)),
+    outsideMinAppBuild: Math.floor(num(env.CARNET_OUTSIDE_MIN_APP_BUILD, 39, 0, 1e9)),
+    outsideMinProbability: num(env.CARNET_OUTSIDE_MIN_PROBABILITY, 0.85, 0.85, 1),
   };
 }
 

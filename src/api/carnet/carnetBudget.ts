@@ -42,3 +42,26 @@ export async function recordAnswer(db: Rpc | null, row: {
     });
   } catch { /* review data only */ }
 }
+
+/**
+ * Window 10 (D59): keeps CarNET's outside answer for this photo (no canonical id) and returns the card's rarity from
+ * apex_outside_rarity (migration 2026-12-21_carnet_outside.sql). Called only after the make check. Null on any
+ * failure: the scan then keeps the pipeline's answer.
+ */
+export async function recordOutside(db: Rpc | null, row: {
+  imageSha256: string; make: string; model: string; generation: string; years: string; probability: number;
+}): Promise<OutsideRarity | null> {
+  if (!db) return null;
+  try {
+    const { data, error } = await db.rpc('carnet_record_outside', {
+      p_image_sha256: row.imageSha256, p_make: row.make, p_model: row.model, p_generation: row.generation,
+      p_years: row.years, p_probability: row.probability,
+    });
+    return !error && typeof data === 'string' && (OUTSIDE_RARITIES as readonly string[]).includes(data) ? (data as OutsideRarity) : null;
+  } catch {
+    return null;
+  }
+}
+
+export const OUTSIDE_RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
+export type OutsideRarity = (typeof OUTSIDE_RARITIES)[number];
