@@ -3525,6 +3525,62 @@ test('CarNET credit (D57): "Powered by CarNET" link only on CarNET results', asy
   assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// Window 10 (D59 / D64): a CarNET card for a car outside the catalogue shows generation · years and the credit on the
+// reveal; a make-only result says "<Make> · model not in Apex yet"; the card back says "CarNET · Not a catalogue card".
+test('outside the catalogue (D59): generation line, make-only line, CarNET card back', async ({ page, errors }) => {
+  await ccSetup(page);
+  await page.evaluate(() => { window.__p7Card = window.useApexStore.getState().garage[0]; window.useApexStore.setState({ garage: [] }); });
+  const R = '[data-testid="dev-reveal-root"]';
+  const mount = (id, extra, source) => page.evaluate(async ([id, extra, source]) => {
+    const { mountReveal } = await import('/src/dev/ui/mountReveal.tsx');
+    const card = { ...window.__p7Card, id, imageHash: 'w10-hash-' + id.slice(-4), imageUrl: '', ...extra };
+    window.__closeReveal = mountReveal(card, { isDuplicate: true, recognitionSource: source });
+  }, [id, extra, source]);
+  const line = `${R} [data-testid="reveal-outside-line"]`;
+  const credit = `${R} [data-testid="reveal-carnet-credit"]`;
+  const etype = { make: 'Jaguar', model: 'E-type', generation: 'Series 1 · 1961–1968', yearEstimate: '1961', productionYears: 'N/A',
+    identificationStatus: 'not_in_catalogue', rarity: 'epic', horsepower: 0, topSpeedKmH: 0 };
+
+  await mount('00000000-0000-4000-8000-0000000d5901', etype, 'carnet');
+  await page.locator(`${R} [data-testid="reveal-add"]`).waitFor({ timeout: 15000 });
+  assert((await page.locator(line).innerText()) === 'Series 1 · 1961–1968', `generation line: ${await page.locator(line).innerText()}`);
+  assert((await page.locator(credit).count()) === 1, 'CarNET credit on an outside card');
+  await page.evaluate(() => window.__closeReveal());
+
+  await mount('00000000-0000-4000-8000-0000000d5902', { ...etype, generation: '', yearEstimate: '1961' }, 'carnet');
+  await page.locator(line).waitFor({ timeout: 15000 });
+  assert((await page.locator(line).innerText()) === '1961', 'no generation: the first year');
+  await page.evaluate(() => window.__closeReveal());
+
+  await mount('00000000-0000-4000-8000-0000000d5903', { make: 'Volvo', model: '', generation: null, identificationStatus: 'not_in_catalogue', rarity: 'common' }, 'pipeline');
+  await page.locator(`${R} [data-testid="reveal-add"]`).waitFor({ timeout: 15000 });
+  assert((await page.locator(line).innerText()) === 'Volvo · model not in Apex yet', 'make-only line');
+  assert((await page.locator(credit).count()) === 0, 'no credit on a pipeline answer');
+  await page.evaluate(() => window.__closeReveal());
+
+  await mount('00000000-0000-4000-8000-0000000d5904', { make: 'McLaren', model: '570S', identificationStatus: 'identified' }, 'carnet');
+  await page.locator(`${R} [data-testid="reveal-add"]`).waitFor({ timeout: 15000 });
+  assert((await page.locator(line).count()) === 0, 'catalogue cards get no outside line');
+  await page.evaluate(() => window.__closeReveal());
+
+  const back = (extra) => page.evaluate(async (extra) => {
+    const { mountRelicCard } = await import('/src/dev/ui/mountRelicCard.tsx');
+    window.__closeCard = mountRelicCard({ ...window.__p7Card, id: '00000000-0000-4000-8000-0000000d5905', imageUrl: '', ...extra }, 'back');
+  }, extra);
+  const ai = '[data-testid="dev-card-root"] [data-testid="card-ai-match"]';
+  await back({ ...etype, recognitionSource: 'carnet' });
+  await page.locator(ai).waitFor({ timeout: 15000 });
+  assert((await page.locator(ai).innerText()) === 'CarNET · Not a catalogue card', `card back: ${await page.locator(ai).innerText()}`);
+  const fits = await page.locator(ai).evaluate(el => { const c = el.parentElement; return c.scrollWidth <= c.clientWidth + 1; });
+  assert(fits, 'the card-back line is not cut off');
+  await page.evaluate(() => window.__closeCard());
+  await back({ ...etype, recognitionSource: null });
+  await page.locator(ai).waitFor({ timeout: 15000 });
+  assert((await page.locator(ai).innerText()) === 'AI guess', 'an AI guess stays "AI guess"');
+  await page.evaluate(() => window.__closeCard());
+  assert(errors.filter(e => !/Failed to load resource/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // Polish 2a (D55): the card is mounted hidden under the build-up and lands at 640 ms; a tap lands it at once; with
 // reduced motion it is there from the start (no transform). Record path unchanged (the D54 test above covers it).
 test('reveal motion (D55): hidden card under the build-up; tap lands it at once; reduced motion lands with no transform', async ({ page, errors }) => {

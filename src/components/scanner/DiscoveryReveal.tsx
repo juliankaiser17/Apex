@@ -50,7 +50,25 @@ const revealCopy = {
   save: 'Save',
   discard: 'Discard',
   storyResult: { shared: storyCopy.shared, saved: storyCopy.saved, failed: storyCopy.failed, cancelled: '' },
+  /** Window 10 (D59): a car outside the catalogue whose model the scan could not name. */
+  makeOnly: (make: string) => `${make} · model not in Apex yet`,
 } as const;
+
+/**
+ * Window 10 (D59): the line under a card for a car outside the catalogue. CarNET cards: generation · years (the server
+ * puts both in `generation`, e.g. "Series 1 · 1961–1968"; the first year alone when it sent no range). Make only:
+ * "Volvo · model not in Apex yet". Null for catalogue cards.
+ */
+export function outsideLine(card: Pick<CarCard, 'make' | 'model' | 'generation' | 'yearEstimate' | 'identificationStatus'>, recognitionSource: string | null): string | null {
+  if ((card.identificationStatus as string | undefined) !== 'not_in_catalogue') return null;
+  const model = (card.model || '').trim();
+  if (!model || /unknown/i.test(model)) return card.make ? revealCopy.makeOnly(card.make) : null;
+  if (recognitionSource !== 'carnet') return null;
+  const gen = (card.generation || '').trim();
+  const year = /^\d{4}$/.test(String(card.yearEstimate || '').trim()) ? String(card.yearEstimate).trim() : '';
+  const parts = [gen && !/^unknown$/i.test(gen) ? gen : '', /\d{4}/.test(gen) ? '' : year].filter(Boolean);
+  return parts.length ? parts.join(' · ') : null;
+}
 
 interface DiscoveryRevealProps {
   card: CarCard;
@@ -133,6 +151,8 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
   const status = card.identificationStatus || 'identified';
   const isUncertain = status === 'uncertain';
   const isProbable = status === 'probable';
+  const outside = outsideLine(card, recognitionSource);
+  const makeOnly = (status as string) === 'not_in_catalogue' && !(card.model && !card.model.toLowerCase().includes('unknown'));
 
   const still = useReducedMotion() === true;
   const landed = useRef(false);
@@ -248,7 +268,7 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
 
                 {revealStep >= 2 && (
                   <motion.h1 {...rise(10, 0.26)} className="text-3xl font-bold tracking-tight leading-tight">
-                    {card.model && !card.model.toLowerCase().includes('unknown') ? card.model : `${card.make} (Unidentified Model)`}
+                    {card.model && !card.model.toLowerCase().includes('unknown') ? card.model : makeOnly ? revealCopy.makeOnly(card.make) : `${card.make} (Unidentified Model)`}
                   </motion.h1>
                 )}
 
@@ -278,6 +298,11 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                 style={{ transformOrigin: '50% 30%', pointerEvents: revealStep === 4 ? undefined : 'none' }}
               >
                 <RelicCard card={card} />
+                {outside && (
+                  <p data-testid="reveal-outside-line" className="text-center text-[13px] font-medium" style={{ color: THEME.muted }}>
+                    {outside}
+                  </p>
+                )}
 
                 {/* carried by the card's entrance (one entrance per container) */}
                 {featureFlags.isLocalRarityEnabled() && card.localRarity && card.localRarity.confidenceState !== 'LOCAL_UNKNOWN' && (

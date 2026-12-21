@@ -25,6 +25,9 @@ interface RelicCardProps {
   className?: string;
 }
 
+/** Window 10 (D59): the card back of a CarNET card for a car outside the catalogue. */
+export const relicCopy = { carnetOutside: 'CarNET · Not a catalogue card' } as const;
+
 const PLACEHOLDER_VALUES = new Set(['unspecified', 'unknown', 'verified specs unavailable', 'n/a', '']);
 
 /** True for a missing/placeholder value — these must never render on the card. */
@@ -165,16 +168,17 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
   if (face === 'back') {
     const whereLabel = card.localRarity?.coarseAreaName || card.city || 'Local area, approx.';
     // Window 4: a car outside the catalogue is the AI's guess, never "Certain"
-    // (the status type in the protected types file predates this outcome; the scanner stores it at runtime)
+    // (the status type in the protected types file predates this outcome; the scanner stores it at runtime).
+    // Window 10 (D59): CarNET named it, but it is still not a catalogue card.
     const aiMatchLabel = (card.identificationStatus as string | undefined) === 'not_in_catalogue'
-      ? 'AI guess'
+      ? ((card as { recognitionSource?: string | null }).recognitionSource === 'carnet' ? relicCopy.carnetOutside : 'AI guess')
       : (card.aiConfidence ?? 1) >= 0.85 || card.identificationStatus === 'identified'
       ? 'Certain'
       : card.identificationStatus === 'probable' ? 'Probable' : 'Uncertain';
     const localRarityPct = Math.min(100, (RARITY_CONFIG[card.rarity]?.tierIndex || 1) * 16);
     const row = { borderTop: `1px solid ${THEME.line}`, paddingTop: 10, marginTop: 10 } as const;
-    const cell = (label: string, value: React.ReactNode) => (
-      <div className="min-w-0">
+    const cell = (label: string, value: React.ReactNode, wide = false) => (
+      <div className={wide ? 'min-w-0 col-span-2' : 'min-w-0'}>
         <Label size={9}>{label}</Label>
         <span className="block truncate" style={{ fontSize: 13, fontWeight: 500 }}>{value}</span>
       </div>
@@ -208,7 +212,7 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
             {cell('Spotted by', `@${currentUsername || 'you'}`)}
             {cell('Where', whereLabel)}
             {cell('When', formatRelativeTime(card.createdAt))}
-            {cell('AI match', aiMatchLabel)}
+            {cell('AI match', <span data-testid="card-ai-match">{aiMatchLabel}</span>, aiMatchLabel === relicCopy.carnetOutside)}
           </div>
 
           <div className="flex items-center gap-3" style={row}>
