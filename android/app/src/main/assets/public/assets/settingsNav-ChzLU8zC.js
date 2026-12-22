@@ -1,0 +1,1 @@
+import{f as e}from"./haptics-y5oXbD94.js";import{n as t}from"./useApexStore-B0AfdwJ3.js";var n=e(()=>({section:null}));function r(e){n.setState({section:e??null}),t.getState().setSettingsModalOpen(!0)}function i(){let e=n.getState().section;return e&&n.setState({section:null}),e}export{i as n,n as r,r as t};
