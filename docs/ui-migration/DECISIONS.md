@@ -1024,6 +1024,9 @@ and fix it."
   CarNET vs AI guess; and a CarNET outside card shows the server's rarity instead of the phone's spec lookup, which
   falls back to rare). The `record_car_scan` change is inside the migration.
 - **OQ-32 answered (owner, 2026-12-21):** keep the Nissan "GT-R" 1989–2002 → epic spelling row.
+- **NSX after the first generation is common (owner, 2026-12-22):** the applied migration rated a 2016 NSX epic (the
+  live server model rule, used outside the 1990–2005 override). Follow-up `2026-12-22_carnet_nsx_common.sql`: override
+  Honda NSX 2006 onwards → common, final.
 - **The recognition source is saved with the card (owner, 2026-12-21, before release):** `garage.recognition_source`
   (carnet / pipeline / ai_guess) and `garage.in_catalogue`, set only by `record_car_scan` from the server's own
   `carnet_answers` row (carnet: the confirmed outside row, or a catalogue row with the same canonical id). The app's

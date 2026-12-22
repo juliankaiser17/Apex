@@ -351,5 +351,30 @@ e = await tryExec(db, MIGRATION);
 check('migration applies again after the rollback', e === null, e);
 check('re-applied: older cards have no source (null = unknown)', JSON.stringify(await src(r1.card_id)) === '{"s":null,"c":null}', await src(r1.card_id));
 
+// ── follow-up 2026-12-22: NSX from 2006 on is common (owner), with a server rule that rates the NSX epic ──
+{
+  const NSX = read('migrations/2026-12-22_carnet_nsx_common.sql');
+  const NSX_BACK = read('migrations/2026-12-22_carnet_nsx_common_rollback.sql');
+  const d = await freshDb({ derive: DERIVE_STANDIN.replace(`return 'common';\nend`, `if m = 'HONDA' and d = 'NSX' then return 'epic'; end if;\n  return 'common';\nend`) });
+  const r = async y => (await rows(d, `select public.apex_outside_rarity('Honda', 'NSX', $1) r`, [y]))[0].r;
+  const err0 = await tryExec(d, NSX);
+  check('NSX follow-up without window 10 stops, nothing changed', /apply 2026-12-21_carnet_outside\.sql first/.test(err0 || ''), err0);
+  await d.exec(MIGRATION);
+  check('before: a 2016 NSX is epic (the server rule), as on the live database', (await r('2016-2022')) === 'epic');
+  let e2 = await tryExec(d, NSX);
+  check('NSX follow-up applies', e2 === null, e2);
+  check('after: 2016-2022 and "2016 - Now" common, 2006-2015 common, first generation still epic',
+    (await r('2016-2022')) === 'common' && (await r('2016 - Now')) === 'common' && (await r('2006-2015')) === 'common' && (await r('1990-2005')) === 'epic',
+    JSON.stringify([await r('2016-2022'), await r('2016 - Now'), await r('2006-2015'), await r('1990-2005')]));
+  e2 = await tryExec(d, NSX);
+  check('NSX follow-up can be applied twice (one row)', e2 === null
+    && (await rows(d, `select count(*)::int n from model_rarity_overrides where model = 'nsx'`))[0].n === 2, e2);
+  check('other cars unchanged (Countach legendary, Ferrari 308 epic)',
+    (await rows(d, `select public.apex_outside_rarity('Lamborghini', 'Countach', '1974-1978') a, public.apex_outside_rarity('Ferrari', '308', '1975-1985') b`))
+      .every(x => x.a === 'legendary' && x.b === 'epic'));
+  e2 = await tryExec(d, NSX_BACK);
+  check('NSX rollback: back to the server rule (epic), first generation still epic', e2 === null && (await r('2016-2022')) === 'epic' && (await r('1990-2005')) === 'epic', e2);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

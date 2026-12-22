@@ -4,7 +4,12 @@
 rpc_branch, rpc_source, 2 garage columns, 1 lock). The 2016 NSX is epic, not common as first written here: outside its
 override window it goes through the normal rule, and the live `derive_authoritative_rarity` (not in the repository; the
 offline test uses a stand-in) rates the NSX epic. That is the approved rule (R4: "outside its window … the normal
-rule"), not a defect.
+rule"), not a defect. **The owner then chose common** (2026-12-22): apply the follow-up below.
+
+**Follow-up, not applied yet:** `migrations/2026-12-22_carnet_nsx_common.sql` adds one override, Honda NSX 2006
+onwards → common (final). Paste it in the SQL Editor → Run → "Success". It checks itself before commit (2016-2022 and
+"2016 - Now" common, 1990-2005 still epic) and stops with "nothing changed" otherwise. Check:
+`select public.apex_outside_rarity('Honda', 'NSX', '2016-2022');` → common. Undo: `2026-12-22_carnet_nsx_common_rollback.sql`.
 
 **Originally: not applied. The owner applies it, in the window 10 guard-lift window** (it changes `record_car_scan`, a protected
 scan RPC). Rules approved on 2026-12-20: `proposals/PROTECTED_WINDOW_10.md`, "Owner answers" and "Final rarities".

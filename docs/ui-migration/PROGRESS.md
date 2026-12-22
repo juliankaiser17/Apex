@@ -1614,3 +1614,6 @@ Started by the release session for the owner. Nothing pushed, merged, applied or
   common for the 2016 NSX: that came from the offline stand-in; the live server rule rates the NSX epic, and the
   approved rule sends a car outside its override window through that rule. APPLY guide corrected. Still off for
   players until `CARNET_OUTSIDE_ENABLED=true` and app 1.1.3 / 39. The funnel migration is not reported applied.
+- **NSX → common (owner, 2026-12-22):** follow-up migration `2026-12-22_carnet_nsx_common.sql` (+ rollback), not
+  applied: override Honda NSX 2006 onwards → common; self-check before commit. test-carnet-outside-sql 108/108 (7 new,
+  with a stand-in server rule that rates the NSX epic as the live one does).
