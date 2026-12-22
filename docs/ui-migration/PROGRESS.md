@@ -1584,3 +1584,25 @@ Started by the release session for the owner. Nothing pushed, merged, applied or
 - **Waiting on the owner:** the guard lift for the 3 protected code edits (analyze.ts, aiVisionService.ts,
   ScannerModal.tsx), then `npm run build:api`; applying both migrations; OQ-32 (the "GT-R" spelling row).
   Hand-over note for the release session: side-session notes `WINDOW10_FUNNEL_HANDOVER.md`.
+
+### Window 10 protected part + saved recognition source (2026-12-22; owner lifted the guard for the 3 files)
+- **Protected edits (3-commit pattern, `--no-verify` on the owner's OK):** `src/api/analyze.ts` calls `mergeOutside`
+  after the multi-variant merge; `src/services/aiVisionService.ts` keeps recognition_source, generation,
+  year_estimate, colour and rarity for a not_in_catalogue answer; `ScannerModal.tsx` stage label "CarNET" vs
+  "AI guess", and a CarNET outside card uses the server's rarity (the phone's spec lookup would fall back to rare).
+- **Recognition source saved with the card (owner, before release):** added to the window 10 migration (not yet
+  applied): `garage.recognition_source` (carnet / pipeline / ai_guess) + `garage.in_catalogue`, written only by
+  `record_car_scan` (new 4c, from the server's own `carnet_answers` row); trigger `ab_apex_garage_source_lock` stops
+  the app's own inserts / updates from setting or changing them. Step 7 accepts the first draft's md5 too, so the new
+  file is safe over it. Rollback drops both columns and the lock. App: `src/features/cards/cardSource.ts` (started in
+  App.tsx) reads the outside cards once per load and puts the card-back fields back (the protected store drops them).
+- **OQ-32:** keep the GT-R row (owner).
+- **Tests:** test-carnet-outside-sql 101/101 (was 88: source per kind of card, app cannot set or change it, rollback);
+  test-analyze-carnet 36/36 (was 29: the outside branch through the real handler, make mismatch, build 38, switch off,
+  no rarity); new test-card-source 12/12; e2e "card source after a restart (D64)" PASS (CarNET / AI guess / Certain
+  card backs after a reload, read only, no writes of the columns); test-carnet 101/101, test-ai-guess pass,
+  test-funnel 41/41, test-funnel-sql 74/74; tsc, lint, boundary lint, build + bundle audit OK; test:scanner 12/15 =
+  baseline (same 3); full e2e 103/103 (screenshots it rewrote restored).
+- **Not done by Claude:** `npm run build:api` (blocked for Claude by the auto-mode rule): `api/analyze.js` is still
+  the window 9 bundle, without the outside merge. The owner runs it; then `api/analyze.js` gets its own guarded
+  commit before the merge into `update/1.1.1`.

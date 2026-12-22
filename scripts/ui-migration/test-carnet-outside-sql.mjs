@@ -110,7 +110,8 @@ const prosrc = async d => (await rows(d, `select replace(prosrc, E'\\r', '') s, 
 let e = await tryExec(db, MIGRATION);
 check('migration applies (fresh database with the uuid-fixed record_car_scan)', e === null, e);
 const newBody = await prosrc(db);
-check('this file names the md5 of its own record_car_scan (a re-run is accepted)', MIGRATION.includes(`md5(v_src) <> '${newBody.h}'`), `md5 is ${newBody.h}`);
+check('this file names the md5 of its own record_car_scan (a re-run is accepted)', MIGRATION.includes(`'${newBody.h}')`), `md5 is ${newBody.h}`);
+check('a database with the first draft (no 4c) is accepted too', MIGRATION.includes("not in ('80a8185d2e532d7dca2743cc4dfffd94', "));
 e = await tryExec(db, MIGRATION);
 check('migration can be applied twice', e === null, e);
 check('re-run adds no rows', (await rows(db, `select (select count(*) from make_rarity_tiers)::int m, (select count(*) from model_rarity_overrides)::int o`))[0].o === 14);
@@ -249,6 +250,28 @@ const r5 = await scan({ make: 'Lamborghini', model: 'Countach', hash: H('9'), st
 check('status other than not_in_catalogue → today\'s rule', r5.rarity === 'common', JSON.stringify(r5));
 const r6 = await scan({ make: 'Lamborghini', model: 'Countach', hash: H('8') });
 check('no server answer for this photo → today\'s rule (a phone cannot claim an outside card)', r6.rarity === 'common', JSON.stringify(r6));
+// ── the card's recognition source (owner, 2026-12-21), from the server's rows only ──
+const src = async id => (await rows(db, `select recognition_source s, in_catalogue c from garage where id = $1`, [id]))[0];
+check('outside card confirmed by the server → carnet, not in the catalogue', JSON.stringify(await src(r1.card_id)) === '{"s":"carnet","c":false}', await src(r1.card_id));
+check('outside card whose model the phone changed → still carnet (the server\'s row)', JSON.stringify(await src(r2.card_id)) === '{"s":"carnet","c":false}');
+check('outside status, make differs from the server\'s answer → ai_guess', JSON.stringify(await src(r3.card_id)) === '{"s":"ai_guess","c":false}', await src(r3.card_id));
+check('catalogue card with the same canonical id as the server\'s answer → carnet, in the catalogue', JSON.stringify(await src(r4.card_id)) === '{"s":"carnet","c":true}', await src(r4.card_id));
+check('catalogue status, only an outside answer for the photo → pipeline', JSON.stringify(await src(r5.card_id)) === '{"s":"pipeline","c":true}', await src(r5.card_id));
+check('outside status without any server answer → ai_guess (a phone cannot claim CarNET)', JSON.stringify(await src(r6.card_id)) === '{"s":"ai_guess","c":false}', await src(r6.card_id));
+// the app's own writes cannot set or change them
+await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: A, role: 'authenticated' })]);
+await rows(db, `update garage set recognition_source = 'carnet', in_catalogue = true, color = 'Blue' where id = $1`, [r6.card_id], 'authenticated');
+const lockedId = '00000000-0000-4000-8000-00000000f00d';
+await rows(db, `insert into garage (id, user_id, make, model, rarity, recognition_source, in_catalogue) values ($1, $2, 'Lamborghini', 'Countach', 'common', 'carnet', false)`, [lockedId, A], 'authenticated');
+await rows(db, `insert into garage (id, user_id, make, model, rarity, recognition_source) values ($1, $2, 'X', 'Y', 'common', 'carnet')
+  on conflict (id) do update set recognition_source = excluded.recognition_source`, [r3.card_id, A], 'authenticated');
+await db.query(`select set_config('request.jwt.claims', '', false)`);
+const upd = (await rows(db, `select recognition_source s, in_catalogue c, color from garage where id = $1`, [r6.card_id]))[0];
+check('app UPDATE: source kept, other columns still change', upd.s === 'ai_guess' && upd.c === false && upd.color === 'Blue', JSON.stringify(upd));
+check('app INSERT: source and in_catalogue saved as null', JSON.stringify(await src(lockedId)) === '{"s":null,"c":null}', await src(lockedId));
+check('app upsert on an existing card: source kept', JSON.stringify(await src(r3.card_id)) === '{"s":"ai_guess","c":false}', await src(r3.card_id));
+check('only carnet / pipeline / ai_guess allowed', /garage_recognition_source_check/.test(String(await errOf(db, `update garage set recognition_source = 'phone' where id = '${r1.card_id}'`, 'service_role'))));
+
 const r7 = await scan({ make: 'Lamborghini', model: 'Countach', hash: H_LAMBO });
 check('same photo again within 24 h → duplicate, 0 XP', r7.success === false && r7.duplicate === true && r7.xp_earned === 0, JSON.stringify(r7));
 
@@ -264,10 +287,15 @@ for (const role of ['anon', 'authenticated']) {
 check('RLS on both seed tables', (await rows(db, `select bool_and(relrowsecurity) b from pg_class where relname in ('make_rarity_tiers', 'model_rarity_overrides')`))[0].b === true);
 const meta = (await rows(db, `select prosecdef sd, array_to_string(proconfig, ',') cfg from pg_proc where oid = to_regprocedure($1)`, [SIG]))[0];
 check('record_car_scan stays SECURITY DEFINER with search_path public, pg_temp', meta.sd === true && /search_path=public, pg_temp/.test(meta.cfg), JSON.stringify(meta));
-check('record_car_scan changed only by branch 4b', (() => {
+check('record_car_scan changed only by branches 4b, 4c and the two saved columns', (() => {
   const uuidFix = read('migrations/2026-12-06_record_car_scan_uuid_fix.sql').replace(/\r/g, '');
   const live = uuidFix.slice(uuidFix.indexOf('AS $function$') + 'AS $function$'.length, uuidFix.indexOf('$function$;'));
-  const stripped = newBody.s.replace(/  v_outside_rarity TEXT; -- window 10 \(D59\)\n/, '').replace(/\n  -- 4b\. Window 10[\s\S]*?\n  END IF;\n/, '');
+  const stripped = newBody.s.replace(/  v_outside_rarity TEXT; -- window 10 \(D59\)\n/, '')
+    .replace(/  v_recognition_source TEXT; -- window 10 \(D64\)\n  v_in_catalogue BOOLEAN; -- window 10 \(D64\)\n/, '')
+    .replace(/\n  -- 4b\. Window 10[\s\S]*?\n  END IF;\n/, '')
+    .replace(/\n  -- 4c\. Window 10[\s\S]*?\n  END IF;\n/, '')
+    .replace('image_hash,\n    recognition_source, in_catalogue\n  )', 'image_hash\n  )')
+    .replace('p_image_hash,\n    v_recognition_source, v_in_catalogue\n  );', 'p_image_hash\n  );');
   return stripped === live;
 })());
 
@@ -314,10 +342,14 @@ check('outside answers deleted, catalogue answers kept, column not null again', 
 check('cards already given stay as they were', (await rows(db, `select rarity from garage where id = $1`, [r1.card_id]))[0].rarity === 'legendary');
 await rows(db, `select public.carnet_count_path('outside', 0)`, [], 'service_role');
 check('after rollback "outside" is not counted', (await rows(db, `select by_path from carnet_usage where day = public.carnet_day(0)`))[0].by_path.outside === 2);
+check('rollback: garage columns, their check and the lock are gone', (await rows(db, `select count(*)::int n from information_schema.columns where table_name = 'garage' and column_name in ('recognition_source', 'in_catalogue')`))[0].n === 0
+  && (await rows(db, `select to_regprocedure('public.apex_garage_source_lock()') f`))[0].f === null
+  && (await rows(db, `select count(*)::int n from pg_trigger where tgname = 'ab_apex_garage_source_lock'`))[0].n === 0);
 const r8 = await scan({ make: 'Lamborghini', model: 'Countach', hash: H('6') });
 check('after rollback record_car_scan works with today\'s rule', r8.success === true && r8.rarity === 'common', JSON.stringify(r8));
 e = await tryExec(db, MIGRATION);
 check('migration applies again after the rollback', e === null, e);
+check('re-applied: older cards have no source (null = unknown)', JSON.stringify(await src(r1.card_id)) === '{"s":null,"c":null}', await src(r1.card_id));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

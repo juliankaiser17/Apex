@@ -550,3 +550,4 @@ Server `claim_mission_reward` treats `profiles.xp` as TOTAL XP and sets `level =
 - A 2007+ GT-R (R35) is outside the window and is not affected.
 - Question: keep the row, or drop it? (Remove its line from the seed in `2026-12-21_carnet_outside.sql` before applying,
   and the self-check still passes.)
+- **Answered (owner, 2026-12-21): keep it.** No change to the migration. See D64.

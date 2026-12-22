@@ -14,8 +14,12 @@
 --      /api/analyze calls only after the make check; it returns the card's rarity.
 --   5. carnet_count_path also counts 'outside' (a subset of 'fallback': CarNET's outside answer was used).
 --   6. carnet_unmapped_weekly: outside answers whose make is not in make_rarity_tiers, by week (they get common).
---   7. PROTECTED (guard-lift window, owner OK needed): record_car_scan gets one branch (4b) that takes the rarity of a
---      server-confirmed outside answer for this photo. Everything else in record_car_scan is the live text, unchanged.
+--   6b. garage.recognition_source ('carnet' | 'pipeline' | 'ai_guess') and garage.in_catalogue, written only by
+--      record_car_scan (owner, 2026-12-21: the card back still says CarNET after a restart). The app cannot set or
+--      change them (trigger apex_garage_source_lock); old cards keep null (unknown).
+--   7. PROTECTED (guard-lift window, owner OK 2026-12-21): record_car_scan gets one branch (4b) that takes the rarity of
+--      a server-confirmed outside answer for this photo, and saves the card's recognition source (4c, written with the
+--      card). Everything else in record_car_scan is the live text, unchanged.
 --
 -- Self-check (step 8, before commit): the approved final-rarities table is computed with the live
 -- derive_authoritative_rarity. If any row differs, the migration stops with "nothing changed". The live text of
@@ -32,6 +36,7 @@ begin
     missing := missing || ' function derive_authoritative_rarity(text,text,text,double precision)';
   end if;
   if to_regprocedure('public.carnet_count_path(text,integer)') is null then missing := missing || ' function carnet_count_path'; end if;
+  if to_regclass('public.garage') is null then missing := missing || ' table garage'; end if;
   if missing <> '' then
     raise exception 'carnet_outside migration stopped, nothing changed. Missing:%', missing;
   end if;
@@ -291,8 +296,55 @@ grant execute on function public.carnet_record_outside(text, text, text, text, t
 grant execute on function public.carnet_record_answer(text, text, text, text, text, numeric, text) to service_role;
 grant execute on function public.carnet_count_path(text, integer) to service_role;
 
--- 7. PROTECTED EDIT (guard-lift window; owner OK needed): record_car_scan, branch 4b only ----------------------------
---    The live body must be the saved copy with the 2026-12-06 uuid fix (or this file's version, on a re-run).
+-- 6b. The card's recognition source, saved on the server ------------------------------------------------------------
+--     carnet   = the server holds a CarNET answer for this photo that it confirmed (outside: make check in
+--                /api/analyze; catalogue: the same canonical id as the card);
+--     ai_guess = a car outside the catalogue without such an answer (the AI's guess);
+--     pipeline = every other card. in_catalogue = false for a car outside the catalogue. Null = before this migration.
+alter table public.garage add column if not exists recognition_source text;
+alter table public.garage add column if not exists in_catalogue boolean;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'garage_recognition_source_check') then
+    alter table public.garage add constraint garage_recognition_source_check
+      check (recognition_source is null or recognition_source in ('carnet', 'pipeline', 'ai_guess'));
+  end if;
+end $$;
+comment on column public.garage.recognition_source is
+  'Window 10 (D64): carnet | pipeline | ai_guess. Set only by record_car_scan from the server''s own carnet_answers row; never by the app.';
+comment on column public.garage.in_catalogue is
+  'Window 10 (D64): false for a car outside the Apex catalogue. Set only by record_car_scan.';
+
+-- Direct app writes (anon / authenticated) can neither set nor change them. record_car_scan (security definer) and the
+-- service role are not affected, like the reward lock.
+create or replace function public.apex_garage_source_lock()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+begin
+  if current_user not in ('anon', 'authenticated') then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    new.recognition_source := null;
+    new.in_catalogue := null;
+  else
+    new.recognition_source := old.recognition_source;
+    new.in_catalogue := old.in_catalogue;
+  end if;
+  return new;
+end $$;
+revoke all on function public.apex_garage_source_lock() from public, anon, authenticated;
+drop trigger if exists ab_apex_garage_source_lock on public.garage;
+create trigger ab_apex_garage_source_lock
+  before insert or update on public.garage
+  for each row execute function public.apex_garage_source_lock();
+
+-- 7. PROTECTED EDIT (guard-lift window; owner OK 2026-12-21): record_car_scan, branches 4b and 4c ------------------
+--    The live body must be the saved copy with the 2026-12-06 uuid fix (or this file's version, on a re-run; or its
+--    first draft of 2026-12-21, without 4c).
 do $$
 declare
   v_src text;
@@ -303,7 +355,7 @@ begin
     raise exception 'carnet_outside migration stopped, nothing changed: record_car_scan with the expected arguments does not exist';
   end if;
   if not (md5(replace(v_src, 'gen_random_uuid()', 'uuid_generate_v4()')) = 'd298d6ebc5d57618bab7226875c6f1d8' and strpos(v_src, 'gen_random_uuid()') > 0)
-     and md5(v_src) <> '80a8185d2e532d7dca2743cc4dfffd94' then
+     and md5(v_src) not in ('80a8185d2e532d7dca2743cc4dfffd94', 'baa12ddfb7a1e05c01cc127897b767aa') then
     raise exception 'carnet_outside migration stopped, nothing changed: the live record_car_scan is not the saved copy with the uuid fix. Send Claude this message.';
   end if;
 end $$;
@@ -359,6 +411,8 @@ DECLARE
   v_tier_delta INTEGER;
   v_decision_reason TEXT := 'Universal rarity applied';
   v_outside_rarity TEXT; -- window 10 (D59)
+  v_recognition_source TEXT; -- window 10 (D64)
+  v_in_catalogue BOOLEAN; -- window 10 (D64)
 BEGIN
   -- 1. Verify User Authentication
   v_user_id := auth.uid();
@@ -406,6 +460,25 @@ BEGIN
       v_global_score := get_baseline_score_from_tier(v_global_rarity);
       v_global_prior := get_global_baseline_prevalence(v_global_rarity);
     END IF;
+  END IF;
+
+  -- 4c. Window 10 (D64): the card's recognition source, from the server's own rows only (saved with the card).
+  IF v_outside_rarity IS NOT NULL THEN
+    v_recognition_source := 'carnet';
+    v_in_catalogue := false;
+  ELSIF p_scanner_status = 'not_in_catalogue' THEN
+    v_recognition_source := 'ai_guess';
+    v_in_catalogue := false;
+  ELSIF p_image_hash ~ '^[0-9a-f]{64}$' AND EXISTS (
+          SELECT 1 FROM carnet_answers a
+           WHERE a.image_sha256 = p_image_hash
+             AND a.mapped_canonical_id IS NOT NULL
+             AND lower(a.mapped_canonical_id) = lower(v_canonical_id)) THEN
+    v_recognition_source := 'carnet';
+    v_in_catalogue := true;
+  ELSE
+    v_recognition_source := 'pipeline';
+    v_in_catalogue := true;
   END IF;
 
   -- 5. Anti-Abuse Rate Limiter & Duplicate Check
@@ -562,11 +635,13 @@ BEGIN
   INSERT INTO garage (
     id, user_id, make, model, year_estimate, color, rarity,
     card_number, image_url, horsepower, top_speed_kmh, city,
-    country, latitude, longitude, xp_awarded, caption, image_hash
+    country, latitude, longitude, xp_awarded, caption, image_hash,
+    recognition_source, in_catalogue
   ) VALUES (
     v_card_id, v_user_id, p_make, p_model, p_year_estimate, p_color, v_local_tier,
     v_card_number, p_image_url, p_horsepower, p_top_speed_kmh, p_city,
-    p_country, p_latitude, p_longitude, v_xp_earned, p_caption, p_image_hash
+    p_country, p_latitude, p_longitude, v_xp_earned, p_caption, p_image_hash,
+    v_recognition_source, v_in_catalogue
   );
 
   -- 9. Update Profile Stats Authoritatively

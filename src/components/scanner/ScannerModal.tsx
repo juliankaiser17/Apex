@@ -475,7 +475,7 @@ export const ScannerModal: React.FC = () => {
       // Window 4: a car outside the catalogue is the AI's guess, never "Confirmed"
       const isAiGuess = aiResult?.status === 'not_in_catalogue';
       onAnalysisStageResolved(2, isAiGuess
-        ? `${finalMake}${finalModel ? ` ${finalModel}` : ''} · AI guess`
+        ? `${finalMake}${finalModel ? ` ${finalModel}` : ''} · ${aiResult?.recognition_source === 'carnet' ? 'CarNET' : 'AI guess'}`
         : finalModel ? `${finalMake} ${finalModel} Confirmed` : `${finalMake} Confirmed`);
 
       const candidateSummary = isAiGuess
@@ -499,7 +499,9 @@ export const ScannerModal: React.FC = () => {
       const canonicalVehicleId = (aiResult?.canonical_vehicle_id || specResolution.canonicalId || `${make}-${model}`)
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-');
-      const globalRarityTier: RarityTier = (specResolution.rarity || aiResult?.rarity || 'rare') as RarityTier;
+      // Window 10 (D64): a CarNET card outside the catalogue shows the server's rarity (its rule), not the phone's lookup
+      const carnetOutside = isAiGuess && aiResult?.recognition_source === 'carnet' && aiResult?.rarity;
+      const globalRarityTier: RarityTier = (carnetOutside ? aiResult.rarity : (specResolution.rarity || aiResult?.rarity || 'rare')) as RarityTier;
 
       const cachedCalc = localRarityCache.get(canonicalVehicleId, locationSample.geoBucket || 'global');
       const localCalc = cachedCalc || calculateLocalRarity({

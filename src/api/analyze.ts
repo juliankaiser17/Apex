@@ -17,7 +17,7 @@ import { canonicalVehicleRegistry } from '../ai-engine/canonical/canonicalVehicl
 import { decisionV6, scannerDecisionMode, agreesViaCatalogue } from '../scanner-decision/decisionV6';
 import { pipelineConfig } from '../ai-engine/config/pipelineConfig';
 import { carnetConfig, appBuildFrom } from './carnet/carnetConfig';
-import { tryCarnet, carnetScanResult, mergeMultiVariant, withSource } from './carnet/carnetPath';
+import { tryCarnet, carnetScanResult, mergeMultiVariant, mergeOutside, withSource } from './carnet/carnetPath';
 import { monitorIntegrity } from './integrity/playIntegrityMonitor';
 
 export const config = {
@@ -926,6 +926,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (carnet.answer && carnet.answer.ids.length > 1) {
         const merged = mergeMultiVariant(responsePayload, carnet.answer, imageSha256, formatScanResponse);
         console.log('[api/analyze] carnet_variant', { agreed: merged.agreed });
+        responsePayload = merged.payload;
+      } else if (carnet.outside) {
+        // Window 10 (D59/D64): CarNET named a car outside the catalogue; used only if the pipeline names the same make
+        const merged = await mergeOutside(responsePayload, carnet.outside, { imageSha256, db: supabase });
+        console.log('[api/analyze] carnet_outside', { used: merged.used, reason: merged.reason });
         responsePayload = merged.payload;
       } else if (carnet.path !== 'off') {
         responsePayload = withSource(responsePayload, 'pipeline');

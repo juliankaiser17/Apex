@@ -689,6 +689,12 @@ function parseBackendResponse(r: any): AiIdentificationPayload {
       reason: r.reason || `Spotted ${rawMake} ${rawModel}! This vehicle is not currently in Apex's launch collectible catalogue.`,
       rejection_reason: 'not_in_catalogue',
       confidence: typeof r.confidence === 'number' ? r.confidence : 0,
+      // Window 10 (D64): a CarNET card outside the catalogue keeps what the server sent (rarity from the server's rule)
+      recognition_source: typeof r.recognition_source === 'string' ? r.recognition_source : undefined,
+      generation: typeof r.generation === 'string' && r.generation ? r.generation : 'Unknown',
+      year_estimate: typeof r.year_estimate === 'string' && r.year_estimate ? r.year_estimate : 'N/A',
+      color: typeof r.color === 'string' && r.color ? r.color : 'Unknown',
+      rarity: ['common', 'uncommon', 'rare', 'epic', 'legendary'].includes(r.rarity) ? r.rarity : 'common',
       scan_id: r.scan_id,
       trace_id: r.trace_id
     };

@@ -1,7 +1,8 @@
 -- Undo 2026-12-21_carnet_outside.sql (window 10, D59 / D64). NOT APPLIED by Claude. One transaction.
 -- record_car_scan goes back to the live text with the 2026-12-06 uuid fix (no branch 4b); outside answers are deleted
 -- from carnet_answers (their cards keep the rarity and XP they were given); the seed tables, the rule and the view go.
--- carnet_record_answer and carnet_count_path go back to their window 9 text.
+-- carnet_record_answer and carnet_count_path go back to their window 9 text. The garage columns recognition_source and
+-- in_catalogue and their lock go (the cards themselves stay; their card back says "AI guess" again after a restart).
 begin;
 
 -- 1. PROTECTED (guard-lift window): record_car_scan without branch 4b, as in 2026-12-06_record_car_scan_uuid_fix.sql
@@ -345,5 +346,12 @@ drop function if exists public.apex_years_last(text);
 drop function if exists public.apex_years_first(text);
 drop function if exists public.apex_norm_make(text);
 drop function if exists public.apex_norm_name(text);
+
+-- 5. The card's recognition source (after record_car_scan no longer writes it)
+drop trigger if exists ab_apex_garage_source_lock on public.garage;
+drop function if exists public.apex_garage_source_lock();
+alter table public.garage drop constraint if exists garage_recognition_source_check;
+alter table public.garage drop column if exists recognition_source;
+alter table public.garage drop column if exists in_catalogue;
 
 commit;

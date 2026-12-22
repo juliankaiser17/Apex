@@ -4296,6 +4296,54 @@ test('discovery + age gate (returning accounts): Sign In has no age prompt & ski
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// D64 (owner 2026-12-21): after a restart the store rebuilds cards from `garage` without their status; the server's
+// saved recognition source puts "CarNET · Not a catalogue card" / "AI guess" back on the card back (cardSource.ts).
+test('card source after a restart (D64): the server-saved source restores the CarNET and AI-guess card backs; catalogue cards unchanged', async ({ page, errors }) => {
+  const exp = Math.floor(Date.now() / 1000) + 3600 * 24;
+  await page.addInitScript(([me, exp]) => {
+    const user = { id: me, aud: 'authenticated', role: 'authenticated', email: 'fixture@example.test', app_metadata: {}, user_metadata: {} };
+    localStorage.setItem('sb-nxrtnexhyieiszgglhbn-auth-token', JSON.stringify({ access_token: 'fixture-access', refresh_token: 'fixture-refresh', token_type: 'bearer', expires_in: 86400, expires_at: exp, user }));
+  }, [ME, exp]);
+  await page.route('**/auth/v1/**', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ id: ME, aud: 'authenticated', role: 'authenticated' }) }));
+  const OUT = '00000000-0000-4000-8000-0000000d6401', GUESS = '00000000-0000-4000-8000-0000000d6402', CAT = '00000000-0000-4000-8000-0000000d6403';
+  const calls = await stubRest(page, c => {
+    if (c.table === 'garage' && c.query.includes('in_catalogue=eq.false')) {
+      return { body: [{ id: OUT, recognition_source: 'carnet', in_catalogue: false }, { id: GUESS, recognition_source: 'ai_guess', in_catalogue: false }] };
+    }
+  });
+  await bootApp(page);
+  // what the store holds after a reload: server cards, no status, no source
+  await page.evaluate(([me, ids]) => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore;
+    const base = { cardNumber: '#APX-6401', rarity: 'legendary', rarityScore: 90, horsepower: 0, topSpeedKmH: 0, zeroToHundredSec: 0, xpEarned: 1000, yearEstimate: '1974', releasedYear: '1974', color: 'Red', bodyStyle: 'Coupe', city: 'T', country: 'T', latApprox: 0, lngApprox: 0, scanValidated: true, isPublic: true, huntTriggered: false, privacyLevel: 'public_blurred', aiConfidence: 0.95, createdAt: '2026-12-21T10:00:00Z', originCountry: 'Italy', interestingFact: 'x', briefHistory: 'x', modsDetected: [], marketValueLowUsd: 1, marketValueHighUsd: 2, imageUrl: '', serverRecorded: true };
+    s.setState({ authStatus: 'AUTHENTICATED', user: { ...s.getState().user, id: me }, garage: [
+      { ...base, id: ids[0], make: 'Lamborghini', model: 'Countach' },
+      { ...base, id: ids[1], make: 'Volvo', model: 'P1800', rarity: 'common' },
+      { ...base, id: ids[2], make: 'Ferrari', model: 'Roma', rarity: 'rare' },
+    ] });
+  }, [ME, [OUT, GUESS, CAT]]);
+  await page.waitForFunction(id => window.useApexStore.getState().garage.find(c => c.id === id)?.identificationStatus === 'not_in_catalogue', OUT, { timeout: 8000 });
+  const read = calls.filter(c => c.table === 'garage' && c.query.includes('in_catalogue=eq.false'));
+  assert(read.length === 1 && read[0].method === 'GET' && read[0].query.includes(`user_id=eq.${ME}`) && /select=id%2Crecognition_source%2Cin_catalogue|select=id,recognition_source,in_catalogue/.test(read[0].query), `source read: ${JSON.stringify(read)}`);
+  assert(!calls.some(c => c.table === 'garage' && c.method !== 'GET' && /recognition_source|in_catalogue/.test(c.body || '')), 'the app wrote the source columns');
+  const back = async id => {
+    await page.evaluate(async cid => {
+      const { mountRelicCard } = await import('/src/dev/ui/mountRelicCard.tsx');
+      const c = window.useApexStore.getState().garage.find(x => x.id === cid);
+      window.__closeCard = mountRelicCard(c, 'back');
+    }, id);
+    const t = (await page.locator('[data-testid="dev-card-root"] [data-testid="card-ai-match"]').innerText()).trim();
+    await page.evaluate(() => window.__closeCard?.());
+    return t;
+  };
+  const tOut = await back(OUT), tGuess = await back(GUESS), tCat = await back(CAT);
+  assert(tOut === 'CarNET · Not a catalogue card', `CarNET card back: ${tOut}`);
+  assert(tGuess === 'AI guess', `AI guess card back: ${tGuess}`);
+  assert(tCat === 'Certain', `catalogue card back: ${tCat}`);
+  assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
+});
+
 // D65: the purchase funnel log and the app version per account, with Supabase's RPCs stubbed (mock offering: buying is
 // refused, so the outcome logged is "failed"). Only fixed fields are sent; a failing log RPC changes nothing on screen.
 test('funnel log (D65): offering_loaded, plans_seen, try/purchase tapped + result, trial_seen, out_of_scans_seen, app version; fixed fields only', async ({ page, errors }) => {

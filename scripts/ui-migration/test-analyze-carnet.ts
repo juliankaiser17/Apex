@@ -17,10 +17,11 @@ const KEY = 'carnet-fixture-key-0123456789';
 
 const json = (status: number, body: any) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 type Call = { host: string; path: string; body: any; headers: any };
-const state: { calls: Call[]; carnet: () => Promise<Response> | Response; slot: any } = {
+const state: { calls: Call[]; carnet: () => Promise<Response> | Response; slot: any; outsideRarity: any } = {
   calls: [],
   carnet: () => json(500, {}),
   slot: { ok: true, wait_ms: 0 },
+  outsideRarity: 'legendary',
 };
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async (url: any, init: any = {}) => {
@@ -36,6 +37,7 @@ globalThis.fetch = (async (url: any, init: any = {}) => {
     if (u.pathname === '/rest/v1/rpc/check_and_consume_rate_limit') return json(200, { allowed: true, remaining: 29, reset_seconds: 60 });
     if (u.pathname === '/rest/v1/rpc/consume_scan_quota') return json(200, { allowed: true, code: 'OK', cap: 20, is_pro: false, remaining: 7 });
     if (u.pathname === '/rest/v1/rpc/carnet_take_slot') return json(200, state.slot);
+    if (u.pathname === '/rest/v1/rpc/carnet_record_outside') return json(200, state.outsideRarity);
     if (u.pathname.startsWith('/rest/v1/rpc/')) return json(200, null);
     return json(404, {});
   }
@@ -180,6 +182,41 @@ for (const [label, f, path, build] of fallbacks) {
   const t0 = Date.now();
   const r = await run({ ...ON, CARNET_TIMEOUT_MS: '600' }, { build: '33' });
   check('CarNET hangs → pipeline after the timeout', r.status === 200 && pipelineCalls === 1 && r.body?.recognition_source === 'pipeline' && Date.now() - t0 < 5000, `${Date.now() - t0} ms`);
+}
+
+console.log('outside the catalogue (window 10, D64)');
+{
+  const outsideFixture = (make: string, model: string) => {
+    const f: any = fixture(make, model, '');
+    f.canonicalResult.status = 'not_in_catalogue';
+    f.canonicalResult.canonical_identity = null;
+    return f;
+  };
+  const OUT = { ...ON, CARNET_OUTSIDE_ENABLED: 'true' };
+  state.carnet = () => carnetBody('Lamborghini', 'Countach', 'LP400', '1974-1978', 0.97);
+  pipelineResult = outsideFixture('Lamborghini', 'Countach');
+  const r = await run(OUT, { build: '39' });
+  check('outside on, build 39, same make → CarNET outside card with the server\'s rarity', r.status === 200 && pipelineCalls === 1
+    && r.body?.status === 'not_in_catalogue' && r.body?.recognition_source === 'carnet' && r.body?.rarity === 'legendary'
+    && r.body?.generation === 'LP400 · 1974–1978' && r.body?.credit?.text === 'Powered by CarNET', JSON.stringify(r.body)?.slice(0, 400));
+  check('outside: answer recorded once with the photo hash, path counted', rpc('carnet_record_outside').length === 1
+    && /^[0-9a-f]{64}$/.test(rpc('carnet_record_outside')[0]?.body?.p_image_sha256 ?? '') && rpc('carnet_count_path').some(c => c.body?.p_path === 'outside'),
+    JSON.stringify(rpc('carnet_record_outside')[0]?.body));
+  check('outside: carnet_outside logged', logs.some(l => l.includes('carnet_outside') && l.includes('"used":true')));
+  pipelineResult = outsideFixture('Ferrari', '308');
+  const mm = await run(OUT, { build: '39' });
+  check('outside, pipeline names another make → the pipeline\'s answer, nothing recorded', mm.status === 200 && mm.body?.recognition_source === 'pipeline'
+    && mm.body?.make === 'Ferrari' && rpc('carnet_record_outside').length === 0, JSON.stringify(mm.body)?.slice(0, 200));
+  pipelineResult = outsideFixture('Lamborghini', 'Countach');
+  const old = await run(OUT, { build: '38' });
+  check('outside, build 38 → not used (gate 39)', old.status === 200 && old.body?.recognition_source === 'pipeline' && rpc('carnet_record_outside').length === 0);
+  const off = await run(ON, { build: '39' });
+  check('outside switch off (default) → not used', off.status === 200 && off.body?.recognition_source === 'pipeline' && rpc('carnet_record_outside').length === 0);
+  state.outsideRarity = null;
+  const nr = await run(OUT, { build: '39' });
+  check('server gives no rarity → the pipeline\'s answer', nr.status === 200 && nr.body?.recognition_source === 'pipeline', JSON.stringify(nr.body)?.slice(0, 200));
+  state.outsideRarity = 'legendary';
+  pipelineResult = fixture('Ferrari', '458 Spider', 'ferrari-458-spider');
 }
 
 console.log('integrity monitor');

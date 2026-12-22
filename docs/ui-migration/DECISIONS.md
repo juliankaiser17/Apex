@@ -1018,10 +1018,19 @@ and fix it."
   credit; with only the make known: "<Make> · model not in Apex yet".
 - **Files:** `db/migrations/2026-12-21_carnet_outside.sql` (+ rollback, `db/APPLY_carnet_outside.md`), not applied.
   The migration stops with "nothing changed" if the live `derive_authoritative_rarity` disagrees with the approved table.
-- **Protected edits still to do, after the owner lifts the guard (3-commit pattern):** `src/api/analyze.ts`
-  (`mergeOutside` after the multi-variant merge), `src/services/aiVisionService.ts` (keep recognition_source,
-  generation, year_estimate, colour for not_in_catalogue; suggested: also keep `rarity`), `ScannerModal.tsx` (stage
-  label CarNET vs AI guess). The `record_car_scan` change is already written inside the migration.
+- **Protected edits (owner lifted the guard for the 3 files, 2026-12-21; 3-commit pattern):** `src/api/analyze.ts`
+  (`mergeOutside` after the multi-variant merge), `src/services/aiVisionService.ts` (keeps recognition_source,
+  generation, year_estimate, colour and `rarity` for not_in_catalogue, owner OK), `ScannerModal.tsx` (stage label
+  CarNET vs AI guess; and a CarNET outside card shows the server's rarity instead of the phone's spec lookup, which
+  falls back to rare). The `record_car_scan` change is inside the migration.
+- **OQ-32 answered (owner, 2026-12-21):** keep the Nissan "GT-R" 1989–2002 → epic spelling row.
+- **The recognition source is saved with the card (owner, 2026-12-21, before release):** `garage.recognition_source`
+  (carnet / pipeline / ai_guess) and `garage.in_catalogue`, set only by `record_car_scan` from the server's own
+  `carnet_answers` row (carnet: the confirmed outside row, or a catalogue row with the same canonical id). The app's
+  own writes cannot set or change them (trigger `ab_apex_garage_source_lock`). The store drops both fields when it
+  reloads cards and is protected, so `src/features/cards/cardSource.ts` (started in App.tsx) reads the cards outside
+  the catalogue once per load and puts `identificationStatus` / `recognitionSource` back: the card back says
+  "CarNET · Not a catalogue card" or "AI guess" after a restart. Added to the same migration (not yet applied).
 
 ### D65 Purchase funnel log and app version per account (owner request via the release session, 2026-12-21)
 - **Table** `funnel_events` (user id from `auth.uid()`, step, source, plan, result, reason, app build, time). Steps:
