@@ -1,5 +1,5 @@
 # SHA-256 of every protected file (text files hashed with CRLF->LF normalisation).
-# Generated 2026-12-22T02:24:49.323Z at HEAD 2a506d284251c0c5bf12ec25f1afe32060591126 by scripts/gen-protected-checksums.mjs
+# Generated 2026-12-22T02:36:45.446Z at HEAD 94bc9719d5de4e6ddb76cd7d26461ca0538244e2 by scripts/gen-protected-checksums.mjs
 # Files: 781
 4bf827b97ebf056d71ad1705078b95c6a12845eb1adfffaa6bbf5c20b8952a9a  OWNER_DECISIONS.md
 e1ee97424becfd0b5f8e275ac65eb9594e4a87ba09b69e890fdf634cf82ed419  POSTPONED_ISSUES.md
@@ -135,7 +135,7 @@ b13f63d6483893366dc67a58fe9573c09ecbeba57dd5580c81cd8cbc4ae05d01  android/app/sr
 a0c0851545ff0593590bf311129ff24db657550ecc52aafd942ac7f8a33a00a2  android/app/src/main/assets/public/terms.html
 2f2536625a3fb7ed587596dec6f3863e8ce174e72f4adc3c1313cd6d67cc1da6  android/app/src/main/java/org/juliankaiser/apex/ApexCameraPlugin.java
 71f47cb3af169c239cd9c124a5a09b4c1717e825407ae48f2088a7fa5fe55f78  api/admin/ai-control.js
-9d3ae47694f69eea2a777203aa1e37896f36c82d8d0f1ac835ee9e5f8d582393  api/analyze.js
+2fb43a6b94b5f2cb752c34390e0efa3b3f4c11f16f809d7262ae8cac8ac26c32  api/analyze.js
 1e75ebc721263f65287dda7079f882898313d71b7bce80352d583a8e3b65a968  api/scans/correct.js
 a41c1bbe4790965a361c483bbd59b9e1ebf5e3f635a4ba961bfc08470ff3742d  api/scans/ingest.js
 2f26b1a63e4121751210ac5a6efcd58342b0d5c004fb96583dc6d45837548817  api/scans/status.js
