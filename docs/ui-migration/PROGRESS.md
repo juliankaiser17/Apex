@@ -1606,3 +1606,11 @@ Started by the release session for the owner. Nothing pushed, merged, applied or
 - **Not done by Claude:** `npm run build:api` (blocked for Claude by the auto-mode rule): `api/analyze.js` is still
   the window 9 bundle, without the outside merge. The owner runs it; then `api/analyze.js` gets its own guarded
   commit before the merge into `update/1.1.1`.
+- **Done (2026-12-22):** the owner rebuilt the bundle; `94bc971` keeps only `api/analyze.js` (the same build rewrote
+  the hand-kept `api/account/delete.js`, `api/missions/claim.js` and the line endings of `api/verifyIntegrity.js`;
+  put back, not committed), re-protect `8ce88ca`, GUARD_COMMIT `f3fec9f`; check:protected 781/781.
+- **Window 10 migration applied by the owner (2026-12-22).** Check output: 113 makes, 14 overrides, f308 epic,
+  countach legendary, nsx_2016 **epic**, rpc_branch and rpc_source true, 2 garage columns, 1 lock. The guide expected
+  common for the 2016 NSX: that came from the offline stand-in; the live server rule rates the NSX epic, and the
+  approved rule sends a car outside its override window through that rule. APPLY guide corrected. Still off for
+  players until `CARNET_OUTSIDE_ENABLED=true` and app 1.1.3 / 39. The funnel migration is not reported applied.

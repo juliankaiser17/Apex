@@ -1,6 +1,12 @@
 # Apply guide: CarNET cards outside the catalogue (window 10, D59 / D64)
 
-**Not applied. The owner applies it, in the window 10 guard-lift window** (it changes `record_car_scan`, a protected
+**Applied by the owner on 2026-12-22** (check: 113 makes, 14 overrides, f308 epic, countach legendary, nsx_2016 epic,
+rpc_branch, rpc_source, 2 garage columns, 1 lock). The 2016 NSX is epic, not common as first written here: outside its
+override window it goes through the normal rule, and the live `derive_authoritative_rarity` (not in the repository; the
+offline test uses a stand-in) rates the NSX epic. That is the approved rule (R4: "outside its window … the normal
+rule"), not a defect.
+
+**Originally: not applied. The owner applies it, in the window 10 guard-lift window** (it changes `record_car_scan`, a protected
 scan RPC). Rules approved on 2026-12-20: `proposals/PROTECTED_WINDOW_10.md`, "Owner answers" and "Final rarities".
 
 | File | What it does | Needs |
@@ -55,7 +61,7 @@ either column: an insert saves null, an update keeps the old value. The app read
           (select count(*) from model_rarity_overrides) overrides,    -- 14
           public.apex_outside_rarity('Ferrari', '308', '1975-1985') f308,          -- epic
           public.apex_outside_rarity('Lamborghini', 'Countach', '1974-1978') countach, -- legendary
-          public.apex_outside_rarity('Honda', 'NSX', '2016-2022') nsx_2016,        -- common (normal rule)
+          public.apex_outside_rarity('Honda', 'NSX', '2016-2022') nsx_2016,        -- the live server rule's NSX rating (epic on 2026-12-22)
           strpos(p.prosrc, 'Window 10 (D59)') > 0 as rpc_branch,                 -- true
           strpos(p.prosrc, '4c. Window 10 (D64)') > 0 as rpc_source,             -- true
           (select count(*) from information_schema.columns where table_name = 'garage'
