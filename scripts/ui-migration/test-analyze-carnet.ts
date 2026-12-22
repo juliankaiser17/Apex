@@ -244,6 +244,10 @@ console.log('bundle (api/analyze.js)');
   check('bundle: single-variant CarNET answer with credit (pipeline never reached)', r.status === 200 && r.body?.canonical_vehicle_id === 'mclaren-570s'
     && r.body?.recognition_source === 'carnet' && r.body?.credit?.url === 'https://carnet.ai', JSON.stringify(r.body)?.slice(0, 200));
   const off = await run({}, { build: '33' }, bundle.default);
+  const text = (await import('node:fs')).readFileSync(new URL('../../api/analyze.js', import.meta.url), 'utf8');
+  check('bundle has the window 10 outside branch (the engine is bundled, so the path itself is tested on the source)',
+    /else if \(carnet\.outside\)/.test(text) && /await mergeOutside\(responsePayload, carnet\.outside/.test(text)
+    && text.includes('CARNET_OUTSIDE_ENABLED') && text.includes('carnet_record_outside'));
   check('bundle: flag off never calls CarNET or the budget', carnetCalls().length === 0 && state.calls.every(c => !/carnet_/.test(c.path)) && off.body?.recognition_source === undefined,
     `${off.status}`);
 }

@@ -40793,7 +40793,10 @@ function carnetConfig(env = process.env) {
     resetUtcHour: Math.floor(num(env.CARNET_RESET_UTC_HOUR, 0, 0, 23)),
     maxWaitMs: Math.floor(num(env.CARNET_MAX_WAIT_MS, 1500, 0, 1e4)),
     timeoutMs: Math.floor(num(env.CARNET_TIMEOUT_MS, 2500, 500, 1e4)),
-    spacingMs: Math.floor(num(env.CARNET_SPACING_MS, 1100, 1e3, 5e3))
+    spacingMs: Math.floor(num(env.CARNET_SPACING_MS, 1100, 1e3, 5e3)),
+    outsideEnabled: String(env.CARNET_OUTSIDE_ENABLED ?? "").trim().toLowerCase() === "true",
+    outsideMinAppBuild: Math.floor(num(env.CARNET_OUTSIDE_MIN_APP_BUILD, 39, 0, 1e9)),
+    outsideMinProbability: num(env.CARNET_OUTSIDE_MIN_PROBABILITY, 0.85, 0.85, 1)
   };
 }
 function appBuildFrom(header) {
@@ -40906,6 +40909,23 @@ async function recordAnswer(db, row) {
   } catch {
   }
 }
+async function recordOutside(db, row) {
+  if (!db) return null;
+  try {
+    const { data, error } = await db.rpc("carnet_record_outside", {
+      p_image_sha256: row.imageSha256,
+      p_make: row.make,
+      p_model: row.model,
+      p_generation: row.generation,
+      p_years: row.years,
+      p_probability: row.probability
+    });
+    return !error && typeof data === "string" && OUTSIDE_RARITIES.includes(data) ? data : null;
+  } catch {
+    return null;
+  }
+}
+var OUTSIDE_RARITIES = ["common", "uncommon", "rare", "epic", "legendary"];
 
 // src/api/carnet/carnetMappingTable.ts
 var CARNET_MAP = [
@@ -41103,12 +41123,33 @@ function mapCarnet(mmg) {
 }
 
 // src/api/carnet/carnetPath.ts
+var OUTSIDE_MISSES = ["pre_1995", "unmapped", "not_in_registry"];
+function outsideCandidate(cfg, appBuild, detection, prob, miss) {
+  const mmg = detection.mmg;
+  if (!cfg.outsideEnabled || appBuild === null || appBuild < cfg.outsideMinAppBuild) return void 0;
+  if (!(prob >= cfg.outsideMinProbability) || !OUTSIDE_MISSES.includes(miss) || !mmg) return void 0;
+  const make = String(mmg.make_name ?? "").trim().slice(0, 80);
+  const model = String(mmg.model_name ?? "").trim().slice(0, 80);
+  if (!normMake(make) || !normName(model) || normMake(make) === "other" || normName(model) === "other") return void 0;
+  if (firstYear(mmg.years) === null) return void 0;
+  const gen = String(mmg.generation_name ?? "").trim().slice(0, 80);
+  return {
+    make,
+    model,
+    generation: /^(other|-)?$/i.test(gen) ? "" : gen,
+    years: String(mmg.years ?? "").trim().slice(0, 20),
+    probability: prob,
+    color: detection.color || null,
+    miss,
+    resetUtcHour: cfg.resetUtcHour
+  };
+}
 var CARNET_CREDIT = { text: "Powered by CarNET", url: "https://carnet.ai" };
 async function tryCarnet(o) {
   const now = o.now ?? Date.now;
   const start = now();
-  const done = async (path, reason, prob = null, answer) => {
-    const out = { path, reason, prob, ms: now() - start, ...answer ? { answer } : {} };
+  const done = async (path, reason, prob = null, answer, outside) => {
+    const out = { path, reason, prob, ms: now() - start, ...answer ? { answer } : {}, ...outside ? { outside } : {} };
     if (path !== "off") await countPath(o.db, o.cfg, path);
     return out;
   };
@@ -41128,7 +41169,7 @@ async function tryCarnet(o) {
     const prob = Number.isFinite(mmg.probability) ? Number(mmg.probability) : 0;
     if (prob < o.cfg.minProbability) return done("fallback", "low_probability", prob);
     const mapped = mapCarnet(mmg);
-    if ("miss" in mapped) return done("fallback", mapped.miss, prob);
+    if ("miss" in mapped) return done("fallback", mapped.miss, prob, void 0, outsideCandidate(o.cfg, o.appBuild, call.detection, prob, mapped.miss));
     const answer = { ids: mapped.ids, detection: call.detection, probability: prob };
     await recordAnswer(o.db, {
       imageSha256: o.imageSha256,
@@ -41186,6 +41227,81 @@ function mergeMultiVariant(pipelinePayload, answer, imageSha256, format) {
   if (pid && answer.ids.includes(pid)) return { payload: withSource(pipelinePayload, "carnet"), agreed: true };
   const r = carnetScanResult(answer.ids[0], answer, imageSha256, true);
   return r ? { payload: withSource(format(r), "carnet"), agreed: false } : { payload: withSource(pipelinePayload, "pipeline"), agreed: false };
+}
+function yearsLabel(years) {
+  const s = String(years ?? "");
+  const m = s.match(/(\d{4})(?:\D+(\d{4}))?/);
+  if (!m) return "";
+  if (m[2]) return `${m[1]}\u2013${m[2]}`;
+  return /now|present|[-–—]\s*$/i.test(s) ? `${m[1]}\u2013` : m[1];
+}
+async function mergeOutside(pipelinePayload, outside, o) {
+  const keep = (reason) => ({ payload: withSource(pipelinePayload, "pipeline"), used: false, reason });
+  const p = pipelinePayload ?? {};
+  if (p.in_catalogue === true || p.collectible_eligible === true || p.canonical_vehicle_id) return keep("catalogue");
+  const pipelineMake = String(p.identification?.make || p.make || "");
+  if (!pipelineMake || /^unknown|^uncatalogued/i.test(pipelineMake.trim()) || normMake(pipelineMake) !== normMake(outside.make)) {
+    return keep("make_mismatch");
+  }
+  const rarity = await recordOutside(o.db, {
+    imageSha256: o.imageSha256,
+    make: outside.make,
+    model: outside.model,
+    generation: outside.generation,
+    years: outside.years,
+    probability: outside.probability
+  });
+  if (!rarity) return keep("rarity_unavailable");
+  try {
+    await o.db?.rpc?.("carnet_count_path", { p_path: "outside", p_reset_utc_hour: outside.resetUtcHour });
+  } catch {
+  }
+  const prob = Math.max(0, Math.min(1, outside.probability));
+  const years = yearsLabel(outside.years);
+  const first = firstYear(outside.years);
+  const generationLine = [outside.generation, years].filter(Boolean).join(" \xB7 ") || null;
+  const name = `${outside.make} ${outside.model}`;
+  return {
+    used: true,
+    reason: "used",
+    payload: withSource({
+      ...p,
+      status: "not_in_catalogue",
+      in_catalogue: false,
+      collectible_eligible: false,
+      vehicle_present: true,
+      is_car: true,
+      make: outside.make,
+      model: outside.model,
+      generation: generationLine,
+      trim: null,
+      identification: { make: outside.make, model_family: outside.model, generation: generationLine, variant: null },
+      canonical_vehicle_id: null,
+      canonical_display_name: name,
+      canonical_identity: null,
+      specificity_level: "model_family",
+      specificity_level_numeric: 0,
+      year_estimate: first !== null ? String(first) : "Unknown",
+      production_years: years || "Unknown",
+      color: outside.color || p.color,
+      rarity,
+      engine: "Standard Engine",
+      horsepower: 0,
+      torque_nm: 0,
+      top_speed_kmh: 0,
+      zero_to_hundred_seconds: 0,
+      kerb_weight_kg: 0,
+      origin_country: "Global",
+      historical_information: "",
+      interesting_facts: "",
+      confidence: { ...p.confidence, make_score: prob, model_score: prob, generation_score: prob, variant_score: 0, overall_score: prob },
+      legacy_confidence: prob,
+      needs_retake: false,
+      needs_better_angle: false,
+      angle_instruction: null,
+      reason: `CarNET: ${name}${outside.generation ? ` ${outside.generation}` : ""}. Not an Apex catalogue card, so it has no specs.`
+    }, "carnet")
+  };
 }
 
 // src/api/integrity/playIntegrityMonitor.ts
@@ -42121,6 +42237,10 @@ async function handler(req, res) {
       if (carnet.answer && carnet.answer.ids.length > 1) {
         const merged = mergeMultiVariant(responsePayload, carnet.answer, imageSha256, formatScanResponse);
         console.log("[api/analyze] carnet_variant", { agreed: merged.agreed });
+        responsePayload = merged.payload;
+      } else if (carnet.outside) {
+        const merged = await mergeOutside(responsePayload, carnet.outside, { imageSha256, db: supabase });
+        console.log("[api/analyze] carnet_outside", { used: merged.used, reason: merged.reason });
         responsePayload = merged.payload;
       } else if (carnet.path !== "off") {
         responsePayload = withSource(responsePayload, "pipeline");
