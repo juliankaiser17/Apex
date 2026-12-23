@@ -1633,4 +1633,7 @@ Started by the release session for the owner. Nothing pushed, merged, applied or
   app shows the raw text "couldnt_tell" for the code PHOTO_UNCLEAR; the server now sends an 'uncertain' answer instead.
 - **Waiting on the owner:** the migration (`db/APPLY_claude_scan.md`, includes
   `record_car_scan`); the API bundle rebuild; then the paid steps in `proposals/PROTECTED_WINDOW_11.md`.
+- **Real-car question (2026-12-23):** Haiku also answers real, screen, toy, poster or unsure; screens, toys and posters get
+  no card. Offline tests only: how well Haiku tells them apart is unknown until the paid photo test, which now also counts
+  real cars wrongly refused. Gemini comparison dropped (owner).
 - **Found:** 67 registry records carry filler specs (OQ-33).

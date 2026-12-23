@@ -20,6 +20,7 @@ const TYPICAL_USD = 0.0005;
 const OUT = path.join(here, "results");
 
 const PROMPT = `Identify the main car in this photo for a car-spotting app.
+Set photo_type: is this a real, full-size car photographed directly? Answer real, screen, toy, poster, or unsure.
 Look at body shape, lights, grille, vents, roofline, wheels and any badges before you decide.
 Give the manufacturer, the model, the generation, and the production years of that generation.
 The car can be from any maker and any era, including low-volume hypercars, classics and regional models.
@@ -31,9 +32,10 @@ const str = { type: "string" };
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["is_car", "visible_features", "make", "model", "generation", "years", "color", "confidence", "alternatives"],
+  required: ["is_car", "photo_type", "visible_features", "make", "model", "generation", "years", "color", "confidence", "alternatives"],
   properties: {
     is_car: { type: "boolean" },
+    photo_type: { type: "string", enum: ["real", "screen", "toy", "poster", "unsure"] },
     visible_features: str,
     make: str,
     model: str,
@@ -85,11 +87,13 @@ report("All test photos", scored);
 report("Photos CarNET was not confident on", scored.filter((j) => !(Number(carnet.get(j.file)?.probability || 0) >= 0.85)));
 const high = scored.filter((j) => j.answer.confidence === "high");
 console.log(`\nHigh confidence but wrong model: ${high.filter((j) => !modelOk(j)).length} of ${high.length}`);
+const refused = scored.filter((j) => ["screen", "toy", "poster"].includes(j.answer.photo_type));
+console.log(`Real cars the app would refuse as a screen, toy or poster: ${refused.length} of ${scored.length}${refused.map((j) => `\n  ${j.file}: ${j.answer.photo_type}`).join("")}`);
 const times = scored.map((j) => j.answer.ms).sort((a, b) => a - b);
 if (times.length) console.log(`Median time: ${times[times.length >> 1]} ms`);
 console.log("\nYour photos (file name -> answer):");
 for (const j of jobs.filter((x) => x.set === "mine" && x.answer)) {
-  console.log(`  ${j.file} -> ${j.answer.make} ${j.answer.model}, ${j.answer.years} (${j.answer.confidence})`);
+  console.log(`  ${j.file} -> ${j.answer.make} ${j.answer.model}, ${j.answer.years} (${j.answer.confidence}), photo: ${j.answer.photo_type}`);
 }
 console.log(`\nSpent this run: about $${spent.toFixed(3)}`);
 

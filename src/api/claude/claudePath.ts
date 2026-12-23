@@ -6,6 +6,7 @@
  *   outside      not in the catalogue: a not_in_catalogue card with estimated specs and the server's rarity
  *   unclear      low confidence, or no model: asks for another photo (nothing is spent on specs)
  *   no_car       no car in the photo
+ *   not_real     a screen, toy or poster: no card ("unsure" counts as real, so a real car is not refused on a guess)
  *   off | error  no response; `reason` says why (daily_limit, timeout, no_key, ...)
  */
 import { canonicalVehicleRegistry } from '../../ai-engine/canonical/canonicalVehicleRegistry';
@@ -20,10 +21,15 @@ import { hasSpecs, specsFor, type Specs } from './specs';
 export const HAIKU_SOURCE = 'haiku';
 /** The app gives up after 35 s: no specs request may still be running then. */
 const ANSWER_BY_MS = 28000;
+const NOT_REAL: Partial<Record<CarAnswer['photo_type'], string>> = {
+  screen: 'That looks like a photo of a screen. Please photograph the real car.',
+  toy: 'That looks like a toy or model car. Please photograph a real, full-size car.',
+  poster: 'That looks like a poster or printed picture. Please photograph the real car.',
+};
 const SCORE = { high: 0.95, medium: 0.8, low: 0.4 } as const;
 
 export interface ClaudeOutcome {
-  path: 'off' | 'error' | 'no_car' | 'unclear' | 'catalogue' | 'outside';
+  path: 'off' | 'error' | 'no_car' | 'not_real' | 'unclear' | 'catalogue' | 'outside';
   reason: string;
   ms: number;
   response?: { status: number; body: any };
@@ -48,10 +54,11 @@ export async function tryClaude(o: {
     const car = answer.value;
     const ids = { scanId: `haiku_${o.imageSha256.slice(0, 16)}`, traceId: `haiku_${o.imageSha256.slice(0, 8)}` };
 
-    if (!car.is_car) {
-      return done('no_car', 'no_car', {
+    const notReal = NOT_REAL[car.photo_type];
+    if (notReal || !car.is_car) {
+      return done(notReal ? 'not_real' : 'no_car', notReal ? car.photo_type : 'no_car', {
         status: 'rejected', is_car: false, vehicle_present: false, scan_id: ids.scanId, trace_id: ids.traceId,
-        recognition_source: HAIKU_SOURCE, reason: 'No car found in this photo. Please photograph a real car.',
+        recognition_source: HAIKU_SOURCE, reason: notReal ?? 'No car found in this photo. Please photograph a real car.',
       });
     }
     const years = yearRange(car.years);

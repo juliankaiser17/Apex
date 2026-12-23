@@ -65,7 +65,7 @@ const says = (value: any, o: { stop?: string; tokensIn?: number; tokensOut?: num
   usage: { input_tokens: o.tokensIn ?? 2000, output_tokens: o.tokensOut ?? 400 },
 });
 const car = (make: string, model: string, generation: string, years: string, confidence = 'high') =>
-  ({ is_car: true, visible_features: '', make, model, generation, years, color: 'Red', confidence, alternatives: [] });
+  ({ is_car: true, photo_type: 'real', visible_features: '', make, model, generation, years, color: 'Red', confidence, alternatives: [] });
 const COUNTACH = car('Lamborghini', 'Countach', 'LP400', '1974-1990');
 const SPECS = { known: true, version: '4.0 V12, manual', engine: '4.0L V12', horsepower: 375, torque_nm: 365, top_speed_kmh: 288, zero_to_hundred_seconds: 5.4, kerb_weight_kg: 1065, production_years: '1974–1978', origin_country: 'Italy', body_style: 'Coupe' };
 
@@ -215,6 +215,17 @@ console.log('no answer');
   const none = await scan(ON);
   check('no car in the photo', none.body.status === 'rejected' && none.body.is_car === false && claude('specs').length === 0);
 
+  for (const [type, words] of [['screen', /photo of a screen/], ['toy', /toy or model car/], ['poster', /poster/]] as const) {
+    state.haiku = says({ ...COUNTACH, photo_type: type });
+    const f = await scan(ON);
+    if (type === 'toy') answers.toy = f;
+    check(`${type}: refused with the reason, no card, no specs, no pipeline`, f.status === 200 && f.body.status === 'rejected' && f.body.is_car === false && !f.body.make && words.test(f.body.reason) && claude('specs').length === 0 && rpc('claude_record_outside').length === 0 && pipelineCalls === 0, f.body);
+  }
+  state.haiku = says({ ...COUNTACH, is_car: false, photo_type: 'toy' });
+  check('a toy that is "not a car" still gets the toy message', /toy/.test((await scan(ON)).body.reason));
+  state.haiku = says({ ...COUNTACH, photo_type: 'unsure' });
+  check('unsure whether it is real: the car still counts', (await scan(ON)).body.model === 'Countach');
+
   const falls = async (name: string, extra: () => boolean = () => true) => {
     const r = await scan({ ...ON, CLAUDE_SCAN_TIMEOUT_MS: '2000' });
     check(`${name}: the pipeline answers`, r.status === 200 && r.body.model === '458 Spider' && pipelineCalls === 1 && extra(), r.body);
@@ -227,6 +238,8 @@ console.log('no answer');
   state.reserve = { ok: true, day: '2026-12-22' };
   state.haiku = () => json(401, { type: 'error', error: { type: 'authentication_error', message: 'x' } });
   await falls('Claude refuses the key, not charged', () => rpc('claude_settle')[0]?.body?.p_actual === 0 && claude().length === 1);
+  state.haiku = says({ ...COUNTACH, photo_type: undefined });
+  await falls('answer without photo_type');
   state.haiku = says(COUNTACH, { stop: 'refusal' });
   await falls('Claude declines');
   state.haiku = says(COUNTACH, { stop: 'max_tokens' });

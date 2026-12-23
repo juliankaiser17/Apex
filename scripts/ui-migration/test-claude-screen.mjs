@@ -73,8 +73,9 @@ const cardIn = async page => {
 };
 
 try {
-  await Promise.all([
-    (async () => {
+  // One at a time: with several pages open, the pretend camera does not always start
+  for (const screen of [
+    async () => {
       const s = await scan('outside');
       await s.page.locator('[data-testid="reveal-card"]').waitFor({ timeout: 20000 });
       await s.page.waitForTimeout(2500);
@@ -85,8 +86,8 @@ try {
       const card = await cardIn(s.page);
       check('Countach: the card keeps the estimates, their version and the server\'s rarity', card?.model === 'Countach' && card.rarity === 'legendary' && card.engine === '4.0L V12' && card.hp === 375 && card.nm === 365 && card.est === true && card.version === '4.0 V12, manual' && card.source === 'haiku', card);
       await s.ctx.close();
-    })(),
-    (async () => {
+    },
+    async () => {
       const s = await scan('catalogue');
       await s.page.locator('[data-testid="reveal-card"]').waitFor({ timeout: 20000 });
       await s.page.waitForTimeout(2500);
@@ -95,8 +96,8 @@ try {
       const card = await cardIn(s.page);
       check('LaFerrari: catalogue specs, no "Est."', /LaFerrari/.test(text) && card?.model === 'LaFerrari' && card.hp > 900 && card.est === false && !/\best\./i.test(text), { text, card });
       await s.ctx.close();
-    })(),
-    (async () => {
+    },
+    async () => {
       const s = await scan('unclear');
       await s.page.getByText('Identification Failed').waitFor({ timeout: 20000 });
       await s.shot('screen-unclear');
@@ -104,8 +105,16 @@ try {
       check('unsure: says so in plain words and asks for another angle', /another angle/i.test(text), text);
       check('unsure: makes no card', (await s.page.evaluate(() => window.useApexStore.getState().garage.length)) === 0 && (await s.page.locator('[data-testid="reveal-card"]').count()) === 0);
       await s.ctx.close();
-    })(),
-  ]);
+    },
+    async () => {
+      const s = await scan('toy');
+      await s.page.getByText('Identification Failed').waitFor({ timeout: 20000 });
+      await s.shot('screen-toy');
+      const text = await s.page.locator('h3:has-text("Identification Failed") + p').innerText();
+      check('toy: says why and makes no card', /toy or model car/i.test(text) && (await s.page.evaluate(() => window.useApexStore.getState().garage.length)) === 0, text);
+      await s.ctx.close();
+    },
+  ]) await screen();
 } catch (e) {
   check('the scanner screen runs to the end', false, String(e.message || e));
 } finally {

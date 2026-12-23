@@ -1066,6 +1066,8 @@ and fix it."
 - **Specs:** catalogue numbers when the catalogue has the car. Otherwise Haiku 5.5 writes them too, once per car (owner: "use haiku only"),
   for one named engine version, saved in `outside_specs`. Unknown values stay blank. Always labelled as estimates.
 - **Low confidence:** asks for another photo; no specs are bought.
+- **Real cars only (owner, 2026-12-23):** the same request asks "Is this a real, full-size car photographed directly?"
+  Screen, toy and poster are refused with the reason. "Unsure" counts as real. No extra request.
 - **Money:** $0.50 a day and $25 in total by default, reserved in the database before each call. No record, no call.
 - **Matching is strict** (`catalogueMatch.ts`): equal model words and fitting years. The registry's own lookup gave a
   1993 Supra the 2020 one, and its aliases gave a plain M4 the M4 CSL.

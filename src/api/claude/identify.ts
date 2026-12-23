@@ -6,6 +6,7 @@ import type { Rpc } from './claudeBudget';
 export const SCAN_MODEL = 'claude-haiku-5-5';
 
 export const SCAN_PROMPT = `Identify the main car in this photo for a car-spotting app.
+Set photo_type: is this a real, full-size car photographed directly? Answer real, screen, toy, poster, or unsure.
 Look at body shape, lights, grille, vents, roofline, wheels and any badges before you decide.
 Give the manufacturer, the model, the generation, and the production years of that generation.
 The car can be from any maker and any era, including low-volume hypercars, classics and regional models.
@@ -14,12 +15,14 @@ Set confidence to "high" only if visible features rule out similar cars. If you 
 Put other plausible cars in alternatives.`;
 
 const str = { type: 'string' };
+export const PHOTO_TYPES = ['real', 'screen', 'toy', 'poster', 'unsure'] as const;
 export const SCAN_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['is_car', 'visible_features', 'make', 'model', 'generation', 'years', 'color', 'confidence', 'alternatives'],
+  required: ['is_car', 'photo_type', 'visible_features', 'make', 'model', 'generation', 'years', 'color', 'confidence', 'alternatives'],
   properties: {
     is_car: { type: 'boolean' },
+    photo_type: { type: 'string', enum: [...PHOTO_TYPES] },
     visible_features: str,
     make: str,
     model: str,
@@ -33,6 +36,7 @@ export const SCAN_SCHEMA = {
 
 export interface CarAnswer {
   is_car: boolean;
+  photo_type: (typeof PHOTO_TYPES)[number];
   make: string;
   model: string;
   generation: string;
@@ -64,7 +68,7 @@ export async function identifyCar(o: { db: Rpc | null; cfg: ClaudeConfig; bytes:
   });
   if (!r.ok) return r;
   const v = r.value;
-  if (typeof v?.is_car !== 'boolean' || !['high', 'medium', 'low'].includes(v.confidence)) return { ok: false, code: 'bad_json' };
+  if (typeof v?.is_car !== 'boolean' || !PHOTO_TYPES.includes(v.photo_type) || !['high', 'medium', 'low'].includes(v.confidence)) return { ok: false, code: 'bad_json' };
   const make = clean(v.make, 60);
   let model = clean(v.model, 60);
   if (make && model.toLowerCase().startsWith(`${make.toLowerCase()} `)) model = model.slice(make.length + 1);
@@ -72,7 +76,7 @@ export async function identifyCar(o: { db: Rpc | null; cfg: ClaudeConfig; bytes:
   return {
     ok: true,
     value: {
-      is_car: v.is_car, make: named(make), model: named(model), generation: named(clean(v.generation, 60)),
+      is_car: v.is_car, photo_type: v.photo_type, make: named(make), model: named(model), generation: named(clean(v.generation, 60)),
       years: clean(v.years, 20), color: named(clean(v.color, 30)), confidence: v.confidence,
     },
   };
