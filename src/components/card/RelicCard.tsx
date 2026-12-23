@@ -9,6 +9,7 @@ import { getEstimatedMarketValue } from '../../utils/marketValuation';
 import { useApexStore } from '../../store/useApexStore';
 import { CarSilhouetteFallback } from './CarSilhouetteFallback';
 import { useDisplayCard } from '../../features/corrections/useDisplayCard';
+import type { EstimatedSpecs } from '../../features/cards/cardSpecs';
 import { OwnerIdentifiedTag } from '../../features/corrections/OwnerIdentifiedTag';
 import { TORN_CARD_W, TORN_CARD_H } from '../../utils/tornCardShape';
 
@@ -205,6 +206,7 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
               {engineText && cell('Engine', engineText)}
               {typeof card.horsepower === 'number' && card.horsepower > 0 && cell('Power', `${formatNumber(card.horsepower)} hp`)}
               {typeof card.torqueNm === 'number' && card.torqueNm > 0 && cell('Torque', `${formatNumber(card.torqueNm)} Nm`)}
+              {display.identitySource === 'ai' && display.specsEstimated && cell('Estimated specs', <span data-testid="card-specs-estimated">{(card as EstimatedSpecs).specsVersion || 'Typical version'}</span>, true)}
             </div>
           )}
 

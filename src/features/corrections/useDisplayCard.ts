@@ -6,6 +6,7 @@
  */
 import { useEffect } from 'react';
 import type { CarCard } from '../../types/apex';
+import type { EstimatedSpecs } from '../cards/cardSpecs';
 import { correctionsEnabled } from './flag';
 import { useIdentityStore, queuedFor, type CardIdentity } from './identityStore';
 import { findRegistryEntry } from './pickerIndex';
@@ -45,17 +46,19 @@ export function applyIdentity(card: CarCard, identity: CardIdentity): Omit<Displ
 }
 
 export function useDisplayCard(card: CarCard): DisplayInfo {
+  // Haiku scanner: specs the server's AI estimated (none in the catalogue) get the same "Est." label
+  const specsEstimated = (card as EstimatedSpecs).specsEstimated === true;
   const enabled = correctionsEnabled();
   const identity = useIdentityStore(s => (enabled ? s.identities[card.id] : undefined));
   const queue = useIdentityStore(s => s.queue);
   const request = useIdentityStore(s => s.request);
   useEffect(() => { if (enabled && card.id) request(card.id); }, [enabled, card.id, request]);
-  if (!enabled) return { card, identitySource: 'ai', pending: false, pendingFailed: null, specsUnavailable: false, specsEstimated: false };
+  if (!enabled) return { card, identitySource: 'ai', pending: false, pendingFailed: null, specsUnavailable: false, specsEstimated };
   const queued = queuedFor(card, queue);
   if (queued) {
     const pickIdentity: CardIdentity = { make: queued.pick.make, model: queued.pick.model || '', generation: queued.pick.generation ?? null, registryId: queued.pick.registryId ?? null, isOther: Boolean(queued.pick.other) };
     return { ...applyIdentity(card, pickIdentity), pending: !queued.failed, pendingFailed: queued.failed || null };
   }
   if (identity) return { ...applyIdentity(card, identity), pending: false, pendingFailed: null };
-  return { card, identitySource: 'ai', pending: false, pendingFailed: null, specsUnavailable: false, specsEstimated: false };
+  return { card, identitySource: 'ai', pending: false, pendingFailed: null, specsUnavailable: false, specsEstimated };
 }

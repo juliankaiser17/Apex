@@ -63,7 +63,7 @@ export function outsideLine(card: Pick<CarCard, 'make' | 'model' | 'generation' 
   if ((card.identificationStatus as string | undefined) !== 'not_in_catalogue') return null;
   const model = (card.model || '').trim();
   if (!model || /unknown/i.test(model)) return card.make ? revealCopy.makeOnly(card.make) : null;
-  if (recognitionSource !== 'carnet') return null;
+  if (recognitionSource !== 'carnet' && recognitionSource !== 'haiku') return null;
   const gen = (card.generation || '').trim();
   const year = /^\d{4}$/.test(String(card.yearEstimate || '').trim()) ? String(card.yearEstimate).trim() : '';
   const parts = [gen && !/^unknown$/i.test(gen) ? gen : '', /\d{4}/.test(gen) ? '' : year].filter(Boolean);

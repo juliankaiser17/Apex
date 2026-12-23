@@ -1,0 +1,5 @@
+node_modules/
+results/
+my-photos/*
+!my-photos/README.txt
+.env

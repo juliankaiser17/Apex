@@ -70,6 +70,9 @@ export interface AiIdentificationPayload {
   trace_id?: string;
   /** Window 9 (D57): 'carnet' when CarNET answered (the reveal shows its credit), 'pipeline' otherwise. */
   recognition_source?: string;
+  /** Haiku scanner: the specs are the AI's estimates for `specs_version`, not catalogue values. */
+  specs_estimated?: boolean;
+  specs_version?: string | null;
   timing?: {
     upload_and_ai_ms?: number;
     total_ms?: number;
@@ -695,6 +698,19 @@ function parseBackendResponse(r: any): AiIdentificationPayload {
       year_estimate: typeof r.year_estimate === 'string' && r.year_estimate ? r.year_estimate : 'N/A',
       color: typeof r.color === 'string' && r.color ? r.color : 'Unknown',
       rarity: ['common', 'uncommon', 'rare', 'epic', 'legendary'].includes(r.rarity) ? r.rarity : 'common',
+      ...(r.specs_estimated === true ? {
+        engine: r.engine || 'N/A',
+        horsepower: r.horsepower || 0,
+        torque_nm: r.torque_nm || 0,
+        kerb_weight_kg: r.kerb_weight_kg || 0,
+        top_speed_kmh: r.top_speed_kmh || 0,
+        zero_to_hundred_seconds: r.zero_to_hundred_seconds || 0,
+        production_years: r.production_years || 'N/A',
+        origin_country: r.origin_country || 'Unknown',
+        body_style: r.body_style || 'Coupe',
+        specs_estimated: true,
+        specs_version: r.specs_version || null
+      } : {}),
       scan_id: r.scan_id,
       trace_id: r.trace_id
     };
@@ -809,7 +825,9 @@ function parseBackendResponse(r: any): AiIdentificationPayload {
     specificity_level_numeric: isModelUnknown ? 0 : r.specificity_level_numeric,
     scan_id: r.scan_id || r.scanId,
     trace_id: r.trace_id || r.traceId,
-    recognition_source: typeof r.recognition_source === 'string' ? r.recognition_source : undefined
+    recognition_source: typeof r.recognition_source === 'string' ? r.recognition_source : undefined,
+    specs_estimated: r.specs_estimated === true,
+    specs_version: r.specs_version || null
   };
 }
 

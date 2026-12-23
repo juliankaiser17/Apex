@@ -66,6 +66,7 @@ import { logAuthTransition } from './utils/authLogger';
 import { startLocationSharingSync } from './features/privacy/locationSharing';
 import { startOwnSpotsSync } from './features/privacy/ownSpots';
 import { startCardSourceSync } from './features/cards/cardSource';
+import { startCardSpecsSync } from './features/cards/cardSpecs';
 import { startProSync } from './features/pro/proStatus';
 import { startScanQuotaSync } from './features/scans/scanQuotaClient';
 import { startRankSync } from './features/rank/rankClient';
@@ -106,6 +107,8 @@ export const App: React.FC = () => {
     // Window 10 (D64): a card outside the catalogue keeps its "AI guess" / "CarNET" card back after a restart (the
     // server saves the source with the card; the store drops it on reload)
     startCardSourceSync();
+    // Haiku scanner: estimated specs back on the cards after a restart
+    startCardSpecsSync();
     // Part C (D28, D31): Apex Pro from the server's own entitlement row; RevenueCat logIn / logOut with the account;
     // the store's isPremium follows it (this also clears a premium flag the old mock purchase saved, review fix 4).
     // Kept active even when monetisation UI is hidden so existing subscribers retain their entitlements.

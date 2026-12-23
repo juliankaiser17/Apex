@@ -19,6 +19,8 @@ import { pipelineConfig } from '../ai-engine/config/pipelineConfig';
 import { carnetConfig, appBuildFrom } from './carnet/carnetConfig';
 import { tryCarnet, carnetScanResult, mergeMultiVariant, mergeOutside, withSource } from './carnet/carnetPath';
 import { monitorIntegrity } from './integrity/playIntegrityMonitor';
+import { claudeConfig } from './claude/claudeConfig';
+import { tryClaude } from './claude/claudePath';
 
 export const config = {
   api: {
@@ -798,6 +800,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await integrityP;
       return res.status(200).json(responsePayload);
     }
+  }
+
+  // Haiku scanner (CLAUDE_SCAN_ENABLED, default off): at most 2 paid Haiku calls (the photo, then a new car's specs),
+  // each reserved against the daily and total limits first. No answer: the pipeline below runs as before.
+  const haiku = await tryClaude({
+    cfg: claudeConfig(), appBuild, bytes: imageBytes, imageSha256, db: supabase, startedMs: requestStartMs, format: formatScanResponse
+  });
+  if (haiku.path !== 'off') console.log('[api/analyze] haiku', { path: haiku.path, reason: haiku.reason, ms: haiku.ms });
+  if (haiku.response) {
+    const { status, body } = haiku.response;
+    if (status === 200) scanResultImageCache.set(versionedCacheKey, { responsePayload: body, timestamp: Date.now() });
+    await integrityP;
+    return res.status(status).json(body);
   }
 
   try {

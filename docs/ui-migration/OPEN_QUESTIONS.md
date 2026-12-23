@@ -551,3 +551,10 @@ Server `claim_mission_reward` treats `profiles.xp` as TOTAL XP and sets `level =
 - Question: keep the row, or drop it? (Remove its line from the seed in `2026-12-21_carnet_outside.sql` before applying,
   and the self-check still passes.)
 - **Answered (owner, 2026-12-21): keep it.** No change to the migration. See D64.
+
+### OQ-33 (owner, protected registry) 67 catalogue records have filler specs (2026-12-22)
+- 67 of the 226 records in the scanner's registry say "OEM Verified Spec", 450 hp, 290 km/h, "2015–present", whatever
+  the car: Kia Forte, Hyundai Elantra, Ford F-150, Honda CR-V, Toyota RAV4, BMW M4 and others. The phone has no own specs for them.
+- `/api/analyze` returns these numbers, and the scanner uses the server's numbers when the phone has none, so such a card can show 450 hp.
+- The Haiku path never shows them (estimates or blank). Today's scanner still can.
+- Question: blank them in the registry in the next protected window?

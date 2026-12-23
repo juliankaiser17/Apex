@@ -1,0 +1,140 @@
+/**
+ * The Haiku scanner for /api/analyze. tryClaude() returns a finished response, or none: then today's pipeline runs
+ * exactly as before. It never throws and never fails a scan.
+ *
+ *   catalogue    the car is in the catalogue: its record, specs and rarity, as for any catalogue card
+ *   outside      not in the catalogue: a not_in_catalogue card with estimated specs and the server's rarity
+ *   unclear      low confidence, or no model: asks for another photo (nothing is spent on specs)
+ *   no_car       no car in the photo
+ *   off | error  no response; `reason` says why (daily_limit, timeout, no_key, ...)
+ */
+import { canonicalVehicleRegistry } from '../../ai-engine/canonical/canonicalVehicleRegistry';
+import { OUTSIDE_RARITIES } from '../carnet/carnetBudget';
+import { carnetScanResult, yearsLabel } from '../carnet/carnetPath';
+import { call, type Rpc } from './claudeBudget';
+import { matchCatalogue, yearRange } from './catalogueMatch';
+import type { ClaudeConfig } from './claudeConfig';
+import { identifyCar, type CarAnswer } from './identify';
+import { hasSpecs, specsFor, type Specs } from './specs';
+
+export const HAIKU_SOURCE = 'haiku';
+/** The app gives up after 35 s: no specs request may still be running then. */
+const ANSWER_BY_MS = 28000;
+const SCORE = { high: 0.95, medium: 0.8, low: 0.4 } as const;
+
+export interface ClaudeOutcome {
+  path: 'off' | 'error' | 'no_car' | 'unclear' | 'catalogue' | 'outside';
+  reason: string;
+  ms: number;
+  response?: { status: number; body: any };
+}
+
+export async function tryClaude(o: {
+  cfg: ClaudeConfig;
+  appBuild: number | null;
+  bytes: Uint8Array;
+  imageSha256: string;
+  db: Rpc | null;
+  startedMs: number;                  // when the request came in
+  format: (r: any) => any;            // formatScanResponse
+}): Promise<ClaudeOutcome> {
+  if (!o.cfg.enabled) return { path: 'off', reason: 'disabled', ms: 0 };
+  const start = Date.now();
+  const done = (path: ClaudeOutcome['path'], reason: string, body?: any): ClaudeOutcome =>
+    ({ path, reason, ms: Date.now() - start, ...(body ? { response: { status: 200, body } } : {}) });
+  try {
+    const answer = await identifyCar(o);
+    if (!answer.ok) return done('error', answer.code);
+    const car = answer.value;
+    const ids = { scanId: `haiku_${o.imageSha256.slice(0, 16)}`, traceId: `haiku_${o.imageSha256.slice(0, 8)}` };
+
+    if (!car.is_car) {
+      return done('no_car', 'no_car', {
+        status: 'rejected', is_car: false, vehicle_present: false, scan_id: ids.scanId, trace_id: ids.traceId,
+        recognition_source: HAIKU_SOURCE, reason: 'No car found in this photo. Please photograph a real car.',
+      });
+    }
+    const years = yearRange(car.years);
+    if (car.confidence === 'low' || !car.make || !car.model || !years) {
+      // An 'uncertain' answer without a name: every app version shows angle_instruction and makes no card.
+      // (Not the 400 code PHOTO_UNCLEAR: the scanner screen would show its raw "couldnt_tell".)
+      const text = "Couldn't tell what car that is. Try another angle.";
+      return done('unclear', car.confidence === 'low' ? 'low_confidence' : 'incomplete', {
+        status: 'uncertain', is_car: true, vehicle_present: true, make: null, model: null, in_catalogue: false,
+        collectible_eligible: false, canonical_vehicle_id: null, confidence: 0, needs_retake: true, needs_better_angle: true,
+        abstention_reason: 'LOW_CONFIDENCE', reason: text, angle_instruction: text, scan_id: ids.scanId, trace_id: ids.traceId,
+        recognition_source: HAIKU_SOURCE,
+      });
+    }
+
+    const specsOf = (make: string, model: string) => specsFor({
+      db: o.db, cfg: o.cfg, make, model, generation: car.generation, year: years[0],
+      mayWrite: o.cfg.specsEnabled && (o.appBuild ?? 0) >= o.cfg.specsMinAppBuild,
+      timeoutMs: Math.min(o.cfg.specsTimeoutMs, ANSWER_BY_MS - (Date.now() - o.startedMs)),
+    });
+
+    const match = matchCatalogue(car);
+    if (match) {
+      const p = SCORE[car.confidence];
+      const r = carnetScanResult(match.id, { ids: [match.id], probability: p, detection: { mmg: null, color: car.color || null, angle: null } }, o.imageSha256, match.variantUncertain);
+      if (car.confidence === 'medium' && !match.variantUncertain) r.v2Result.status = 'probable';
+      const body = { ...o.format({ ...r, ...ids }), recognition_source: HAIKU_SOURCE };
+      if (!match.placeholderSpecs) return done('catalogue', match.id, body);
+      const rec = canonicalVehicleRegistry.getById(match.id)!;
+      const { specs, how } = await specsOf(rec.make, rec.model);
+      return done('catalogue', `${match.id} specs:${how}`, { ...body, year_estimate: String(years[0]), ...specFields(specs, car) });
+    }
+
+    const [rarity, { specs, how }] = await Promise.all([
+      call(o.db, 'claude_record_outside', {
+        p_image_sha256: o.imageSha256, p_make: car.make, p_model: car.model, p_generation: car.generation, p_years: car.years, p_confidence: car.confidence,
+      }),
+      specsOf(car.make, car.model),
+    ]);
+    // Without the saved answer the card would get another rarity than the one shown
+    if (!(OUTSIDE_RARITIES as readonly unknown[]).includes(rarity)) return done('error', 'rarity_unavailable');
+    return done('outside', `${car.make} ${car.model} specs:${how}`, outsideBody(o.format, ids, car, years[0], rarity, specs));
+  } catch {
+    return done('error', 'exception');
+  }
+}
+
+/** Estimated specs in the response's fields. A missing value is 0 or '', which the app does not show. */
+function specFields(specs: Specs | null, car: CarAnswer) {
+  const s = hasSpecs(specs) ? specs : null;
+  return {
+    engine: s?.engine ?? '',
+    horsepower: s?.horsepower ?? 0,
+    torque_nm: s?.torque_nm ?? 0,
+    top_speed_kmh: s?.top_speed_kmh ?? 0,
+    zero_to_hundred_seconds: s?.zero_to_hundred_seconds ?? 0,
+    kerb_weight_kg: s?.kerb_weight_kg ?? 0,
+    production_years: s?.production_years ?? (yearsLabel(car.years) || 'Unknown'),
+    origin_country: s?.origin_country ?? 'Global',
+    ...(s?.body_style ? { body_style: s.body_style } : {}),
+    specs_estimated: s !== null,
+    specs_version: s?.version ?? null,
+  };
+}
+
+function outsideBody(format: (r: any) => any, ids: { scanId: string; traceId: string }, car: CarAnswer, year: number, rarity: string, specs: Specs | null) {
+  const name = `${car.make} ${car.model}`;
+  const p = SCORE[car.confidence];
+  const generation = [car.generation, yearsLabel(car.years)].filter(Boolean).join(' · ') || null;
+  const body = format({
+    ...ids, status: 'completed', make: car.make, model: car.model, color: car.color || undefined, confidence: { totalScore: p }, topCandidates: [],
+    v2Result: { status: 'not_in_catalogue', make: car.make, model: car.model, generation, variant: null, inCatalogue: false, displayName: name, candidateOptions: [] },
+  });
+  return {
+    ...body,
+    ...specFields(specs, car),
+    year_estimate: String(year),
+    rarity,
+    confidence: { ...body.confidence, make_score: p, model_score: p, generation_score: p, variant_score: 0, overall_score: p },
+    needs_retake: false,
+    needs_better_angle: false,
+    angle_instruction: null,
+    reason: `AI identification: ${name}. Not an Apex catalogue card${hasSpecs(specs) ? '; its specs are estimates' : ''}.`,
+    recognition_source: HAIKU_SOURCE,
+  };
+}

@@ -440,13 +440,17 @@ export const ScannerModal: React.FC = () => {
         return;
       }
 
-      const specResolution = resolveCanonicalVehicleSpecs({
+      // Haiku scanner: the server already checked the catalogue strictly. The phone's lookup is looser and could put
+      // another car's specs on a car outside it.
+      const haikuOutside = aiResult?.status === 'not_in_catalogue' && aiResult?.recognition_source === 'haiku';
+      const specResolution = resolveCanonicalVehicleSpecs(haikuOutside ? { make } : {
         make,
         model,
         generation: aiResult?.generation,
         trim: aiResult?.trim,
         canonicalVehicleId: aiResult?.canonical_vehicle_id
       });
+      const specsEstimated = aiResult?.specs_estimated === true && !specResolution.isVerified;
 
       const finalMake = specResolution.isVerified ? specResolution.make : make;
       const finalModel = specResolution.isVerified ? specResolution.model : model;
@@ -454,13 +458,13 @@ export const ScannerModal: React.FC = () => {
       const trim = specResolution.trim || aiResult?.trim || undefined;
       const horsepower = specResolution.horsepower ?? (aiResult?.horsepower || undefined);
       const topSpeed = specResolution.topSpeedKmH ?? (aiResult?.top_speed_kmh || undefined);
-      const engine = specResolution.engine || aiResult?.engine || (specResolution.isVerified ? 'Verified Engine' : 'Uncatalogued');
+      const engine = (specsEstimated && aiResult?.engine) || specResolution.engine || aiResult?.engine || (specResolution.isVerified ? 'Verified Engine' : 'Uncatalogued');
       const zeroToHundred = specResolution.zeroToHundredSec ?? (aiResult?.zero_to_hundred_seconds || undefined);
       const torqueNm = specResolution.torqueNm ?? (aiResult?.torque_nm || undefined);
       const kerbWeightKg = specResolution.kerbWeightKg ?? (aiResult?.kerb_weight_kg || undefined);
       const productionYears = specResolution.productionYears !== 'N/A' ? specResolution.productionYears : (aiResult?.production_years || 'N/A');
       const originCountry = specResolution.originCountry !== 'Global' ? specResolution.originCountry : (aiResult?.origin_country || 'Global');
-      const bodyStyle = specResolution.bodyStyle || aiResult?.body_style || 'Coupe';
+      const bodyStyle = (specsEstimated && aiResult?.body_style) || specResolution.bodyStyle || aiResult?.body_style || 'Coupe';
       const color = aiResult?.color || 'Unknown';
 
       onAnalysisStageResolved(0, 'Framing & Viewpoint Confirmed');
@@ -479,7 +483,7 @@ export const ScannerModal: React.FC = () => {
         : finalModel ? `${finalMake} ${finalModel} Confirmed` : `${finalMake} Confirmed`);
 
       const candidateSummary = isAiGuess
-        ? 'Not in the catalogue yet · no specs'
+        ? (specsEstimated ? 'Not in the catalogue yet · estimated specs' : 'Not in the catalogue yet · no specs')
         : aiResult?.status === 'uncertain'
         ? 'Variant Uncertain — Preserving Base Model'
         : trim
@@ -500,7 +504,8 @@ export const ScannerModal: React.FC = () => {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-');
       // Window 10 (D64): a CarNET card outside the catalogue shows the server's rarity (its rule), not the phone's lookup
-      const carnetOutside = isAiGuess && aiResult?.recognition_source === 'carnet' && aiResult?.rarity;
+      // (the Haiku scanner's outside cards too)
+      const carnetOutside = isAiGuess && (aiResult?.recognition_source === 'carnet' || haikuOutside) && aiResult?.rarity;
       const globalRarityTier: RarityTier = (carnetOutside ? aiResult.rarity : (specResolution.rarity || aiResult?.rarity || 'rare')) as RarityTier;
 
       const cachedCalc = localRarityCache.get(canonicalVehicleId, locationSample.geoBucket || 'global');
@@ -592,6 +597,8 @@ export const ScannerModal: React.FC = () => {
       (newCard as any).geoBucket = locationSample.geoBucket;
       (newCard as any).canonicalVehicleId = canonicalVehicleId;
       (newCard as any).recognitionSource = aiResult?.recognition_source || null; // window 9 (D57): CarNET credit
+      (newCard as any).specsEstimated = specsEstimated; // Haiku scanner: the card shows "Est." and the version
+      (newCard as any).specsVersion = specsEstimated ? (aiResult?.specs_version || null) : null;
 
       if (import.meta.env.DEV) {
         console.log('[Apex Diagnostic Log] Scan Pipeline:', {

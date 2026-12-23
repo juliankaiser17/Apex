@@ -1060,6 +1060,19 @@ and fix it."
   `db/APPLY_funnel_events.md`), not applied. The app logs nothing useful until it is applied (the RPC call fails
   quietly).
 
+### D66 Haiku scanner with estimated specs (owner, 2026-12-22: "yea but dont spend any money yet"; branch `scan/haiku-specs`)
+- **Who answers:** Claude Haiku 5.5 names the car. In the blind photo test it had the right model on 121 of 140 photos.
+  Any failure or a reached limit falls back to today's scanner.
+- **Specs:** catalogue numbers when the catalogue has the car. Otherwise Haiku 5.5 writes them too, once per car (owner: "use haiku only"),
+  for one named engine version, saved in `outside_specs`. Unknown values stay blank. Always labelled as estimates.
+- **Low confidence:** asks for another photo; no specs are bought.
+- **Money:** $0.50 a day and $25 in total by default, reserved in the database before each call. No record, no call.
+- **Matching is strict** (`catalogueMatch.ts`): equal model words and fitting years. The registry's own lookup gave a
+  1993 Supra the 2020 one, and its aliases gave a plain M4 the M4 CSL.
+- **Rarity** of cars outside the catalogue: the window 10 rule (`apex_outside_rarity`).
+- **Not used:** CarNET (stays as it is, off). No other Claude model, and no `fallbacks`: a declined request only means blank
+  specs, and a second model could cost more than was reserved.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

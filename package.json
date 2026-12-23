@@ -24,9 +24,11 @@
     "test:avatar": "tsx scripts/ui-migration/test-import-avatar.ts",
     "test:looks": "tsx scripts/ui-migration/test-looks.ts && node scripts/ui-migration/test-looks-sql.mjs",
     "test:carnet": "tsx --import ./scripts/ui-migration/no-network.mjs scripts/ui-migration/test-carnet.ts && tsx --import ./scripts/ui-migration/no-network.mjs scripts/ui-migration/test-analyze-carnet.ts && tsx --import ./scripts/ui-migration/no-network.mjs scripts/ui-migration/test-card-source.ts && node scripts/ui-migration/test-carnet-outside-sql.mjs",
+    "test:claude": "tsx --import ./scripts/ui-migration/no-network.mjs scripts/ui-migration/test-claude.ts && node scripts/ui-migration/test-claude-sql.mjs && node scripts/ui-migration/test-claude-screen.mjs",
     "test:funnel": "tsx --import ./scripts/ui-migration/no-network.mjs scripts/ui-migration/test-funnel.ts && node scripts/ui-migration/test-funnel-sql.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.24.0",
     "@capacitor/android": "^8.5.0",
     "@capacitor/app": "8.1.2",
     "@capacitor/camera": "^8.2.3",

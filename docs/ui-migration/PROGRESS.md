@@ -1617,3 +1617,20 @@ Started by the release session for the owner. Nothing pushed, merged, applied or
 - **NSX → common (owner, 2026-12-22):** follow-up migration `2026-12-22_carnet_nsx_common.sql` (+ rollback), not
   applied: override Honda NSX 2006 onwards → common; self-check before commit. test-carnet-outside-sql 108/108 (7 new,
   with a stand-in server rule that rates the NSX epic as the live one does).
+
+## Haiku scanner with estimated specs (2026-12-22, branch `scan/haiku-specs` from `6c47efe`; D66)
+- **Built, switched off, nothing spent.** Haiku 5.5 names the car; a catalogue car keeps its catalogue specs; for any
+  other car Haiku writes the specs too, once, saved for everyone and labelled as estimates.
+- **New:** `src/api/claude/` (settings, spending limit, client, identify, specs, catalogue match, path),
+  `src/features/cards/cardSpecs.ts`, migration `2026-12-22_claude_scan.sql` + rollback + `db/APPLY_claude_scan.md`,
+  `@anthropic-ai/sdk` 1.24.0. "Est." on the card front and the engine version on its back (RelicCard, useDisplayCard).
+- **Tests (`npm run test:claude`):** handler 44/44 with the proposed protected edits in memory, SQL 32/32;
+  `test:carnet` 101 + 37 + 12 + 108; tsc clean; check:protected 791/791; `test:scanner` 12/15, the same 3 as the baseline.
+- **Protected edits made (2026-12-22, owner: "guard lifted" for the 3 files):** `analyze.ts`,
+  `aiVisionService.ts`, `ScannerModal.tsx`, exactly as in `haiku-protected-edits.mjs`. check:protected lists only these
+  3 and the 2 guard files the owner changed.
+- **Scanner screen test (`test-claude-screen.mjs`, 6/6):** pretend camera, shutter, reveal, garage. It found that the
+  app shows the raw text "couldnt_tell" for the code PHOTO_UNCLEAR; the server now sends an 'uncertain' answer instead.
+- **Waiting on the owner:** the migration (`db/APPLY_claude_scan.md`, includes
+  `record_car_scan`); the API bundle rebuild; then the paid steps in `proposals/PROTECTED_WINDOW_11.md`.
+- **Found:** 67 registry records carry filler specs (OQ-33).
