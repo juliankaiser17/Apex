@@ -1,6 +1,6 @@
 # Baseline for the UI migration
 
-BASE_COMMIT: `902315e7c6f7cfeb361e0f8de2dc09624c6a33a4`
+BASE_COMMIT: `c9bd792df27589fae1e897b1b8a6e3fb0bb7757c`
 
 **Base moves (owner-approved).** `check:protected` compares every protected file with this commit, so after an approved
 protected change the base moves to that change's commit (together with new checksums), and anything changed after it
