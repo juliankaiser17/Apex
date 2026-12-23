@@ -1637,3 +1637,7 @@ Started by the release session for the owner. Nothing pushed, merged, applied or
   no card. Offline tests only: how well Haiku tells them apart is unknown until the paid photo test, which now also counts
   real cars wrongly refused. Gemini comparison dropped (owner).
 - **Found:** 67 registry records carry filler specs (OQ-33).
+- **Free model test set up (2026-12-23, not run):** `scan-model-test/test-gemma.mjs` + `common.mjs`: Gemma 4 (open model,
+  run by Cloudflare) on the same 156 photos, question and scoring as the Haiku test. Dry run by default; `--live` needs the
+  owner's Cloudflare keys, stops at 6,000 of the 10,000 free daily neurons. Tried offline only, with fake answers (wrong key,
+  unusable answer, allowance used up, busy server, daily limit, second run). To beat: Haiku's 121/140. The app is unchanged.
