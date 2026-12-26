@@ -122,6 +122,24 @@ import { tryClaude } from './claude/claudePath';
   ],
 };
 
+/** Window 12: tells the Haiku scanner which country the request comes from (proposals/PROTECTED_WINDOW_12.md). */
+export const COUNTRY_EDIT = {
+  file: 'src/api/analyze.ts',
+  find: `startedMs: requestStartMs, format: formatScanResponse
+  });`,
+  replace: `startedMs: requestStartMs, format: formatScanResponse,
+    country: req.headers['x-vercel-ip-country'] // Claude is not offered everywhere (claude/regions.ts)
+  });`,
+};
+
+/** withEdits() plus window 12. Already applied: unchanged. */
+export function withCountryEdit(file, text) {
+  if (file !== COUNTRY_EDIT.file) return withEdits(file, text);
+  const s = withEdits(file, text.replace(/\r\n/g, '\n').replace(COUNTRY_EDIT.replace, () => COUNTRY_EDIT.find));
+  if (s.split(COUNTRY_EDIT.find).length !== 2) throw new Error(`${file}: country anchor not found once`);
+  return s.replace(COUNTRY_EDIT.find, () => COUNTRY_EDIT.replace);
+}
+
 /** The file's text with its edits. Already applied: unchanged. Throws when an anchor is missing or not unique. */
 export function withEdits(file, text) {
   let s = text.replace(/\r\n/g, '\n');

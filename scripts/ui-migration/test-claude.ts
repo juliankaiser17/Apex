@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
-import { PROTECTED_EDITS, withEdits } from './haiku-protected-edits.mjs';
+import { PROTECTED_EDITS, withCountryEdit as withEdits } from './haiku-protected-edits.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SUPA = 'http://supabase.test';
@@ -113,12 +113,13 @@ const logs: string[] = [];
 const photo = () => 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), crypto.randomBytes(3000)]).toString('base64');
 let n = 0;
 const ON = { CLAUDE_SCAN_ENABLED: 'true', CLAUDE_SPECS_ENABLED: 'true', ANTHROPIC_API_KEY: KEY };
-async function scan(env: Record<string, string>, o: { build?: string; img?: string } = { build: '40' }): Promise<{ status: any; body: any }> {
+async function scan(env: Record<string, string>, o: { build?: string; img?: string; country?: string | null } = { build: '40' }): Promise<{ status: any; body: any }> {
   for (const k of Object.keys(process.env)) if (/^(CLAUDE_|ANTHROPIC_)/.test(k)) delete process.env[k];
   Object.assign(process.env, env);
   state.calls = []; pipelineCalls = 0; n++;
   const headers: any = { 'x-vercel-forwarded-for': `203.0.113.${n}`, origin: 'http://localhost', authorization: `Bearer tok-${n}` };
   if (o.build) headers['x-apex-app-build'] = o.build;
+  if (o.country !== null) headers['x-vercel-ip-country'] = o.country ?? 'IN';
   const real = [console.log, console.warn, console.error];
   console.log = console.warn = console.error = (...a: any[]) => { logs.push(a.map(x => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ')); };
   try {
@@ -140,6 +141,23 @@ console.log('off (default)');
   const r = await scan({ ANTHROPIC_API_KEY: KEY });
   check('the pipeline answers, byte for byte as today', pipelineCalls === 1 && JSON.stringify(r.body) === JSON.stringify(mod.formatScanResponse(pipelineResult, { aiGuessConfirmed: false })));
   check('no Claude call and no Claude database call', claude().length === 0 && state.calls.every(c => !/claude_|outside_specs/.test(c.path)));
+}
+
+console.log('where the request comes from');
+{
+  state.haiku = says(COUNTACH); state.specs = says(SPECS);
+  const today = JSON.stringify(mod.formatScanResponse(pipelineResult, { aiGuessConfirmed: false }));
+  for (const [country, name] of [['HK', 'Hong Kong'], ['CN', 'mainland China'], ['MO', 'Macao'], ['RU', 'Russia'], ['UA', 'Ukraine (some regions excluded)'], [null, 'an unknown country']] as const) {
+    const r = await scan(ON, { build: '40', country });
+    check(`${name}: today's scanner answers, nothing goes to Claude`, claude().length === 0 && pipelineCalls === 1 && JSON.stringify(r.body) === today && state.calls.every(c => !/claude_|outside_specs/.test(c.path)));
+  }
+  for (const country of ['IN', 'GB', 'US', 'gb']) {
+    const r = await scan(ON, { build: '40', country });
+    check(`${country}: Haiku answers`, claude('photo').length === 1 && pipelineCalls === 0 && r.body.recognition_source === 'haiku');
+  }
+  const leaks = [...logs.filter(l => /region|ip-country/.test(l)), ...(JSON.stringify(state.calls.map(c => c.body)).match(/"[a-z_]*country[a-z_]*":"[^"]*"/g) ?? [])]
+    .filter(x => x !== '"origin_country":"Italy"'); // the car's own spec
+  check('the country is in no log, no database call and nothing sent to Claude', leaks.length === 0, leaks);
 }
 
 console.log('a car outside the catalogue');

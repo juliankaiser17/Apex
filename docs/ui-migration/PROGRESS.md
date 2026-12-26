@@ -1641,3 +1641,23 @@ Started by the release session for the owner. Nothing pushed, merged, applied or
   run by Cloudflare) on the same 156 photos, question and scoring as the Haiku test. Dry run by default; `--live` needs the
   owner's Cloudflare keys, stops at 6,000 of the 10,000 free daily neurons. Tried offline only, with fake answers (wrong key,
   unusable answer, allowance used up, busy server, daily limit, second run). To beat: Haiku's 121/140. The app is unchanged.
+- **Gemma 4 test run by the owner (2026-12-23):** thinking off; make 124/140, model 108/140 (Haiku's earlier blind test: 121/140);
+  26 of 133 "high" answers had the wrong model; no real car refused; all 12 answered toys, screens and posters caught (1 of 13
+  unanswered). Czinger 21C -> SSC Tuatara, LaFerrari -> Enzo, Countach -> Aventador. About 1,335 free neurons for 155 answers, median 4.2 s.
+- **Thinking option added (2026-12-23, not run):** `test-gemma.mjs --live --think`; answers in `results/gemma-think`, one daily
+  counter with the first test (6,000 together), so it may need two days. Tried offline only.
+- **Gemma 4 with thinking, run by the owner (2026-12-23):** 97 of the 140 labelled photos before the daily stop; model 78/97 against
+  74/97 without thinking on the same photos (11 fixed, 7 newly wrong). Best possible total is 121/140, a tie with Haiku. 18 of 95 "high"
+  answers wrong; median 22.6 s against 4.2 s. LaFerrari right; Czinger 21C -> Agera, Countach -> Aventador. Haiku stays the pick.
+- **Paid Haiku photo test run (2026-12-25, owner: "key is in"):** 156 photos, about $0.039 by the script. Make 133/140, model 121/140;
+  1 of 54 "high" answers wrong; no real car refused; all 13 toys, screens and posters caught. Median 3.2 s, 90% within 5.9 s; 2 of 140 took
+  longer than the 10 s scan limit (10.5 s and 22.7 s). With the app rules: 119 right cards (2 of them over the time limit), 16 wrong, 5 asked to retake (low confidence).
+  LaFerrari right; Czinger 21C -> Devel Sixteen (medium). One make came back as "Nipponese" for a GT-R. The app is unchanged, still off.
+- **Migration confirmed live (2026-12-25, read-only query on the Apex project):** `2026-12-22_claude_scan.sql` is applied: 3 tables, 7 functions, the
+  rarity branch, and anon cannot read `claude_usage`.
+- **Privacy text drafted (2026-12-25), not published:** `docs/legal/drafts/TERMS_PRIVACY_v2.1.md` P8-P10. **Blocker:** Hong Kong is not on Anthropic's
+  supported list (users there, or a company based there); needs an owner decision before `CLAUDE_SCAN_ENABLED=true`.
+- **Country check dropped (owner, 2026-12-25):** tried, tested, and the line taken out of `analyze.ts` (`proposals/PROTECTED_WINDOW_12.md`).
+  `regions.ts` and the check in `tryClaude()` stay: after a rebuild Haiku answers nobody. **The committed `api/analyze.js` is older and has
+  no country check:** with it, `CLAUDE_SCAN_ENABLED=true` would send photos from Hong Kong too. Keep it off until that is settled.
+- **Catalogue from scans (owner's idea):** plan in `proposals/CATALOGUE_FROM_SCANS.md`: scans suggest, the owner approves. Nothing built.

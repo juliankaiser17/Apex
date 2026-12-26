@@ -16,6 +16,7 @@ import { call, type Rpc } from './claudeBudget';
 import { matchCatalogue, yearRange } from './catalogueMatch';
 import type { ClaudeConfig } from './claudeConfig';
 import { identifyCar, type CarAnswer } from './identify';
+import { claudeAllowedIn } from './regions';
 import { hasSpecs, specsFor, type Specs } from './specs';
 
 export const HAIKU_SOURCE = 'haiku';
@@ -43,8 +44,10 @@ export async function tryClaude(o: {
   db: Rpc | null;
   startedMs: number;                  // when the request came in
   format: (r: any) => any;            // formatScanResponse
+  country?: unknown;                  // x-vercel-ip-country; missing = not allowed
 }): Promise<ClaudeOutcome> {
   if (!o.cfg.enabled) return { path: 'off', reason: 'disabled', ms: 0 };
+  if (!claudeAllowedIn(o.country)) return { path: 'off', reason: 'region', ms: 0 };
   const start = Date.now();
   const done = (path: ClaudeOutcome['path'], reason: string, body?: any): ClaudeOutcome =>
     ({ path, reason, ms: Date.now() - start, ...(body ? { response: { status: 200, body } } : {}) });

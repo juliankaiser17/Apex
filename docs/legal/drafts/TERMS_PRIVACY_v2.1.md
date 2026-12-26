@@ -35,6 +35,31 @@
 
 **LAWYER:** lawful basis for keeping correction records (legitimate interest: improving the scanner?) and for the opt-in photo (consent); confirm 12 months is proportionate. UNVERIFIED.
 
+**P8. §4 table, new row and paragraph: Anthropic** [Haiku scanner, D66; drafted 2026-12-25. Publish **before** `CLAUDE_SCAN_ENABLED=true`]
+- New row under the AI provider row: `Anthropic (Claude) | Identifying the car in a scan photo, checking that it is a real car, and estimating a car's specs | The scan photo. For specs: only the car's name and years`
+- Change the AI provider row to "Other AI providers", listing only those still in use (P1). They stay needed: when Claude does not answer, today's scanner does.
+- Replace the paragraph under the table with:
+
+> "When you scan a car, our server sends the photo to an AI provider to identify the car. We do not send your name, e-mail address, username or account ID with it. The photo itself can show whatever is in the picture, such as people, number plates or a street, so please frame the car. Anthropic's terms for the service we use say it may not train its models on this data, and that photos and answers are normally deleted within 30 days. Anthropic may keep them longer where the law requires it or to enforce its usage policy. Other providers handle photos under their own terms. We do not sell your personal data, and we do not share it with advertisers."
+
+- §2 "When you scan a car", new item:
+
+> "The AI's answer. For some cars we keep the answer with a digital fingerprint of the photo, without your name, account or location, for 180 days."
+
+- Sources: Anthropic Commercial Terms (training), privacy.claude.com article 7996866 (30 days, longer for violations: up to 2 years), both read 2026-12-25.
+- **LAWYER:** transfer of photos outside India / the UK, and whether the photo fingerprint is personal data. UNVERIFIED.
+
+**P9. §4 table, new row: CarNET** [the policy never names it. Publish if `CARNET_ENABLED` is true in Vercel; if it is already true, this is overdue]
+- `CarNET (carnet.ai) | Identifying the car in a scan photo | The scan photo`
+
+**P10. §7 Children, add** [Anthropic's rules for products used by minors: say publicly that you follow child-privacy law, and say that AI is used. Publish only once the lawyer confirms the first sentence is true]
+
+> "We follow the child-safety and children's privacy laws that apply to us. We ask for your age when you sign up and do not let anyone under 13 continue. The scanner is an automated AI system, not a person, and it can be wrong."
+
+- **Note for P5 and T1:** they say nothing in the app checks age. Sign-up now asks for an age and refuses under 13 (`src/features/onboarding/ageVerification.ts`). It is a typed number, not proof of age, and the age is saved with the sign-in account: add "your age" to §2 "Your account".
+
+**Blocker to settle before Haiku is switched on: Hong Kong.** Anthropic's Supported Regions Policy (effective 2026-11-12) does not list Hong Kong or mainland China. India and the UK are listed. It covers people using the service while in an unsupported region, and companies incorporated, headquartered or majority-owned there. So the planned Hong Kong launch and Hong Kong company both conflict with using Claude. The code has no country check today.
+
 ## Terms of Use (`public/terms.html`)
 
 **T1. §2 Who can use Apex**: replace with the AGE_DECISION text. Today it says "at least 13; under 18 needs a parent's permission", but nothing in the app checks it.
