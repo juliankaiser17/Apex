@@ -1661,3 +1661,7 @@ Started by the release session for the owner. Nothing pushed, merged, applied or
   `regions.ts` and the check in `tryClaude()` stay: after a rebuild Haiku answers nobody. **The committed `api/analyze.js` is older and has
   no country check:** with it, `CLAUDE_SCAN_ENABLED=true` would send photos from Hong Kong too. Keep it off until that is settled.
 - **Catalogue from scans (owner's idea):** plan in `proposals/CATALOGUE_FROM_SCANS.md`: scans suggest, the owner approves. Nothing built.
+- **Email confirmation link froze the website (2026-12-27, owner: "Fix it"), not deployed:** an account made in the app has its
+  sign-in code in the app, so the link in a browser waited for good on the loading screen. `App.tsx` now shows `EmailLinkNotice.tsx` ("Now
+  sign in", or "This link didn't work"). `test-email-link.mjs` 7/7 (5 of 7 failed before), tsc 0, `test:onboarding` OK, `check:protected` OK.
+  Scanner regression, lint and a production build not run for this change.

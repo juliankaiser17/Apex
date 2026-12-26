@@ -86,6 +86,7 @@ import TermsGateHost from './features/legal/termsGate';
 import { huntsEnabled } from './features/hunts/huntsFlag';
 import { startGoogleAvatarImport } from './features/profile/importGoogleAvatar';
 import { markAuth } from './features/auth/authTimeline';
+import EmailLinkNotice, { emailLinkOutcome, type EmailLinkOutcome } from './features/auth/EmailLinkNotice';
 
 // The "AUTH: …" debug badge exists only in dev builds: release builds do not contain its code at all (it also
 // returns null outside dev). Owner request 2026-11-20.
@@ -99,6 +100,7 @@ const StoreScreenshotFixtures = import.meta.env.DEV
 
 export const App: React.FC = () => {
   const [isAuthReady, setIsAuthReady] = useState(false);
+  const [emailLink, setEmailLink] = useState<EmailLinkOutcome | null>(null);
   useEffect(() => {
     // A2 / B-8: the location-sharing setting and your own spots' positions, read from the server on start and on
     // every sign-in (src/features/privacy). Both are safe to call twice (StrictMode).
@@ -148,6 +150,8 @@ export const App: React.FC = () => {
       window.location.hash.includes('refresh_token=') ||
       window.location.search.includes('code=')
     );
+    // Read now: the address is cleaned below, and StrictMode runs this effect twice
+    const linkOutcome = emailLinkOutcome(window.location.search, window.location.hash);
 
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session?.user && isValidUuid(session.user.id)) {
@@ -179,8 +183,14 @@ export const App: React.FC = () => {
         }
         setIsAuthReady(true);
       } else if (hasAuthCallback) {
-        // Wait for onAuthStateChange to process OAuth callback tokens, don't flash guest
+        // getSession() resolves only after Supabase has tried the link, so no session here means the sign-in cannot
+        // finish in this browser (e.g. the account was made in the app). Say so instead of loading for good; a
+        // SIGNED_IN that still arrives closes the notice.
         logAuthTransition('OAUTH_CALLBACK_PENDING');
+        setEmailLink(linkOutcome);
+        window.history.replaceState(null, '', window.location.pathname);
+        useApexStore.getState().setAuthStatus('GUEST', null);
+        setIsAuthReady(true);
       } else {
         // No valid Supabase session: set clean GUEST state. Never manufacture fake authenticated state!
         useApexStore.getState().setAuthStatus('GUEST', null);
@@ -221,6 +231,7 @@ export const App: React.FC = () => {
             session.user.user_metadata
           );
           markAuth('App listener: initializeSession done');
+          setEmailLink(null);
           if (typeof window !== 'undefined' && window.location.hash && window.location.hash.includes('access_token=')) {
             window.history.replaceState(null, '', window.location.pathname);
           }
@@ -327,6 +338,8 @@ export const App: React.FC = () => {
       </div>
     );
   }
+
+  if (emailLink) return <EmailLinkNotice outcome={emailLink} onContinue={() => setEmailLink(null)} />;
 
   // If user has not completed onboarding, display the onboarding experience exclusively
   if (!onboardingCompleted) {
