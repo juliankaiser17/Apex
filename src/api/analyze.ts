@@ -805,7 +805,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Haiku scanner (CLAUDE_SCAN_ENABLED, default off): at most 2 paid Haiku calls (the photo, then a new car's specs),
   // each reserved against the daily and total limits first. No answer: the pipeline below runs as before.
   const haiku = await tryClaude({
-    cfg: claudeConfig(), appBuild, bytes: imageBytes, imageSha256, db: supabase, startedMs: requestStartMs, format: formatScanResponse
+    cfg: claudeConfig(), appBuild, bytes: imageBytes, imageSha256, db: supabase, startedMs: requestStartMs, format: formatScanResponse,
+    country: req.headers['x-vercel-ip-country'] // Claude is not offered everywhere (claude/regions.ts)
   });
   if (haiku.path !== 'off') console.log('[api/analyze] haiku', { path: haiku.path, reason: haiku.reason, ms: haiku.ms });
   if (haiku.response) {
