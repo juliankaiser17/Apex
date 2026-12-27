@@ -1665,3 +1665,6 @@ Started by the release session for the owner. Nothing pushed, merged, applied or
   sign-in code in the app, so the link in a browser waited for good on the loading screen. `App.tsx` now shows `EmailLinkNotice.tsx` ("Now
   sign in", or "This link didn't work"). `test-email-link.mjs` 7/7 (5 of 7 failed before), tsc 0, `test:onboarding` OK, `check:protected` OK.
   Scanner regression, lint and a production build not run for this change.
+- **Play Integrity records outlive a deleted account (2026-12-27, owner: "Write the change"), written, NOT applied:**
+  `db/migrations/2026-12-27_integrity_delete_with_account.sql` (+ rollback, `db/APPLY_integrity_delete.md`): a delete trigger on `profiles`.
+  `test-integrity-delete-sql.mjs` 13/13, `check:protected` OK. Once applied, change draft C in the lawyer brief ("App and device checks").
