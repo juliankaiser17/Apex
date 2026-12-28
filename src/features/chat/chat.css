@@ -224,3 +224,43 @@
   opacity: 0.4;
   cursor: default;
 }
+
+/* ---- street look (D69) ---- */
+.apex-ui.street.ch-layer { font: 500 16px/1.4 var(--sk-text); }
+.apex-ui.street .ch-top { border-bottom: 2px solid var(--hairline); }
+.apex-ui.street .ch-icon svg { width: 24px; height: 24px; }
+.apex-ui.street .ch-icon svg[stroke] { stroke-width: 2.4; }
+.apex-ui.street .ch-h { font-size: 17px; font-weight: 700; }
+.apex-ui.street .ch-sub { font-size: 14px; }
+.apex-ui.street .ch-menu {
+  min-width: 210px;
+  border: 2.5px solid var(--outline-border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 10px 0 -4px rgba(7, 8, 10, 0.2);
+}
+.apex-ui.street .ch-menu button { min-height: 50px; padding: 0 14px; border-radius: 14px; font-size: 17px; font-weight: 700; }
+.apex-ui.street .ch-menu button + button { border-top: 2px solid var(--hairline); border-radius: 0 0 14px 14px; }
+.apex-ui.street .ch-menu button:hover,
+.apex-ui.street .ch-menu button:focus-visible { background: var(--accent-soft); }
+.apex-ui.street .ch-day { margin: 14px 0; font: 800 20px/1 var(--sk-word); letter-spacing: 0.01em; color: var(--text); }
+.apex-ui.street .ch-bubble {
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 22px 22px 22px 5px;
+  font-size: 17px;
+  line-height: 1.3;
+}
+.apex-ui.street .ch-bubble--me { border-radius: 22px 22px 5px 22px; font-weight: 600; }
+.apex-ui.street .ch-state { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.apex-ui.street .ch-msg { font-size: 16px; }
+.apex-ui.street .ch-bar { border-top: 2px solid var(--hairline); }
+.apex-ui.street .ch-input {
+  height: 50px;
+  padding: 0 18px;
+  border: 2px solid var(--outline-border);
+  border-radius: 99px;
+  font: 600 17px var(--sk-text);
+}
+.apex-ui.street .ch-send { width: 50px; height: 50px; border: 2.5px solid #07080a; background: #ffd23f; color: #07080a; }
+.apex-ui.street .ch-send svg { width: 21px; height: 21px; stroke-width: 2.4; }

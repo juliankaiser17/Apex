@@ -118,14 +118,13 @@ export function ProfileSection({ editing = false }: { editing?: boolean } = {}) 
             <button
               key={name}
               type="button"
-              className="ui-press"
               aria-pressed={name === title}
               onClick={() => {
                 updateUserProfile({ driverTitle: name });
                 setOpen(false);
                 toast(t.saved, 'success');
               }}
-              style={{ ...rowBtn, minHeight: 52, paddingLeft: 16 }}
+              className="ui-press set-title-row" style={{ ...rowBtn, minHeight: 52, paddingLeft: 16 }}
             >
               <span style={{ fontSize: 'var(--set-desc, 13px)' }}>{name}</span>
               <span aria-hidden="true" style={{ color: 'var(--accent)', fontSize: 'var(--set-desc, 13px)', marginRight: 4, opacity: name === title ? 1 : 0 }}>✓</span>

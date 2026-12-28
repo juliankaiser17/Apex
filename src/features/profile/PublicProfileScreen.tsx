@@ -245,6 +245,7 @@ export default function PublicProfileScreen({ target, meId, onClose, onOpenConve
         <Suspense fallback={null}>
           {moderationOpen && prof && (
             <ModerationModal
+              look="street"
               isOpen
               targetType="user"
               targetId={prof.id}

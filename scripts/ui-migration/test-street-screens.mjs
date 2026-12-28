@@ -1,4 +1,4 @@
-// Offline checks for the street look on Profile, Leaderboard, Garage, the card, Settings and the scan (DECISIONS D68).
+// Offline checks for the street look on Profile, Leaderboard, Garage, the card, Settings and the scan (DECISIONS D68, D69).
 //   node scripts/ui-migration/test-street-screens.mjs     all checks (own port, can run next to the other UI tests)
 //   STREET_ONLY=<text>                                    only the checks whose name contains it
 //   STREET_SHOTS=<folder>                                 only take the screenshots (375 / 390, light / dark)
@@ -299,6 +299,81 @@ test('settings: same rows, bigger; the scan switch is on the Animations page', a
   await sw.click({ timeout: 5000 });
   assert(await page.evaluate(() => document.documentElement.dataset.motionOff.split(' ').includes('scan')), 'the switch did nothing');
 });
+
+// ---- the pages inside Profile (D69) ----
+const openLayer = (page, l) => page.evaluate(async l => void (await import('/src/features/social/socialLayers.ts')).openLayer(l), l);
+const noSideways = (page, what) =>
+  page.evaluate(() => document.documentElement.scrollWidth - innerWidth).then(n => assert(n <= 0, `${what} is ${n}px wider than the phone`));
+const LONG = 'a_really_really_long_spotter_handle';
+const aPost = (id, x) => ({
+  id, user: { id: '00000000-0000-4000-8000-000000001009', username: LONG, avatarUrl: '', level: 31 }, mediaType: 'image', mediaUrl: '/spot_ferrari458.jpg',
+  likesCount: 3, commentsCount: 1, isLiked: false, createdAt: new Date().toISOString(),
+  comments: [{ id: 'c1', user: { id: 'x1', username: LONG, avatarUrl: '', level: 9 }, text: 'Nice one', likesCount: 0, isLiked: false, createdAt: '21:58' }], ...x,
+});
+
+for (const theme of ['light', 'dark'])
+  test(`profile pages (D69): every page wears the street look and fits a 375 px phone, ${theme}`, async ({ page }) => {
+    await boot(page, { theme });
+    for (const [layer, sel] of [
+      [{ kind: 'ladder' }, T('rank-ladder')], [{ kind: 'stats' }, T('all-stats')], [{ kind: 'editProfile' }, T('edit-profile')],
+      [{ kind: 'friends' }, T('friends-board')], [{ kind: 'inbox' }, T('layer-inbox')], [{ kind: 'search' }, T('layer-search')],
+    ]) {
+      await openLayer(page, layer);
+      await page.waitForSelector(sel, { timeout: 15000 });
+      const bg = await page.locator(sel).first().evaluate(e => getComputedStyle(e.closest('.street') || e.querySelector('.street') || e).getPropertyValue('--bg').trim());
+      assert(bg === (theme === 'light' ? '#f2c55c' : '#13151f'), `${layer.kind} is not in the street look: ${bg}`);
+      await noSideways(page, layer.kind);
+      await page.evaluate(async () => {
+        const m = await import('/src/features/social/socialLayers.ts');
+        for (const l of [...m.useSocialLayers.getState().stack]) m.closeLayer(l.id);
+      });
+    }
+  }, { viewport: { width: 375, height: 812 } });
+
+test('ranks (D69): the car stands on your own step only', async ({ page }) => {
+  await boot(page);
+  await openLayer(page, { kind: 'ladder' });
+  await page.waitForSelector('.rk-steps li.mine .rk-car-flat img', { timeout: 15000 });
+  assert((await page.locator('.rk-steps .rk-car-body').count()) === 1, 'more than one car');
+});
+
+test('badges (D69): the medal filter works, and back closes the window before the page', async ({ page }) => {
+  await boot(page);
+  await openLayer(page, { kind: 'stats' });
+  await page.click(T('st-badges-open'));
+  await page.waitForSelector(T('badges-window'), { timeout: 15000 });
+  const all = await page.locator(T('badge-row')).count();
+  await page.click(`${T('badges-window')} button:has-text("Gold (")`);
+  const medals = await page.locator(T('badge-row')).evaluateAll(els => els.map(e => e.dataset.medal));
+  assert(medals.length > 0 && medals.length < all && medals.every(m => m === 'gold'), `gold filter: ${medals.length} of ${all}`);
+  await noSideways(page, 'badges');
+  await page.goBack();
+  await page.waitForSelector(T('badges-window'), { state: 'detached', timeout: 5000 });
+  assert((await page.locator(T('all-stats')).count()) === 1, 'back closed All stats too');
+});
+
+test('post (D69): a picture stays a picture, a card shows its whole caption, long names fit', async ({ page }) => {
+  await boot(page);
+  const caption = 'Two hours at the Peak for this one and every minute was worth it, thanks for the tip everyone';
+  const card = { id: 'k1', make: 'Ferrari', model: '458 Italia', rarity: 'legendary', imageUrl: '/spot_ferrari458.jpg', city: 'Central' };
+  await page.evaluate(posts => window.useApexStore.setState({ feedPosts: posts }), [aPost('pic', { caption }), aPost('crd', { caption, card, mediaUrl: card.imageUrl })]);
+  await openLayer(page, { kind: 'post', postId: 'pic' });
+  const post = `${T('post-detail')} ${T('feed-post')}`;
+  await page.waitForSelector(post, { timeout: 15000 });
+  assert((await page.locator(post).getAttribute('data-kind')) === 'photo', 'a picture post turned into a card');
+  await noSideways(page, 'post');
+  await openLayer(page, { kind: 'post', postId: 'crd' });
+  await page.waitForSelector(`${T('post-detail')}[data-post=crd]`, { timeout: 15000 });
+  assert((await page.locator(`${T('post-detail')}[data-post=crd] ${T('feed-post')}`).getAttribute('data-kind')) === 'card', 'a posted card is not a card');
+  assert((await page.locator(T('post-caption')).innerText()) === caption, 'the caption is cut');
+  await page.locator(T('post-comments')).last().click();
+  await page.waitForSelector(T('comment-row'), { timeout: 15000 });
+  await sleep(500);
+  const row = await page.locator(T('comment-row')).first().evaluate(e => ({ over: e.scrollWidth - e.clientWidth, flag: e.querySelector('[title="Report comment"]').getBoundingClientRect().right }));
+  assert(row.over <= 0 && row.flag <= 375, `a long name pushes the buttons out: ${JSON.stringify(row)}`);
+  await page.click('[title="Report comment"]');
+  await page.waitForSelector('.mod.street', { timeout: 5000 });
+}, { viewport: { width: 375, height: 812 } });
 
 // ── screenshots ──
 async function shots(dir) {

@@ -39,6 +39,23 @@ export const roadPlace = (view: RankView): number =>
 const EDGE = 66; // half the car: it never leaves the road's ends
 const DRIVE = { duration: 2200, delay: 450, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'backwards' } as const;
 
+/** Our own model car, drawn around the point it stands on (also parked on your row of the ladder). */
+export function RankCar() {
+  return (
+    <span className="rk-car-body">
+      <span className="rk-car-flat">
+        <img src={car} alt="" draggable={false} />
+        <i className="rk-hub" style={{ left: -36.8, top: -6.4 }}>
+          <img className="rk-rim" src={wheel} alt="" />
+        </i>
+        <i className="rk-hub" style={{ left: 13, top: 9.3 }}>
+          <img className="rk-rim" src={wheel} alt="" />
+        </i>
+      </span>
+    </span>
+  );
+}
+
 export function RankRoad({ view, from }: { view: RankView; from?: RankView | null }) {
   const road = useRef<HTMLSpanElement>(null);
   const { points, rank } = view;
@@ -75,17 +92,7 @@ export function RankRoad({ view, from }: { view: RankView; from?: RankView | nul
         ))}
       </span>
       <span className="rk-car" style={{ left: `clamp(${EDGE}px, ${(place * 100).toFixed(2)}%, calc(100% - ${EDGE}px))` }}>
-        <span className="rk-car-body">
-          <span className="rk-car-flat">
-            <img src={car} alt="" draggable={false} />
-            <i className="rk-hub" style={{ left: -36.8, top: -6.4 }}>
-              <img className="rk-rim" src={wheel} alt="" />
-            </i>
-            <i className="rk-hub" style={{ left: 13, top: 9.3 }}>
-              <img className="rk-rim" src={wheel} alt="" />
-            </i>
-          </span>
-        </span>
+        <RankCar />
       </span>
     </span>
   );

@@ -803,7 +803,7 @@ test('profile (F10, D52, D54): the NEW Profile; real data; cover, rank plate →
   assert((await page.locator('[data-testid="st-spots"] dd').innerText()) === '0', 'Verified counts cards the server never recorded');
   await page.locator('[data-testid="all-stats"] [role="tab"]:has-text("All")').click();
   assert((await page.locator('[data-testid="st-spots"] dd').innerText()) === '5', 'All does not count every garage card');
-  assert(/^2 of \d+$/.test(await page.locator('[data-testid="st-badges"] dd').innerText()), 'badge count in All stats');
+  assert(/^2 of \d+$/i.test(await page.locator('[data-testid="st-badges"] dd').innerText()), 'badge count in All stats');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-testid="layer-stats"]', { state: 'detached', timeout: 3000 });
   // D54: Edit profile opens its own screen (handle, driver title, photo / name / bio); the gear opens Settings
@@ -853,7 +853,7 @@ test('profile (F10, D54): a new user sees honest empty states; All stats opens t
   assert((await pf.locator('[data-testid="pf-friends"]').count()) === 0, 'a guest sees a friends count');
   await pf.locator('[data-testid="pf-stats-open"]').click();
   await page.waitForSelector('[data-testid="all-stats"]', { timeout: 8000 });
-  assert(/^0 of \d+$/.test(await page.locator('[data-testid="st-badges"] dd').innerText()), 'a new user has badges');
+  assert(/^0 of \d+$/i.test(await page.locator('[data-testid="st-badges"] dd').innerText()), 'a new user has badges');
   await page.locator('[data-testid="st-badges-open"]').click();
   await page.waitForSelector('text=Apex Hall of Trophies', { timeout: 8000 }); // the old showcase (lazy chunk), kept until it is rebuilt
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
@@ -1567,14 +1567,14 @@ test('friends (F10, item 6, D54): the Friends layer is the NEW board; server fri
   const read = calls.find(c => c.table === 'friend_requests' && c.method === 'GET');
   assert(read.query.includes(`or=(sender_id.eq.${ME},receiver_id.eq.${ME})`) && read.query.includes('status=in.(pending,accepted)'), `friends query: ${read.query}`);
   assert((await board.locator('[data-testid="fr-banner"]').innerText()).includes('@fixture_r1 and 1 other want to be friends'), 'banner');
-  // rows: sorted by handle, 64 px, level · city, Message + Follow / Following pills (30 px pill, 44 px target)
+  // rows: sorted by handle, 64 px, level · city, Message + Follow / Following pills (36 px pill, D69, 44 px target)
   const rows = board.locator('[data-testid="fr-friends"] [data-testid="fr-row"]');
   assert((await rows.count()) === 2, 'friend rows');
   assert((await rows.nth(0).innerText()).includes('@apex_rival') && (await rows.nth(1).innerText()).includes('L9 · Leeds'), `rows: ${await rows.allInnerTexts()}`);
   assert((await rows.first().boundingBox()).height >= 64, 'row height');
   const pill = await rows.first().locator('.fr-pill').first().boundingBox();
   const hit = await rows.first().locator('[data-testid="fr-message"]').boundingBox();
-  assert(Math.round(pill.height) === 30 && Math.round(hit.height) === 44, `pill ${pill.height}, target ${hit.height}`);
+  assert(Math.round(pill.height) === 36 && Math.round(hit.height) === 44, `pill ${pill.height}, target ${hit.height}`);
   assert((await rows.nth(1).locator('[data-testid="fr-follow"]').getAttribute('aria-pressed')) === 'true', 'following state');
   for (const bad of ['Online', 'Last seen', 'Local Area'])
     assert((await board.locator(`text=${bad}`).count()) === 0, `invented value shown: ${bad}`);
@@ -1696,9 +1696,9 @@ test('chat (F10, item 6, B-11): Message opens the NEW Chat; initial for no photo
   assert(texts.join('|') === 'Saw your F40 post.|Where was this?|Underground garage near the hotel.', `order: ${texts}`);
   // bubbles: accent for mine (right), surface for theirs (left), Comments radii
   const st = await chat.locator('.ch-bubble').evaluateAll(els => els.map(e => { const s = getComputedStyle(e); return [s.backgroundColor, s.borderBottomLeftRadius, s.borderBottomRightRadius, Math.round(e.getBoundingClientRect().right)]; }));
-  // D49 light theme: mine = accent (black), theirs = surface (light grey)
-  assert(st[2][0] === 'rgb(17, 17, 17)' && st[0][0] === 'rgb(243, 243, 241)', `bubble colours ${st.map(s => s[0])}`);
-  assert(st[0][1] === '4px' && st[2][2] === '4px' && st[2][3] > st[0][3], `bubble shape ${JSON.stringify(st)}`);
+  // D69 street look by day: mine = accent (black), theirs = surface (light honey)
+  assert(st[2][0] === 'rgb(7, 8, 10)' && st[0][0] === 'rgb(255, 233, 179)', `bubble colours ${st.map(s => s[0])}`);
+  assert(st[0][1] === '5px' && st[2][2] === '5px' && st[2][3] > st[0][3], `bubble shape ${JSON.stringify(st)}`);
   assert((await upper(chat.locator('[data-testid="ch-state"]'))).startsWith('SEEN '), `seen: ${await chat.locator('[data-testid="ch-state"]').innerText()}`);
   // send: disabled when empty; shown at once; written with a nonce; "Sent"
   // empty: drawn as in the mockup (full accent) but marked unavailable, and a press sends nothing
@@ -1722,10 +1722,10 @@ test('chat (F10, item 6, B-11): Message opens the NEW Chat; initial for no photo
   await chat.locator('[data-testid="ch-resend"]').click();
   await page.waitForSelector('[data-testid="ch-resend"]', { state: 'detached', timeout: 3000 });
   assert((await chat.locator('.ch-bubble').count()) === 5, 'messages after retry');
-  // composer: 44 px pill input and a round 44 px send button
+  // composer: 50 px pill input and a round 50 px send button (D69)
   const inp = await chat.locator('[data-testid="ch-input"]').boundingBox();
   const snd = await chat.locator('[data-testid="ch-send"]').boundingBox();
-  assert(Math.round(inp.height) === 44 && Math.round(snd.width) === 44 && Math.round(snd.height) === 44, `composer ${inp.height} ${snd.width}`);
+  assert(Math.round(inp.height) === 50 && Math.round(snd.width) === 50 && Math.round(snd.height) === 50, `composer ${inp.height} ${snd.width}`);
   // "…" → View profile closes the chat and opens the profile; Escape
   await chat.locator('[data-testid="ch-more"]').click();
   await page.keyboard.press('Escape'); // the menu closes first

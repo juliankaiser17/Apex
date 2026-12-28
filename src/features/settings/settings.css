@@ -58,8 +58,3 @@
   letter-spacing: 0;
   text-transform: none;
 }
-.apex-ui.street .sl-title {
-  font: 800 38px/0.9 var(--sk-word);
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-}

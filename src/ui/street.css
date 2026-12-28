@@ -427,3 +427,17 @@
 :root[data-theme='dark'] .sk-stage-word {
   color: var(--tier);
 }
+
+/* people without a photo: a painted letter, black on the honey street and yellow at night (D69) */
+/* only on the pages of D69: Profile and the leaderboard set their own */
+:is(.street.sl-layer, .street.ch-layer) .ui-avatar:where(:not(.pf-avatar)) {
+  border: 0;
+  background: #07080a;
+  color: #ffd23f;
+  font: 800 26px/1 var(--sk-word) !important;
+  text-transform: uppercase;
+}
+:root[data-theme='dark'] :is(.street.sl-layer, .street.ch-layer) .ui-avatar:where(:not(.pf-avatar)) {
+  background: #ffd23f;
+  color: #07080a;
+}

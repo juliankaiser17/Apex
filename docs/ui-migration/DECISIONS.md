@@ -1107,6 +1107,18 @@ and fix it."
   (`foldToCard.ts`). No outline around the car: that needs a real cut-out. Protected scanner files unchanged.
 - **Switch:** "Scan and new find" joins the Animations page; the road and the race belong to "Moving cars".
 
+### D69 Street look on the pages inside Profile (owner, 2026-12-28: "Build them all"; branch `ui/street-home` from 91d8ff6)
+- **Same format, new look** (D68's rule) on Ranks, All stats, Badges, Edit profile with the driver titles, Photo / name /
+  bio, Profile looks, Friends, Requests, Search, Messages, Chat and its menu, Post, Comments and the report window.
+- **Still plain (D49):** the map (its report window too: `ModerationModal` is street only with `look="street"`), the
+  scanner, onboarding, the share sheet and the composer.
+- **Ranks:** your own step is a strip of road with the car parked on it (`RankCar`, shared with the Profile's road).
+- **All stats:** each rarity shows the shape of its card. **Badges:** an unlocked badge is a medal in its metal.
+- **Post** shows Home's big post (`StreetPost`), so a posted picture stays a picture here too (D67). A long card caption is
+  written out under it. `FeedScrollList` is now only used by the old feed.
+- **Fixed on the way:** the badges medal filter did nothing until another filter changed; Android back on the badges and
+  "Photo, name and bio" windows now closes the window first; reporting a comment gave a duplicate-key error.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

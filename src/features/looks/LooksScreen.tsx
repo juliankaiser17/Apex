@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Avatar, Button, ProgressBar, Segmented, Skeleton, toast } from '../../ui';
 import { isMonetizationEnabled } from '../../ui/flags';
-import { rarityDot } from '../../ui/rarity';
+import { tierLook } from '../home/tierLook';
 import { useApexStore } from '../../store/useApexStore';
 import { isValidUuid } from '../../lib/supabase';
 import type { CarCard } from '../../types/apex';
@@ -272,7 +272,7 @@ function Picker({ uid, user, garage, mine, facts, tab, setTab, tryOn, setTry, bu
             {rarest?.imageUrl ? <img src={rarest.imageUrl} alt="" loading="lazy" /> : <span className="lkp-blank" />}
           </Tile>
           {photoCards.map(c => (
-            <Tile key={c.id} selected={coverId === c.id} onClick={() => setTry.cover(c.id)} title={c.model || c.make || ''} on={wear.cover === c.id} testId="looks-cover-card" dot={rarityDot(tierOf(c))}>
+            <Tile key={c.id} selected={coverId === c.id} onClick={() => setTry.cover(c.id)} title={c.model || c.make || ''} on={wear.cover === c.id} testId="looks-cover-card" dot={tierLook(tierOf(c)).color}>
               <img src={c.imageUrl} alt="" loading="lazy" />
             </Tile>
           ))}

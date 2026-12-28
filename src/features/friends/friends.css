@@ -184,3 +184,50 @@
 .apex-ui .fr-msg p {
   margin: 0 0 12px;
 }
+
+/* ---- street look (D69) ---- */
+.apex-ui.street .fr-root { font: 500 16px/1.4 var(--sk-text); }
+.apex-ui.street .fr-search {
+  height: 52px;
+  padding: 0 18px;
+  border: 2px solid var(--outline-border);
+  border-radius: 99px;
+}
+.apex-ui.street .fr-search input { font-size: 17px; font-weight: 600; }
+.apex-ui.street .fr-search svg { width: 21px; height: 21px; stroke: var(--text); stroke-width: 2.2; }
+.apex-ui.street .fr-search:focus-within { border-color: var(--text); }
+.apex-ui.street .fr-seg .ui-seg-badge { background: var(--accent); color: var(--on-accent); }
+.apex-ui.street .fr-seg [aria-selected='true'] .ui-seg-badge { background: #ffd23f; color: #07080a; }
+:root[data-theme='dark'] .apex-ui.street .fr-seg [aria-selected='true'] .ui-seg-badge { background: #07080a; color: #ffd23f; }
+.apex-ui.street .fr-banner { padding: 14px 18px; border: 0; border-radius: 22px; background: #07080a; color: #ffffff; }
+:root[data-theme='dark'] .apex-ui.street .fr-banner { background: #ffd23f; color: #07080a; }
+.apex-ui.street .fr-banner svg { stroke: currentColor; stroke-width: 2.4; }
+.apex-ui.street .fr-banner-t { font-size: 16px; font-weight: 600; line-height: 1.25; }
+.apex-ui.street .fr-banner-t b { font-weight: 800; }
+.apex-ui.street .fr-banner .ui-avatar { background: #ffd23f; color: #07080a; }
+:root[data-theme='dark'] .apex-ui.street .fr-banner .ui-avatar { background: #07080a; color: #ffd23f; }
+.apex-ui.street .fr-cap {
+  margin: 26px 0 0;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--hairline);
+  font: 800 28px/0.95 var(--sk-word);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.apex-ui.street .fr-row { gap: 8px; min-height: 76px; border-top: 0; border-bottom: 2px solid var(--hairline); }
+.apex-ui.street .fr-who { gap: 9px; }
+.apex-ui.street .fr-h { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+.apex-ui.street .fr-sub { font-size: 14px; }
+.apex-ui.street .fr-acts { gap: 4px; }
+.apex-ui.street .fr-pill {
+  height: 36px;
+  padding: 0 9px;
+  border: 2px solid var(--outline-border);
+  border-radius: 99px;
+  color: var(--text);
+  font: 700 13px var(--sk-text);
+  letter-spacing: 0;
+}
+.apex-ui.street .fr-pill--a { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.apex-ui.street .fr-msg { font-size: 16px; }

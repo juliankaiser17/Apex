@@ -133,3 +133,28 @@
   -webkit-appearance: none;
   appearance: none;
 }
+
+/* ---- street look (D69) ---- */
+.apex-ui.street .ib-row { gap: 14px; min-height: 84px; border-bottom: 2px solid var(--hairline); }
+.apex-ui.street .ib-handle { font-size: 17px; font-weight: 700; }
+.apex-ui.street .ib-time { font-size: 14px; font-weight: 600; }
+.apex-ui.street .ib-preview { font-size: 16px; }
+.apex-ui.street .ib-row[data-unread] .ib-preview { font-weight: 700; }
+.apex-ui.street .ib-badge {
+  min-width: 28px;
+  height: 28px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 800 18px/27px var(--sk-word);
+}
+.apex-ui.street .ib-title { font: 800 32px/1 var(--sk-word); text-transform: uppercase; }
+.apex-ui.street .ib-line { font-size: 16px; }
+.apex-ui.street .ib-btn { height: 54px; border: 2.5px solid var(--outline-border); border-radius: 99px; font: 700 17px var(--sk-text); }
+.apex-ui.street .sr-input {
+  height: 52px;
+  padding: 0 18px;
+  border: 2px solid var(--outline-border);
+  border-radius: 99px;
+  font: 600 17px var(--sk-text);
+}

@@ -101,7 +101,7 @@ export default function ChatScreen({ recipient, meId, onClose, onOpenProfile }: 
 
   return createPortal(
     <>
-      <UiRoot className="ch-layer">
+      <UiRoot className="ch-layer street">
         <motion.div
           ref={ref}
           role="dialog"
@@ -223,6 +223,7 @@ export default function ChatScreen({ recipient, meId, onClose, onOpenProfile }: 
       {reportOpen && (
         <Suspense fallback={null}>
           <ModerationModal
+            look="street"
             isOpen
             targetType="user"
             targetId={recipient.id}

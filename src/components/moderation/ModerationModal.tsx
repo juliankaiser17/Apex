@@ -10,6 +10,7 @@ import {
   type ReasonCode,
   type ReportTargetType,
 } from '../../features/moderation/moderationData';
+import './moderation.css';
 
 interface ModerationModalProps {
   isOpen: boolean;
@@ -19,6 +20,8 @@ interface ModerationModalProps {
   targetUsername?: string;
   onClose: () => void;
   onActionComplete?: () => void;
+  /** D69: the street look; the map leaves it out and stays plain. */
+  look?: 'street';
 }
 
 type ModerationMode = 'menu' | 'report' | 'block_confirm' | 'success';
@@ -34,7 +37,8 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
   targetUserId,
   targetUsername = 'User',
   onClose,
-  onActionComplete
+  onActionComplete,
+  look
 }) => {
   const [mode, setMode] = useState<ModerationMode>('menu');
   const [reportReason, setReportReason] = useState<ReasonCode>('harassment');
@@ -92,41 +96,41 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-[var(--apex-bg)] select-none">
+      <div className={`${look ? `mod ${look} ` : ''}fixed inset-0 z-[150] flex items-center justify-center p-4 bg-[var(--apex-bg)] select-none`}>
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 12 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-sm bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-3xl p-5 overflow-hidden text-[var(--apex-text)]"
+          className="mod-win relative w-full max-w-sm bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-3xl p-5 overflow-hidden text-[var(--apex-text)]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--apex-line)]">
+          <div className="mod-top flex items-center justify-between pb-3 border-b border-[var(--apex-line)]">
             <div className="flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-red-400" />
+              <ShieldAlert className="mod-shield w-4 h-4 text-red-400" />
               <h3 className="text-sm font-bold text-[var(--apex-text)] tracking-wide">
                 {mode === 'report' ? 'Report Content' : mode === 'block_confirm' ? 'Block User' : 'Safety & Moderation'}
               </h3>
             </div>
             <button
               onClick={handleClose}
-              className="w-7 h-7 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-muted)] hover:text-[var(--apex-text)] transition-colors"
+              className="mod-x w-7 h-7 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-muted)] hover:text-[var(--apex-text)] transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {/* Body Content */}
-          <div className="py-4">
+          <div className="mod-body py-4">
             {mode === 'menu' && (
               <div className="space-y-2">
-                <p className="text-xs text-[var(--apex-muted)] pb-1">
+                <p className="mod-note text-xs text-[var(--apex-muted)] pb-1">
                   Choose an action for @{targetUsername}:
                 </p>
 
                 <button
                   onClick={() => setMode('report')}
-                  className="w-full p-3.5 rounded-2xl bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center gap-3 text-left transition-colors"
+                  className="mod-pick w-full p-3.5 rounded-2xl bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center gap-3 text-left transition-colors"
                 >
                   <div className="p-2 rounded-xl bg-[#fff1c2] text-[#8a5a00]">
                     <Flag className="w-4 h-4" />
@@ -139,7 +143,7 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
 
                 <button
                   onClick={() => setMode('block_confirm')}
-                  className="w-full p-3.5 rounded-2xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 flex items-center gap-3 text-left transition-colors"
+                  className="mod-pick w-full p-3.5 rounded-2xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 flex items-center gap-3 text-left transition-colors"
                 >
                   <div className="p-2 rounded-xl bg-red-500/20 text-red-400">
                     <UserX className="w-4 h-4" />
@@ -155,14 +159,14 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
             {mode === 'report' && (
               <form onSubmit={handleReportSubmit} className="space-y-3">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-[var(--apex-muted)] uppercase tracking-wider">
+                  <label className="mod-label text-[11px] font-semibold text-[var(--apex-muted)] uppercase tracking-wider">
                     Reason for Report
                   </label>
                   <select
                     value={reportReason}
                     onChange={(e) => setReportReason(e.target.value as ReasonCode)}
                     data-testid="mod-reason"
-                    className="w-full p-2.5 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-xs text-[var(--apex-text)] focus:outline-none focus:border-red-500"
+                    className="mod-input w-full p-2.5 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-xs text-[var(--apex-text)] focus:outline-none focus:border-red-500"
                   >
                     {REPORT_REASONS.map(r => (
                       <option key={r.code} value={r.code} className="bg-[var(--apex-surface)]">{r.label}</option>
@@ -171,7 +175,7 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-[var(--apex-muted)] uppercase tracking-wider">
+                  <label className="mod-label text-[11px] font-semibold text-[var(--apex-muted)] uppercase tracking-wider">
                     Additional Context (Optional)
                   </label>
                   <textarea
@@ -181,14 +185,14 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
                     maxLength={1000}
                     data-testid="mod-details"
                     placeholder="Provide additional details..."
-                    className="w-full p-2.5 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-xs text-[var(--apex-text)] placeholder-[var(--apex-muted)] resize-none focus:outline-none focus:border-red-500"
+                    className="mod-input w-full p-2.5 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-xs text-[var(--apex-text)] placeholder-[var(--apex-muted)] resize-none focus:outline-none focus:border-red-500"
                   />
                 </div>
 
                 {errorText && (
-                  <p role="alert" data-testid="mod-error" className="text-[11px] text-red-300 leading-relaxed">{errorText}</p>
+                  <p role="alert" data-testid="mod-error" className="mod-error text-[11px] text-red-300 leading-relaxed">{errorText}</p>
                 )}
-                <div className="flex gap-2 pt-2">
+                <div className="mod-btns flex gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => { setErrorText(''); setMode('menu'); }}
@@ -210,16 +214,16 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
 
             {mode === 'block_confirm' && (
               <div className="space-y-3 text-center">
-                <AlertTriangle className="w-10 h-10 text-[#8a5a00] mx-auto" />
+                <AlertTriangle className="mod-big w-10 h-10 text-[#8a5a00] mx-auto" />
                 <h4 className="text-sm font-bold text-[var(--apex-text)]">Block @{targetUsername}?</h4>
-                <p className="text-xs text-[var(--apex-muted)] leading-relaxed max-w-xs mx-auto">
+                <p className="mod-text text-xs text-[var(--apex-muted)] leading-relaxed max-w-xs mx-auto">
                   {moderationCopy.blockConfirm(targetUsername)}
                 </p>
                 {errorText && (
-                  <p role="alert" data-testid="mod-error" className="text-[11px] text-red-300 leading-relaxed">{errorText}</p>
+                  <p role="alert" data-testid="mod-error" className="mod-error text-[11px] text-red-300 leading-relaxed">{errorText}</p>
                 )}
 
-                <div className="flex gap-2 pt-3">
+                <div className="mod-btns flex gap-2 pt-3">
                   <button
                     onClick={() => { setErrorText(''); setMode('menu'); }}
                     className="flex-1 py-2.5 rounded-xl bg-[var(--apex-surface)] text-[var(--apex-muted)] hover:text-[var(--apex-text)] text-xs font-semibold"
@@ -240,8 +244,8 @@ export const ModerationModal: React.FC<ModerationModalProps> = ({
 
             {mode === 'success' && (
               <div className="py-6 text-center space-y-2">
-                <CheckCircle className="w-10 h-10 text-[#2e7d4f] mx-auto animate-bounce" />
-                <p data-testid="mod-success" className="text-xs text-[var(--apex-muted)] font-medium px-2 leading-relaxed">
+                <CheckCircle className="mod-big w-10 h-10 text-[#2e7d4f] mx-auto animate-bounce" />
+                <p data-testid="mod-success" className="mod-text text-xs text-[var(--apex-muted)] font-medium px-2 leading-relaxed">
                   {statusMessage}
                 </p>
               </div>

@@ -1,16 +1,22 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Heart, MessageSquare, Flag } from 'lucide-react';
+import { X, Send, Heart, Flag } from 'lucide-react';
 import { useApexStore } from '../../store/useApexStore';
-import { DEFAULT_AVATAR, avatarSrc } from '../../utils/avatar';
+import { DEFAULT_AVATAR, avatarSrc, isStockAvatar } from '../../utils/avatar';
 import { ensureTermsAccepted } from '../../features/legal/termsGate';
 import type { FeedPost, PostComment } from '../../types/apex';
-import { RARITY_CONFIG } from '../../utils/rarity';
+import { tierLook, tierVars } from '../../features/home/tierLook';
 import { sounds } from '../../utils/audio';
 import { supabase } from '../../lib/supabase';
 import { CommentRowSkeleton } from '../common/Skeleton';
 import { ModerationModal } from '../moderation/ModerationModal';
+import './comments.css';
+
+/** The person's own photo, or their painted first letter. */
+function Face({ name, src }: { name: string; src?: string | null }) {
+  return src && !isStockAvatar(src) ? <img className="cm-pic" src={src} alt="" /> : <span className="cm-pic" aria-hidden="true">{(name || '?').charAt(0)}</span>;
+}
 
 interface CommentsModalProps {
   post: FeedPost | null;
@@ -316,18 +322,19 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
 
   if (!post) return null;
 
-  const rarityConf = post.card?.rarity ? (RARITY_CONFIG[post.card.rarity] || RARITY_CONFIG.rare) : RARITY_CONFIG.rare;
   const postThumbnail = post.card?.imageUrl || post.thumbnailUrl || post.mediaUrl || 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=200&fit=crop';
   const postTitle = post.card ? `${post.card.make} ${post.card.model}` : (post.caption ? post.caption.slice(0, 32) : 'Apex Spot');
 
+  const blocked = user?.blockedUsers || [];
+  const visible = remoteComments.filter(c => !blocked.includes(c.user.id));
+
   const content = (
+    <>
     <AnimatePresence>
-      <div 
-        className="fixed inset-0 z-[100] flex flex-col justify-end select-none pointer-events-auto" 
-        style={{ fontFamily: "'Apex Manrope', sans-serif" }}
-      >
+      <div className="cm street" data-testid="comments-sheet">
         {/* Backdrop dismiss */}
         <motion.div
+          className="cm-shade"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -338,214 +345,114 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
             }
             onClose();
           }}
-          className="absolute inset-0 bg-[var(--apex-bg)]"
-          style={{ willChange: 'opacity' }}
         />
 
-        {/* Bottom Sheet Container */}
         <motion.div
+          className="cm-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cm-title"
           initial={{ y: '100%' }}
           animate={{ y: 0 }}
           exit={{ y: '100%' }}
           transition={{ type: 'spring', damping: 32, stiffness: 350, mass: 0.7 }}
-          className="relative z-10 w-full max-w-lg mx-auto bg-[var(--apex-surface)] border-t border-x border-[var(--apex-line)] rounded-t-[28px] flex flex-col overflow-hidden"
           style={{
-            height: '90dvh',
-            maxHeight: '92dvh',
             marginBottom: `${keyboardOffset}px`,
             willChange: 'transform',
             transition: keyboardOffset > 0 ? 'none' : 'margin-bottom 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
           }}
         >
-          {/* Top Drag Indicator Notch */}
-          <div className="pt-2.5 pb-1 flex justify-center bg-[var(--apex-surface)]">
-            <div className="w-10 h-1 rounded-full bg-[var(--apex-surface)]" />
-          </div>
-
-          {/* Sheet Header */}
-          <div className="px-4 py-3 border-b border-[var(--apex-line)] flex items-center justify-between bg-[var(--apex-surface)] shrink-0">
-            <div className="flex items-center gap-2">
-              <div 
-                className="w-8 h-8 rounded-xl flex items-center justify-center border border-[var(--apex-line)]"
-                style={{ backgroundColor: 'rgba(232, 184, 75,0.15)' }}
-              >
-                <MessageSquare className="w-4 h-4 text-[var(--apex-text)]" />
-              </div>
-              <div>
-                <h3 className="font-display text-base font-bold text-[var(--apex-text)] tracking-wide flex items-center gap-2">
-                  <span>SPOTTER DISCUSSION</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--apex-surface)] text-[var(--apex-muted)] font-apex-ui">
-                    {remoteComments.length}
-                  </span>
-                </h3>
-              </div>
-            </div>
-            <button
-              onClick={onClose}
-              aria-label="Close comments"
-              className="w-8 h-8 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] active:scale-95 text-[var(--apex-muted)] hover:text-[var(--apex-text)] flex items-center justify-center transition-colors"
-            >
-              <X className="w-4 h-4" />
+          <div className="cm-grip" aria-hidden="true" />
+          <div className="cm-top">
+            <h3 id="cm-title">
+              <span>SPOTTER DISCUSSION</span>
+              <span className="cm-count">{remoteComments.length}</span>
+            </h3>
+            <button type="button" className="cm-x" onClick={onClose} aria-label="Close comments">
+              <X aria-hidden="true" />
             </button>
           </div>
 
-          {/* Post Summary Preview Banner */}
-          <div className="px-4 py-2.5 bg-[var(--apex-surface)] border-b border-[var(--apex-line)] flex items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-3 overflow-hidden">
-              <img
-                src={postThumbnail}
-                alt={postTitle}
-                className="w-11 h-11 rounded-xl object-cover border border-[var(--apex-line)] shrink-0"
-              />
-              <div className="truncate">
-                <h4 className="font-bold text-xs text-[var(--apex-text)] truncate">{postTitle}</h4>
-                <div className="flex items-center gap-1.5 text-[11px] text-[var(--apex-muted)]">
-                  <span>Spotted by</span>
-                  <button
-                    onClick={() => onOpenProfile?.(post.user.id, post.user.username)}
-                    className="font-semibold text-[var(--apex-muted)] hover:text-[var(--apex-text)] underline underline-offset-2 transition-colors truncate"
-                  >
-                    @{post.user.username}
-                  </button>
-                </div>
-              </div>
+          {/* The post these comments belong to */}
+          <div className="cm-post">
+            <img src={postThumbnail} alt={postTitle} />
+            <div>
+              <h4>{postTitle}</h4>
+              <p>
+                Spotted by{' '}
+                <button type="button" onClick={() => onOpenProfile?.(post.user.id, post.user.username)}>
+                  @{post.user.username}
+                </button>
+              </p>
             </div>
-
             {post.card && (
-              <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${rarityConf.badgeBg}`}>
-                {rarityConf.label.toUpperCase()}
+              <span className="cm-tier" style={tierVars(post.card.rarity)}>
+                {tierLook(post.card.rarity).tier}
               </span>
             )}
           </div>
 
-          {/* Scrollable Comments Stream */}
-          <div 
-            className="flex-1 min-h-0 p-4 overflow-y-auto space-y-3 overscroll-contain no-scrollbar"
-            tabIndex={0}
-          >
-            {(() => {
-              const visibleComments = remoteComments.filter(c => !(user?.blockedUsers || []).includes(c.user.id));
-              if (isLoadingComments && visibleComments.length === 0) {
-                return (
-                  <div className="space-y-4 py-2">
-                    <CommentRowSkeleton />
-                    <CommentRowSkeleton />
-                    <CommentRowSkeleton />
-                  </div>
-                );
-              }
-              if (visibleComments.length === 0) {
-                return (
-                  <div className="text-center py-16 text-[var(--apex-muted)] space-y-2.5">
-                    <div className="w-12 h-12 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center mx-auto text-[var(--apex-muted)]">
-                      <MessageSquare className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="font-display text-sm font-bold text-[var(--apex-text)] tracking-wide">NO DISCUSSION YET</p>
-                      <p className="text-xs text-[var(--apex-muted)] max-w-xs mx-auto mt-0.5">Start the conversation on this spot.</p>
-                    </div>
-                  </div>
-                );
-              }
-              return visibleComments.map((c) => (
-                <div 
-                  key={c.id} 
-                  className="p-3 rounded-2xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-2 transition-all"
-                >
-                  <div className="flex items-center justify-between">
-                    <button
-                      onClick={() => onOpenProfile?.(c.user.id, c.user.username)}
-                      className="flex items-center gap-2 text-left group"
-                    >
-                      <img 
-                        src={avatarSrc(c.user.avatarUrl)}
-                        alt={c.user.username} 
-                        className="w-7 h-7 rounded-full object-cover border border-[var(--apex-line)] group-hover:border-[var(--apex-line)] transition-colors" 
-                      />
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-[var(--apex-text)] group-hover:text-[var(--apex-text)] transition-colors">
-                          @{c.user.username}
-                        </span>
-                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[var(--apex-surface)] text-[var(--apex-muted)] border border-[var(--apex-line)]">
-                          Lvl {c.user.level || 1}
-                        </span>
-                      </div>
+          <div className="cm-list" tabIndex={0}>
+            {isLoadingComments && visible.length === 0 ? (
+              <>
+                <CommentRowSkeleton />
+                <CommentRowSkeleton />
+                <CommentRowSkeleton />
+              </>
+            ) : visible.length === 0 ? (
+              <div className="cm-none">
+                <b>NO DISCUSSION YET</b>
+                <span>Start the conversation on this spot.</span>
+              </div>
+            ) : (
+              visible.map(c => (
+                <div key={c.id} className="cm-row" data-testid="comment-row">
+                  <div className="cm-line">
+                    <button type="button" className="cm-who" onClick={() => onOpenProfile?.(c.user.id, c.user.username)}>
+                      <Face name={c.user.username} src={c.user.avatarUrl} />
+                      <b>@{c.user.username}</b>
+                      <small>Lvl {c.user.level || 1}</small>
                     </button>
-
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-[10px] text-[var(--apex-muted)] font-mono">{c.createdAt}</span>
-                      <button
-                        onClick={() => toggleLikeComment(post.id, c.id)}
-                        className={`p-1.5 rounded-full transition-colors flex items-center gap-1 text-[10px] ${
-                          c.isLiked 
-                            ? 'text-[var(--apex-text)]' 
-                            : 'text-[var(--apex-muted)] hover:text-[var(--apex-muted)]'
-                        }`}
-                      >
-                        <Heart className={`w-3.5 h-3.5 ${c.isLiked ? 'fill-current' : ''}`} />
-                        {c.likesCount > 0 && <span>{c.likesCount}</span>}
+                    <span className="cm-time">{c.createdAt}</span>
+                    <button type="button" className="cm-act" aria-pressed={Boolean(c.isLiked)} aria-label="Like comment" onClick={() => toggleLikeComment(post.id, c.id)}>
+                      <Heart aria-hidden="true" />
+                      {c.likesCount > 0 && <span>{c.likesCount}</span>}
+                    </button>
+                    {c.user.id !== user?.id && (
+                      <button type="button" className="cm-act" onClick={() => setModeratingComment(c)} title="Report comment" aria-label="Report comment">
+                        <Flag aria-hidden="true" />
                       </button>
-                      {c.user.id !== user?.id && (
-                        <button
-                          onClick={() => setModeratingComment(c)}
-                          className="p-1 rounded text-[var(--apex-muted)] hover:text-[#8a5a00] transition-colors"
-                          title="Report comment"
-                        >
-                          <Flag className="w-3 h-3" />
-                        </button>
-                      )}
-                    </div>
+                    )}
                   </div>
-
-                  <p className="text-xs text-[var(--apex-muted)] leading-relaxed pl-9">
-                    {c.text}
-                  </p>
+                  <p>{c.text}</p>
                 </div>
-              ));
-            })()}
+              ))
+            )}
             <div ref={commentsEndRef} />
           </div>
 
-          {/* Bottom Pinned Composer Bar */}
-          <form 
-            onSubmit={handleSubmit}
-            className="p-3 bg-[var(--apex-surface)] border-t border-[var(--apex-line)] flex items-center gap-2.5 shrink-0"
-            style={{
-              paddingBottom: keyboardOffset > 0 ? '12px' : 'max(14px, env(safe-area-inset-bottom, 14px))'
-            }}
-          >
-            <img
-              src={avatarSrc(user.avatarUrl)}
-              alt={user.username}
-              className="w-8 h-8 rounded-full object-cover border border-[var(--apex-line)] shrink-0"
-            />
+          <form className="cm-bar" onSubmit={handleSubmit} style={keyboardOffset > 0 ? { paddingBottom: 12 } : undefined}>
+            <Face name={user.username} src={user.avatarUrl} />
             <input
               ref={inputRef}
               type="text"
+              aria-label="Add a comment"
               placeholder={`Add a comment as @${user.username}...`}
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
-              className="flex-1 bg-[var(--apex-surface)] border border-[var(--apex-line)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--apex-text)] placeholder-[var(--apex-muted)] focus:outline-none focus:border-[var(--apex-line)] focus:ring-1 focus:ring-[#E8B84B] transition-all"
               maxLength={1000}
             />
-            <button
-              type="submit"
-              disabled={!commentText.trim() || isSubmitting}
-              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 shrink-0 ${
-                commentText.trim() && !isSubmitting
-                  ? 'bg-[var(--apex-primary)] hover:bg-[var(--apex-primary)] text-[var(--apex-on-primary)] shadow-amber-950/40'
-                  : 'bg-[var(--apex-surface)] text-[var(--apex-muted)] cursor-not-allowed'
-              }`}
-            >
-              <Send className={`w-4 h-4 transition-transform ${isSubmitting ? 'translate-x-0.5 -translate-y-0.5 opacity-70' : ''}`} />
+            <button type="submit" className="cm-send" aria-label="Send comment" disabled={!commentText.trim() || isSubmitting}>
+              <Send aria-hidden="true" />
             </button>
           </form>
         </motion.div>
       </div>
-
+    </AnimatePresence>
       {moderatingComment && (
         <ModerationModal
           isOpen={true}
+          look="street"
           targetType="comment"
           targetId={moderatingComment.id}
           targetUserId={moderatingComment.user.id}
@@ -553,7 +460,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
           onClose={() => setModeratingComment(null)}
         />
       )}
-    </AnimatePresence>
+    </>
   );
 
   return createPortal(content, document.body);

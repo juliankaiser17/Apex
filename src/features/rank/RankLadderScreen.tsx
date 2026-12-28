@@ -1,6 +1,6 @@
 /**
  * Rank ladder (D53): a full-screen layer opened from the Profile plate. The season and its days left, every rank and
- * tier with its minimum rank points (reached: solid; yours: the yellow tick; ahead: muted), "How to earn" from
+ * tier with its minimum rank points (reached: solid; yours: a strip of road with your car, D69; ahead: muted), "How to earn" from
  * rank_point_rules (the same numbers the server pays), and the season note. Back / Escape / the arrow close it.
  */
 import { openRankBoard } from '../social/socialLayers';
@@ -11,7 +11,9 @@ import { pushLayer } from '../../ui/overlayStack';
 import { RankBadge } from './RankBadge';
 import { earnLines, rankLabel, seasonLine, type RankView } from './rankMath';
 import { useRank } from './rankClient';
+import { RankCar } from './RankRoad';
 import './rank.css';
+import './rankRoad.css';
 
 export default function RankLadderScreen({ view, onClose }: { view: RankView; onClose: () => void }) {
   const ladder = useRank(s => s.ladder);
@@ -23,7 +25,7 @@ export default function RankLadderScreen({ view, onClose }: { view: RankView; on
     ? `${new Date(season.startsAt ?? season.endsAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${new Date(season.endsAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
     : null;
   return (
-    <UiRoot className="rk-ladder-root">
+    <UiRoot className="rk-ladder-root street">
       <motion.div className="rk-ladder" role="dialog" aria-modal="true" aria-labelledby="rk-ladder-h" data-testid="rank-ladder"
         initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.15 } }}>
         <header className="rk-ladder-top">
@@ -50,10 +52,15 @@ export default function RankLadderScreen({ view, onClose }: { view: RankView; on
               const reached = view.points >= s.minPoints;
               return (
                 <li key={`${s.rank}-${s.tier}`} className={mine ? 'mine' : reached ? 'reached' : 'ahead'} data-testid={mine ? 'rank-step-mine' : undefined} aria-current={mine ? 'step' : undefined}>
-                  <RankBadge rank={s.rank} tier={s.tier} size={24} filled={reached} />
+                  <RankBadge rank={s.rank} tier={s.tier} size={24} filled={reached} markColor={mine ? '#07080a' : undefined} />
                   <span className="rk-step-name">{rankLabel(s.rank, s.tier)}</span>
                   {mine && <span className="rk-step-you">You</span>}
                   <span className="rk-step-min">{s.minPoints.toLocaleString('en-US')} RP</span>
+                  {mine && (
+                    <span className="rk-step-car" aria-hidden="true">
+                      <RankCar />
+                    </span>
+                  )}
                 </li>
               );
             })}

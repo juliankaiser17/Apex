@@ -240,3 +240,56 @@
   font-size: 20px;
 }
 .rk-tag[aria-current] .rk-n { background: #ffffff; }
+
+/* ---- the rank ladder (D69): same list, your row is a strip of road with your car on it ---- */
+.apex-ui.street .rk-ladder { font: 500 16px/1.4 var(--sk-text); }
+.apex-ui.street .rk-back { border-radius: 50%; }
+.apex-ui.street .rk-back svg { width: 24px; height: 24px; stroke-width: 2.4; }
+.apex-ui.street .rk-ladder-top h1 {
+  font: 800 44px/0.95 var(--sk-word);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.apex-ui.street .rk-board-link { font: 700 16px var(--sk-text); text-decoration-thickness: 2px; }
+.apex-ui.street .rk-ladder-season { margin: 6px 0 16px; font-size: 15px; }
+.apex-ui.street .rk-ladder-season b { font-size: 17px; font-weight: 700; }
+.apex-ui.street .rk-steps { border-top: 2px solid var(--hairline); }
+.apex-ui.street .rk-steps li { gap: 13px; min-height: 54px; border-bottom: 2px solid var(--hairline); }
+.apex-ui.street .rk-steps .rk-badge { width: 32px; height: 32px; }
+.apex-ui.street .rk-step-name { font: 800 26px/1 var(--sk-word); text-transform: uppercase; }
+.apex-ui.street .rk-step-min { font: 700 16px var(--sk-text); white-space: nowrap; }
+.apex-ui.street .rk-steps li.mine {
+  position: relative;
+  margin: 0 -20px;
+  padding: 18px 20px 84px;
+  border: 0;
+  background: #07080a;
+  color: #ffffff;
+}
+:root[data-theme='dark'] .apex-ui.street .rk-steps li.mine { background: #2d3148; }
+.apex-ui.street .rk-steps li.mine::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 30px;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, #ffffff 0 18px, transparent 18px 36px);
+}
+.apex-ui.street .rk-steps li.mine .rk-badge { width: 42px; height: 42px; color: #ffd23f; }
+.apex-ui.street .rk-steps li.mine .rk-step-name { font-size: 38px; white-space: nowrap; }
+.apex-ui.street .rk-steps li.mine .rk-step-min { font: 800 26px/1 var(--sk-word); color: #ffd23f; }
+.apex-ui.street .rk-step-you { padding: 3px 10px; border-radius: 99px; background: #ffd23f; color: #07080a; font-size: 14px; }
+.rk-step-car { position: absolute; left: 47%; bottom: 37px; width: 0; height: 0; }
+.apex-ui.street .rk-ladder-h2 {
+  margin: 28px 0 0;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--hairline);
+  font: 800 28px/0.95 var(--sk-word);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.apex-ui.street .rk-earn div { align-items: center; min-height: 54px; padding: 0; border-bottom: 2px solid var(--hairline); }
+.apex-ui.street .rk-earn dt { font-size: 17px; font-weight: 600; }
+.apex-ui.street .rk-earn dd { font: 800 26px/1 var(--sk-word); }
+.apex-ui.street .rk-ladder-note { font-size: 15px; }

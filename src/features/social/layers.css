@@ -78,3 +78,41 @@
   font: 600 14px var(--font-body);
   cursor: pointer;
 }
+
+/* ---- street look (D69) ---- */
+.apex-ui.street.sl-layer {
+  font-family: var(--sk-text);
+  font-weight: 500;
+}
+.apex-ui.street .sl-title {
+  font: 800 44px/0.95 var(--sk-word);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.apex-ui.street .sl-icon svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.4;
+}
+.apex-ui.street .sl-top {
+  border-bottom-width: 2px;
+}
+.apex-ui.street .pd-comments {
+  height: 54px;
+  margin-top: 12px;
+  border: 2.5px solid var(--outline-border);
+  border-radius: 99px;
+  font: 700 17px var(--sk-text);
+}
+/* the post is Home's big post (home/street.css) */
+.apex-ui .pd-bleed .st-post {
+  width: calc(100% - 12px);
+  margin: 0 auto;
+}
+/* the post shows one line of a card's caption; here it is written out */
+.apex-ui.street .pd-caption {
+  margin: 14px 0 2px;
+  font-size: 17px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}

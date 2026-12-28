@@ -1,0 +1,31 @@
+/*
+ * The report / block window in the street look (DECISIONS D69). Only with look="street" (.mod.street); the map opens
+ * the same window without it and keeps its plain look. Unlayered, so these win over the Tailwind classes.
+ */
+.mod.street { background: rgba(7, 8, 10, 0.6); color: var(--text); font: 500 16px/1.35 var(--sk-text); }
+.mod.street .mod-win { padding: 20px; border: 0; border-radius: 32px; background: var(--bg); color: var(--text); }
+.mod.street .mod-top { padding-bottom: 12px; border-bottom: 2px solid var(--hairline); }
+.mod.street .mod-top h3 { font: 800 32px/0.95 var(--sk-word); letter-spacing: -0.01em; text-transform: uppercase; }
+.mod.street .mod-top svg:first-child { color: var(--text); }
+.mod.street .mod-shield { display: none; }
+.mod.street .mod-x { flex: none; width: 44px; height: 44px; margin-right: -8px; border: 0; background: none; color: var(--text); }
+.mod.street .mod-x svg { width: 26px; height: 26px; stroke-width: 2.4; }
+.mod.street .mod-body { padding: 14px 0 0; }
+.mod.street .mod-note { font-size: 16px; color: var(--text); }
+.mod.street .mod-pick { padding: 14px 0; border: 0; border-top: 2px solid var(--hairline); border-radius: 0; background: none; }
+.mod.street .mod-pick > div:first-child { padding: 10px; border-radius: 50%; background: #07080a; color: #ffd23f; }
+:root[data-theme='dark'] .mod.street .mod-pick > div:first-child { background: #ffd23f; color: #07080a; }
+.mod.street .mod-pick svg { width: 20px; height: 20px; stroke-width: 2.4; }
+.mod.street .mod-pick span { font-size: 15px; line-height: 1.3; color: var(--text); }
+.mod.street .mod-pick span:first-child { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+.mod.street .mod-label { font-size: 16px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text); }
+.mod.street .mod-input { padding: 13px 16px; border: 2px solid var(--outline-border); border-radius: 20px; background: var(--surface); color: var(--text); font: 600 16px/1.35 var(--sk-text); }
+.mod.street .mod-input option { background: var(--surface); }
+.mod.street .mod-input::placeholder { color: var(--text-muted); }
+.mod.street .mod-error { font-size: 15px; font-weight: 700; color: var(--danger); }
+.mod.street .mod-btns button { min-height: 50px; border: 2.5px solid var(--outline-border); border-radius: 99px; background: none; color: var(--text); font: 700 17px var(--sk-text); }
+.mod.street .mod-btns button:last-child { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.mod.street .mod-big { color: var(--text); }
+.mod.street h4 { font: 800 28px/1 var(--sk-word); text-transform: uppercase; color: var(--text); overflow-wrap: anywhere; }
+.mod.street .mod-text { font-size: 16px; color: var(--text); }
+:root[data-theme='dark'] .mod.street .mod-win { border: 2px solid var(--hairline); }

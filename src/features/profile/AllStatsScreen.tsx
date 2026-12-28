@@ -5,16 +5,17 @@
  * - All: every card in your garage, including ones kept only on this phone.
  * Shows spots, cards by rarity, makes, countries, cities, top speed, your streak, and badges (the badge showcase opens
  * from here; the badges section left the Profile). No money values (the "hide collection value" setting stays simple).
- * D49: plain rows, rarity as the shared dot.
+ * D69: the street look; each rarity shows the shape of its card.
  */
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useApexStore } from '../../store/useApexStore';
 import type { CarCard, RarityTier } from '../../types/apex';
 import { Segmented } from '../../ui';
-import { rarityDot } from '../../ui/rarity';
+import { tierVars } from '../home/tierLook';
 import { computeAuthoritativeStats } from '../../utils/userStats';
 import { getAuthoritativeStreak } from '../../utils/streak';
 import './profile.css';
+import './profilePages.css';
 
 const BadgesModal = lazy(() => import('../../components/profile/BadgesModal').then(m => ({ default: m.BadgesModal })));
 
@@ -111,7 +112,7 @@ export default function AllStatsScreen() {
         {TIERS.map(t => (
           <div key={t} className="st-row">
             <dt>
-              <i className="st-dot" style={{ background: rarityDot(t) }} aria-hidden="true" />
+              <i className="st-shape" style={tierVars(t)} aria-hidden="true" />
               {TIER_LABEL[t]}
             </dt>
             <dd className="tabular-nums">{s.byTier[t].toLocaleString()}</dd>

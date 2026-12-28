@@ -264,7 +264,7 @@ export default function HomeFeed({ enter = false }: { enter?: boolean }) {
         </div>
       </div>
       {report && (
-        <ModerationModal isOpen={true} targetType="post" targetId={report.id} targetUserId={report.user.id} targetUsername={report.user.username} onClose={() => setReport(null)} />
+        <ModerationModal look="street" isOpen={true} targetType="post" targetId={report.id} targetUserId={report.user.id} targetUsername={report.user.username} onClose={() => setReport(null)} />
       )}
     </section>
   );

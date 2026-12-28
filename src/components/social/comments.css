@@ -1,0 +1,45 @@
+/* The comments sheet in the street look (DECISIONS D69). Root: .cm.street (ui/street.css sets the colours). */
+.cm { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; justify-content: flex-end; color: var(--text); font: 500 16px/1.35 var(--sk-text); text-align: left; user-select: none; -webkit-user-select: none; }
+.cm button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.cm-shade { position: absolute; inset: 0; background: rgba(7, 8, 10, 0.6); }
+.cm-sheet { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 512px; height: 90dvh; margin: 0 auto; border-radius: 32px 32px 0 0; overflow: hidden; background: var(--bg); }
+.cm-grip { flex: none; width: 40px; height: 5px; margin: 10px auto 4px; border-radius: 99px; background: var(--text); }
+.cm-top { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 8px 10px 8px 20px; border-bottom: 2px solid var(--hairline); }
+.cm-top h3 { display: flex; align-items: center; gap: 10px; margin: 0; font: 800 34px/1 var(--sk-word); text-transform: uppercase; }
+.cm-count { padding: 5px 11px; border-radius: 99px; background: #07080a; color: #ffd23f; font-size: 20px; line-height: 1; }
+.cm .cm-x { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; }
+.cm-x svg { width: 26px; height: 26px; stroke-width: 2.4; }
+.cm-post { display: flex; align-items: center; gap: 13px; flex: none; padding: 12px 20px; border-bottom: 2px solid var(--hairline); }
+.cm-post > img { flex: none; width: 58px; height: 58px; border-radius: 14px; object-fit: cover; }
+.cm-post > div { flex: 1; min-width: 0; }
+.cm-post h4 { margin: 0; overflow: hidden; font: 800 25px/1.05 var(--sk-word); text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.cm-post p { margin: 2px 0 0; overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cm-post p button { text-decoration: underline; text-underline-offset: 2px; }
+.cm-tier { flex: none; padding: 6px 12px; border: 2.5px solid #07080a; border-radius: 99px; background: var(--tier); color: #07080a; font: 800 19px/1 var(--sk-word); text-transform: uppercase; }
+.cm-list { flex: 1; min-height: 0; padding: 0 20px 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; outline: none; }
+.cm-list::-webkit-scrollbar { display: none; }
+.cm-row { padding: 10px 0 13px; border-bottom: 2px solid var(--hairline); }
+.cm-line { display: flex; align-items: center; gap: 4px; }
+.cm .cm-who { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; text-align: left; }
+.cm-who b { min-width: 0; overflow: hidden; font-size: 17px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.cm-who small { flex: none; color: var(--text-muted); font-size: 14px; font-weight: 600; }
+.cm-pic { display: flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #07080a; color: #ffd23f; font: 800 25px/1 var(--sk-word); text-transform: uppercase; object-fit: cover; }
+.cm-time { flex: none; font-size: 14px; font-weight: 600; }
+.cm .cm-act { display: flex; align-items: center; justify-content: center; gap: 5px; flex: none; min-width: 34px; margin-left: 4px; height: 44px; font-size: 14px; font-weight: 600; }
+.cm-act svg { width: 19px; height: 19px; stroke-width: 2.2; }
+.cm-act[aria-pressed='true'] svg { fill: currentColor; }
+.cm-row p { margin: 0; padding-left: 50px; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+.cm-none { padding: 64px 0; text-align: center; }
+.cm-none b { display: block; font: 800 34px/1 var(--sk-word); text-transform: uppercase; }
+.cm-none span { display: block; margin-top: 6px; font-size: 17px; }
+.cm-bar { display: flex; align-items: center; gap: 10px; flex: none; padding: 12px 20px max(16px, env(safe-area-inset-bottom)); border-top: 2px solid var(--hairline); }
+.cm-bar input { flex: 1; box-sizing: border-box; min-width: 0; height: 50px; padding: 0 18px; border: 2px solid var(--outline-border); border-radius: 99px; outline: none; background: var(--surface); color: var(--text); font: 600 17px var(--sk-text); }
+.cm-bar input::placeholder { color: var(--text-muted); opacity: 1; }
+.cm-bar input:focus { border-color: var(--text); }
+.cm .cm-send { display: flex; align-items: center; justify-content: center; flex: none; width: 50px; height: 50px; border: 2.5px solid #07080a; border-radius: 50%; background: #ffd23f; color: #07080a; }
+.cm .cm-send:disabled { cursor: default; }
+.cm-send svg { width: 20px; height: 20px; stroke-width: 2.4; }
+.cm :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.cm .cm-list:focus-visible { outline: none; }
+:root[data-theme='dark'] .cm-pic,
+:root[data-theme='dark'] .cm-count { background: #ffd23f; color: #07080a; }

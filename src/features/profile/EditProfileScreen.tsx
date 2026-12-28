@@ -12,6 +12,8 @@ import { settingsCopy } from '../settings/settingsData';
 import { openProfileAppearance } from './appearanceStore';
 import { isLooksEnabled } from '../../ui/flags';
 import { openLooks } from '../social/socialLayers';
+import './profile.css';
+import './profilePages.css';
 
 export const editCopy = {
   title: 'Edit profile',

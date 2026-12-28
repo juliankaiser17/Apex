@@ -82,19 +82,19 @@ function Layer({ layer }: { layer: StackedLayer }) {
       );
     case 'inbox':
       return (
-        <LayerFrame title={layerCopy.inbox} testId="layer-inbox" onClose={close}>
+        <LayerFrame title={layerCopy.inbox} testId="layer-inbox" onClose={close} look="street">
           <InboxScreen layerId={layer.id} />
         </LayerFrame>
       );
     case 'search':
       return (
-        <LayerFrame title={layerCopy.search} testId="layer-search" onClose={close}>
+        <LayerFrame title={layerCopy.search} testId="layer-search" onClose={close} look="street">
           <SearchScreen />
         </LayerFrame>
       );
     case 'post':
       return (
-        <LayerFrame title={layerCopy.post} testId="layer-post" onClose={close}>
+        <LayerFrame title={layerCopy.post} testId="layer-post" onClose={close} look="street">
           <PostDetailScreen layerId={layer.id} postId={layer.postId} comments={layer.comments} />
         </LayerFrame>
       );
@@ -108,19 +108,19 @@ function Layer({ layer }: { layer: StackedLayer }) {
       );
     case 'stats':
       return (
-        <LayerFrame title={layerCopy.stats} testId="layer-stats" onClose={close}>
+        <LayerFrame title={layerCopy.stats} testId="layer-stats" onClose={close} look="street">
           <AllStatsScreen />
         </LayerFrame>
       );
     case 'editProfile':
       return (
-        <LayerFrame title={layerCopy.editProfile} testId="layer-edit-profile" onClose={close}>
+        <LayerFrame title={layerCopy.editProfile} testId="layer-edit-profile" onClose={close} look="street">
           <EditProfileScreen onClose={close} />
         </LayerFrame>
       );
     case 'looks':
       return (
-        <LayerFrame title={layerCopy.looks} testId="layer-looks" onClose={close}>
+        <LayerFrame title={layerCopy.looks} testId="layer-looks" onClose={close} look="street">
           <LooksScreen />
         </LayerFrame>
       );
@@ -128,7 +128,7 @@ function Layer({ layer }: { layer: StackedLayer }) {
       return <AnimationsPage onClose={close} />;
     case 'friends':
       return (
-        <LayerFrame title={layerCopy.friends} testId="layer-friends" onClose={close}>
+        <LayerFrame title={layerCopy.friends} testId="layer-friends" onClose={close} look="street">
           <FriendsBoard onOpenProfile={t => openProfile(t)} onOpenConversation={recipient => openChat(recipient)} />
         </LayerFrame>
       );
