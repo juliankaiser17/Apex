@@ -27,7 +27,8 @@ export type SocialLayer =
   | { kind: 'friends' }
   | { kind: 'stats' }
   | { kind: 'editProfile' }
-  | { kind: 'looks' };
+  | { kind: 'looks' }
+  | { kind: 'animations' };
 
 export type StackedLayer = SocialLayer & { id: number };
 
@@ -76,3 +77,5 @@ export const openFriends = () => openLayer({ kind: 'friends' });
 export const openAllStats = () => openLayer({ kind: 'stats' });
 export const openEditProfile = () => openLayer({ kind: 'editProfile' });
 export const openLooks = () => openLayer({ kind: 'looks' });
+/** Settings › App › Animations (D67); also opened by the one-time tip. */
+export const openAnimations = () => openLayer({ kind: 'animations' });

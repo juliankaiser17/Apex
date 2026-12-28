@@ -1,20 +1,21 @@
 /**
- * The Home "Today" strip (navigation map, D54): one sideways row of compact plain cards; each opens its own sheet.
- *   1. Streak         → the existing streak sheet
+ * The Home "Today" strip (navigation map, D54): one sideways row of big boxes; each opens its own sheet.
+ *   1. Day streak     → tap claims today's reward right there (the existing claim); afterwards the streak sheet
  *   2. Scans left     → only with the server's count on (scan_tiers_live); count, reset, "See plans" while buying is on;
  *                       at 0 it opens the out-of-scans screen instead (as the old Home line did)
  *   3. Daily spotlight → progress, reset countdown, Start (the existing timed-quest confirm, then the scanner)
  *   4. Quests         → today's Quests | Missions list
  *   5. This week      → rank points since Monday (UTC), your rank, the ladder and the leaderboard
  *   6. Apex Pro       → last; only while buying is on and you are not Pro (owner 2026-12-11)
- * D49: plain cards on the surface colour, black text, the yellow only as a small dot.
+ * D67: one word, one giant number, one short line; only the unclaimed streak box is bright yellow. The sheets stay plain.
  */
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useEntryWindow } from './homeEntry';
+import { useStripStretch } from './feedSwipe';
 import { useApexStore, GLOBAL_QUEST_EXPIRES_AT } from '../../store/useApexStore';
 import type { DailyQuest } from '../../types/apex';
 import { Sheet } from '../../ui';
-import { hapticTap } from '../../utils/haptics';
+import { hapticSuccess, hapticTap } from '../../utils/haptics';
 import { TimedQuestConfirmModal } from '../../components/home/TimedQuestConfirmModal';
 import { buildStreakView } from '../streak/streakData';
 import { useScanQuota } from '../scans/scanQuotaClient';
@@ -31,14 +32,13 @@ import QuestList, { listedQuests } from './QuestList';
 
 export const todayCopy = {
   strip: 'Today',
-  streak: 'Streak',
-  streakValue: (d: number) => `${d} ${d === 1 ? 'day' : 'days'}`,
-  streakDone: 'Done today',
-  streakOpen: 'Claim today',
+  streak: 'Day streak',
+  streakDone: 'Claimed',
+  streakOpen: 'Tap to claim',
   scans: 'Scans left',
   scansValue: (n: number) => String(n),
-  scansDay: 'today',
-  scansMonth: 'this month',
+  scansDay: 'Today',
+  scansMonth: 'This month',
   seePlans: 'See plans',
   spotlight: 'Spotlight',
   spotlightEmpty: 'Scan a car',
@@ -46,19 +46,33 @@ export const todayCopy = {
   start: 'Start',
   done: 'Done',
   quests: 'Quests',
-  questsValue: (n: number) => `${n} ${n === 1 ? 'quest' : 'quests'}`,
-  questsLeft: (n: number) => (n === 0 ? 'All done' : `${n} to go`),
+  questsLeft: (n: number) => (n === 0 ? 'All done' : `${n} left today`),
   week: weekCopy.label,
   pro: 'Apex Pro',
-  proSub: 'More scans',
+  proSub: 'scans a day',
   close: 'Close',
 } as const;
 
-function Card({ testId, label, value, sub, dot, onOpen }: { testId: string; label: string; value: string; sub?: string; dot?: boolean; onOpen: () => void }) {
+/** The number is as big as it fits: 62 px up to 5 characters, then smaller. */
+const valueSize = (v: string) => (v.length <= 5 ? undefined : v.length <= 6 ? 'm' : v.length <= 9 ? 's' : 'xs');
+
+interface CardProps {
+  testId: string;
+  label: string;
+  value: string;
+  sub?: string;
+  /** 0–100: a progress bar in place of the line; the line is still read out */
+  bar?: number;
+  hot?: boolean;
+  jump?: boolean;
+  onOpen: () => void;
+}
+
+function Card({ testId, label, value, sub, bar, hot, jump, onOpen }: CardProps) {
   return (
     <button
       type="button"
-      className="hm-card ui-press"
+      className={hot ? 'hm-card is-hot ui-press' : 'hm-card ui-press'}
       data-testid={testId}
       aria-label={[label, value, sub].filter(Boolean).join(', ')}
       onClick={() => {
@@ -66,12 +80,17 @@ function Card({ testId, label, value, sub, dot, onOpen }: { testId: string; labe
         onOpen();
       }}
     >
-      <span className="hm-card-label">
-        {dot && <i className="hm-dot" aria-hidden="true" />}
-        {label}
+      <span className="hm-card-label">{label}</span>
+      <span className={jump ? 'hm-card-value is-jump' : 'hm-card-value'} data-size={valueSize(value)}>
+        {value}
       </span>
-      <span className="hm-card-value">{value}</span>
-      {sub && <span className="hm-card-sub">{sub}</span>}
+      {bar !== undefined ? (
+        <span className="hm-card-bar">
+          <i style={{ width: `${bar}%` }} />
+        </span>
+      ) : (
+        <span className="hm-card-sub">{sub}</span>
+      )}
     </button>
   );
 }
@@ -110,6 +129,10 @@ export default function TodayStrip({ enter = false }: { enter?: boolean }) {
   const dailyQuests = useApexStore(s => s.dailyQuests);
   const dailyMissions = useApexStore(s => s.dailyMissions);
   const setStreakModalOpen = useApexStore(s => s.setStreakModalOpen);
+  const claimDailyStreak = useApexStore(s => s.claimDailyStreak);
+  const [claimedNow, setClaimedNow] = useState(false);
+  const strip = useRef<HTMLDivElement>(null);
+  useStripStretch(strip);
   const startTimedQuest = useApexStore(s => s.startTimedQuest);
   const setScannerOpen = useApexStore(s => s.setScannerOpen);
   const quota = useScanQuota(s => s.quota);
@@ -132,17 +155,25 @@ export default function TodayStrip({ enter = false }: { enter?: boolean }) {
   const questsLeft = quests.filter(q => !q.isCompleted).length + dailyMissions.filter(m => !m.completed).length;
   const showPro = isProBillingEnabled() && !isPro;
   const close = () => setSheet(null);
+  const onStreak = () => {
+    if (streak.claimedToday) return setStreakModalOpen(true);
+    // the same claim as the streak sheet's button; idempotent in the store
+    claimDailyStreak();
+    void hapticSuccess();
+    setClaimedNow(true);
+  };
 
   return (
     <section aria-label={todayCopy.strip} className="hm-today-wrap">
-      <div className={entering ? 'hm-today hm-enter' : 'hm-today'} data-testid="today-strip">
+      <div ref={strip} className={entering ? 'hm-today hm-enter' : 'hm-today'} data-testid="today-strip">
         <Card
           testId="today-streak"
           label={todayCopy.streak}
-          value={todayCopy.streakValue(streak.streak)}
+          value={String(streak.streak)}
           sub={streak.claimedToday ? todayCopy.streakDone : todayCopy.streakOpen}
-          dot={!streak.claimedToday}
-          onOpen={() => setStreakModalOpen(true)}
+          hot={!streak.claimedToday}
+          jump={claimedNow && streak.claimedToday}
+          onOpen={onStreak}
         />
         {scans && (
           <Card
@@ -150,7 +181,6 @@ export default function TodayStrip({ enter = false }: { enter?: boolean }) {
             label={todayCopy.scans}
             value={todayCopy.scansValue(scans.left)}
             sub={scans.left === 0 ? todayCopy.resets(countdown(scans.resetsAt, Date.now())) : scans.scope === 'day' ? todayCopy.scansDay : todayCopy.scansMonth}
-            dot={scans.left === 0}
             // at 0 the out-of-scans screen (as the old Home line did); otherwise the sheet
             onOpen={() => (scans.left === 0 ? openOutOfScans() : setSheet('scans'))}
           />
@@ -160,11 +190,12 @@ export default function TodayStrip({ enter = false }: { enter?: boolean }) {
           label={todayCopy.spotlight}
           value={spot ? `${spot.currentCount} / ${spot.targetCount}` : todayCopy.spotlightEmpty}
           sub={spot ? (spot.isCompleted ? todayCopy.done : spot.title) : undefined}
+          bar={spot && !spot.isCompleted && spot.targetCount > 0 ? Math.min(100, (spot.currentCount / spot.targetCount) * 100) : undefined}
           onOpen={() => setSheet('spotlight')}
         />
-        <Card testId="today-quests" label={todayCopy.quests} value={todayCopy.questsValue(quests.length + dailyMissions.length)} sub={todayCopy.questsLeft(questsLeft)} onOpen={() => setSheet('quests')} />
+        <Card testId="today-quests" label={todayCopy.quests} value={String(quests.length + dailyMissions.length)} sub={todayCopy.questsLeft(questsLeft)} onOpen={() => setSheet('quests')} />
         <Card testId="today-week" label={todayCopy.week} value={week === null ? rank.label : weekCopy.points(week)} sub={week === null ? undefined : rank.label} onOpen={() => setSheet('week')} />
-        {showPro && <Card testId="today-pro" label={todayCopy.pro} value={todayCopy.proSub} dot onOpen={() => openProPaywall('home')} />}
+        {showPro && <Card testId="today-pro" label={todayCopy.pro} value={String(parseInt(scanCopy(cfg).proBenefit, 10))} sub={todayCopy.proSub} onOpen={() => openProPaywall('home')} />}
       </div>
 
       <TodaySheet open={sheet === 'scans'} onClose={close} title={todayCopy.scans} testId="sheet-scans">

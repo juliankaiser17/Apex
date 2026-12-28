@@ -147,6 +147,34 @@
 .apex-ui[data-reduce-motion='true'] .ui-infinite {
   animation: none !important;
 }
+/* the Animations switches (Settings › App, motionPref.ts, D67): <html data-motion-off="all press likes shimmer …"> */
+:root[data-motion-off~='all'] .apex-ui,
+:root[data-motion-off~='all'] .apex-ui *,
+:root[data-motion-off~='all'] .apex-ui *::before,
+:root[data-motion-off~='all'] .apex-ui *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+}
+:root[data-motion-off~='all'] .apex-ui .ui-infinite,
+:root[data-motion-off~='shimmer'] .apex-ui .ui-skeleton,
+:root[data-motion-off~='shimmer'] .apex-ui .ui-sweep::after {
+  animation: none !important;
+}
+:root[data-motion-off~='likes'] .apex-ui .ui-like-btn svg {
+  animation: none !important;
+}
+:root[data-motion-off~='likes'] .apex-ui .ui-like-particle {
+  display: none;
+}
+/* the tab bar is outside .apex-ui and uses Tailwind's `scale` */
+:root[data-motion-off~='press'] .apex-ui :is(button, a, [role='button']):active,
+:root[data-motion-off~='press'] nav[aria-label='Main Navigation'] button:active {
+  transform: none !important;
+  scale: none !important;
+}
 /* paused off-screen, backgrounded, or while the Scanner is open (usePauseOffscreen sets data-paused) */
 .apex-ui [data-paused='true'],
 .apex-ui [data-paused='true'] .ui-infinite {

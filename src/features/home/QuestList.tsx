@@ -104,8 +104,9 @@ export default function QuestList({ onStartQuest, onScan }: { onStartQuest: (q: 
           ))}
         {tab === 'missions' &&
           dailyMissions.map(m => (
-            <button key={m.id} type="button" className="hm-row ui-press" data-testid="mission-row" data-done={m.completed || undefined} onClick={() => void onMission(m)}>
-              <span className={`hm-check${m.completed ? ' is-done' : ''}${claiming === m.id ? ' is-busy' : ''}`} aria-hidden="true" />
+            <button key={m.id} type="button" className="hm-row ui-press" data-testid="mission-row" data-done={m.completed || undefined} aria-busy={claiming === m.id || undefined} onClick={() => void onMission(m)}>
+              {claiming === m.id && <span className="ui-sweep ui-infinite" aria-hidden="true" />}
+              <span className={`hm-check${m.completed ? ' is-done' : ''}`} aria-hidden="true" />
               <span className="hm-row-main">
                 <span className="hm-row-title">{m.title}</span>
               </span>

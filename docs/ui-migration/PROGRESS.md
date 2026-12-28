@@ -1,5 +1,12 @@
 # UI migration: progress
 
+## Street look (D67, branch `ui/street-home` from `75602d4`)
+| Part | Status |
+|---|---|
+| Home, tabs, animation switches, skeletons, one-time tip | **Built** (2026-12-28), local commit only. Screens: visual-diff/street-home/. Checks: `node scripts/ui-migration/test-home-street.mjs` plus the usual gate |
+| Battery and smoothness on a real phone | Owner |
+| Profile, Leaderboard, Settings look, scan animation, cut-out cars | Waiting for the owner |
+
 ## Plain light redesign (D49, branch `ui/redesign-light` from `2b6a687`; plan `redesign/PLAN.md`)
 | Phase | What | Status |
 |---|---|---|

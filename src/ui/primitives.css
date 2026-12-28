@@ -82,19 +82,29 @@
     border-color: var(--outline-border-hover);
   }
 }
-/* spinner: 18 px, 2 px ring, 700 ms linear; replaces the label while the width stays locked */
-.apex-ui .ui-spinner {
-  display: block;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2px solid var(--spinner-ring);
-  border-top-color: var(--on-accent);
-  animation: spin var(--d-spinner) linear infinite;
+/* working (D67, no spinners): the label stays, a soft light band runs across the button or row */
+.apex-ui .ui-btn[data-status='loading'] {
+  position: relative;
+  overflow: hidden;
 }
-.apex-ui .ui-btn--outline .ui-spinner {
-  border-color: var(--outline-border);
-  border-top-color: var(--text);
+.apex-ui .ui-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.apex-ui .ui-sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 20%, color-mix(in srgb, currentColor 32%, transparent) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: ui-sweep var(--d-shimmer) linear infinite;
+}
+@keyframes ui-sweep {
+  to { transform: translateX(100%); }
 }
 
 /* ── IconButton: 44 px target, same press, no hover lift ──── */

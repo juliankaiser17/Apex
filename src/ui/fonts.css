@@ -5,6 +5,11 @@
  * The old family names below are temporary aliases to Manrope so inline font names in not-yet-converted screens
  * also render Manrope; phase 5 removes those names from the components, then these aliases.
  */
+/* The street look (D67, Home only): Barlow Condensed 800 and Barlow 400 / 700, SIL OFL 1.1, the same files as
+   apexcars.app. New family names, because 'Barlow' and 'Barlow Condensed' are aliases to Manrope below. */
+@font-face { font-family: 'Apex Street'; font-style: normal; font-weight: 800; font-display: swap; src: url('./fonts/street-condensed-800.woff2') format('woff2'); }
+@font-face { font-family: 'Apex Street Text'; font-style: normal; font-weight: 400; font-display: swap; src: url('./fonts/street-text-400.woff2') format('woff2'); }
+@font-face { font-family: 'Apex Street Text'; font-style: normal; font-weight: 700; font-display: swap; src: url('./fonts/street-text-700.woff2') format('woff2'); }
 @font-face { font-family: 'Apex Manrope'; font-style: normal; font-weight: 100 400; font-display: swap; src: url('./fonts/manrope-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Apex Manrope'; font-style: normal; font-weight: 500; font-display: swap; src: url('./fonts/manrope-latin-500-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Apex Manrope'; font-style: normal; font-weight: 600 900; font-display: swap; src: url('./fonts/manrope-latin-600-normal.woff2') format('woff2'); }

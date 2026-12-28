@@ -20,6 +20,7 @@ import { Card3DDetail } from './components/garage/Card3DDetail';
 import { ProfileSettingsModal } from './components/profile/ProfileSettingsModal';
 import { isNewUiEnabled, isMonetizationEnabled } from './ui/flags';
 import { LazyNewHeaderBar } from './features/header/lazy';
+import './features/settings/motionTipState'; // D67: sees onboarding finish, for the one-time animations tip
 // New UI (docs/ui-migration item 1): loaded only when NEW_UI is on
 const NewSettingsScreen = React.lazy(() => import('./features/settings/SettingsScreen'));
 // Item 2 (F03): mounted (closed) at startup when NEW_UI is on, so the chunk is loaded before the first bell tap

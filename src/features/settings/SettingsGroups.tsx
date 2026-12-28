@@ -6,12 +6,14 @@
  * - Help & legal: help centre, terms, privacy, "Powered by CarNET".
  */
 import { useEffect, useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ChevronRight, ExternalLink } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { useApexStore } from '../../store/useApexStore';
 import { Button, Segmented, toast } from '../../ui';
 import { setThemeMode, useThemeMode, type ThemeMode } from '../../ui/themeMode';
+import { MOTION_KEYS, phoneWantsStill, useMotionPrefs } from '../../ui/motionPref';
 import { isProBillingEnabled } from '../pro/billing';
+import { openAnimations } from '../social/socialLayers';
 import { Row, SectionLabel, rowBtn, PreferencesSection } from './SettingsSections';
 import { LocalRaritySection } from './SettingsExtras';
 import { LEGAL_LINKS, settingsCopy as t } from './settingsData';
@@ -34,6 +36,9 @@ export const groupCopy = {
     { value: 'light', label: 'Light' },
     { value: 'dark', label: 'Dark' },
   ] as const,
+  animations: 'Animations',
+  animationsDesc: 'Turn some or all off for a smoother app',
+  animationsState: { on: 'On', some: 'Some off', off: 'Off' },
   help: 'Help & legal',
   helpCentre: 'Help centre',
 } as const;
@@ -106,6 +111,8 @@ export function NotificationsSection() {
 
 export function AppSection() {
   const mode = useThemeMode();
+  const motion = useMotionPrefs();
+  const motionState = !motion.all || phoneWantsStill() ? 'off' : motion.cars === 'off' || MOTION_KEYS.some(k => !motion[k]) ? 'some' : 'on';
   const clearStorageCache = useApexStore(s => s.clearStorageCache);
   return (
     <>
@@ -116,6 +123,17 @@ export function AppSection() {
           <Segmented<ThemeMode> aria-label={groupCopy.theme} options={groupCopy.themeOptions} value={mode} onChange={setThemeMode} />
         </span>
       </Row>
+      {/* D67: every kind of animation has its own switch, on a page of its own */}
+      <button type="button" className="ui-press" data-testid="settings-animations" style={{ ...rowBtn, minHeight: 60 }} onClick={openAnimations}>
+        <div>
+          <div style={{ fontSize: 14 }}>{groupCopy.animations}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>{groupCopy.animationsDesc}</div>
+        </div>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 13 }}>
+          {groupCopy.animationsState[motionState]}
+          <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
+        </span>
+      </button>
       <PreferencesSection bare />
       <LocalRaritySection bare />
       <button

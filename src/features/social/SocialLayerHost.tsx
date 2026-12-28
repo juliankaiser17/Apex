@@ -13,6 +13,7 @@ import { loadComposer } from '../composer/composerLoader';
 import { loadShareSheet, onPostShareRequest } from '../share/shareBridge';
 import { useMyRankView } from '../rank/rankClient';
 import { refreshInboxUnread } from '../inbox/inboxData';
+import { useMotionTip } from '../settings/motionTipState';
 import LayerFrame from './LayerFrame';
 import { closeLayer, openChat, openProfile, useSocialLayers, type StackedLayer } from './socialLayers';
 
@@ -27,6 +28,8 @@ const PostDetailScreen = lazy(() => import('../post/PostDetailScreen'));
 const AllStatsScreen = lazy(() => import('../profile/AllStatsScreen'));
 const EditProfileScreen = lazy(() => import('../profile/EditProfileScreen'));
 const LooksScreen = lazy(() => import('../looks/LooksScreen'));
+const AnimationsPage = lazy(() => import('../settings/AnimationsPage'));
+const MotionTip = lazy(() => import('../settings/MotionTip'));
 const PostComposerSheet = lazy(loadComposer);
 const ShareSheet = lazy(loadShareSheet);
 
@@ -121,6 +124,8 @@ function Layer({ layer }: { layer: StackedLayer }) {
           <LooksScreen />
         </LayerFrame>
       );
+    case 'animations':
+      return <AnimationsPage onClose={close} />;
     case 'friends':
       return (
         <LayerFrame title={layerCopy.friends} testId="layer-friends" onClose={close}>
@@ -162,8 +167,15 @@ function FeedSheets() {
 
 export default function SocialLayerHost() {
   const stack = useSocialLayers(s => s.stack);
+  const tip = useMotionTip(s => s.want !== null);
   return (
     <>
+      {/* D67: the one-time "smoother app" tip */}
+      {tip && (
+        <Suspense fallback={null}>
+          <MotionTip />
+        </Suspense>
+      )}
       {stack.length > 0 && (
         <Suspense fallback={null}>
           {stack.map(l => (

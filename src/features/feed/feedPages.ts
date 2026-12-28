@@ -21,7 +21,12 @@ const COLUMNS = `id, caption, likes_count, comments_count, created_at, media_typ
   ${POST_AUTHOR}, garage ( * )`;
 const LEGACY_COLUMNS = `id, caption, likes_count, comments_count, created_at, ${POST_AUTHOR}, garage ( * )`;
 
-export type FeedTab = 'forYou' | 'friends';
+/** The two lists read from the server. */
+export type FeedSource = 'forYou' | 'friends';
+/** The tabs on Home, in order (D67). Cards and Photos show the For-you list, one kind of post only. */
+export const FEED_TABS = ['forYou', 'friends', 'cards', 'photos'] as const;
+export type FeedTab = (typeof FEED_TABS)[number];
+export const sourceOf = (tab: FeedTab): FeedSource => (tab === 'friends' ? 'friends' : 'forYou');
 type LoadState = 'idle' | 'loading' | 'error' | 'end';
 
 interface FeedPagesState {
@@ -35,18 +40,27 @@ interface FeedPagesState {
 export const useFeedPages = create<FeedPagesState>(() => ({ tab: 'forYou', forYou: 'idle', friends: 'idle', friendIds: null }));
 
 export const feedCopy = {
-  forYou: 'For you',
-  friends: 'Friends',
+  tab: { forYou: 'All', friends: 'Friends', cards: 'Cards', photos: 'Photos' } satisfies Record<FeedTab, string>,
   tabs: 'Feed',
-  share: 'Share a spot…',
+  share: 'Share a spot',
   shareLabel: 'Share a spot: post a photo or a card',
   caughtUp: "You're all caught up",
+  first: 'Loading posts',
   more: 'Loading more posts',
+  older: 'Load older posts',
   retry: 'Could not load more posts.',
   retryButton: 'Try again',
   friendsEmpty: 'No posts from your friends yet.',
   friendsEmptyGuest: 'Sign in to see posts from your friends.',
   findFriends: 'Find friends',
+  scan: 'Scan a car',
+  emptyTitle: 'No spots yet',
+  emptyText: 'Scan a car or add friends to fill your feed.',
+  cardsEmpty: 'No cards yet',
+  cardsEmptyText: 'Scan a car and share its card here.',
+  photosEmpty: 'No photos yet',
+  photosEmptyText: 'Post a photo or a video of a car you saw.',
+  deleteFailed: 'Could not delete the post. Check your connection and try again.',
 } as const;
 
 /** Posts this module added; put back after the store replaces the list. */
@@ -177,8 +191,8 @@ export async function loadFriendIds(): Promise<string[]> {
   return ids;
 }
 
-/** The next page for a tab. Called by the end-of-list sentinel; does nothing while loading or at the end. */
-export async function loadMore(tab: FeedTab): Promise<void> {
+/** The next page of a list. Called by the end-of-list sentinel; does nothing while loading or at the end. */
+export async function loadMore(tab: FeedSource): Promise<void> {
   const st = useFeedPages.getState();
   if (st[tab] === 'loading' || st[tab] === 'end') return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {

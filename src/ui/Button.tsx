@@ -1,7 +1,7 @@
 /**
  * Primary / outline button (brief 4A.3; Motion board "Button · press, load, success" and "Press feedback").
  * States: default · hover · pressed · focus-visible · disabled · loading · success · error.
- * Loading replaces the label with an 18 px spinner and locks the measured width so nothing shifts.
+ * Loading keeps the label and runs a soft light band across the button (D67: no spinners); the width stays locked.
  */
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { cx, feedback } from './internal';
@@ -47,7 +47,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const idleWidth = useRef<number | null>(null);
   const busy = status !== 'idle';
 
-  // Record the width after every idle render, i.e. before the label can be swapped for the spinner / success text.
+  // Record the width after every idle render, i.e. before the label can be swapped for the success text.
   // On the render that turns busy, the previous idle width is still in the ref and gets locked.
   useLayoutEffect(() => {
     if (!busy && inner.current) idleWidth.current = inner.current.getBoundingClientRect().width;
@@ -83,9 +83,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
           onClick?.(e);
         }}
       >
-        {status === 'loading' ? (
-          <span className="ui-spinner" aria-hidden="true" />
-        ) : status === 'success' ? (
+        {status === 'loading' && <span className="ui-sweep ui-infinite" aria-hidden="true" />}
+        {status === 'success' ? (
           <span>{successLabel}</span>
         ) : (
           <>

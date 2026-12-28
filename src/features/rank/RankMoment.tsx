@@ -9,8 +9,9 @@
  * D49: black and white, no glow; transform + opacity only; reduced motion shows the end values with a fade.
  */
 import { useEffect, useRef } from 'react';
-import { AnimatePresence, animate, motion, useReducedMotion, type PanInfo } from 'framer-motion';
+import { AnimatePresence, animate, motion, type PanInfo } from 'framer-motion';
 import { Button, Sheet, UiRoot } from '../../ui';
+import { useStill } from '../../ui/motionPref';
 import { motion as m } from '../../ui/tokens';
 import { hapticSuccess } from '../../utils/haptics';
 import { openLadder } from '../social/socialLayers';
@@ -170,7 +171,7 @@ export default function RankMoment() {
   const toast = useRank(s => s.toast);
   const moment = useRank(s => s.moment);
   const ladder = useRank(s => s.ladder);
-  const still = useReducedMotion() === true;
+  const still = useStill();
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(dismissRankToast, 3200);

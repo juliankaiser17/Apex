@@ -4,7 +4,9 @@
  * the accent theme and the reduced-motion setting.
  */
 import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
+import { MotionConfig } from 'framer-motion';
 import './styles';
+import { useMotionOn } from './motionPref';
 
 const LayerHost = createContext<HTMLElement | null>(null);
 
@@ -14,7 +16,7 @@ export function useLayerHost(): HTMLElement | null {
 
 export interface UiRootProps {
   children: ReactNode;
-  /** The app's own "remove animations" setting (4A.7); the OS setting is honoured automatically. */
+  /** Force stillness for this root. The OS setting and the Animations switches (motionPref.ts) are honoured anyway. */
   reduceMotion?: boolean;
   /** Accent theme override (brief §4.1); the theme list itself is OQ-7. */
   accent?: { accent: string; accentSoft: string; onAccent: string };
@@ -24,6 +26,8 @@ export interface UiRootProps {
 
 export function UiRoot({ children, reduceMotion, accent, className, style }: UiRootProps) {
   const [host, setHost] = useState<HTMLElement | null>(null);
+  // "Pages and pop-ups" off: everything framer-motion moves inside this root goes straight to its end state
+  const pages = useMotionOn('pages');
   const accentVars = accent
     ? ({ '--theme-accent': accent.accent, '--theme-accent-soft': accent.accentSoft, '--theme-on-accent': accent.onAccent } as CSSProperties)
     : undefined;
@@ -34,7 +38,9 @@ export function UiRoot({ children, reduceMotion, accent, className, style }: UiR
       data-accent={accent ? 'custom' : undefined}
       style={{ ...accentVars, ...style }}
     >
-      <LayerHost.Provider value={host}>{children}</LayerHost.Provider>
+      <MotionConfig skipAnimations={!pages}>
+        <LayerHost.Provider value={host}>{children}</LayerHost.Provider>
+      </MotionConfig>
       <div ref={setHost} className="ui-layers" />
     </div>
   );

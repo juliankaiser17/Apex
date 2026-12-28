@@ -239,6 +239,7 @@ const bootApp = async page => {
       localStorage.setItem('apex_onboarding_v2_completed', 'true');
       localStorage.setItem('apex_user_session', JSON.stringify({ id: 'fixture-user', username: 'fixture_spotter', displayName: 'Fixture Spotter' }));
       localStorage.setItem('apex.newUi', '1');
+      localStorage.setItem('apex.motionTip', '1'); // D67: the one-time animations tip has its own test (test-home-street.mjs)
       // The app can open the streak sheet once a day by itself; keep it out of the other screens' tests.
       localStorage.setItem('apex_last_streak_popup_fixture-user', new Date().toDateString());
     } catch { /* ignore */ }
@@ -359,7 +360,8 @@ test('header (F04, D54): Home header is the logo + search, notifications, messag
   const header = page.locator('[data-testid="app-header"]');
   for (const sel of ['[data-testid="header-logo"]', '[data-testid="header-search"]', 'button[aria-label^="Notifications"]', '[data-testid="header-inbox"]'])
     assert((await header.locator(sel).count()) === 1, `header missing ${sel}`);
-  assert((await header.locator('button').count()) === 3, 'the Home header has other buttons (streak, gear, avatar)');
+  // D67: + (share a spot) moved here from the feed's row
+  assert((await header.locator('button').count()) === 4 && (await header.locator('[data-testid="feed-share-spot"]').count()) === 1, 'the Home header has other buttons (streak, gear, avatar)');
   assert((await page.locator('button[aria-label="Your profile"]').count()) === 0, 'old profile icon is still rendered');
   await openSettingsUi(page);
   await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
@@ -643,11 +645,13 @@ async function openSettingsUi(page) {
   }
 }
 
-test('streak (F05, D54): the Today streak card opens the new sheet; week strip, bonus, milestones; claim once; Escape closes', async ({ page, errors }) => {
+const openStreakSheet = page => page.evaluate(() => window.useApexStore.getState().setStreakModalOpen(true));
+
+test('streak (F05, D54): the new sheet; week strip, bonus, milestones; claim once; Escape closes', async ({ page, errors }) => {
   await bootApp(page);
   const monetization = await page.evaluate(() => import('/src/ui/flags.ts').then(m => m.isMonetizationEnabled()));
   await seedStreak(page);
-  await page.click('[data-testid="today-streak"]');
+  await openStreakSheet(page); // D67: a tap on the unclaimed box claims at once (test-home-street.mjs)
   const sheet = page.locator(STREAK_DIALOG);
   await sheet.waitFor({ timeout: 5000 });
   assert((await page.locator('text=Daily Spotting Streak').count()) === 0, 'old DailyStreakModal rendered');
@@ -1298,7 +1302,7 @@ test('home entry (D55): stagger once per session; not on tab return or feed tab 
   const running = () => page.evaluate(() => {
     const out = [];
     for (const el of document.querySelectorAll('[data-testid="today-strip"] > .hm-card, .feed-posts > *')) {
-      for (const a of el.getAnimations()) if (a.animationName?.startsWith('hm-in')) out.push([el.dataset.testid || `post${[...el.parentNode.children].indexOf(el) + 1}`, a.animationName, a.effect.getTiming().delay]);
+      for (const a of el.getAnimations()) if (a.animationName?.startsWith('hm-in')) out.push([el.dataset.testid?.replace(/^feed-post$/, "") || `post${[...el.parentNode.children].indexOf(el) + 1}`, a.animationName, a.effect.getTiming().delay]);
     }
     return out;
   });
@@ -1313,7 +1317,7 @@ test('home entry (D55): stagger once per session; not on tab return or feed tab 
   const posts = a1.filter(r => r[0].startsWith('post'));
   assert(JSON.stringify(posts.map(r => [r[0], r[2]])) === JSON.stringify([['post1', 90], ['post2', 140], ['post3', 180]]), `posts: ${JSON.stringify(posts)}`);
   // 2. a card works during the entrance (no wait for the choreography)
-  await page.click('[data-testid="today-streak"]');
+  await page.click('[data-testid="today-spotlight"]');
   await page.locator('[role="dialog"]').first().waitFor({ timeout: 3000 });
   await page.keyboard.press('Escape');
   await page.locator('[role="dialog"]').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => { });
@@ -1554,7 +1558,7 @@ test('friends (F10, item 6, D54): the Friends layer is the NEW board; server fri
   await openFriends(page);
   const board = page.locator('[data-testid="friends-board"]');
   await page.waitForSelector('[data-testid="friends-board"][data-status="ready"]', { timeout: 10000 });
-  assert((await page.locator('text=ADD FRIEND').count()) === 0 && (await page.locator('text=MY FRIENDS').count()) === 0, 'the old Friends tab is rendered');
+  assert((await page.locator('text="ADD FRIEND"').count()) === 0 && (await page.locator('text="MY FRIENDS"').count()) === 0, 'the old Friends tab is rendered');
   // the segmented counts come from the server
   const tabs = board.locator('[role="tab"]');
   assert((await upper(tabs.nth(0))) === 'FRIENDS · 2', `friends tab: ${await tabs.nth(0).innerText()}`);
@@ -2743,11 +2747,11 @@ test('likes (D41): saved, read back after a feed reload, unlike deletes, a refus
     window.useApexStore.setState({ user: { ...s.user, id: me } });
     s.setActiveTab('social');
   }, ME);
-  await page.locator('button:has(svg.lucide-heart)').first().waitFor({ timeout: 10000 });
+  await page.locator('[data-testid="feed-post"] .ui-like-btn').first().waitFor({ timeout: 10000 });
   const liked = () => page.evaluate(() => window.useApexStore.getState().feedPosts[0]?.isLiked);
   await page.evaluate(() => {
     // tap the heart through the same path the button uses
-    const btn = [...document.querySelectorAll('button')].find(b => b.querySelector('svg.lucide-heart'));
+    const btn = document.querySelector("[data-testid=feed-post] .ui-like-btn");
     btn?.click();
   });
   for (let i = 0; i < 30 && !stored; i++) await sleep(100);
@@ -2757,12 +2761,12 @@ test('likes (D41): saved, read back after a feed reload, unlike deletes, a refus
   await setFeed();
   await page.waitForFunction(() => window.useApexStore.getState().feedPosts[0]?.isLiked === true, null, { timeout: 5000 });
   // unlike deletes it
-  await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.querySelector('svg.lucide-heart'))?.click());
+  await page.evaluate(() => document.querySelector("[data-testid=feed-post] .ui-like-btn")?.click());
   for (let i = 0; i < 30 && stored; i++) await sleep(100);
   assert(!stored && calls.some(c => c.table === 'post_likes' && c.method === 'DELETE' && c.query.includes(`post_id=eq.${POST}`) && c.query.includes(`user_id=eq.${ME}`)), 'unlike not deleted');
   // a refused save reverts the heart
   failWrites = true;
-  await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.querySelector('svg.lucide-heart'))?.click());
+  await page.evaluate(() => document.querySelector("[data-testid=feed-post] .ui-like-btn")?.click());
   await sleep(800);
   assert((await liked()) === false, 'a refused like stayed on screen');
   assert(errors.filter(e => !/Failed to load resource|p\.jpg|a\.jpg|FIXTURE|500/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
@@ -2788,7 +2792,7 @@ test('moderation (A2): report shows success only after the server saved it; bloc
     s.setActiveTab('social');
   }, [ME, THEM, POST]);
   await seed();
-  const flag = page.locator('button[title="Report or block"]').first();
+  const flag = page.locator('[data-testid="feed-report"]').first();
   await flag.click();
   await page.locator('button:has-text("Report post")').click();
   await page.selectOption('[data-testid="mod-reason"]', 'privacy_plate_or_face');
@@ -2835,7 +2839,7 @@ test('moderation (A2): report shows success only after the server saved it; bloc
     window.useApexStore.setState({ user: { ...s.user, id: 'fixture-user' }, feedPosts: [post] });
     s.setActiveTab('social');
   }, [THEM, POST]);
-  await page.locator('button[title="Report or block"]').first().click();
+  await page.locator('[data-testid="feed-report"]').first().click();
   await page.locator('button:has-text("Report post")').click();
   await page.click('[data-testid="mod-submit"]');
   await page.waitForSelector('[data-testid="mod-error"]', { timeout: 5000 });
@@ -3103,13 +3107,13 @@ test('delete post (D39): server row, media rows and own files removed; another f
   }, [ME, POST]);
   // legal A3: the server keeps the post (e.g. evidence under a child-safety review): 0 rows deleted → no files
   // removed, the post stays, an honest message
-  await page.locator('button[title="Delete post"]').first().click();
+  await page.locator('[data-testid="feed-delete"]').first().click();
   for (let i = 0; i < 50 && dialogs.length < 2; i++) await sleep(100);
   assert(dialogs.some(m => /Could not delete/.test(m)), `no failure message: ${JSON.stringify(dialogs)}`);
   assert(removed.length === 0, `files removed although the post was kept: ${JSON.stringify(removed)}`);
   assert((await page.evaluate(() => window.useApexStore.getState().feedPosts.length)) === 1, 'post removed from the phone although the server kept it');
   refuse = false;
-  await page.locator('button[title="Delete post"]').first().click();
+  await page.locator('[data-testid="feed-delete"]').first().click();
   await page.waitForFunction(() => window.useApexStore.getState().feedPosts.length === 0, null, { timeout: 8000 });
   assert(calls.some(c => c.table === 'posts' && c.method === 'DELETE' && c.query.includes(`id=eq.${POST}`) && c.query.includes(`user_id=eq.${ME}`)), 'post row not deleted on the server');
   assert(calls.some(c => c.table === 'post_media' && c.method === 'DELETE' && c.query.includes(`post_id=eq.${POST}`)), 'media rows not deleted');
@@ -3152,7 +3156,7 @@ test('back button (D37): previous tab, Home from a deep tab, "press again" on Ho
   // a sheet closes first, the tab stays
   await page.evaluate(() => window.useApexStore.getState().setActiveTab('home'));
   await sleep(150);
-  await page.click('[data-testid="today-streak"]');
+  await page.click('[data-testid="today-spotlight"]');
   await page.locator('[role="dialog"]').first().waitFor({ timeout: 5000 });
   await back();
   await page.locator('[role="dialog"]').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => { });
@@ -4508,7 +4512,7 @@ test('scans left (2026-12-11, D54): Today Scans card from the server; 0 → out-
   });
   // 1. free, 2 of 5 used: "3 scans left today"; the Pro line names the server's caps
   await page.waitForSelector('[data-testid="today-scans"]', { timeout: 8000 });
-  assert(/Scans left\s+3\s+today/.test(await card()), `card: ${await card()}`);
+  assert(/Scans left\s+3\s+today/i.test(await card()), `card: ${await card()}`);
   assert(calls.some(c => c.table === 'rpc/get_my_scan_quota'), 'the count was not read from get_my_scan_quota');
   const t1 = await sheetText();
   assert(t1.line === '3 scans left today', `line: ${t1.line}`);
@@ -4577,7 +4581,7 @@ test('scans left (2026-12-11, D54): Today Scans card from the server; 0 → out-
   // 5. Pro with plenty left, month tighter than the day: "12 scans left this month"
   quota = { ...quota, used: 2, remaining: 12, used_month: 288, remaining_month: 12 };
   await reload();
-  await page.waitForFunction(() => /Scans left\s*12\s*this month/.test(document.querySelector('[data-testid="today-scans"]')?.innerText || ''), null, { timeout: 5000 });
+  await page.waitForFunction(() => /Scans left\s*12\s*this month/i.test(document.querySelector('[data-testid="today-scans"]')?.innerText || ''), null, { timeout: 5000 });
   const t5 = await sheetText();
   assert(t5.line === '12 scans left this month', `line: ${t5.line}`);
   await closeSheet();
@@ -4587,7 +4591,7 @@ test('scans left (2026-12-11, D54): Today Scans card from the server; 0 → out-
   cfg = { ...cfg, scan_cap_free_daily: 3 };
   quota = { ...free(1), cap: 3, remaining: 2 };
   await reload();
-  await page.waitForFunction(() => /Scans left\s*2\s*today/.test(document.querySelector('[data-testid="today-scans"]')?.innerText || ''), null, { timeout: 5000 });
+  await page.waitForFunction(() => /Scans left\s*2\s*today/i.test(document.querySelector('[data-testid="today-scans"]')?.innerText || ''), null, { timeout: 5000 });
   const t6 = await sheetText();
   assert(t6.line === '2 scans left today' && /20 scans a day instead of 3/.test(t6.pro), `cap change: ${JSON.stringify(t6)}`);
   await closeSheet();
@@ -4992,16 +4996,20 @@ test('looks (D62): reduced motion: nothing animates on a profile with a banner a
 }, { context: { reducedMotion: 'reduce', viewport: { width: 390, height: 844 } } });
 
 // ── runner ──
-const env = await startOffline();
+// UI_E2E_PORT lets several parts run at the same time, each on its own port
+const env = await startOffline({ port: Number(process.env.UI_E2E_PORT || 5197) });
 const failDir = path.join(env.repo, 'docs/ui-migration/test-runs', `ui-e2e-${new Date().toISOString().replace(/[:.]/g, '-')}`);
 let failed = 0;
 // UI_E2E_PART=1 or 2 runs the first or second half (the whole suite outgrew one 10-minute run); unset runs all
 const part = process.env.UI_E2E_PART;
 const half = Math.ceil(tests.length / 2);
+// UI_E2E_PART=2/4 runs the second of four parts
+const [nth, of] = (part ?? '').split('/').map(Number);
+const slice = of ? [Math.floor(((nth - 1) * tests.length) / of), Math.floor((nth * tests.length) / of)] : part === '1' ? [0, half] : part === '2' ? [half, tests.length] : [0, tests.length];
 // UI_E2E_ONLY=<text> runs only the tests whose name contains it (for working on one test; the gate runs the halves)
 const only = process.env.UI_E2E_ONLY;
-const selected = only ? tests.filter(t => t.name.includes(only)) : part === '1' ? tests.slice(0, half) : part === '2' ? tests.slice(half) : tests;
-if (part) console.log(`part ${part}: tests ${part === '1' ? 1 : half + 1}–${part === '1' ? half : tests.length} of ${tests.length}`);
+const selected = only ? tests.filter(t => t.name.includes(only)) : tests.slice(...slice);
+if (part) console.log(`part ${part}: tests ${slice[0] + 1}–${slice[1]} of ${tests.length}`);
 try {
   for (const t of selected) {
     const ctx = await env.newContext(t.opts.context ?? {});

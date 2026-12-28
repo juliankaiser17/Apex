@@ -15,6 +15,7 @@ import { AccountSection, PrivacySection } from './SettingsSections';
 import { AdminSection, MembershipSection } from './SettingsExtras';
 import { AppSection, HelpSection, NotificationsSection } from './SettingsGroups';
 import { takeSettingsSection, useSettingsNav } from './settingsNav';
+import { requestMotionTip } from './motionTipState';
 import { settingsCopy as t } from './settingsData';
 
 export interface SettingsScreenProps {
@@ -31,6 +32,8 @@ function SettingsLayer({ onClose }: { onClose: () => void }) {
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => pushLayer(() => close.current()), []);
+  // D67: people who already had the app get the one-time "smoother app" tip here
+  useEffect(() => requestMotionTip('settings'), []);
   // openSettings(section): bring that section to the top once the layer is open
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {

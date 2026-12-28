@@ -5,8 +5,9 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { UiRoot } from '../../ui';
+import { useStill } from '../../ui/motionPref';
 import { pushLayer } from '../../ui/overlayStack';
 import { useFocusTrap } from '../../ui/useFocusTrap';
 import './layers.css';
@@ -26,7 +27,7 @@ export default function LayerFrame({ title, onClose, testId, actions, children }
   close.current = onClose;
   const [scrolled, setScrolled] = useState(false);
   const [settled, setSettled] = useState(false);
-  const still = useReducedMotion();
+  const still = useStill();
   useEffect(() => pushLayer(() => close.current()), []);
   useFocusTrap(ref, true);
 

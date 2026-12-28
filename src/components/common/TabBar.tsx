@@ -4,6 +4,7 @@ import { sounds } from '../../utils/audio';
 import { hapticTap, hapticImpact } from '../../utils/haptics';
 import { THEME } from '../../utils/designTokens';
 import { isNewUiEnabled } from '../../ui/flags';
+import { useThemeMode } from '../../ui/themeMode';
 import { scrollTabToTop } from '../../features/nav/tabScroll';
 
 type BarTab = 'home' | 'map' | 'social' | 'garage' | 'profile';
@@ -43,6 +44,7 @@ export const TabBar: React.FC = React.memo(() => {
   const setActiveTab = useApexStore(s => s.setActiveTab);
   const setScannerOpen = useApexStore(s => s.setScannerOpen);
   const activeHuntModal = useApexStore(s => s.activeHuntModal);
+  const theme = useThemeMode();
 
   if (activeHuntModal !== null) return null;
 
@@ -54,18 +56,25 @@ export const TabBar: React.FC = React.memo(() => {
   const side = (id: BarTab) => ({ id, label: LABELS[id], isCenter: false });
   const tabs = [side(a), side(b), { id: 'scan' as const, label: '', isCenter: true }, side(c), side(d)];
 
+  // D67: on Home the bar wears the street look (dark bar, yellow scan ring); every other tab keeps the plain bar (D49).
+  // Inline styles, because this bar loads before Home's street.css. Same buttons, order and actions.
+  const street = newUi && litTab === 'home';
+  const barBg = theme === 'dark' ? '#30364f' : '#07080a';
+  const tabColor = (on: boolean) => (street ? (on ? '#ffd23f' : '#d2d0cb') : on ? THEME.text : THEME.muted);
+
   return (
     <nav
       className="fixed bottom-0 left-0 right-0 z-30 select-none font-apex-ui pointer-events-none px-4"
       style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 14px)' }}
       aria-label="Main Navigation"
+      data-look={street ? 'street' : undefined}
     >
       <div
         className="max-w-md mx-auto pointer-events-auto grid grid-cols-5 items-center px-3 py-1.5 rounded-full"
         style={{
           // D49: a plain bar, no shadow or glow
-          background: THEME.card,
-          border: `1px solid ${THEME.line}`,
+          background: street ? barBg : THEME.card,
+          border: `1px solid ${street ? barBg : THEME.line}`,
         }}
       >
         {tabs.map((tab) => {
@@ -81,17 +90,24 @@ export const TabBar: React.FC = React.memo(() => {
                     setScannerOpen(true);
                   }}
                   aria-label="Scan a car"
-                  className="relative -mt-6 w-[62px] h-[62px] rounded-full active:scale-[0.92] transition-transform duration-150 cursor-pointer shrink-0 flex items-center justify-center"
+                  className={`relative -mt-6 ${street ? 'w-[72px] h-[72px]' : 'w-[62px] h-[62px]'} rounded-full active:scale-[0.92] transition-transform duration-150 cursor-pointer shrink-0 flex items-center justify-center`}
                   // D49: a solid round button, black on light / white on dark; no gradient or glow
                   style={{
-                    backgroundColor: THEME.primary,
-                    boxShadow: `0 0 0 5px ${THEME.card}`,
+                    backgroundColor: street ? '#ffd23f' : THEME.primary,
+                    boxShadow: `0 0 0 ${street ? 6 : 5}px ${street ? barBg : THEME.card}`,
                   }}
                 >
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: THEME.onPrimary }} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
-                    <circle cx="12" cy="13" r="3.5" />
-                  </svg>
+                  {street ? (
+                    <svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true">
+                      <circle cx="29" cy="29" r="27.5" fill="none" stroke="#07080a" strokeWidth="3" />
+                      <circle cx="29" cy="29" r="20" fill="#07080a" />
+                    </svg>
+                  ) : (
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: THEME.onPrimary }} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
+                      <circle cx="12" cy="13" r="3.5" />
+                    </svg>
+                  )}
                 </button>
               </div>
             );
@@ -110,12 +126,15 @@ export const TabBar: React.FC = React.memo(() => {
               aria-label={tab.label}
               aria-selected={isActive}
               className="flex flex-col items-center justify-center gap-1 py-1.5 min-h-[44px] cursor-pointer"
-              style={{ color: isActive ? THEME.text : THEME.muted }}
+              style={{ color: tabColor(isActive) }}
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={street ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 {ICONS[tab.id]}
               </svg>
-              <span className="text-[11px]" style={{ fontWeight: isActive ? 600 : 500 }}>
+              <span
+                className={street ? 'text-[13px] leading-4' : 'text-[11px]'}
+                style={street ? { fontFamily: "'Apex Street Text', sans-serif", fontWeight: 700 } : { fontWeight: isActive ? 600 : 500 }}
+              >
                 {tab.label}
               </span>
             </button>

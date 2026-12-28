@@ -1075,6 +1075,22 @@ and fix it."
 - **Not used:** CarNET (stays as it is, off). No other Claude model, and no `fallbacks`: a declined request only means blank
   specs, and a second model could cost more than was reserved.
 
+### D67 Street look on Home, animation switches (owner, 2026-12-28: "Home build is approved"; branch `ui/street-home` from 75602d4)
+- **Home only** gets the look of apexcars.app: honey street by day, dark by night, Barlow Condensed words, tier-coloured
+  posts, tier-shaped cards. This replaces the look of D49, D54 and D55 on Home. The order, boxes, sheets and actions stay.
+  Map, Garage, Profile and the scanner are unchanged until the owner says so.
+- **Tabs:** All, Friends, Cards, Photos (tap or swipe). Photos = posts with their own uploaded picture or video; Cards =
+  the other posts with a scanned card. Same server queries.
+- **Streak box:** a tap on the unclaimed box claims at once (`claimDailyStreak`); after that it opens the streak sheet.
+- **Specs** are the card's own; a missing one is left out (the old feed showed made-up defaults).
+- **Photo inside the shaped card**, no cut-out car: scans have no cut-out. A later job.
+- **Animation switches** (Settings › App › Animations): a main switch, moving cars (Auto / On / Off) and eight kinds.
+  Kept on the phone (`apex.motion`), `src/ui/motionPref.ts`, `<html data-motion-off>`. The phone's own "reduce motion"
+  always wins. New screens add their animations to these switches. Not covered: the scanner (protected) and the
+  onboarding screens.
+- **One-time tip:** after onboarding for new users, the first Settings visit for the others.
+- **No spinners** on Home, shared buttons and quest rows: skeletons and a shimmer. Left as they are: Map, onboarding, scanner.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

@@ -12,10 +12,14 @@ export const feedback = {
   like: () => void hapticImpact('light'),
 };
 
-/** True when the OS asks for reduced motion or the new UI root carries data-reduce-motion="true". */
+/**
+ * True when the OS asks for reduced motion, the "Pages and pop-ups" switch is off (motionPref.ts writes it on <html>),
+ * or the new UI root carries data-reduce-motion="true".
+ */
 export function prefersReducedMotion(el?: Element | null): boolean {
   if (typeof window === 'undefined') return false;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
+  if (document.documentElement.dataset.motionOff?.split(' ').includes('pages')) return true;
   const root = (el ?? document.body)?.closest?.('.apex-ui');
   return root?.getAttribute('data-reduce-motion') === 'true';
 }

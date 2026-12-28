@@ -11,8 +11,9 @@
  */
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Button, UiRoot } from '../../ui';
+import { useStill } from '../../ui/motionPref';
 import { motion as m } from '../../ui/tokens';
 import { pushLayer } from '../../ui/overlayStack';
 import { hapticSuccess } from '../../utils/haptics';
@@ -120,7 +121,7 @@ export function closeProWelcome(): void {
 
 export default function ProWelcomeHost() {
   const info = useProWelcome(s => s.info);
-  const still = useReducedMotion() === true;
+  const still = useStill();
   useEffect(() => (info ? pushLayer(closeProWelcome) : undefined), [info]);
   const start = () => {
     closeProWelcome();

@@ -8,11 +8,11 @@
  * (back to ready, no error), failed (message, sheet stays open), already Pro.
  * A purchase's success shows the welcome moment (ProWelcomeBody, D55); a restore keeps the plain title.
  */
-import { useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { isValidUuid } from '../../lib/supabase';
 import { useApexStore } from '../../store/useApexStore';
 import { Button, Sheet, UiRoot } from '../../ui';
+import { useStill } from '../../ui/motionPref';
 import { LEGAL_LINKS } from '../settings/settingsData';
 import {
   annualSavingPercent,
@@ -151,7 +151,7 @@ export default function ProPaywallSheet() {
   const [selected, setSelected] = useState<'annual' | 'monthly'>('annual');
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const still = useReducedMotion() === true;
+  const still = useStill();
 
   const load = async () => {
     setView({ s: 'loading' });
