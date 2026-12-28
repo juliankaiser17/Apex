@@ -2,7 +2,8 @@
 
 > Status: **approved by the owner 2026-12-29, with all three recommendations. Guard opened by the owner and the edits
 > applied the same day** (`PROTECTED_WINDOW_13.patch`, start commit `21e1c7c`). Committed and re-protected on `ui/street-home`.
-> `api/analyze.js` is not rebuilt, so the live scanner is unchanged.
+> `api/analyze.js` was rebuilt by the owner on 2026-12-29 (Haiku tests on the built file: 84/84). Not pushed or deployed,
+> so the live scanner is unchanged.
 >
 > **What differs from the plan below:**
 > - B2 only settles ties. A first version also reordered cars and turned a 911 Turbo into a 718 Boxster.

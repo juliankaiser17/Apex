@@ -8845,6 +8845,7 @@ var CanonicalVehicleRegistry = class {
         const vehicleId = v.canonical_id;
         const existing = this.registry.get(vehicleId);
         const variantTrim = v.variant && v.variant !== "Base" && !v.model.toLowerCase().includes(v.variant.toLowerCase()) ? v.variant : void 0;
+        const unfilled = v.engine_code === "OEM Verified Spec";
         const rec = existing || {
           vehicleId,
           make: v.make,
@@ -8854,21 +8855,21 @@ var CanonicalVehicleRegistry = class {
           bodyStyle: v.body_styles?.[0] || "Coupe",
           yearStart: parseInt(v.production_years?.split("\u2013")?.[0] || "2020", 10) || 2020,
           yearEnd: v.production_years?.includes("\u2013") ? parseInt(v.production_years.split("\u2013")[1], 10) : void 0,
-          engine: v.engine_code || v.engine_layout || "High-performance engine",
-          displacementCc: v.displacement_cc,
+          engine: unfilled ? "Not known" : v.engine_code || v.engine_layout || "Not known",
+          displacementCc: unfilled ? void 0 : v.displacement_cc,
           aspiration: "Naturally Aspirated",
-          horsepower: v.power_hp || 500,
-          torqueNm: v.torque_nm || 500,
-          topSpeedKmH: v.top_speed_kmh || 300,
-          zeroToHundredSec: v.zero_to_hundred_kph || 3.5,
-          kerbWeightKg: v.weight_kg || 1500,
-          productionYears: v.production_years || "",
+          horsepower: unfilled ? 0 : v.power_hp || 0,
+          torqueNm: unfilled ? 0 : v.torque_nm || 0,
+          topSpeedKmH: unfilled ? 0 : v.top_speed_kmh || 0,
+          zeroToHundredSec: unfilled ? 0 : v.zero_to_hundred_kph || 0,
+          kerbWeightKg: unfilled ? 0 : v.weight_kg || 0,
+          productionYears: unfilled ? "Unknown" : v.production_years || "",
           originCountry: "International",
           baselineRarity: v.base_rarity || "Rare",
           visualFeatures: [],
           aliases: [],
           notableFacts: `${v.make} ${v.model} ${v.variant || ""}`.trim(),
-          historicalInformation: `${v.make} ${v.model} produced ${v.production_years || ""}.`,
+          historicalInformation: `${v.make} ${v.model} ${unfilled ? "" : `produced ${v.production_years || ""}`}`.trim() + ".",
           referenceImages: [],
           displayName: computeRecordDisplayName({
             manufacturer: v.make,
@@ -8907,6 +8908,10 @@ var CanonicalVehicleRegistry = class {
       }
     }
     this.registerAliases("porsche-911-carrera-992", [
+      "porsche 911",
+      "911",
+      "porsche 911 carrera",
+      "911 carrera",
       "992",
       "porsche 992",
       "992 carrera",
@@ -9247,6 +9252,10 @@ var CanonicalVehicleRegistry = class {
       "gallardo spyder"
     ]);
     this.registerAliases("lamborghini-huracan-lp610-4", [
+      "huracan",
+      "hurac\xE1n",
+      "lamborghini huracan",
+      "lamborghini hurac\xE1n",
       "huracan lp610",
       "huracan lp610-4",
       "hurac\xE1n lp610-4",
@@ -9442,10 +9451,9 @@ var CanonicalVehicleRegistry = class {
       "koenigsegg jesko attack",
       "koenigsegg jesko absolut"
     ]);
+    this.registerAliases("bugatti-chiron", ["chiron", "bugatti chiron"]);
     this.registerAliases("bugatti-chiron-super-sport", [
-      "chiron",
       "chiron super sport",
-      "bugatti chiron",
       "chiron ss",
       "bugatti chiron super sport"
     ]);
@@ -9461,13 +9469,18 @@ var CanonicalVehicleRegistry = class {
       "lfa nurburgring"
     ]);
     this.registerAliases("chevrolet-corvette-z06-c8", [
-      "corvette",
       "corvette z06",
       "c8 z06",
+      "chevrolet corvette z06"
+    ]);
+    this.registerAliases("chevrolet-corvette-c8-stingray", [
+      "corvette",
       "corvette c8",
       "c8 corvette",
       "chevrolet corvette",
-      "chevrolet corvette z06"
+      "chevrolet corvette c8",
+      "corvette stingray",
+      "chevrolet corvette stingray"
     ]);
     this.registerAliases("ford-gt-2017", [
       "ford gt",
@@ -10162,7 +10175,7 @@ var EvidenceNormalizer = class {
           return true;
         case "rear_exhaust":
         case "rear_fascia":
-          if (c.hasFront || c.hasHeadlights) return false;
+          if (c.hasFront || c.hasHeadlights && !c.hasRear && !c.hasTaillights) return false;
           if (!c.hasRear && !c.hasTaillights && !c.hasExhaust && !/\b(exhaust|tailpipe|diffuser|taillight|strakes?|deck)\b/i.test(c.normalizedText)) return false;
           return true;
         case "global":
@@ -13002,6 +13015,8 @@ var MORPHOLOGICAL_FINGERPRINTS = [
           "round bug eye",
           "fried egg",
           "y-shaped led",
+          "y-shaped daytime",
+          "y-shaped drl",
           "y-signature",
           "dual y led",
           "slanted full led headlights",
@@ -13161,6 +13176,8 @@ var MORPHOLOGICAL_FINGERPRINTS = [
         name: "dual_y_shaped_led_drl",
         positiveKeywords: [
           "y-shaped led",
+          "y-shaped daytime",
+          "y-shaped drl",
           "y-signature",
           "dual y led",
           "slanted full led headlights",
@@ -13284,6 +13301,8 @@ var MORPHOLOGICAL_FINGERPRINTS = [
         name: "dual_y_shaped_led_drl",
         positiveKeywords: [
           "y-shaped led",
+          "y-shaped daytime",
+          "y-shaped drl",
           "y-signature",
           "dual y led",
           "slanted full led headlights",
@@ -14446,6 +14465,8 @@ var MORPHOLOGICAL_FINGERPRINTS = [
       roofline_greenhouse: {
         name: "flying_buttress_c_pillars_with_chimney",
         positiveKeywords: ["flying buttress", "rear chimney", "hot-vee exhaust chimney", "mesh engine cover"],
+        familySharedKeywords: ["flying buttress"],
+        // the 650S and 675LT Spiders have them too
         incompatibleKeywords: ["wraparound visor canopy", "open targa"]
       },
       rear_architecture_and_exhaust: {
@@ -14456,6 +14477,8 @@ var MORPHOLOGICAL_FINGERPRINTS = [
       door_architecture: {
         name: "dihedral_doors",
         positiveKeywords: ["dihedral doors", "butterfly opening doors"],
+        isGeneric: true,
+        // every McLaren has them
         incompatibleKeywords: ["conventional doors"]
       },
       proportions: {
@@ -15131,6 +15154,8 @@ var MORPHOLOGICAL_FINGERPRINTS = [
       front_intake_grille: {
         name: "signature_bugatti_horseshoe_grille",
         positiveKeywords: ["horseshoe grille", "central bugatti horseshoe", "arch shaped front grille", "bugatti macaron logo"],
+        familySharedKeywords: ["horseshoe grille", "central bugatti horseshoe", "arch shaped front grille", "bugatti macaron logo"],
+        // every Bugatti
         incompatibleKeywords: ["kidney grille", "singleframe", "panamericana"]
       },
       fender_architecture: {
@@ -15141,6 +15166,8 @@ var MORPHOLOGICAL_FINGERPRINTS = [
       side_intake_type: {
         name: "signature_sweeping_c_line",
         positiveKeywords: ["c-line", "bugatti c-line", "sweeping c-shape side contour", "horseshoe side contour"],
+        familySharedKeywords: ["c-line", "bugatti c-line", "sweeping c-shape side contour", "horseshoe side contour"],
+        // every Chiron
         incompatibleKeywords: ["straight waistline without c-line"]
       },
       rear_architecture_and_exhaust: {
@@ -15668,7 +15695,7 @@ var MORPHOLOGICAL_FINGERPRINTS = [
     traits: {
       wing_and_spoiler_architecture: {
         name: "massive_fixed_carbon_rear_wing_1_9_metre",
-        positiveKeywords: ["fixed 1.9-metre rear wing", "massive fixed carbon rear wing", "inward-angled rear wing pylons", "fixed rear wing with bugatti lettering"],
+        positiveKeywords: ["fixed 1.9-metre rear wing", "fixed 1.9m", "pur sport rear wing", "massive fixed carbon rear wing", "inward-angled rear wing pylons", "fixed rear wing with bugatti lettering"],
         incompatibleKeywords: ["active pop-up spoiler", "no rear wing", "twin stabilizer fins"]
       },
       front_intake_grille: {
@@ -15704,6 +15731,8 @@ var MORPHOLOGICAL_FINGERPRINTS = [
       front_intake_grille: {
         name: "signature_bugatti_horseshoe_grille",
         positiveKeywords: ["horseshoe grille", "bugatti macaron emblem", "quad led headlights"],
+        familySharedKeywords: ["horseshoe grille", "bugatti macaron emblem", "quad led headlights"],
+        // every Chiron
         incompatibleKeywords: ["singleframe", "double kidney"]
       }
     }
@@ -17810,7 +17839,7 @@ var HierarchicalClassifier = class {
         rawHypothesisDemoted.add(cand.name);
       }
     }
-    let resolvedMake = lockedManufacturer ? lockedManufacturer === "mercedes" ? "Mercedes-Benz" : lockedManufacturer === "bmw" ? "BMW" : lockedManufacturer === "aston_martin" ? "Aston Martin" : lockedManufacturer === "rolls_royce" ? "Rolls-Royce" : lockedManufacturer === "bentley" ? "Bentley" : lockedManufacturer === "chevrolet" ? "Chevrolet" : lockedManufacturer === "kia" ? "Kia" : lockedManufacturer === "rimac" ? "Rimac" : lockedManufacturer === "bugatti" ? "Bugatti" : lockedManufacturer === "lexus" ? "Lexus" : lockedManufacturer === "ford" ? "Ford" : lockedManufacturer.charAt(0).toUpperCase() + lockedManufacturer.slice(1) : input.raw_make;
+    let resolvedMake = lockedManufacturer ? lockedManufacturer === "mercedes" ? "Mercedes-Benz" : lockedManufacturer === "bmw" ? "BMW" : lockedManufacturer === "aston_martin" ? "Aston Martin" : lockedManufacturer === "rolls_royce" ? "Rolls-Royce" : lockedManufacturer === "bentley" ? "Bentley" : lockedManufacturer === "chevrolet" ? "Chevrolet" : lockedManufacturer === "kia" ? "Kia" : lockedManufacturer === "rimac" ? "Rimac" : lockedManufacturer === "bugatti" ? "Bugatti" : lockedManufacturer === "lexus" ? "Lexus" : lockedManufacturer === "ford" ? "Ford" : lockedManufacturer === "mclaren" ? "McLaren" : lockedManufacturer.charAt(0).toUpperCase() + lockedManufacturer.slice(1) : input.raw_make;
     const isCompleteCandidate = (cand) => {
       const canon = canonicalVehicleRegistry.lookupByTextOrAlias(cand.name, resolvedMake || void 0);
       if (!canon) return false;
@@ -17841,15 +17870,37 @@ var HierarchicalClassifier = class {
         (ct) => ct.includes("Severe") || ct.includes("contradicts") || ct.includes("Body style mismatch") || ct.includes("Hard manufacturer mismatch")
       )
     );
-    let validCandidates = viableCompleteCandidates.length > 0 ? viableCompleteCandidates : completeCandidates.length > 0 ? completeCandidates : incompleteCandidates;
+    const specificFor = (cand) => {
+      const id = cand.canonicalVehicleId || canonicalVehicleRegistry.lookupByTextOrAlias(cand.name, resolvedMake || void 0)?.vehicleId;
+      return fgResult.scoredCandidates.find((c) => c.vehicleId === id);
+    };
+    const evidencedUnfingerprinted = viableCompleteCandidates.some((c) => (specificFor(c)?.specificEvidenceCount ?? 0) > 0 || (c.supporting_evidence?.length ?? 0) > 0 && !specificFor(c)) ? [] : incompleteCandidates.filter((c) => {
+      const canon = canonicalVehicleRegistry.lookupByTextOrAlias(c.name, resolvedMake || void 0);
+      return Boolean(canon) && (!resolvedMake || normalizeBrandKey(canon.make) === normalizeBrandKey(resolvedMake)) && c.score >= 0.7 && (c.supporting_evidence?.length ?? 0) >= 2 && c.contradictions.length === 0;
+    });
+    let validCandidates = evidencedUnfingerprinted.length > 0 ? [...evidencedUnfingerprinted, ...viableCompleteCandidates] : viableCompleteCandidates.length > 0 ? viableCompleteCandidates : completeCandidates.length > 0 ? completeCandidates : incompleteCandidates;
     const invalidCandidates = calibratedCandidates.filter((c) => c.invalid);
+    const p11Badges = [...new Set(`${visual_evidence.badges || ""} ${visual_evidence.text || ""}`.toLowerCase().match(/\b(?:650s|675lt)\b/g) || [])];
+    const p11Badge = p11Badges.length === 1 ? p11Badges[0] : null;
+    const p11BadgeWinner = p11Badge ? validCandidates.find((c) => c.name.toLowerCase().includes(p11Badge)) : void 0;
+    if (p11BadgeWinner && /650s|675lt/i.test(validCandidates[0].name)) {
+      validCandidates = [p11BadgeWinner, ...validCandidates.filter((c) => c !== p11BadgeWinner)];
+      p11BadgeWinner.score = Math.max(0.85, p11BadgeWinner.score, Math.min(0.99, (validCandidates[1]?.score ?? 0) + 0.05));
+      const proof = `Readable ${p11Badge.toUpperCase()} badge`;
+      p11BadgeWinner.supporting_evidence = [...p11BadgeWinner.supporting_evidence || [], proof];
+    }
     calibratedCandidates.length = 0;
     calibratedCandidates.push(...validCandidates, ...completeCandidates.filter((c) => !validCandidates.includes(c)), ...incompleteCandidates.filter((c) => !validCandidates.includes(c)), ...invalidCandidates);
     const topCandidate = validCandidates[0] || null;
     const secondCandidate = validCandidates[1] || null;
     const separation = topCandidate ? Number((topCandidate.score - (secondCandidate?.score || 0)).toFixed(3)) : 0;
     const anyModelSpecificEvidence = fgResult.scoredCandidates.length > 0 ? fgResult.scoredCandidates.some((c) => c.specificEvidenceCount > 0) || validCandidates.some((c) => (c.supporting_evidence?.length ?? 0) > 0 && c.score >= 0.7) : validCandidates.some((c) => (c.supporting_evidence?.length ?? 0) > 0);
-    const isTiedOrDeadlocked = validCandidates.length >= 2 && separation === 0;
+    const netSpecific = (cand) => {
+      const fg = cand && specificFor(cand);
+      return fg ? fg.specificEvidenceCount - fg.contradictionCount : 0;
+    };
+    const cappedButSeparated = Boolean(topCandidate && secondCandidate && topCandidate.score >= 0.99 && netSpecific(topCandidate) > netSpecific(secondCandidate));
+    const isTiedOrDeadlocked = validCandidates.length >= 2 && separation === 0 && !cappedButSeparated;
     const areTiedCandidatesSameFamily = isTiedOrDeadlocked && (() => {
       const first = validCandidates[0];
       const second = validCandidates[1];
@@ -17902,7 +17953,7 @@ var HierarchicalClassifier = class {
     let reasonCustomizedByGate = false;
     const p11SpecificCueRe = /\b(675lt|active\s+longtail|longtail\s+airbrake|dual\s+high-?exit|titanium\s+circular\s+exhaust|circular\s+titanium|front\s+fender\s+louvers?|fender\s+louvers?|splitter\s+endplates?|carbon\s+endplates?|extended\s+carbon|upturned\s+endplates|blade\s+with\s+endplates|winglets?\s+at\s+the\s+outer\s+corners)\b/i;
     const isP11Name = (n) => Boolean(n && (n.toLowerCase().includes("650s") || n.toLowerCase().includes("675lt")));
-    const isP11PairContest = isP11Name(topCandidate?.name) && isP11Name(validCandidates[1]?.name) && !p11SpecificCueRe.test(evidenceText);
+    const isP11PairContest = isP11Name(topCandidate?.name) && isP11Name(validCandidates[1]?.name) && !p11BadgeWinner && !p11SpecificCueRe.test(evidenceText);
     if (allHaveSevereMismatch || topHasSevereMismatch && (topCandidate?.score || 0) < 0.5) {
       resolvedMake = null;
       resolvedModelFamily = null;
@@ -41568,7 +41619,7 @@ function yearRange(years) {
   return [found[0], /now|present|[-–—]\s*$/i.test(s) ? 9999 : found[0]];
 }
 function hasPlaceholderSpecs(rec) {
-  return /^oem verified spec$/i.test(String(rec.engine ?? "").trim());
+  return /^(oem verified spec|not known)$/i.test(String(rec.engine ?? "").trim());
 }
 var NEUTRAL = /* @__PURE__ */ new Set(["base", "coupe", "premium", "standard", "icona", "series", "attack", "w12", "p400"]);
 var wordsKey = (s) => [...new Set(normName(s).split(" "))].filter((w) => w && !NEUTRAL.has(w)).sort().join(" ");
