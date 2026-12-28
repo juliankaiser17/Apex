@@ -342,7 +342,8 @@ console.log('matching and cleaning');
   const wrong = cases.filter(c => id(c[0], c[1], c[2], c[3]) !== c[4]).map(c => [c[0], c[1], id(c[0], c[1], c[2], c[3])]);
   check(`${cases.length} names go to the right record or to none`, wrong.length === 0, wrong);
   const filler = mod.canonicalVehicleRegistry.getAll().filter(mod.hasPlaceholderSpecs);
-  check(`the ${filler.length} filler records are recognised (all exactly 450 hp / 290 km/h)`, filler.length > 0 && filler.every((r: any) => r.horsepower === 450 && r.topSpeedKmH === 290));
+  check(`the ${filler.length} filler records are recognised and carry no made-up numbers`, filler.length > 0 && filler.every((r: any) => !r.horsepower && !r.torqueNm && !r.topSpeedKmH && !r.zeroToHundredSec && !r.kerbWeightKg)
+    && !mod.canonicalVehicleRegistry.getAll().some((r: any) => r.horsepower === 450 && r.topSpeedKmH === 290 && r.torqueNm === 520));
   const c = mod.cleanSpecs({ horsepower: 90000, torque_nm: '400', top_speed_kmh: 250.4, zero_to_hundred_seconds: 0, kerb_weight_kg: 1500, engine: 'Unknown', version: '  2.0   TFSI ' });
   check('impossible values become blank', c.horsepower === null && c.torque_nm === null && c.zero_to_hundred_seconds === null && c.engine === null && c.top_speed_kmh === 250 && c.kerb_weight_kg === 1500 && c.version === '2.0 TFSI', c);
   const tester = fs.readFileSync(path.join(repo, 'scan-model-test/test-haiku.mjs'), 'utf8').replace(/\r\n/g, '\n');

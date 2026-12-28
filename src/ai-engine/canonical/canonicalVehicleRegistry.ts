@@ -171,6 +171,9 @@ class CanonicalVehicleRegistry {
           ? v.variant
           : undefined;
 
+        // Never filled in: every such record carries the same invented numbers. Unknown (0), not made up.
+        const unfilled = v.engine_code === 'OEM Verified Spec';
+
         const rec: CanonicalVehicleRecord = existing || {
           vehicleId,
           make: v.make,
@@ -180,21 +183,21 @@ class CanonicalVehicleRegistry {
           bodyStyle: (v.body_styles?.[0] || 'Coupe') as BodyStyle,
           yearStart: parseInt(v.production_years?.split('–')?.[0] || '2020', 10) || 2020,
           yearEnd: v.production_years?.includes('–') ? parseInt(v.production_years.split('–')[1], 10) : undefined,
-          engine: v.engine_code || v.engine_layout || 'High-performance engine',
-          displacementCc: v.displacement_cc,
+          engine: unfilled ? 'Not known' : (v.engine_code || v.engine_layout || 'Not known'),
+          displacementCc: unfilled ? undefined : v.displacement_cc,
           aspiration: 'Naturally Aspirated',
-          horsepower: v.power_hp || 500,
-          torqueNm: v.torque_nm || 500,
-          topSpeedKmH: v.top_speed_kmh || 300,
-          zeroToHundredSec: v.zero_to_hundred_kph || 3.5,
-          kerbWeightKg: v.weight_kg || 1500,
-          productionYears: v.production_years || '',
+          horsepower: unfilled ? 0 : (v.power_hp || 0),
+          torqueNm: unfilled ? 0 : (v.torque_nm || 0),
+          topSpeedKmH: unfilled ? 0 : (v.top_speed_kmh || 0),
+          zeroToHundredSec: unfilled ? 0 : (v.zero_to_hundred_kph || 0),
+          kerbWeightKg: unfilled ? 0 : (v.weight_kg || 0),
+          productionYears: unfilled ? 'Unknown' : (v.production_years || ''),
           originCountry: 'International',
           baselineRarity: (v.base_rarity || 'Rare') as RarityTier,
           visualFeatures: [],
           aliases: [],
           notableFacts: `${v.make} ${v.model} ${v.variant || ''}`.trim(),
-          historicalInformation: `${v.make} ${v.model} produced ${v.production_years || ''}.`,
+          historicalInformation: `${v.make} ${v.model} ${unfilled ? '' : `produced ${v.production_years || ''}`}`.trim() + '.',
           referenceImages: [],
           displayName: computeRecordDisplayName({
             manufacturer: v.make,
@@ -238,6 +241,10 @@ class CanonicalVehicleRegistry {
     // 2. Add extra aliases with strict manufacturer scoping
     // ── PORSCHE ──
     this.registerAliases('porsche-911-carrera-992', [
+      'porsche 911',
+      '911',
+      'porsche 911 carrera',
+      '911 carrera',
       '992',
       'porsche 992',
       '992 carrera',
@@ -628,6 +635,10 @@ class CanonicalVehicleRegistry {
     ]);
 
     this.registerAliases('lamborghini-huracan-lp610-4', [
+      'huracan',
+      'huracán',
+      'lamborghini huracan',
+      'lamborghini huracán',
       'huracan lp610',
       'huracan lp610-4',
       'huracán lp610-4',
@@ -855,10 +866,11 @@ class CanonicalVehicleRegistry {
       'koenigsegg jesko absolut'
     ]);
 
+    // A plain "Chiron" is the normal one, never the Super Sport
+    this.registerAliases('bugatti-chiron', ['chiron', 'bugatti chiron']);
+
     this.registerAliases('bugatti-chiron-super-sport', [
-      'chiron',
       'chiron super sport',
-      'bugatti chiron',
       'chiron ss',
       'bugatti chiron super sport'
     ]);
@@ -877,13 +889,20 @@ class CanonicalVehicleRegistry {
     ]);
 
     this.registerAliases('chevrolet-corvette-z06-c8', [
-      'corvette',
       'corvette z06',
       'c8 z06',
+      'chevrolet corvette z06'
+    ]);
+
+    // A plain "Corvette" is the Stingray, never the Z06
+    this.registerAliases('chevrolet-corvette-c8-stingray', [
+      'corvette',
       'corvette c8',
       'c8 corvette',
       'chevrolet corvette',
-      'chevrolet corvette z06'
+      'chevrolet corvette c8',
+      'corvette stingray',
+      'chevrolet corvette stingray'
     ]);
 
     this.registerAliases('ford-gt-2017', [

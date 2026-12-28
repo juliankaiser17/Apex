@@ -876,6 +876,7 @@ export class HierarchicalClassifier {
         : lockedManufacturer === 'bugatti' ? 'Bugatti'
         : lockedManufacturer === 'lexus' ? 'Lexus'
         : lockedManufacturer === 'ford' ? 'Ford'
+        : lockedManufacturer === 'mclaren' ? 'McLaren'
         : lockedManufacturer.charAt(0).toUpperCase() + lockedManufacturer.slice(1))
       : input.raw_make;
 
@@ -933,7 +934,23 @@ export class HierarchicalClassifier {
         ct.includes('Hard manufacturer mismatch')
       )
     );
-    let validCandidates = viableCompleteCandidates.length > 0
+    // A car the AI named with evidence, whose record has no fingerprint yet, must not lose to rivals
+    // that have a fingerprint but nothing observed for them (Mustang vs Ford GT, NSX vs Integra).
+    const specificFor = (cand: CandidateComparison) => {
+      const id = cand.canonicalVehicleId || canonicalVehicleRegistry.lookupByTextOrAlias(cand.name, resolvedMake || undefined)?.vehicleId;
+      return fgResult.scoredCandidates.find((c) => c.vehicleId === id);
+    };
+    const evidencedUnfingerprinted = viableCompleteCandidates.some((c) => (specificFor(c)?.specificEvidenceCount ?? 0) > 0 || (c.supporting_evidence?.length ?? 0) > 0 && !specificFor(c))
+      ? []
+      : incompleteCandidates.filter((c) => {
+          const canon = canonicalVehicleRegistry.lookupByTextOrAlias(c.name, resolvedMake || undefined);
+          return Boolean(canon) &&
+            (!resolvedMake || normalizeBrandKey(canon!.make) === normalizeBrandKey(resolvedMake)) &&
+            c.score >= 0.70 && (c.supporting_evidence?.length ?? 0) >= 2 && c.contradictions.length === 0;
+        });
+    let validCandidates = evidencedUnfingerprinted.length > 0
+      ? [...evidencedUnfingerprinted, ...viableCompleteCandidates]
+      : viableCompleteCandidates.length > 0
       ? viableCompleteCandidates
       : (completeCandidates.length > 0 ? completeCandidates : incompleteCandidates);
     const invalidCandidates = calibratedCandidates.filter((c) => c.invalid);
@@ -948,6 +965,17 @@ export class HierarchicalClassifier {
     // When NO candidate carries model-specific evidence and the top of the ranking is a tie,
     // the system preserves honest uncertainty at model family/generation level rather than
     // resolving by raw-provider bias or unshifting unregistered hypotheses.
+
+    // A readable "650S" or "675LT" on the car settles the P11 pair, which otherwise stays undecided.
+    const p11Badges = [...new Set((`${visual_evidence.badges || ''} ${visual_evidence.text || ''}`.toLowerCase().match(/\b(?:650s|675lt)\b/g) || []))];
+    const p11Badge = p11Badges.length === 1 ? p11Badges[0] : null;
+    const p11BadgeWinner = p11Badge ? validCandidates.find((c) => c.name.toLowerCase().includes(p11Badge)) : undefined;
+    if (p11BadgeWinner && /650s|675lt/i.test(validCandidates[0].name)) {
+      validCandidates = [p11BadgeWinner, ...validCandidates.filter((c) => c !== p11BadgeWinner)];
+      p11BadgeWinner.score = Math.max(0.85, p11BadgeWinner.score, Math.min(0.99, (validCandidates[1]?.score ?? 0) + 0.05));
+      const proof = `Readable ${p11Badge!.toUpperCase()} badge`;
+      p11BadgeWinner.supporting_evidence = [...(p11BadgeWinner.supporting_evidence || []), proof];
+    }
 
     calibratedCandidates.length = 0;
     calibratedCandidates.push(...validCandidates, ...completeCandidates.filter(c => !validCandidates.includes(c)), ...incompleteCandidates.filter(c => !validCandidates.includes(c)), ...invalidCandidates);
@@ -965,7 +993,14 @@ export class HierarchicalClassifier {
       ? (fgResult.scoredCandidates.some((c) => c.specificEvidenceCount > 0) || validCandidates.some((c) => (c.supporting_evidence?.length ?? 0) > 0 && c.score >= 0.70))
       : validCandidates.some((c) => (c.supporting_evidence?.length ?? 0) > 0);
 
-    const isTiedOrDeadlocked = validCandidates.length >= 2 && separation === 0;
+    // Scores stop at 0.99, so two cars can look tied when one has more model-specific evidence.
+    const netSpecific = (cand: CandidateComparison | null) => {
+      const fg = cand && specificFor(cand);
+      return fg ? fg.specificEvidenceCount - fg.contradictionCount : 0;
+    };
+    const cappedButSeparated = Boolean(topCandidate && secondCandidate && topCandidate.score >= 0.99 &&
+      netSpecific(topCandidate) > netSpecific(secondCandidate));
+    const isTiedOrDeadlocked = validCandidates.length >= 2 && separation === 0 && !cappedButSeparated;
 
     const areTiedCandidatesSameFamily = isTiedOrDeadlocked && (() => {
       const first = validCandidates[0];
@@ -1037,6 +1072,7 @@ export class HierarchicalClassifier {
     const isP11PairContest =
       isP11Name(topCandidate?.name) &&
       isP11Name(validCandidates[1]?.name) &&
+      !p11BadgeWinner &&
       !p11SpecificCueRe.test(evidenceText);
 
     if (allHaveSevereMismatch || (topHasSevereMismatch && (topCandidate?.score || 0) < 0.50)) {

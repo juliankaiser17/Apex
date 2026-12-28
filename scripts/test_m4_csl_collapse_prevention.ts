@@ -546,6 +546,15 @@ const testCases: CollapseTestCase[] = [
   }
 ];
 
+// Test cars whose exact version is given: the answer must be that version, not only the family.
+const EXACT_MODEL: Record<string, string> = {
+  'Audi R8 V10 Performance': 'R8 V10 Performance',
+  'Bugatti Chiron Pur Sport': 'Chiron Pur Sport',
+  'Lamborghini Huracán LP 610-4': 'Huracán LP 610-4',
+  'McLaren 650S Spider': '650S Spider',
+  'Nissan Skyline GT-R (R34)': 'Skyline GT-R',
+};
+
 let totalAssertions = 0;
 let passedAssertions = 0;
 let failedAssertions = 0;
@@ -605,10 +614,11 @@ async function runM4CSLCollapsePreventionSuite() {
       );
     }
 
-    if (tc.expectedModelFamily) {
+    const expectedModel = EXACT_MODEL[tc.name] ?? tc.expectedModelFamily;
+    if (expectedModel) {
       check(
-        classResult.identification.model_family === tc.expectedModelFamily,
-        `Model must match expected ${tc.expectedModelFamily}`,
+        classResult.identification.model_family === expectedModel,
+        `Model must match expected ${expectedModel}`,
         `Got model: ${classResult.identification.model_family}`
       );
     }

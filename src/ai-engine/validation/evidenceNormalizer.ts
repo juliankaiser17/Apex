@@ -153,7 +153,8 @@ export class EvidenceNormalizer {
         case 'rear_exhaust':
         case 'rear_fascia':
           // Rear features must NEVER contain front headlights, front bumper, or hood
-          if (c.hasFront || c.hasHeadlights) return false;
+          // "Rear: two LED strips" reads as a headlight word too; it still describes the rear
+          if (c.hasFront || (c.hasHeadlights && !c.hasRear && !c.hasTaillights)) return false;
           if (!c.hasRear && !c.hasTaillights && !c.hasExhaust && !/\b(exhaust|tailpipe|diffuser|taillight|strakes?|deck)\b/i.test(c.normalizedText)) return false;
           return true;
 

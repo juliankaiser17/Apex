@@ -1,0 +1,385 @@
+diff --git a/src/ai-engine/canonical/canonicalVehicleRegistry.ts b/src/ai-engine/canonical/canonicalVehicleRegistry.ts
+index 3825387..6c39136 100644
+--- a/src/ai-engine/canonical/canonicalVehicleRegistry.ts
++++ b/src/ai-engine/canonical/canonicalVehicleRegistry.ts
+@@ -171,6 +171,9 @@ class CanonicalVehicleRegistry {
+           ? v.variant
+           : undefined;
+ 
++        // Never filled in: every such record carries the same invented numbers. Unknown (0), not made up.
++        const unfilled = v.engine_code === 'OEM Verified Spec';
++
+         const rec: CanonicalVehicleRecord = existing || {
+           vehicleId,
+           make: v.make,
+@@ -180,21 +183,21 @@ class CanonicalVehicleRegistry {
+           bodyStyle: (v.body_styles?.[0] || 'Coupe') as BodyStyle,
+           yearStart: parseInt(v.production_years?.split('–')?.[0] || '2020', 10) || 2020,
+           yearEnd: v.production_years?.includes('–') ? parseInt(v.production_years.split('–')[1], 10) : undefined,
+-          engine: v.engine_code || v.engine_layout || 'High-performance engine',
+-          displacementCc: v.displacement_cc,
++          engine: unfilled ? 'Not known' : (v.engine_code || v.engine_layout || 'Not known'),
++          displacementCc: unfilled ? undefined : v.displacement_cc,
+           aspiration: 'Naturally Aspirated',
+-          horsepower: v.power_hp || 500,
+-          torqueNm: v.torque_nm || 500,
+-          topSpeedKmH: v.top_speed_kmh || 300,
+-          zeroToHundredSec: v.zero_to_hundred_kph || 3.5,
+-          kerbWeightKg: v.weight_kg || 1500,
+-          productionYears: v.production_years || '',
++          horsepower: unfilled ? 0 : (v.power_hp || 0),
++          torqueNm: unfilled ? 0 : (v.torque_nm || 0),
++          topSpeedKmH: unfilled ? 0 : (v.top_speed_kmh || 0),
++          zeroToHundredSec: unfilled ? 0 : (v.zero_to_hundred_kph || 0),
++          kerbWeightKg: unfilled ? 0 : (v.weight_kg || 0),
++          productionYears: unfilled ? 'Unknown' : (v.production_years || ''),
+           originCountry: 'International',
+           baselineRarity: (v.base_rarity || 'Rare') as RarityTier,
+           visualFeatures: [],
+           aliases: [],
+           notableFacts: `${v.make} ${v.model} ${v.variant || ''}`.trim(),
+-          historicalInformation: `${v.make} ${v.model} produced ${v.production_years || ''}.`,
++          historicalInformation: `${v.make} ${v.model} ${unfilled ? '' : `produced ${v.production_years || ''}`}`.trim() + '.',
+           referenceImages: [],
+           displayName: computeRecordDisplayName({
+             manufacturer: v.make,
+@@ -238,6 +241,10 @@ class CanonicalVehicleRegistry {
+     // 2. Add extra aliases with strict manufacturer scoping
+     // ── PORSCHE ──
+     this.registerAliases('porsche-911-carrera-992', [
++      'porsche 911',
++      '911',
++      'porsche 911 carrera',
++      '911 carrera',
+       '992',
+       'porsche 992',
+       '992 carrera',
+@@ -628,6 +635,10 @@ class CanonicalVehicleRegistry {
+     ]);
+ 
+     this.registerAliases('lamborghini-huracan-lp610-4', [
++      'huracan',
++      'huracán',
++      'lamborghini huracan',
++      'lamborghini huracán',
+       'huracan lp610',
+       'huracan lp610-4',
+       'huracán lp610-4',
+@@ -855,10 +866,11 @@ class CanonicalVehicleRegistry {
+       'koenigsegg jesko absolut'
+     ]);
+ 
++    // A plain "Chiron" is the normal one, never the Super Sport
++    this.registerAliases('bugatti-chiron', ['chiron', 'bugatti chiron']);
++
+     this.registerAliases('bugatti-chiron-super-sport', [
+-      'chiron',
+       'chiron super sport',
+-      'bugatti chiron',
+       'chiron ss',
+       'bugatti chiron super sport'
+     ]);
+@@ -877,13 +889,20 @@ class CanonicalVehicleRegistry {
+     ]);
+ 
+     this.registerAliases('chevrolet-corvette-z06-c8', [
+-      'corvette',
+       'corvette z06',
+       'c8 z06',
++      'chevrolet corvette z06'
++    ]);
++
++    // A plain "Corvette" is the Stingray, never the Z06
++    this.registerAliases('chevrolet-corvette-c8-stingray', [
++      'corvette',
+       'corvette c8',
+       'c8 corvette',
+       'chevrolet corvette',
+-      'chevrolet corvette z06'
++      'chevrolet corvette c8',
++      'corvette stingray',
++      'chevrolet corvette stingray'
+     ]);
+ 
+     this.registerAliases('ford-gt-2017', [
+diff --git a/src/ai-engine/validation/evidenceNormalizer.ts b/src/ai-engine/validation/evidenceNormalizer.ts
+index 9d60d1f..4d0baeb 100644
+--- a/src/ai-engine/validation/evidenceNormalizer.ts
++++ b/src/ai-engine/validation/evidenceNormalizer.ts
+@@ -153,7 +153,8 @@ export class EvidenceNormalizer {
+         case 'rear_exhaust':
+         case 'rear_fascia':
+           // Rear features must NEVER contain front headlights, front bumper, or hood
+-          if (c.hasFront || c.hasHeadlights) return false;
++          // "Rear: two LED strips" reads as a headlight word too; it still describes the rear
++        if (c.hasFront || (c.hasHeadlights && !c.hasRear && !c.hasTaillights)) return false;
+           if (!c.hasRear && !c.hasTaillights && !c.hasExhaust && !/\b(exhaust|tailpipe|diffuser|taillight|strakes?|deck)\b/i.test(c.normalizedText)) return false;
+           return true;
+ 
+diff --git a/src/ai-engine/validation/fineGrainedModelDiscriminator.ts b/src/ai-engine/validation/fineGrainedModelDiscriminator.ts
+index 82a3284..a15dd67 100644
+--- a/src/ai-engine/validation/fineGrainedModelDiscriminator.ts
++++ b/src/ai-engine/validation/fineGrainedModelDiscriminator.ts
+@@ -2409,7 +2409,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
+         ],
+         incompatibleKeywords: [
+           'hexagonal led', 'round bug eye', 'fried egg',
+-          'y-shaped led', 'y-signature', 'dual y led', 'slanted full led headlights', 'sharp angular led drl',
++          'y-shaped led', 'y-shaped daytime', 'y-shaped drl', 'y-signature', 'dual y led', 'slanted full led headlights', 'sharp angular led drl',
+           'triangles with a rounded edge', 'triangular headlights', 'triangular lamps', 'slanted triangular headlights',
+           'triangular front lamps', 'lamps are shaped like triangles'
+         ]
+@@ -2502,7 +2502,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
+       headlight_shape: {
+         name: 'dual_y_shaped_led_drl',
+         positiveKeywords: [
+-          'y-shaped led', 'y-signature', 'dual y led', 'slanted full led headlights', 'sharp angular led drl',
++          'y-shaped led', 'y-shaped daytime', 'y-shaped drl', 'y-signature', 'dual y led', 'slanted full led headlights', 'sharp angular led drl',
+           'triangles with a rounded edge', 'triangular headlights', 'triangular lamps', 'slanted triangular headlights',
+           'triangular front lamps', 'lamps are shaped like triangles'
+         ],
+@@ -2579,7 +2579,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
+       headlight_shape: {
+         name: 'dual_y_shaped_led_drl',
+         positiveKeywords: [
+-          'y-shaped led', 'y-signature', 'dual y led', 'slanted full led headlights', 'sharp angular led drl',
++          'y-shaped led', 'y-shaped daytime', 'y-shaped drl', 'y-signature', 'dual y led', 'slanted full led headlights', 'sharp angular led drl',
+           'triangles with a rounded edge', 'triangular headlights', 'triangular lamps', 'slanted triangular headlights',
+           'triangular front lamps', 'lamps are shaped like triangles'
+         ],
+@@ -3607,6 +3607,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
+       roofline_greenhouse: {
+         name: 'flying_buttress_c_pillars_with_chimney',
+         positiveKeywords: ['flying buttress', 'rear chimney', 'hot-vee exhaust chimney', 'mesh engine cover'],
++        familySharedKeywords: ['flying buttress'], // the 650S and 675LT Spiders have them too
+         incompatibleKeywords: ['wraparound visor canopy', 'open targa']
+       },
+       rear_architecture_and_exhaust: {
+@@ -3617,6 +3618,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
+       door_architecture: {
+         name: 'dihedral_doors',
+         positiveKeywords: ['dihedral doors', 'butterfly opening doors'],
++        isGeneric: true, // every McLaren has them
+         incompatibleKeywords: ['conventional doors']
+       },
+       proportions: {
+@@ -4278,6 +4280,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
+       front_intake_grille: {
+         name: 'signature_bugatti_horseshoe_grille',
+         positiveKeywords: ['horseshoe grille', 'central bugatti horseshoe', 'arch shaped front grille', 'bugatti macaron logo'],
++        familySharedKeywords: ['horseshoe grille', 'central bugatti horseshoe', 'arch shaped front grille', 'bugatti macaron logo'], // every Bugatti
+         incompatibleKeywords: ['kidney grille', 'singleframe', 'panamericana']
+       },
+       fender_architecture: {
+@@ -4288,6 +4291,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
+       side_intake_type: {
+         name: 'signature_sweeping_c_line',
+         positiveKeywords: ['c-line', 'bugatti c-line', 'sweeping c-shape side contour', 'horseshoe side contour'],
++        familySharedKeywords: ['c-line', 'bugatti c-line', 'sweeping c-shape side contour', 'horseshoe side contour'], // every Chiron
+         incompatibleKeywords: ['straight waistline without c-line']
+       },
+       rear_architecture_and_exhaust: {
+@@ -4828,7 +4832,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
+     traits: {
+       wing_and_spoiler_architecture: {
+         name: 'massive_fixed_carbon_rear_wing_1_9_metre',
+-        positiveKeywords: ['fixed 1.9-metre rear wing', 'massive fixed carbon rear wing', 'inward-angled rear wing pylons', 'fixed rear wing with bugatti lettering'],
++        positiveKeywords: ['fixed 1.9-metre rear wing', 'fixed 1.9m', 'pur sport rear wing', 'massive fixed carbon rear wing', 'inward-angled rear wing pylons', 'fixed rear wing with bugatti lettering'],
+         incompatibleKeywords: ['active pop-up spoiler', 'no rear wing', 'twin stabilizer fins']
+       },
+       front_intake_grille: {
+@@ -4864,6 +4868,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
+       front_intake_grille: {
+         name: 'signature_bugatti_horseshoe_grille',
+         positiveKeywords: ['horseshoe grille', 'bugatti macaron emblem', 'quad led headlights'],
++        familySharedKeywords: ['horseshoe grille', 'bugatti macaron emblem', 'quad led headlights'], // every Chiron
+         incompatibleKeywords: ['singleframe', 'double kidney']
+       }
+     }
+diff --git a/src/ai-engine/validation/hierarchicalClassifier.ts b/src/ai-engine/validation/hierarchicalClassifier.ts
+index 399771a..e532e38 100644
+--- a/src/ai-engine/validation/hierarchicalClassifier.ts
++++ b/src/ai-engine/validation/hierarchicalClassifier.ts
+@@ -876,6 +876,7 @@ export class HierarchicalClassifier {
+         : lockedManufacturer === 'bugatti' ? 'Bugatti'
+         : lockedManufacturer === 'lexus' ? 'Lexus'
+         : lockedManufacturer === 'ford' ? 'Ford'
++        : lockedManufacturer === 'mclaren' ? 'McLaren'
+         : lockedManufacturer.charAt(0).toUpperCase() + lockedManufacturer.slice(1))
+       : input.raw_make;
+ 
+@@ -933,7 +934,23 @@ export class HierarchicalClassifier {
+         ct.includes('Hard manufacturer mismatch')
+       )
+     );
+-    let validCandidates = viableCompleteCandidates.length > 0
++    // A car the AI named with evidence, whose record has no fingerprint yet, must not lose to rivals
++    // that have a fingerprint but nothing observed for them (Mustang vs Ford GT, NSX vs Integra).
++    const specificFor = (cand: CandidateComparison) => {
++      const id = cand.canonicalVehicleId || canonicalVehicleRegistry.lookupByTextOrAlias(cand.name, resolvedMake || undefined)?.vehicleId;
++      return fgResult.scoredCandidates.find((c) => c.vehicleId === id);
++    };
++    const evidencedUnfingerprinted = viableCompleteCandidates.some((c) => (specificFor(c)?.specificEvidenceCount ?? 0) > 0 || (c.supporting_evidence?.length ?? 0) > 0 && !specificFor(c))
++      ? []
++      : incompleteCandidates.filter((c) => {
++          const canon = canonicalVehicleRegistry.lookupByTextOrAlias(c.name, resolvedMake || undefined);
++          return Boolean(canon) &&
++            (!resolvedMake || normalizeBrandKey(canon!.make) === normalizeBrandKey(resolvedMake)) &&
++            c.score >= 0.70 && (c.supporting_evidence?.length ?? 0) >= 2 && c.contradictions.length === 0;
++        });
++    let validCandidates = evidencedUnfingerprinted.length > 0
++      ? [...evidencedUnfingerprinted, ...viableCompleteCandidates]
++      : viableCompleteCandidates.length > 0
+       ? viableCompleteCandidates
+       : (completeCandidates.length > 0 ? completeCandidates : incompleteCandidates);
+     const invalidCandidates = calibratedCandidates.filter((c) => c.invalid);
+@@ -949,6 +966,17 @@ export class HierarchicalClassifier {
+     // the system preserves honest uncertainty at model family/generation level rather than
+     // resolving by raw-provider bias or unshifting unregistered hypotheses.
+ 
++    // A readable "650S" or "675LT" on the car settles the P11 pair, which otherwise stays undecided.
++    const p11Badges = [...new Set((`${visual_evidence.badges || ''} ${visual_evidence.text || ''}`.toLowerCase().match(/\b(?:650s|675lt)\b/g) || []))];
++    const p11Badge = p11Badges.length === 1 ? p11Badges[0] : null;
++    const p11BadgeWinner = p11Badge ? validCandidates.find((c) => c.name.toLowerCase().includes(p11Badge)) : undefined;
++    if (p11BadgeWinner && /650s|675lt/i.test(validCandidates[0].name)) {
++      validCandidates = [p11BadgeWinner, ...validCandidates.filter((c) => c !== p11BadgeWinner)];
++      p11BadgeWinner.score = Math.max(0.85, p11BadgeWinner.score, Math.min(0.99, (validCandidates[1]?.score ?? 0) + 0.05));
++      const proof = `Readable ${p11Badge!.toUpperCase()} badge`;
++      p11BadgeWinner.supporting_evidence = [...(p11BadgeWinner.supporting_evidence || []), proof];
++    }
++
+     calibratedCandidates.length = 0;
+     calibratedCandidates.push(...validCandidates, ...completeCandidates.filter(c => !validCandidates.includes(c)), ...incompleteCandidates.filter(c => !validCandidates.includes(c)), ...invalidCandidates);
+ 
+@@ -965,7 +993,14 @@ export class HierarchicalClassifier {
+       ? (fgResult.scoredCandidates.some((c) => c.specificEvidenceCount > 0) || validCandidates.some((c) => (c.supporting_evidence?.length ?? 0) > 0 && c.score >= 0.70))
+       : validCandidates.some((c) => (c.supporting_evidence?.length ?? 0) > 0);
+ 
+-    const isTiedOrDeadlocked = validCandidates.length >= 2 && separation === 0;
++    // Scores stop at 0.99, so two cars can look tied when one has more model-specific evidence.
++    const netSpecific = (cand: CandidateComparison | null) => {
++      const fg = cand && specificFor(cand);
++      return fg ? fg.specificEvidenceCount - fg.contradictionCount : 0;
++    };
++    const cappedButSeparated = Boolean(topCandidate && secondCandidate && topCandidate.score >= 0.99 &&
++      netSpecific(topCandidate) > netSpecific(secondCandidate));
++    const isTiedOrDeadlocked = validCandidates.length >= 2 && separation === 0 && !cappedButSeparated;
+ 
+     const areTiedCandidatesSameFamily = isTiedOrDeadlocked && (() => {
+       const first = validCandidates[0];
+@@ -1037,6 +1072,7 @@ export class HierarchicalClassifier {
+     const isP11PairContest =
+       isP11Name(topCandidate?.name) &&
+       isP11Name(validCandidates[1]?.name) &&
++      !p11BadgeWinner &&
+       !p11SpecificCueRe.test(evidenceText);
+ 
+     if (allHaveSevereMismatch || (topHasSevereMismatch && (topCandidate?.score || 0) < 0.50)) {
+diff --git a/src/api/claude/catalogueMatch.ts b/src/api/claude/catalogueMatch.ts
+index 128f7da..068d58b 100644
+--- a/src/api/claude/catalogueMatch.ts
++++ b/src/api/claude/catalogueMatch.ts
+@@ -30,7 +30,7 @@ export function yearRange(years: unknown): [number, number] | null {
+  * whatever the car (a Kia Forte included). Their specs and years must not be shown or matched on.
+  */
+ export function hasPlaceholderSpecs(rec: Pick<CanonicalVehicleRecord, 'engine'>): boolean {
+-  return /^oem verified spec$/i.test(String(rec.engine ?? '').trim());
++  return /^(oem verified spec|not known)$/i.test(String(rec.engine ?? '').trim());
+ }
+ 
+ /** Words that do not make a different car (the registry's trim words for a model's normal version included). */
+diff --git a/scripts/test_fine_grained_regression.ts b/scripts/test_fine_grained_regression.ts
+index a847b48..b15a267 100644
+--- a/scripts/test_fine_grained_regression.ts
++++ b/scripts/test_fine_grained_regression.ts
+@@ -36,10 +36,12 @@ export interface BenchmarkRecord {
+   crossBrandError: boolean;
+ }
+ 
++let failedChecks = 0;
+ function assert(condition: boolean, message: string) {
+   if (!condition) {
++    failedChecks++; // keep going, so no failure hides behind the first one
+     console.error(`❌ ASSERTION FAILED: ${message}`);
+-    process.exit(1);
++    return;
+   }
+   console.log(`✅ PASS: ${message}`);
+ }
+@@ -331,6 +333,7 @@ async function runRegressionSuite() {
+       grille: 'P1-derived front bumper with integrated lower splitter',
+       roofline: 'Retractable two-piece hardtop with dual rear flying buttresses',
+       aero: 'Active rear airbrake wing',
++      badges: '650S', // without a readable badge the 650S and 675LT stay undecided, checked below
+       distinctive_details: [
+         'P1 style curved crescent LED headlights',
+         'Large side radiator intake scoops with carbon strakes behind dihedral doors',
+@@ -359,6 +362,12 @@ async function runRegressionSuite() {
+     assert(topName.includes('650S'), `McLaren 650S discriminated over 720S (Winner: ${topName})`);
+     assert(result.canonical_vehicle_id === 'mclaren-650s-spider', `Canonical ID is mclaren-650s-spider (Got: ${result.canonical_vehicle_id})`);
+ 
++    const noBadge = hierarchicalClassifier.classify({
++      visual_evidence: { ...evidence, badges: undefined }, viewpoint, raw_make: 'McLaren', raw_model: '720S',
++      raw_generation: 'P14', raw_variant: null, raw_candidates: rawCandidates.map(c => ({ ...c, supporting_evidence: [], contradictions: [] }))
++    });
++    assert(!noBadge.canonical_vehicle_id && noBadge.identification.generation === 'P11', `Without a badge the 650S / 675LT choice stays open (Got: ${noBadge.canonical_vehicle_id})`);
++
+     const mclaren720Cand = result.calibrated_candidates.find(c => c.name.includes('720S'));
+     assert((mclaren720Cand?.contradictions.length || 0) > 0, 'McLaren 720S received explicit architectural contradictions');
+ 
+@@ -1273,7 +1282,7 @@ async function runRegressionSuite() {
+   const rawCorrect = benchmarkRecords.filter(b => b.rawProviderCorrect).length;
+   const discCorrect = benchmarkRecords.filter(b => b.discriminatorCorrect).length;
+   const canonicalCorrect = benchmarkRecords.filter(b => b.finalCanonicalCorrect).length;
+-  const zeroCollapseCount = benchmarkRecords.filter(b => b.finalSpecificityLevel >= 2).length;
++  const zeroCollapseCount = benchmarkRecords.filter(b => b.finalSpecificityLevel >= Math.min(2, b.groundTruthSpecificityLevel)).length; // case 17 is rightly level 1
+   const crossBrandErrors = benchmarkRecords.filter(b => b.crossBrandError).length;
+   const meanDelta = (totalDelta / totalCases).toFixed(3);
+ 
+@@ -1293,6 +1302,11 @@ async function runRegressionSuite() {
+   assert(zeroCollapseCount === totalCases, `All ${totalCases} test cases must maintain zero specificity collapse`);
+   assert(crossBrandErrors === 0, 'Zero cross-brand errors permitted');
+ 
++  if (failedChecks > 0) {
++    console.error(`${failedChecks} checks failed`);
++    process.exit(1);
++  }
++
+   console.log('🎉 ALL 17 EXACT-MODEL RESOLUTION AND SPECIFICITY REGRESSIONS AUDITED AND RECONCILED CLEANLY!\n');
+ }
+ 
+diff --git a/scripts/test_m4_csl_collapse_prevention.ts b/scripts/test_m4_csl_collapse_prevention.ts
+index 2b5f5c0..62cb75c 100644
+--- a/scripts/test_m4_csl_collapse_prevention.ts
++++ b/scripts/test_m4_csl_collapse_prevention.ts
+@@ -546,6 +546,15 @@ const testCases: CollapseTestCase[] = [
+   }
+ ];
+ 
++// Test cars whose exact version is given: the answer must be that version, not only the family.
++const EXACT_MODEL: Record<string, string> = {
++  'Audi R8 V10 Performance': 'R8 V10 Performance',
++  'Bugatti Chiron Pur Sport': 'Chiron Pur Sport',
++  'Lamborghini Huracán LP 610-4': 'Huracán LP 610-4',
++  'McLaren 650S Spider': '650S Spider',
++  'Nissan Skyline GT-R (R34)': 'Skyline GT-R',
++};
++
+ let totalAssertions = 0;
+ let passedAssertions = 0;
+ let failedAssertions = 0;
+@@ -605,10 +614,11 @@ async function runM4CSLCollapsePreventionSuite() {
+       );
+     }
+ 
+-    if (tc.expectedModelFamily) {
++    const expectedModel = EXACT_MODEL[tc.name] ?? tc.expectedModelFamily;
++    if (expectedModel) {
+       check(
+-        classResult.identification.model_family === tc.expectedModelFamily,
+-        `Model must match expected ${tc.expectedModelFamily}`,
++        classResult.identification.model_family === expectedModel,
++        `Model must match expected ${expectedModel}`,
+         `Got model: ${classResult.identification.model_family}`
+       );
+     }

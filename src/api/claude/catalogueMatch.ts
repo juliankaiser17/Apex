@@ -30,7 +30,7 @@ export function yearRange(years: unknown): [number, number] | null {
  * whatever the car (a Kia Forte included). Their specs and years must not be shown or matched on.
  */
 export function hasPlaceholderSpecs(rec: Pick<CanonicalVehicleRecord, 'engine'>): boolean {
-  return /^oem verified spec$/i.test(String(rec.engine ?? '').trim());
+  return /^(oem verified spec|not known)$/i.test(String(rec.engine ?? '').trim());
 }
 
 /** Words that do not make a different car (the registry's trim words for a model's normal version included). */

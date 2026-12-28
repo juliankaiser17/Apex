@@ -2409,7 +2409,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
         ],
         incompatibleKeywords: [
           'hexagonal led', 'round bug eye', 'fried egg',
-          'y-shaped led', 'y-signature', 'dual y led', 'slanted full led headlights', 'sharp angular led drl',
+          'y-shaped led', 'y-shaped daytime', 'y-shaped drl', 'y-signature', 'dual y led','slanted full led headlights', 'sharp angular led drl',
           'triangles with a rounded edge', 'triangular headlights', 'triangular lamps', 'slanted triangular headlights',
           'triangular front lamps', 'lamps are shaped like triangles'
         ]
@@ -2502,7 +2502,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
       headlight_shape: {
         name: 'dual_y_shaped_led_drl',
         positiveKeywords: [
-          'y-shaped led', 'y-signature', 'dual y led', 'slanted full led headlights', 'sharp angular led drl',
+          'y-shaped led', 'y-shaped daytime', 'y-shaped drl', 'y-signature', 'dual y led','slanted full led headlights', 'sharp angular led drl',
           'triangles with a rounded edge', 'triangular headlights', 'triangular lamps', 'slanted triangular headlights',
           'triangular front lamps', 'lamps are shaped like triangles'
         ],
@@ -2579,7 +2579,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
       headlight_shape: {
         name: 'dual_y_shaped_led_drl',
         positiveKeywords: [
-          'y-shaped led', 'y-signature', 'dual y led', 'slanted full led headlights', 'sharp angular led drl',
+          'y-shaped led', 'y-shaped daytime', 'y-shaped drl', 'y-signature', 'dual y led','slanted full led headlights', 'sharp angular led drl',
           'triangles with a rounded edge', 'triangular headlights', 'triangular lamps', 'slanted triangular headlights',
           'triangular front lamps', 'lamps are shaped like triangles'
         ],
@@ -3607,6 +3607,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
       roofline_greenhouse: {
         name: 'flying_buttress_c_pillars_with_chimney',
         positiveKeywords: ['flying buttress', 'rear chimney', 'hot-vee exhaust chimney', 'mesh engine cover'],
+        familySharedKeywords: ['flying buttress'], // the 650S and 675LT Spiders have them too
         incompatibleKeywords: ['wraparound visor canopy', 'open targa']
       },
       rear_architecture_and_exhaust: {
@@ -3617,6 +3618,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
       door_architecture: {
         name: 'dihedral_doors',
         positiveKeywords: ['dihedral doors', 'butterfly opening doors'],
+        isGeneric: true, // every McLaren has them
         incompatibleKeywords: ['conventional doors']
       },
       proportions: {
@@ -4278,6 +4280,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
       front_intake_grille: {
         name: 'signature_bugatti_horseshoe_grille',
         positiveKeywords: ['horseshoe grille', 'central bugatti horseshoe', 'arch shaped front grille', 'bugatti macaron logo'],
+        familySharedKeywords: ['horseshoe grille', 'central bugatti horseshoe', 'arch shaped front grille', 'bugatti macaron logo'], // every Bugatti
         incompatibleKeywords: ['kidney grille', 'singleframe', 'panamericana']
       },
       fender_architecture: {
@@ -4288,6 +4291,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
       side_intake_type: {
         name: 'signature_sweeping_c_line',
         positiveKeywords: ['c-line', 'bugatti c-line', 'sweeping c-shape side contour', 'horseshoe side contour'],
+        familySharedKeywords: ['c-line', 'bugatti c-line', 'sweeping c-shape side contour', 'horseshoe side contour'], // every Chiron
         incompatibleKeywords: ['straight waistline without c-line']
       },
       rear_architecture_and_exhaust: {
@@ -4828,7 +4832,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
     traits: {
       wing_and_spoiler_architecture: {
         name: 'massive_fixed_carbon_rear_wing_1_9_metre',
-        positiveKeywords: ['fixed 1.9-metre rear wing', 'massive fixed carbon rear wing', 'inward-angled rear wing pylons', 'fixed rear wing with bugatti lettering'],
+        positiveKeywords: ['fixed 1.9-metre rear wing', 'fixed 1.9m', 'pur sport rear wing','massive fixed carbon rear wing', 'inward-angled rear wing pylons', 'fixed rear wing with bugatti lettering'],
         incompatibleKeywords: ['active pop-up spoiler', 'no rear wing', 'twin stabilizer fins']
       },
       front_intake_grille: {
@@ -4864,6 +4868,7 @@ export const MORPHOLOGICAL_FINGERPRINTS: ModelMorphologicalFingerprint[] = [
       front_intake_grille: {
         name: 'signature_bugatti_horseshoe_grille',
         positiveKeywords: ['horseshoe grille', 'bugatti macaron emblem', 'quad led headlights'],
+        familySharedKeywords: ['horseshoe grille', 'bugatti macaron emblem', 'quad led headlights'], // every Chiron
         incompatibleKeywords: ['singleframe', 'double kidney']
       }
     }

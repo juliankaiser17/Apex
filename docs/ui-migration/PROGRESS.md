@@ -10,6 +10,7 @@
 | Pages inside Profile, chat menu, report window (D69) | **Built** (2026-12-28), local commit only. Screens: visual-diff/street-home/profile-pages-light.jpg and -dark.jpg. Checks: test-street-screens 13/13, test-home-street 20/20, tsc, lint, build, check:protected 791/791 OK; scanner 12/15 = baseline; ui e2e in 4 parts: 5 expectations updated to the approved look, only the old "looks (D62): flag off" fails |
 | Share sheet and new post screen (D70) | **Built** (2026-12-29), local commit only. Screens: visual-diff/street-home/share-post-light.jpg and -dark.jpg. Checks: test-street-screens 14/14, test-home-street 20/20, feed, scans, rank, onboarding, tsc, lint, build, check:protected 791/791 OK; scanner 12/15 = baseline; ui e2e in 4 parts: 2 page-load timeouts passed on rerun, only the old "looks (D62): flag off" fails |
 | Cut-out cars | Not started, waiting for the owner |
+| The 3 old scanner test failures | Fixed 2026-12-29 (window 13; guard opened by the owner; `--no-verify` and re-protect on the owner's OK): scanner tests 15/15. Next: the owner runs `npm run build:api` |
 
 ## Plain light redesign (D49, branch `ui/redesign-light` from `2b6a687`; plan `redesign/PLAN.md`)
 | Phase | What | Status |

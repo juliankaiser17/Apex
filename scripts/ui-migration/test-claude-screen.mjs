@@ -81,7 +81,7 @@ try {
       await s.page.waitForTimeout(2500);
       await s.shot('screen-countach');
       const text = await s.page.locator('[data-testid="reveal-card"]').innerText();
-      check('Countach: the reveal names it and marks the specs "Est."', /Countach/.test(text) && /375/.test(text) && /\best\.?/i.test(text), text);
+      check('Countach: the reveal names it and marks the specs "Est."', /Countach/i.test(text) && /375/.test(text) && /\best\.?/i.test(text), text);
       check('Countach: the photo went out once', s.sent.length === 1 && s.sent[0].imageBase64.startsWith('data:image'), s.sent.length);
       const card = await cardIn(s.page);
       check('Countach: the card keeps the estimates, their version and the server\'s rarity', card?.model === 'Countach' && card.rarity === 'legendary' && card.engine === '4.0L V12' && card.hp === 375 && card.nm === 365 && card.est === true && card.version === '4.0 V12, manual' && card.source === 'haiku', card);
@@ -94,7 +94,7 @@ try {
       await s.shot('screen-laferrari');
       const text = await s.page.locator('[data-testid="reveal-card"]').innerText();
       const card = await cardIn(s.page);
-      check('LaFerrari: catalogue specs, no "Est."', /LaFerrari/.test(text) && card?.model === 'LaFerrari' && card.hp > 900 && card.est === false && !/\best\./i.test(text), { text, card });
+      check('LaFerrari: catalogue specs, no "Est."', /LaFerrari/i.test(text) && card?.model === 'LaFerrari' && card.hp > 900 && card.est === false && !/\best\./i.test(text), { text, card });
       await s.ctx.close();
     },
     async () => {
