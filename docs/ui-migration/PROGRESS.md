@@ -1683,3 +1683,4 @@ Started by the release session for the owner. Nothing pushed, merged, applied or
   longer runs there; make only or unsure asks for another photo, a failure is 503 "try again later". Counted in `carnet_usage`; its
   outside answers are saved in `claude_answers` with confidence `medium`. Before switching on: Cloudflare in the privacy policy.
 - **Haiku put back to low effort, 3000 tokens, 10 s (2026-12-28, owner: "Put it back to low"):** medium stays only as the `--medium` option of `test-haiku.mjs`.
+- **Privacy policy 2.1 (2026-12-28, owner: "Add it to the page"):** `public/privacy.html` names Anthropic, Cloudflare and Gemini separately, and the 180-day saved answers (draft P11, replaces P8). Not reviewed by a lawyer. Not live until the owner pushes and promotes. Players still need the in-app notice that §9 promises.

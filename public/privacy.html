@@ -32,7 +32,7 @@
 <header>
   <div class="badge">Apex</div>
   <h1>Privacy Policy</h1>
-  <p class="meta">Effective 26 November 2026 · Version 2.0</p>
+  <p class="meta">Effective 28 December 2026 · Version 2.1</p>
 </header>
 
 <section>
@@ -50,7 +50,8 @@
   </ul>
   <h3>When you scan a car</h3>
   <ul>
-    <li>The photo, which is sent to our AI provider to identify the car (section 4).</li>
+    <li>The photo, which is sent to an AI provider to identify the car (section 4).</li>
+    <li>The AI's answer. For some cars we keep the answer with a digital fingerprint of the photo, without your name, account or location, for 180 days.</li>
     <li>The card: make, model, rarity, time of the scan and the photo, stored with your account.</li>
     <li>Where you scanned it, if you allow location (section 3 explains who can see it).</li>
     <li>How many scans you made today, to apply the daily scan limit (10 a day, 30 with Apex Pro).</li>
@@ -93,13 +94,16 @@
     <tr><th>Service</th><th>What for</th><th>What they receive</th></tr>
     <tr><td>Supabase</td><td>Database, sign-in, file storage, chat</td><td>What is stored in your account</td></tr>
     <tr><td>Vercel</td><td>Our server functions and web pages</td><td>Requests to them, including scan photos and your IP address</td></tr>
-    <tr><td>AI provider (Google Gemini or Cloudflare Workers AI)</td><td>Identifying the car in a scan photo</td><td>The scan photo</td></tr>
+    <tr><td>Anthropic (Claude)</td><td>Identifying the car in a scan photo, checking that it is a real car, and estimating a car's specs</td><td>The scan photo. For specs: only the car's name and years</td></tr>
+    <tr><td>Cloudflare (Workers AI)</td><td>Identifying the car in a scan photo, mainly where Claude is not available, such as Hong Kong and Macau, or as a backup</td><td>The scan photo</td></tr>
+    <tr><td>Google (Gemini)</td><td>Identifying the car in a scan photo, as a backup</td><td>The scan photo</td></tr>
     <tr><td>Google</td><td>Google Sign-In, Google Play distribution and payments</td><td>As described in Google's own terms</td></tr>
     <tr><td>RevenueCat</td><td>Managing Apex Pro subscriptions</td><td>Your account ID and purchase events</td></tr>
     <tr><td>OpenStreetMap / Nominatim, BigDataCloud</td><td>Place names and map images</td><td>Your phone's position or the map area you view, and your IP address</td></tr>
     <tr><td>Google Fonts</td><td>Some of the app's typefaces</td><td>Your IP address</td></tr>
   </table>
-  <p style="margin-top:10px">We send scan photos to the AI provider only to identify the car. Whether a provider may use data sent through its service to improve that service is set by its own terms for the plan we use. We do not sell your personal data, and we do not share it with advertisers.</p>
+  <p style="margin-top:10px">When you scan a car, our server sends the photo to an AI provider to identify the car. Which provider we use depends on the country you scan from, which we work out from your IP address, and on whether the first one answers. We do not send your name, e-mail address, username or account ID with the photo. The photo itself can show whatever is in the picture, such as people, number plates or a street, so please frame the car.</p>
+  <p style="margin-top:10px">Anthropic's terms for the service we use say it may not train its models on this data, and that photos and answers are normally deleted within 30 days. It may keep them longer where the law requires it or to enforce its usage policy. Cloudflare says it does not use the photos to train AI models and does not keep them after answering, except where it must for legal or security reasons. Other providers handle photos under their own terms. We do not sell your personal data, and we do not share it with advertisers.</p>
 </section>
 
 <section>

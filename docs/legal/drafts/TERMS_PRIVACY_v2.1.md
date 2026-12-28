@@ -58,6 +58,25 @@
 
 - **Note for P5 and T1:** they say nothing in the app checks age. Sign-up now asks for an age and refuses under 13 (`src/features/onboarding/ageVerification.ts`). It is a typed number, not proof of age, and the age is saved with the sign-in account: add "your age" to §2 "Your account".
 
+**P11. §2 and §4: Anthropic and Cloudflare together** [Gemma 4 for places where Claude is not offered; drafted 2026-12-28. Use this **instead of** P8. Publish before `GEMMA_SCAN_ENABLED=true`; the Anthropic part is overdue, because Haiku is already on]
+- §4 table: replace the row "AI provider (Google Gemini or Cloudflare Workers AI)" with these three:
+  - `Anthropic (Claude) | Identifying the car in a scan photo, checking that it is a real car, and estimating a car's specs | The scan photo. For specs: only the car's name and years`
+  - `Cloudflare (Workers AI) | Identifying the car in a scan photo, mainly where Claude is not available, such as Hong Kong and Macau, or as a backup | The scan photo`
+  - `Google (Gemini) | Identifying the car in a scan photo, as a backup | The scan photo` (leave out if Gemini is off in Vercel)
+- §4: replace the paragraph under the table with:
+
+> "When you scan a car, our server sends the photo to an AI provider to identify the car. Which provider we use depends on the country you scan from, which we work out from your IP address, and on whether the first one answers. We do not send your name, e-mail address, username or account ID with the photo. The photo itself can show whatever is in the picture, such as people, number plates or a street, so please frame the car."
+
+> "Anthropic's terms for the service we use say it may not train its models on this data, and that photos and answers are normally deleted within 30 days. It may keep them longer where the law requires it or to enforce its usage policy. Cloudflare says it does not use the photos to train AI models and does not keep them after answering, except where it must for legal or security reasons. Other providers handle photos under their own terms. We do not sell your personal data, and we do not share it with advertisers."
+
+- §2 "When you scan a car", new item:
+
+> "The AI's answer. For some cars we keep the answer with a digital fingerprint of the photo, without your name, account or location, for 180 days."
+
+- Header: change the date and make it Version 2.1. §9 of the policy promises to tell players in the app when a change matters.
+- Sources: P8's, plus Cloudflare "Data usage" for Workers AI (page dated 2026-10-16, read 2026-12-28).
+- **LAWYER:** photos sent outside the player's country, for Hong Kong and Macau too (the policy's §8 names Hong Kong's law, not Macau's). UNVERIFIED.
+
 **Blocker to settle before Haiku is switched on: Hong Kong.** Anthropic's Supported Regions Policy (effective 2026-11-12) does not list Hong Kong or mainland China. India and the UK are listed. It covers people using the service while in an unsupported region, and companies incorporated, headquartered or majority-owned there. So the planned Hong Kong launch and Hong Kong company both conflict with using Claude. The code has no country check today.
 
 ## Terms of Use (`public/terms.html`)
