@@ -1,6 +1,6 @@
 /**
- * Share sheet (work queue item 8; fix brief F09; source_dc/Feed.dc.html "Share" sheet): title "Share" (Barlow
- * Condensed 22 px), then 56 px rows with a hairline above and a chevron: Send to a friend, Copy link, More…
+ * Share sheet (work queue item 8; fix brief F09; source_dc/Feed.dc.html "Share" sheet): title "Share" (condensed,
+ * street look, D70), then rows with a hairline above and a chevron: Send to a friend, Copy link, More…
  * ("Share to story" waits for item 9, owner decision). Opened by the Feed's Share button behind NEW_UI (SocialScreen
  * hosts it; it stays mounted after the first use so its toasts outlive the sheet). DECISIONS D17.
  */
@@ -68,7 +68,7 @@ export default function ShareSheet({ post, open, onClose }: ShareSheetProps) {
     };
   }, [view, signedIn, meId]);
 
-  if (!post) return <UiRoot className="sh-root"><ToastHost /></UiRoot>;
+  if (!post) return <UiRoot className="sh-root street"><ToastHost /></UiRoot>;
   const link = postLink(post.id);
   const shareable = hasLink && allowed !== false;
 
@@ -97,7 +97,7 @@ export default function ShareSheet({ post, open, onClose }: ShareSheetProps) {
   };
 
   return (
-    <UiRoot className="sh-root">
+    <UiRoot className="sh-root street">
       <ToastHost />
       <Sheet open={open} onClose={onClose} labelledBy="sh-title">
         <div data-testid="share-sheet" data-view={view} data-allowed={allowed === null ? 'loading' : String(allowed)}>

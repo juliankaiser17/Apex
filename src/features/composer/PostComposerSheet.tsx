@@ -6,17 +6,18 @@
  * Save draft / Post. Opened from the Feed's Upload and "+" (SocialScreen, behind NEW_UI); it stays mounted after the
  * first open. Data: composerData.ts; DECISIONS D16. Nothing is decoded before the user picks media.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, Reorder } from 'framer-motion';
 import { isValidUuid } from '../../lib/supabase';
 import { useApexStore } from '../../store/useApexStore';
 import type { CarCard } from '../../types/apex';
-import { Button, Modal, Segmented, Sheet, ToastHost, Toggle, UiRoot, toast, tokens } from '../../ui';
+import { Button, Modal, Segmented, Sheet, ToastHost, Toggle, UiRoot, toast } from '../../ui';
 import { isComposerExtrasEnabled } from '../../ui/flags';
 import { pushLayer } from '../../ui/overlayStack';
 import { useFocusTrap } from '../../ui/useFocusTrap';
 import { CARD_PHOTO } from '../home/feedKinds';
+import { tierVars } from '../home/tierLook';
 import { UnsupportedPhotoError, type BlurRect } from '../media/prepareImage';
 import BlurEditor from './BlurEditor';
 import { ensureTermsAccepted } from '../legal/termsGate';
@@ -395,7 +396,7 @@ export default function PostComposerSheet({ open, onClose, initial }: PostCompos
   );
 
   return createPortal(
-    <UiRoot className="cp-root">
+    <UiRoot className="cp-root street">
       <ToastHost />
       <AnimatePresence>
         {open && (
@@ -537,12 +538,12 @@ export default function PostComposerSheet({ open, onClose, initial }: PostCompos
                 <button type="button" className="cp-car ui-press" data-testid="cp-car" onClick={() => setPickerOpen(true)}>
                   {car && !notInGarage ? (
                     <>
-                      <span className="cp-mini" style={{ '--tier': tokens.rarity[tierOf(car)] } as CSSProperties} aria-hidden="true">
+                      <span className="cp-mini" style={tierVars(tierOf(car))} aria-hidden="true">
                         {car.imageUrl ? <img src={car.imageUrl} alt="" loading="lazy" decoding="async" /> : null}
                       </span>
                       <span className="cp-car-t">
                         <span className="cp-car-h">{[car.make, car.model].filter(Boolean).join(' ')}</span>
-                        <span className="cp-tier" style={{ '--tier': tokens.rarity[tierOf(car)] } as CSSProperties}>{tierName}</span>
+                        <span className="cp-tier" style={tierVars(tierOf(car))}>{tierName}</span>
                       </span>
                       <span className="cp-change">{t.change}</span>
                     </>
@@ -679,7 +680,7 @@ export default function PostComposerSheet({ open, onClose, initial }: PostCompos
                   setPickerOpen(false);
                 }}
               >
-                <span className="cp-mini" style={{ '--tier': tokens.rarity[tr] } as CSSProperties} aria-hidden="true">
+                <span className="cp-mini" style={tierVars(tr)} aria-hidden="true">
                   {c.imageUrl ? <img src={c.imageUrl} alt="" loading="lazy" decoding="async" /> : null}
                 </span>
                 <span className="cp-car-t">

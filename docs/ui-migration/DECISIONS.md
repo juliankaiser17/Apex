@@ -1119,6 +1119,13 @@ and fix it."
 - **Fixed on the way:** the badges medal filter did nothing until another filter changed; Android back on the badges and
   "Photo, name and bio" windows now closes the window first; reporting a comment gave a duplicate-key error.
 
+### D70 Street look on the share sheet and the new post screen (owner, 2026-12-28: "Build both"; branch `ui/street-home` from 260a415)
+- **Same format, new look** (D68's rule): the share sheet with its friend list, and the composer with its car picker, blur
+  editor and "Discard this post?" window. Order, wording, controls and data are unchanged.
+- The tagged car is shown as a small card in its rarity's shape and metal frame (`tierVars`), like the Garage.
+- The blur editor stays dark in both themes. Its title now clears the status bar and the photo no longer covers the count.
+- **Still plain (D49):** the map, the live camera view and onboarding.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

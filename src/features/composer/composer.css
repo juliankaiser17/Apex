@@ -566,3 +566,93 @@
 .apex-ui .cp-blur-foot .cp-sub {
   flex: 1 0 100%;
 }
+
+/*
+ * The street look (DECISIONS D70). Root: .cp-root.street (ui/street.css sets the colours). Same layout, order and
+ * controls as above; only colours, type, borders and touch sizes change.
+ */
+.cp-root.street .cp-scrim { background: rgba(7, 8, 10, 0.6); }
+.cp-root.street .cp-sheet { font: 500 16px/1.35 var(--sk-text); }
+.cp-root.street .cp-top { border-bottom: 2px solid var(--hairline); }
+.cp-root.street .cp-icon { border-radius: 50%; }
+.cp-root.street .cp-icon svg { width: 26px; height: 26px; stroke-width: 2.4; }
+.cp-root.street .cp-h { font: 800 32px/1 var(--sk-word); letter-spacing: -0.01em; }
+.cp-root.street .cp-pill { height: 40px; padding: 0 20px; border-radius: 99px; font: 700 16px var(--sk-text); letter-spacing: 0; }
+.cp-root.street .cp-pill::before { inset: -2px 0; }
+.cp-root.street .cp-body { padding-top: 16px; scrollbar-width: none; }
+.cp-root.street .cp-body::-webkit-scrollbar { display: none; }
+.cp-root.street .cp-cap { font: 800 24px/1 var(--sk-word); letter-spacing: 0; color: var(--text); }
+.cp-root.street .cp-notice { font-size: 15px; font-weight: 600; color: var(--text); }
+.cp-root.street .cp-help { font-size: 15px; color: var(--text); }
+.cp-root.street .cp-err { font-size: 15px; font-weight: 700; }
+
+/* photos */
+.cp-root.street .cp-tile,
+.cp-root.street .cp-add { width: 112px; height: 112px; border-radius: 20px; }
+.cp-root.street .cp-tile { border: 0; }
+.cp-root.street .cp-tile[data-selected] { border: 3px solid var(--accent); }
+.cp-root.street .cp-x { width: 28px; height: 28px; background: #07080a; color: #ffffff; }
+.cp-root.street .cp-x::before { inset: -6px -6px -10px -10px; }
+.cp-root.street .cp-bar { left: 12px; right: 12px; bottom: 12px; height: 6px; border-radius: 99px; background: rgba(7, 8, 10, 0.6); }
+.cp-root.street .cp-bar i { height: 6px; border-radius: 99px; background: #ffd23f; }
+.cp-root.street .cp-failed { background: rgba(7, 8, 10, 0.72); color: #ffffff; font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.cp-root.street .cp-add { border: 2.5px dashed var(--outline-border); color: var(--text); }
+.cp-root.street .cp-add svg { width: 28px; height: 28px; stroke-width: 2.4; }
+.cp-root.street .cp-add span { font-size: 15px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.cp-root.street .cp-chip { height: 40px; padding: 0 16px; border: 2px solid var(--chip-border); border-radius: 99px; color: var(--text); font: 700 15px var(--sk-text); letter-spacing: 0; text-transform: none; }
+.cp-root.street .cp-chip::before { inset: -4px 0; }
+.cp-root.street .cp-chip[aria-checked='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.cp-root.street .cp-chip:disabled { opacity: 0.5; }
+
+/* caption: both layers keep the same type, or the caret drifts from the text */
+.cp-root.street .cp-text { border: 2px solid var(--outline-border); border-radius: 20px; background: var(--surface); }
+.cp-root.street .cp-text:focus-within { border-color: var(--accent); }
+.cp-root.street .cp-hl,
+.cp-root.street .cp-text textarea { padding: 14px 16px; font: 500 17px/1.45 var(--sk-text); }
+.cp-root.street .cp-text textarea:focus-visible { outline: none; }
+.cp-root.street .cp-acc { color: var(--text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.cp-root.street .cp-count { font-size: 14px; font-weight: 600; color: var(--text); }
+.cp-root.street .cp-count--bad { color: var(--danger); }
+
+/* the car: its card in its rarity's own shape */
+.cp-root.street .cp-car { min-height: 84px; padding: 12px 16px; border: 0; border-radius: 24px; background: var(--surface); }
+.cp-root.street .cp-mini { width: 46px; height: 64px; padding: 3px; border: 0; border-radius: 0; background: var(--frame); box-shadow: none; clip-path: var(--shape); }
+.cp-root.street .cp-mini img { height: 100%; clip-path: var(--shape); }
+.cp-root.street .cp-car-h { font: 800 25px/1 var(--sk-word); letter-spacing: 0; overflow-wrap: anywhere; }
+.cp-root.street .cp-tier { padding: 4px 11px 5px; border: 0; border-radius: 99px; background: var(--tier); color: #07080a; font-size: 14px; font-weight: 700; line-height: 1.15; letter-spacing: 0; text-transform: none; }
+.cp-root.street .cp-change { font-size: 15px; font-weight: 700; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.cp-root.street .cp-sub { font-size: 14px; color: var(--text-muted); }
+
+/* options */
+.cp-root.street .cp-row { align-items: center; padding: 14px 0; border-top: 2px solid var(--hairline); font-size: 17px; font-weight: 700; }
+.cp-root.street .cp-row--col { align-items: stretch; }
+.cp-root.street .cp-row .cp-sub { font-weight: 500; }
+.cp-root.street .cp-input { height: 50px; padding: 0 16px; border: 2px solid var(--outline-border); border-radius: 99px; background: var(--surface); font: 500 15px var(--sk-text); }
+
+/* car picker and discard window */
+.cp-root.street .ui-sheet { padding: 10px 20px calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: 32px 32px 0 0; background: var(--bg); }
+.cp-root.street .ui-sheet-handle { width: 40px; height: 5px; margin: 0 auto 14px; border-radius: 99px; background: var(--text); }
+.cp-root.street .cp-pick .cp-cap { font-size: 36px; }
+.cp-root.street .cp-pick-row { min-height: 84px; padding: 10px 0; border-top: 2px solid var(--hairline); font: 700 18px/1.2 var(--sk-text); }
+.cp-root.street .cp-pick-row .cp-car-t > span { overflow-wrap: anywhere; }
+.cp-root.street .cp-pick-row .cp-sub { margin: 0; font-weight: 500; }
+.cp-root.street .cp-pick-row[aria-pressed='true'] { color: var(--text); }
+.cp-root.street .cp-pick-row[aria-pressed='true'] .cp-car-t > span:first-child { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.cp-root.street .ui-modal { padding: 24px 20px 20px; border: 0; border-radius: 32px; background: var(--bg); }
+:root[data-theme='dark'] .cp-root.street .ui-modal { border: 2px solid var(--hairline); }
+.cp-root.street .cp-confirm .cp-h { font-size: 34px; }
+.cp-root.street .cp-confirm .cp-sub { font-size: 16px; color: var(--text); }
+
+/* blur plates and faces: always dark, the photo is the work */
+.cp-root.street .cp-blur { padding-top: calc(max(env(safe-area-inset-top, 0px), 36px) + 12px); background: #07080a; color: #ffffff; font: 500 16px/1.35 var(--sk-text); --text: #ffffff; --text-muted: #d2d0cb; --outline-border: #ffffff; --accent: #ffd23f; --on-accent: #07080a; }
+.cp-root.street .cp-blur-top strong { font: 800 32px/1 var(--sk-word); text-transform: uppercase; }
+.cp-root.street .cp-blur .cp-sub { font-size: 15px; }
+.cp-root.street .cp-blur-rect { border-width: 3px; border-radius: 10px; }
+.cp-root.street .cp-blur-x { top: -16px; right: -16px; width: 32px; height: 32px; font-size: 20px; line-height: 32px; }
+.cp-root.street .cp-blur-box img { max-height: calc(100vh - 330px); }
+/* no photo yet: the empty list must not push the Add tile aside */
+.cp-root.street .cp-reorder:empty { display: none; }
+.cp-root.street .cp-input { padding: 0 14px; }
+.cp-root.street .cp-input::placeholder { letter-spacing: -0.015em; text-overflow: ellipsis; }
+/* a sheet or window takes focus when it opens; the ring belongs to its controls */
+.cp-root.street :is(.cp-sheet, .ui-sheet, .ui-modal):focus-visible { outline: none; }

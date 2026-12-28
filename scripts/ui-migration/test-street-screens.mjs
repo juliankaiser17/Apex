@@ -376,6 +376,38 @@ test('post (D69): a picture stays a picture, a card shows its whole caption, lon
 }, { viewport: { width: 375, height: 812 } });
 
 // ── screenshots ──
+test('share sheet and new post (D70): street look day and night, nothing too wide, caption layers line up', async ({ page }) => {
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'light') await boot(page, { theme });
+    else await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    const ground = theme === 'light' ? 'rgb(242, 197, 92)' : 'rgb(19, 21, 31)';
+    const bg = sel => page.locator(sel).evaluate(e => getComputedStyle(e).backgroundColor);
+    await page.evaluate(async () => (await import('/src/features/share/shareBridge.ts')).requestPostShare({ id: '00000000-0000-4000-8000-0000000000dd', user: { id: 'u2', username: 'latebraker' }, caption: '', cards: [], likes: 0, comments: [], createdAt: '2026-12-01T00:00:00Z' }));
+    await page.waitForSelector(T('share-sheet'), { timeout: 15000 });
+    assert((await bg('.sh-root .ui-sheet')) === ground, `${theme}: share sheet colour`);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(T('share-sheet'), { state: 'detached' });
+    await page.locator(T('feed-share-spot')).click();
+    await page.waitForSelector(T('composer'), { timeout: 15000 });
+    await sleep(400);
+    assert((await bg('.cp-sheet')) === ground, `${theme}: new post colour`);
+    const r = await page.evaluate(() => {
+      const box = s => document.querySelector(s).getBoundingClientRect();
+      const type = s => { const c = getComputedStyle(document.querySelector(s)); return [c.fontFamily, c.fontSize, c.lineHeight, c.paddingLeft, c.letterSpacing].join('|'); };
+      return {
+        wide: [...document.querySelectorAll('.cp-sheet *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.cp-media')).length,
+        add: box('.cp-add').left - box('.cp-body').left,
+        caret: type('.cp-hl') === type('.cp-text textarea'),
+      };
+    });
+    assert(r.wide === 0, `${theme}: ${r.wide} parts are wider than the screen`);
+    assert(Math.round(r.add) === 20, `${theme}: the empty Add tile starts at ${r.add}`);
+    assert(r.caret, `${theme}: the caption's two layers use different type`);
+    await page.locator(T('cp-close')).click();
+    await page.waitForSelector(T('composer'), { state: 'detached' });
+  }
+});
+
 async function shots(dir) {
   fs.mkdirSync(dir, { recursive: true });
   const one = async (width, theme) => {
