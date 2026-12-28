@@ -14,6 +14,9 @@ const check = (name, ok, detail = '') => {
 const U = '00000000-0000-4000-8000-0000000000aa';
 const OTHER = '00000000-0000-4000-8000-0000000000bb';
 
+// A PromiseLike with only then(), the shape of supabase-js's PostgrestBuilder.
+const thenOnly = run => ({ then: (ok, bad) => run().then(ok, bad) });
+
 function world(o = {}) {
   const files = new Set([
     `${U}/1700_0.jpg`, `${U}/1700_0_thumb.jpg`, `${U}/avatar_1.jpg`, `${U}/old/nested/a.mp4`, `${U}/old/b.jpg`,
@@ -54,14 +57,15 @@ function world(o = {}) {
   };
   const userClient = {
     auth: { getUser: async () => (o.badToken ? { data: { user: null }, error: { message: 'jwt' } } : { data: { user: { id: o.uid ?? U } }, error: null }) },
-    rpc: async name => {
+    // Like supabase-js: rpc() returns a builder with only .then() (no .catch/.finally); the request runs on await.
+    rpc: name => thenOnly(async () => {
       log.rpc++;
       if (name !== 'delete_user_account') return { error: { message: 'wrong rpc' } };
       if (o.rpcError) return { error: { message: 'boom' } };
       profile = false;
       if (!o.rpcLeavesAuth) authUser = false;
       return { data: null, error: null };
-    },
+    }),
   };
   const adminClient = {
     storage,

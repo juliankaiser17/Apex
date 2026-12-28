@@ -117,7 +117,14 @@ async function handler(req, res, makeDeps) {
   }
 
   // 2. the data and the sign-in account, through the database function, with the user's own session
-  var rpc = await deps.userClient.rpc("delete_user_account").catch(function () { return { error: true }; });
+  // supabase-js's rpc() returns a query builder that has .then() but no .catch(), so a .catch() here threw a
+  // TypeError before the request was ever sent, and every deletion failed with a 500. Await it inside try instead.
+  var rpc;
+  try {
+    rpc = await deps.userClient.rpc("delete_user_account");
+  } catch {
+    rpc = { error: true };
+  }
   if (rpc && rpc.error) {
     console.error("[account/delete] data step failed");
     return res.status(500).json({ error: FAILED, code: "DATA_FAILED" });
