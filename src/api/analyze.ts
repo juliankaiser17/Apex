@@ -21,6 +21,7 @@ import { tryCarnet, carnetScanResult, mergeMultiVariant, mergeOutside, withSourc
 import { monitorIntegrity } from './integrity/playIntegrityMonitor';
 import { claudeConfig } from './claude/claudeConfig';
 import { tryClaude } from './claude/claudePath';
+import { gemmaConfig, tryGemma } from './gemma/gemmaPath';
 
 export const config = {
   api: {
@@ -814,6 +815,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (status === 200) scanResultImageCache.set(versionedCacheKey, { responsePayload: body, timestamp: Date.now() });
     await integrityP;
     return res.status(status).json(body);
+  }
+
+  // Gemma 4 (GEMMA_SCAN_ENABLED, default off) answers where Claude is not offered. Switched on, it always sends a response.
+  if (haiku.reason === 'region') {
+    const gemma = await tryGemma({ cfg: gemmaConfig(), bytes: imageBytes, imageSha256, db: supabase, format: formatScanResponse });
+    if (gemma.path !== 'off') console.log('[api/analyze] gemma', { path: gemma.path, reason: gemma.reason, ms: gemma.ms });
+    if (gemma.response) {
+      const { status, body } = gemma.response;
+      if (status === 200) scanResultImageCache.set(versionedCacheKey, { responsePayload: body, timestamp: Date.now() });
+      await integrityP;
+      return res.status(status).json(body);
+    }
   }
 
   try {

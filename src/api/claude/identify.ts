@@ -67,17 +67,19 @@ export async function identifyCar(o: { db: Rpc | null; cfg: ClaudeConfig; bytes:
     ],
   });
   if (!r.ok) return r;
-  const v = r.value;
-  if (typeof v?.is_car !== 'boolean' || !PHOTO_TYPES.includes(v.photo_type) || !['high', 'medium', 'low'].includes(v.confidence)) return { ok: false, code: 'bad_json' };
+  const value = readCar(r.value);
+  return value ? { ok: true, value } : { ok: false, code: 'bad_json' };
+}
+
+/** The model's answer, checked and tidied. Null when it is not usable. */
+export function readCar(v: any): CarAnswer | null {
+  if (typeof v?.is_car !== 'boolean' || !PHOTO_TYPES.includes(v.photo_type) || !['high', 'medium', 'low'].includes(v.confidence)) return null;
   const make = clean(v.make, 60);
   let model = clean(v.model, 60);
   if (make && model.toLowerCase().startsWith(`${make.toLowerCase()} `)) model = model.slice(make.length + 1);
   const named = (s: string) => (/^(unknown|uncertain|n\/a|none|other)\b/i.test(s) ? '' : s);
   return {
-    ok: true,
-    value: {
-      is_car: v.is_car, photo_type: v.photo_type, make: named(make), model: named(model), generation: named(clean(v.generation, 60)),
-      years: clean(v.years, 20), color: named(clean(v.color, 30)), confidence: v.confidence,
-    },
+    is_car: v.is_car, photo_type: v.photo_type, make: named(make), model: named(model), generation: named(clean(v.generation, 60)),
+    years: clean(v.years, 20), color: named(clean(v.color, 30)), confidence: v.confidence,
   };
 }

@@ -9,7 +9,7 @@ export type SlotResult = { ok: true; waitMs: number } | { ok: false; reason: 'qu
 
 type Rpc = { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: any; error: any }> };
 
-export async function takeSlot(db: Rpc | null, cfg: CarnetConfig): Promise<SlotResult> {
+export async function takeSlot(db: Rpc | null, cfg: Pick<CarnetConfig, 'dailyLimit' | 'resetUtcHour' | 'maxWaitMs' | 'spacingMs'>): Promise<SlotResult> {
   if (!db) return { ok: false, reason: 'budget_unavailable' };
   try {
     const { data, error } = await db.rpc('carnet_take_slot', {

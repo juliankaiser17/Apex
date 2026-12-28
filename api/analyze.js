@@ -41690,24 +41690,24 @@ async function identifyCar(o) {
     ]
   });
   if (!r.ok) return r;
-  const v = r.value;
-  if (typeof v?.is_car !== "boolean" || !PHOTO_TYPES.includes(v.photo_type) || !["high", "medium", "low"].includes(v.confidence)) return { ok: false, code: "bad_json" };
+  const value = readCar(r.value);
+  return value ? { ok: true, value } : { ok: false, code: "bad_json" };
+}
+function readCar(v) {
+  if (typeof v?.is_car !== "boolean" || !PHOTO_TYPES.includes(v.photo_type) || !["high", "medium", "low"].includes(v.confidence)) return null;
   const make = clean(v.make, 60);
   let model = clean(v.model, 60);
   if (make && model.toLowerCase().startsWith(`${make.toLowerCase()} `)) model = model.slice(make.length + 1);
   const named = (s) => /^(unknown|uncertain|n\/a|none|other)\b/i.test(s) ? "" : s;
   return {
-    ok: true,
-    value: {
-      is_car: v.is_car,
-      photo_type: v.photo_type,
-      make: named(make),
-      model: named(model),
-      generation: named(clean(v.generation, 60)),
-      years: clean(v.years, 20),
-      color: named(clean(v.color, 30)),
-      confidence: v.confidence
-    }
+    is_car: v.is_car,
+    photo_type: v.photo_type,
+    make: named(make),
+    model: named(model),
+    generation: named(clean(v.generation, 60)),
+    years: clean(v.years, 20),
+    color: named(clean(v.color, 30)),
+    confidence: v.confidence
   };
 }
 
@@ -41827,12 +41827,32 @@ async function tryClaude(o) {
   if (!o.cfg.enabled) return { path: "off", reason: "disabled", ms: 0 };
   if (!claudeAllowedIn(o.country)) return { path: "off", reason: "region", ms: 0 };
   const start = Date.now();
-  const done = (path, reason, body) => ({ path, reason, ms: Date.now() - start, ...body ? { response: { status: 200, body } } : {} });
   try {
     const answer = await identifyCar(o);
-    if (!answer.ok) return done("error", answer.code);
-    const car = answer.value;
-    const ids = { scanId: `haiku_${o.imageSha256.slice(0, 16)}`, traceId: `haiku_${o.imageSha256.slice(0, 8)}` };
+    if (!answer.ok) return { path: "error", reason: answer.code, ms: Date.now() - start };
+    return await cardFor(answer.value, {
+      ...o,
+      idPrefix: "haiku",
+      start,
+      specsOf: (make, model, generation, year) => specsFor({
+        db: o.db,
+        cfg: o.cfg,
+        make,
+        model,
+        generation,
+        year,
+        mayWrite: o.cfg.specsEnabled && (o.appBuild ?? 0) >= o.cfg.specsMinAppBuild,
+        timeoutMs: Math.min(o.cfg.specsTimeoutMs, ANSWER_BY_MS - (Date.now() - o.startedMs))
+      })
+    });
+  } catch {
+    return { path: "error", reason: "exception", ms: Date.now() - start };
+  }
+}
+async function cardFor(car, o) {
+  const done = (path, reason, body) => ({ path, reason, ms: Date.now() - o.start, ...body ? { response: { status: 200, body } } : {} });
+  try {
+    const ids = { scanId: `${o.idPrefix}_${o.imageSha256.slice(0, 16)}`, traceId: `${o.idPrefix}_${o.imageSha256.slice(0, 8)}` };
     const notReal = NOT_REAL[car.photo_type];
     if (notReal || !car.is_car) {
       return done(notReal ? "not_real" : "no_car", notReal ? car.photo_type : "no_car", {
@@ -41868,16 +41888,7 @@ async function tryClaude(o) {
         recognition_source: HAIKU_SOURCE
       });
     }
-    const specsOf = (make, model) => specsFor({
-      db: o.db,
-      cfg: o.cfg,
-      make,
-      model,
-      generation: car.generation,
-      year: years[0],
-      mayWrite: o.cfg.specsEnabled && (o.appBuild ?? 0) >= o.cfg.specsMinAppBuild,
-      timeoutMs: Math.min(o.cfg.specsTimeoutMs, ANSWER_BY_MS - (Date.now() - o.startedMs))
-    });
+    const specsOf = async (make, model) => o.specsOf ? o.specsOf(make, model, car.generation, years[0]) : { specs: null, how: "none" };
     const match = matchCatalogue(car);
     if (match) {
       const p = SCORE[car.confidence];
@@ -41948,6 +41959,84 @@ function outsideBody(format, ids, car, year, rarity, specs) {
     reason: `AI identification: ${name}. Not an Apex catalogue card${hasSpecs(specs) ? "; its specs are estimates" : ""}.`,
     recognition_source: HAIKU_SOURCE
   };
+}
+
+// src/api/gemma/gemmaPath.ts
+var GEMMA_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+var QUESTION = `${SCAN_PROMPT}
+Answer with one JSON object only, with these fields: ${SCAN_SCHEMA.required.join(", ")}. is_car is true or false, alternatives is a list, confidence is high, medium or low.`;
+var num3 = (v, def, min, max) => {
+  const n = Number(v);
+  return Number.isFinite(n) && v !== void 0 && v.trim() !== "" ? Math.floor(Math.min(max, Math.max(min, n))) : def;
+};
+function gemmaConfig(env = process.env) {
+  return {
+    enabled: String(env.GEMMA_SCAN_ENABLED ?? "").trim().toLowerCase() === "true",
+    accountId: String(env.CLOUDFLARE_ACCOUNT_ID ?? "").trim(),
+    token: String(env.CLOUDFLARE_AUTH_TOKEN ?? "").trim(),
+    dailyLimit: num3(env.GEMMA_DAILY_LIMIT, 500, 0, 1e3),
+    timeoutMs: num3(env.GEMMA_TIMEOUT_MS, 15e3, 2e3, 25e3)
+  };
+}
+async function askGemma(cfg, bytes, type) {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), cfg.timeoutMs);
+  try {
+    const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cfg.accountId)}/ai/run/${GEMMA_MODEL}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
+      signal: stop.signal,
+      body: JSON.stringify({
+        messages: [{ role: "user", content: [
+          { type: "image_url", image_url: { url: `data:${type};base64,${Buffer.from(bytes).toString("base64")}` } },
+          { type: "text", text: QUESTION }
+        ] }],
+        max_completion_tokens: 1e3,
+        temperature: 0,
+        chat_template_kwargs: { enable_thinking: false },
+        response_format: { type: "json_schema", json_schema: { name: "car", schema: SCAN_SCHEMA, strict: true } }
+      })
+    });
+    if (!res.ok) return { ok: false, code: `http_${res.status}` };
+    const body = await res.json();
+    const content = body?.result?.choices?.[0]?.message?.content;
+    const car = readCar(typeof content === "string" ? JSON.parse(content.slice(content.lastIndexOf("{"), content.lastIndexOf("}") + 1)) : content);
+    return car ? { ok: true, value: car } : { ok: false, code: "bad_json" };
+  } catch (e) {
+    return { ok: false, code: stop.signal.aborted ? "timeout" : e instanceof SyntaxError ? "bad_json" : "network" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function tryGemma(o) {
+  if (!o.cfg.enabled) return { path: "off", reason: "disabled", ms: 0 };
+  const start = Date.now();
+  const busy = (reason) => ({
+    path: "error",
+    reason,
+    ms: Date.now() - start,
+    response: { status: 503, body: { error: "Scanner is busy, try again later.", code: "SCANNER_BUSY", maintenance: false } }
+  });
+  try {
+    if (!o.cfg.accountId || !o.cfg.token) return busy("no_key");
+    const type = imageType(o.bytes);
+    if (!type) return busy("image_type");
+    const slot = await takeSlot(o.db, {
+      dailyLimit: o.cfg.dailyLimit,
+      resetUtcHour: 0,
+      maxWaitMs: 5e3,
+      spacingMs: 1e3
+    });
+    if (!slot.ok) return busy(slot.reason);
+    if (slot.waitMs > 0) await new Promise((r) => setTimeout(r, slot.waitMs));
+    const answer = await askGemma(o.cfg, o.bytes, type);
+    if (!answer.ok) return busy(answer.code);
+    const car = { ...answer.value, confidence: answer.value.confidence === "high" ? "medium" : "low" };
+    const out = await cardFor(car, { ...o, idPrefix: "gemma", start });
+    return out.response ? out : busy(out.reason);
+  } catch {
+    return busy("exception");
+  }
 }
 
 // src/api/analyze.ts
@@ -42458,13 +42547,13 @@ async function handler(req, res) {
   const sanitizedMime = (mimeType || "image/jpeg").toLowerCase();
   const fullDataUrl = imageBase64.startsWith("data:") ? imageBase64 : `data:${sanitizedMime};base64,${imageBase64}`;
   {
-    const num3 = (v, d) => Number.isFinite(Number(v)) && v !== "" && v != null ? Number(v) : d;
-    const freeCap = num3(process.env.USER_DAILY_SCAN_CAP, pipelineConfig.freeTierBudgets.userDailyScanCap);
-    const proCap = num3(process.env.PRO_DAILY_SCAN_CAP, 30);
-    const globalCap = num3(process.env.GLOBAL_DAILY_SCAN_BUDGET, pipelineConfig.freeTierBudgets.globalDailyScanBudget);
-    const guestIpCap = num3(process.env.GUEST_DAILY_SCAN_CAP, 3);
-    const guestPoolCap = num3(process.env.GUEST_DAILY_SCAN_BUDGET, 100);
-    const ipCap = num3(process.env.IP_DAILY_SCAN_CAP, 100);
+    const num4 = (v, d) => Number.isFinite(Number(v)) && v !== "" && v != null ? Number(v) : d;
+    const freeCap = num4(process.env.USER_DAILY_SCAN_CAP, pipelineConfig.freeTierBudgets.userDailyScanCap);
+    const proCap = num4(process.env.PRO_DAILY_SCAN_CAP, 30);
+    const globalCap = num4(process.env.GLOBAL_DAILY_SCAN_BUDGET, pipelineConfig.freeTierBudgets.globalDailyScanBudget);
+    const guestIpCap = num4(process.env.GUEST_DAILY_SCAN_CAP, 3);
+    const guestPoolCap = num4(process.env.GUEST_DAILY_SCAN_BUDGET, 100);
+    const ipCap = num4(process.env.IP_DAILY_SCAN_CAP, 100);
     let quota = null;
     if (supabase) {
       try {
@@ -42583,6 +42672,16 @@ async function handler(req, res) {
     if (status === 200) scanResultImageCache.set(versionedCacheKey, { responsePayload: body, timestamp: Date.now() });
     await integrityP;
     return res.status(status).json(body);
+  }
+  if (haiku.reason === "region") {
+    const gemma = await tryGemma({ cfg: gemmaConfig(), bytes: imageBytes, imageSha256, db: supabase, format: formatScanResponse });
+    if (gemma.path !== "off") console.log("[api/analyze] gemma", { path: gemma.path, reason: gemma.reason, ms: gemma.ms });
+    if (gemma.response) {
+      const { status, body } = gemma.response;
+      if (status === 200) scanResultImageCache.set(versionedCacheKey, { responsePayload: body, timestamp: Date.now() });
+      await integrityP;
+      return res.status(status).json(body);
+    }
   }
   try {
     console.log("[BACKEND] vision_provider_request_started", {

@@ -49,13 +49,38 @@ export async function tryClaude(o: {
   if (!o.cfg.enabled) return { path: 'off', reason: 'disabled', ms: 0 };
   if (!claudeAllowedIn(o.country)) return { path: 'off', reason: 'region', ms: 0 };
   const start = Date.now();
-  const done = (path: ClaudeOutcome['path'], reason: string, body?: any): ClaudeOutcome =>
-    ({ path, reason, ms: Date.now() - start, ...(body ? { response: { status: 200, body } } : {}) });
   try {
     const answer = await identifyCar(o);
-    if (!answer.ok) return done('error', answer.code);
-    const car = answer.value;
-    const ids = { scanId: `haiku_${o.imageSha256.slice(0, 16)}`, traceId: `haiku_${o.imageSha256.slice(0, 8)}` };
+    if (!answer.ok) return { path: 'error', reason: answer.code, ms: Date.now() - start };
+    return await cardFor(answer.value, {
+      ...o, idPrefix: 'haiku', start,
+      specsOf: (make, model, generation, year) => specsFor({
+        db: o.db, cfg: o.cfg, make, model, generation, year,
+        mayWrite: o.cfg.specsEnabled && (o.appBuild ?? 0) >= o.cfg.specsMinAppBuild,
+        timeoutMs: Math.min(o.cfg.specsTimeoutMs, ANSWER_BY_MS - (Date.now() - o.startedMs)),
+      }),
+    });
+  } catch {
+    return { path: 'error', reason: 'exception', ms: Date.now() - start };
+  }
+}
+
+/**
+ * The response for a named car: the same rules for Haiku and for Gemma (gemma/gemmaPath.ts). Both send
+ * recognition_source 'haiku': the released apps know that value and need it to show cards outside the catalogue right.
+ */
+export async function cardFor(car: CarAnswer, o: {
+  imageSha256: string;
+  db: Rpc | null;
+  format: (r: any) => any;
+  idPrefix: 'haiku' | 'gemma';
+  start: number;
+  specsOf?: (make: string, model: string, generation: string, year: number) => ReturnType<typeof specsFor>; // none: no estimates
+}): Promise<ClaudeOutcome> {
+  const done = (path: ClaudeOutcome['path'], reason: string, body?: any): ClaudeOutcome =>
+    ({ path, reason, ms: Date.now() - o.start, ...(body ? { response: { status: 200, body } } : {}) });
+  try {
+    const ids = { scanId: `${o.idPrefix}_${o.imageSha256.slice(0, 16)}`, traceId: `${o.idPrefix}_${o.imageSha256.slice(0, 8)}` };
 
     const notReal = NOT_REAL[car.photo_type];
     if (notReal || !car.is_car) {
@@ -77,11 +102,8 @@ export async function tryClaude(o: {
       });
     }
 
-    const specsOf = (make: string, model: string) => specsFor({
-      db: o.db, cfg: o.cfg, make, model, generation: car.generation, year: years[0],
-      mayWrite: o.cfg.specsEnabled && (o.appBuild ?? 0) >= o.cfg.specsMinAppBuild,
-      timeoutMs: Math.min(o.cfg.specsTimeoutMs, ANSWER_BY_MS - (Date.now() - o.startedMs)),
-    });
+    const specsOf = async (make: string, model: string) =>
+      o.specsOf ? o.specsOf(make, model, car.generation, years[0]) : { specs: null, how: 'none' };
 
     const match = matchCatalogue(car);
     if (match) {

@@ -1,7 +1,6 @@
 /**
- * Haiku scanner through the real /api/analyze handler, offline. The handler is built in memory with the protected edits
- * from haiku-protected-edits.mjs, so this tests exactly what the owner is asked to approve. fetch is a stub (fake
- * Supabase, fake Claude); any other host fails the test. Nothing is sent and nothing is spent.
+ * Haiku scanner through the real /api/analyze handler, offline. The handler is built in memory from the real
+ * src/api/analyze.ts. fetch is a stub (fake Supabase, fake Claude, fake Cloudflare); any other host fails the test. Nothing is sent and nothing is spent.
  * Run: tsx --import ./scripts/ui-migration/no-network.mjs scripts/ui-migration/test-claude.ts
  */
 import crypto from 'node:crypto';
@@ -9,7 +8,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
-import { PROTECTED_EDITS, withCountryEdit as withEdits } from './haiku-protected-edits.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SUPA = 'http://supabase.test';
@@ -34,6 +32,8 @@ const state = {
   reserve: { ok: true, day: '2026-12-22' } as any,
   saved: null as any,
   rarity: 'legendary' as any,
+  gemma: (() => json(500, {})) as () => Response | Promise<Response>,
+  slot: { ok: true, wait_ms: 0, used: 1 } as any,
 };
 globalThis.fetch = (async (url: any, init: any = {}) => {
   const u = new URL(typeof url === 'string' ? url : url.url ?? String(url));
@@ -44,13 +44,14 @@ globalThis.fetch = (async (url: any, init: any = {}) => {
     if (u.pathname === '/auth/v1/user') return json(200, { id: crypto.randomUUID(), aud: 'authenticated', role: 'authenticated' });
     if (fn === 'check_and_consume_rate_limit') return json(200, { allowed: true, remaining: 29, reset_seconds: 60 });
     if (fn === 'consume_scan_quota') return json(200, { allowed: true, code: 'OK', cap: 20, is_pro: false, remaining: 7 });
+    if (fn === 'carnet_take_slot') return json(200, state.slot);
     if (fn === 'claude_reserve') return json(200, state.reserve);
     if (fn === 'outside_specs_get') return json(200, state.saved);
     if (fn === 'claude_record_outside') return json(200, state.rarity);
     return json(200, null);
   }
-  if (u.host === 'api.anthropic.com') {
-    const reply = isPhoto(body) ? state.haiku : state.specs;
+  if (u.host === 'api.anthropic.com' || u.host === 'api.cloudflare.com') {
+    const reply = u.host === 'api.cloudflare.com' ? state.gemma : isPhoto(body) ? state.haiku : state.specs;
     return await new Promise<Response>((resolve, reject) => {
       init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
       Promise.resolve(reply()).then(resolve, reject);
@@ -69,7 +70,7 @@ const car = (make: string, model: string, generation: string, years: string, con
 const COUNTACH = car('Lamborghini', 'Countach', 'LP400', '1974-1990');
 const SPECS = { known: true, version: '4.0 V12, manual', engine: '4.0L V12', horsepower: 375, torque_nm: 365, top_speed_kmh: 288, zero_to_hundred_seconds: 5.4, kerb_weight_kg: 1065, production_years: '1974–1978', origin_country: 'Italy', body_style: 'Coupe' };
 
-// ── the handler with the proposed edits ──
+// ── the handler ──
 const out = path.join(repo, 'node_modules/.cache/apex-haiku-test/analyze.mjs');
 await build({
   stdin: {
@@ -79,18 +80,9 @@ await build({
     resolveDir: repo, loader: 'ts',
   },
   bundle: true, platform: 'node', format: 'esm', packages: 'external', outfile: out, logLevel: 'error',
-  plugins: [{
-    name: 'protected-edits',
-    setup(b) {
-      b.onLoad({ filter: /[\\/]src[\\/]api[\\/]analyze\.ts$/ }, a => ({ contents: withEdits('src/api/analyze.ts', fs.readFileSync(a.path, 'utf8')), loader: 'ts' }));
-    },
-  }],
 });
 const mod: any = await import(pathToFileURL(out).href);
-check('all proposed protected edits still fit their files', Object.keys(PROTECTED_EDITS).every(f => {
-  const now = fs.readFileSync(path.join(repo, f), 'utf8');
-  return withEdits(f, now).length > 0;
-}));
+
 
 let pipelineCalls = 0;
 const answers: Record<string, any> = {}; // real answers of the handler, for test-claude-screen.mjs
@@ -114,7 +106,7 @@ const photo = () => 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff
 let n = 0;
 const ON = { CLAUDE_SCAN_ENABLED: 'true', CLAUDE_SPECS_ENABLED: 'true', ANTHROPIC_API_KEY: KEY };
 async function scan(env: Record<string, string>, o: { build?: string; img?: string; country?: string | null } = { build: '40' }): Promise<{ status: any; body: any }> {
-  for (const k of Object.keys(process.env)) if (/^(CLAUDE_|ANTHROPIC_)/.test(k)) delete process.env[k];
+  for (const k of Object.keys(process.env)) if (/^(CLAUDE_|ANTHROPIC_|GEMMA_|CLOUDFLARE_)/.test(k)) delete process.env[k];
   Object.assign(process.env, env);
   state.calls = []; pipelineCalls = 0; n++;
   const headers: any = { 'x-vercel-forwarded-for': `203.0.113.${n}`, origin: 'http://localhost', authorization: `Bearer tok-${n}` };
@@ -158,6 +150,67 @@ console.log('where the request comes from');
   const leaks = [...logs.filter(l => /region|ip-country/.test(l)), ...(JSON.stringify(state.calls.map(c => c.body)).match(/"[a-z_]*country[a-z_]*":"[^"]*"/g) ?? [])]
     .filter(x => x !== '"origin_country":"Italy"'); // the car's own spec
   check('the country is in no log, no database call and nothing sent to Claude', leaks.length === 0, leaks);
+}
+
+console.log('Gemma, where Claude is not offered');
+{
+  const G = { ...ON, GEMMA_SCAN_ENABLED: 'true', CLOUDFLARE_ACCOUNT_ID: 'acct', CLOUDFLARE_AUTH_TOKEN: 'fixture-cf-token' };
+  const gemma = () => state.calls.filter(c => c.host === 'api.cloudflare.com');
+  const gsays = (v: any) => () => json(200, { success: true, result: { choices: [{ finish_reason: 'stop', message: { content: typeof v === 'string' ? v : JSON.stringify(v) } }] } });
+  const MO = { build: '40', country: 'MO' };
+  state.gemma = gsays(COUNTACH); state.haiku = says(COUNTACH); state.specs = says(SPECS);
+
+  const img = photo();
+  const out1 = await scan(G, { ...MO, img });
+  check('Macao, outside the catalogue: named with the server rarity, no estimated specs', out1.status === 200 && out1.body.model === 'Countach' && out1.body.status === 'not_in_catalogue' && out1.body.rarity === 'legendary' && out1.body.specs_estimated === false && out1.body.horsepower === 0 && out1.body.recognition_source === 'haiku', out1.body);
+  check('one Gemma call; no Claude call, no Claude money, no old scanner', gemma().length === 1 && claude().length === 0 && rpc('claude_reserve').length === 0 && pipelineCalls === 0);
+  await scan(G, { ...MO, img });
+  check('the same photo again sends nothing', gemma().length === 0 && claude().length === 0 && pipelineCalls === 0);
+  await scan(G, MO);
+  check('nothing reaches Claude or the old scanner', claude().length === 0 && pipelineCalls === 0 && rpc('claude_reserve').length === 0 && rpc('outside_specs_get').length === 0);
+  const sent = gemma()[0];
+  check('right model, photo and question, thinking off', sent.path.endsWith('/ai/run/@cf/google/gemma-4-26b-a4b-it') && sent.body.messages[0].content[0].image_url.url.startsWith('data:image/jpeg;base64,') && sent.body.messages[0].content[1].text.startsWith(mod.SCAN_PROMPT) && sent.body.chat_template_kwargs.enable_thinking === false);
+  check('counted first, 500 a day by default', rpc('carnet_take_slot')[0]?.body?.p_daily_limit === 500 && state.calls.findIndex(c => c.path.endsWith('carnet_take_slot')) < state.calls.indexOf(sent), rpc('carnet_take_slot').map(c => c.body));
+  check('the token is in no log, response or database call', !logs.some(l => l.includes('fixture-cf-token')) && !JSON.stringify(state.calls.map(c => c.body)).includes('fixture-cf-token'));
+
+  state.gemma = gsays(car('Ferrari', 'LaFerrari', 'F150', '2013-2018'));
+  const cat = await scan(G, MO);
+  check('in the catalogue: its record and specs, never better than "probable"', cat.body.canonical_vehicle_id === 'ferrari-laferrari' && cat.body.horsepower > 900 && cat.body.status === 'probable', cat.body);
+  for (const [name, v] of [['a make without a model ("Audi")', car('Audi', '', '', '2018-2024')], ['"medium" confidence', car('Audi', 'A8', 'D5', '2017-', 'medium')], ['"low" confidence', car('Audi', 'A8', 'D5', '2017-', 'low')]] as const) {
+    state.gemma = gsays(v);
+    const r = await scan(G, MO);
+    check(`${name}: asks for another photo, no card`, r.status === 200 && r.body.status === 'uncertain' && r.body.make === null && pipelineCalls === 0, r.body);
+  }
+  state.gemma = gsays({ ...COUNTACH, photo_type: 'screen' });
+  check('a photo of a screen is refused', (await scan(G, MO)).body.status === 'rejected');
+
+  const busy = async (name: string, env: any = {}, calls = 1) => {
+    const same = photo();
+    const r = await scan({ ...G, ...env }, { ...MO, img: same });
+    check(`${name}: "busy, try again", no old scanner, no Claude`, r.status === 503 && r.body.code === 'SCANNER_BUSY' && pipelineCalls === 0 && claude().length === 0 && gemma().length === calls, [r.status, r.body, gemma().length]);
+    return same;
+  };
+  state.gemma = () => json(429, { errors: [{ code: 4006 }] });
+  const retry = await busy('free allowance used up');
+  state.gemma = gsays(COUNTACH);
+  check('a failure is not remembered: the same photo works next time', (await scan(G, { ...MO, img: retry })).body.model === 'Countach');
+  state.gemma = gsays('sorry, no idea'); await busy('an unusable answer');
+  state.gemma = () => new Promise<Response>(() => {}); await busy('too slow', { GEMMA_TIMEOUT_MS: '2000' });
+  state.gemma = gsays(COUNTACH);
+  state.slot = { ok: false, reason: 'quota_exhausted' }; await busy('daily limit reached, nothing sent', {}, 0);
+  state.slot = null; await busy('count unavailable, nothing sent', {}, 0);
+  state.slot = { ok: true, wait_ms: 0, used: 1 };
+  await busy('no Cloudflare key', { CLOUDFLARE_AUTH_TOKEN: '' }, 0);
+  state.rarity = null; await busy('answer not saved'); state.rarity = 'legendary';
+
+  const uk = await scan(G, { build: '40', country: 'GB' });
+  check('a supported country still gets Haiku, never Gemma', claude('photo').length === 1 && gemma().length === 0 && uk.body.recognition_source === 'haiku');
+  const unknown = await scan(G, { build: '40', country: null });
+  check('an unknown country gets Gemma', gemma().length === 1 && claude().length === 0 && unknown.body.model === 'Countach');
+  await scan({ ...G, GEMMA_SCAN_ENABLED: '' }, MO);
+  check('switched off: the old scanner answers as today', gemma().length === 0 && pipelineCalls === 1);
+  await scan({ ...G, CLAUDE_SCAN_ENABLED: '' }, MO);
+  check('Haiku switched off: Gemma stays off too', gemma().length === 0 && pipelineCalls === 1);
 }
 
 console.log('a car outside the catalogue');

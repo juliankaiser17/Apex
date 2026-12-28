@@ -1665,6 +1665,21 @@ Started by the release session for the owner. Nothing pushed, merged, applied or
   sign-in code in the app, so the link in a browser waited for good on the loading screen. `App.tsx` now shows `EmailLinkNotice.tsx` ("Now
   sign in", or "This link didn't work"). `test-email-link.mjs` 7/7 (5 of 7 failed before), tsc 0, `test:onboarding` OK, `check:protected` OK.
   Scanner regression, lint and a production build not run for this change.
+- **Country check back in (2026-12-27, owner lifted the guard and ran `build:api`; replaces the 2026-12-25 note above):** `78b56a1` (`analyze.ts`,
+  `api/analyze.js`) and re-protect `b4d4f5d`, both `--no-verify` on the owner's OK; `c9a2f2f` normal. check:protected 791/791 OK. Haiku 61/61, SQL
+  32/32, screen 7/7, CarNET all passed, scanner 12/15 (known baseline). The Haiku handler tests run on the source, not the built file.
+- **Left before Haiku is live (owner):** privacy text published, branch pushed and deployed, then `CLAUDE_SCAN_ENABLED=true` and one real scan.
 - **Play Integrity records outlive a deleted account (2026-12-27, owner: "Write the change"), written, NOT applied:**
   `db/migrations/2026-12-27_integrity_delete_with_account.sql` (+ rollback, `db/APPLY_integrity_delete.md`): a delete trigger on `profiles`.
   `test-integrity-delete-sql.mjs` 13/13, `check:protected` OK. Once applied, change draft C in the lawyer brief ("App and device checks").
+- **Haiku is live (2026-12-28, owner). Make-only "Audi" cards and a Lexus saved as "GR Supra":** the bare Audi cards cannot come from Haiku (offline
+  replay), so today's scanner answered, most likely after a Haiku timeout. GR Supra cards came from that route before Haiku was live too. Not proven: needs
+  the `[api/analyze] haiku` lines in Vercel. Change, not built or deployed: effort low -> medium, max tokens 3000 -> 6000, time limit 10 -> 15 s.
+  `test-haiku.mjs --medium` compares medium with low (paid, owner runs it).
+- **Cause found (2026-12-28):** the friend was in Macao, where Haiku is blocked (`claude/regions.ts`), so the old scanner answered; not a timeout.
+  **Gemma 4 for blocked places (owner: "Guard lifted"), written and tested offline, not built, committed or deployed:** `src/api/gemma/gemmaPath.ts`,
+  one block in protected `src/api/analyze.ts`, shared card rules split out in `claudePath.ts` / `identify.ts`. Off unless `GEMMA_SCAN_ENABLED=true`
+  (needs `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AUTH_TOKEN`; optional `GEMMA_DAILY_LIMIT` 500, `GEMMA_TIMEOUT_MS` 15000). On: the old scanner no
+  longer runs there; make only or unsure asks for another photo, a failure is 503 "try again later". Counted in `carnet_usage`; its
+  outside answers are saved in `claude_answers` with confidence `medium`. Before switching on: Cloudflare in the privacy policy.
+- **Haiku put back to low effort, 3000 tokens, 10 s (2026-12-28, owner: "Put it back to low"):** medium stays only as the `--medium` option of `test-haiku.mjs`.
