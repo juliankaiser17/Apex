@@ -1,0 +1,175 @@
+--- a/src/store/useApexStore.ts
++++ b/src/store/useApexStore.ts
+@@ -1983,93 +1983,16 @@
+       }
+       const hydratedGarage: CarCard[] = Array.from(cardMap.values());
+ 
+-      // Cloud Persistence: If user has unrecorded local cards, sync them to Supabase in background
++      // Cards on this phone that the server never recorded (scan RPC failed or offline). Until 2026-12-28 they were
++      // inserted straight into garage here; only record_car_scan may create a card now (garage_server_only), so they
++      // stay on this phone and say so. Nothing is written.
+       if (userId && !userId.startsWith('user_')) {
+-        const unrecordedCards = hydratedGarage.filter(c => !(c as any).serverRecorded);
+-        if (unrecordedCards.length > 0) {
+-          const syncPayloads = unrecordedCards.map(c => ({
+-            id: c.id,
+-            user_id: userId,
+-            make: c.make,
+-            model: c.model,
+-            year_estimate: String(c.yearEstimate || '2023'),
+-            year: String(c.yearEstimate || '2023'),
+-            color: c.color || 'Standard',
+-            rarity: (c.rarity || 'common').toLowerCase(),
+-            card_number: c.cardNumber || `#APX-${Math.floor(100000 + Math.random() * 900000)}`,
+-            // Only a photo that works on other phones is uploaded; a local `blob:` / `indexeddb://` address is not
+-            // (fix/card-photos)
+-            image_url: isDurableImageUrl(c.imageUrl) ? c.imageUrl : '',
+-            city: c.city || 'Local Area',
+-            country: c.country || 'Global',
+-            // A2 / B-14: a Hidden spot is saved without a position
+-            latitude: c.privacyLevel === 'no_hunt_private' ? null : (c.latApprox || null),
+-            longitude: c.privacyLevel === 'no_hunt_private' ? null : (c.lngApprox || null),
+-            horsepower: c.horsepower || 0,
+-            top_speed_kmh: c.topSpeedKmH || 0,
+-            xp_earned: c.xpEarned || 250,
+-            is_minted: true,
+-            scanned_at: c.createdAt || new Date().toISOString(),
+-            body_style: c.bodyStyle || 'Coupe',
+-            confidence: c.aiConfidence || 0.95,
+-            specs: {
+-              ...(c as any).specs,
+-              imageHash: c.imageHash || null,
+-              generation: c.generation,
+-              trim: c.trim,
+-              productionYears: c.productionYears,
+-              discontinuedStatus: c.discontinuedStatus,
+-              engine: c.engine,
+-              torqueNm: c.torqueNm,
+-              zeroToHundredSec: c.zeroToHundredSec,
+-              kerbWeightKg: c.kerbWeightKg,
+-              originCountry: c.originCountry,
+-              interestingFact: c.interestingFact,
+-              briefHistory: c.briefHistory,
+-              modsDetected: c.modsDetected,
+-              rarityScore: c.rarityScore,
+-              privacyLevel: c.privacyLevel,
+-              marketValueLowUsd: c.marketValueLowUsd,
+-              marketValueHighUsd: c.marketValueHighUsd
+-            }
+-          }));
+-
+-          supabase.from('garage').upsert(syncPayloads, { onConflict: 'id' }).then(
+-            ({ error: syncErr }) => {
+-              if (!syncErr) {
+-                const syncedIds = new Set(unrecordedCards.map(c => c.id));
+-                set((s) => ({
+-                  garage: s.garage.map(c => syncedIds.has(c.id) ? { ...c, serverRecorded: true, cloudSyncError: undefined } : c),
+-                  selectedCardForDetail: s.selectedCardForDetail && syncedIds.has(s.selectedCardForDetail.id)
+-                    ? { ...s.selectedCardForDetail, serverRecorded: true, cloudSyncError: undefined }
+-                    : s.selectedCardForDetail
+-                }));
+-                persistLightweightGarage(userId, get().garage);
+-              } else {
+-                console.warn('[SyncUnsyncedCards] Background upsert notice:', syncErr.message);
+-                const errMsg = syncErr.message;
+-                const syncedIds = new Set(unrecordedCards.map(c => c.id));
+-                set((s) => ({
+-                  garage: s.garage.map(c => syncedIds.has(c.id) ? { ...c, serverRecorded: false, cloudSyncError: errMsg } : c),
+-                  selectedCardForDetail: s.selectedCardForDetail && syncedIds.has(s.selectedCardForDetail.id)
+-                    ? { ...s.selectedCardForDetail, serverRecorded: false, cloudSyncError: errMsg }
+-                    : s.selectedCardForDetail
+-                }));
+-              }
+-            },
+-            (err: any) => {
+-              console.warn('[SyncUnsyncedCards] Background upsert exception:', err);
+-              const errMsg = err?.message || 'Network exception';
+-              const syncedIds = new Set(unrecordedCards.map(c => c.id));
+-              set((s) => ({
+-                garage: s.garage.map(c => syncedIds.has(c.id) ? { ...c, serverRecorded: false, cloudSyncError: errMsg } : c),
+-                selectedCardForDetail: s.selectedCardForDetail && syncedIds.has(s.selectedCardForDetail.id)
+-                  ? { ...s.selectedCardForDetail, serverRecorded: false, cloudSyncError: errMsg }
+-                  : s.selectedCardForDetail
+-              }));
+-            }
+-          );
+-        }
++        const notSaved = 'Not saved to your account. Scan the car again to add it.';
++        hydratedGarage.forEach((c, i) => {
++          if (!(c as any).serverRecorded) {
++            hydratedGarage[i] = { ...c, serverRecorded: false, cloudSyncError: notSaved } as CarCard;
++          }
++        });
+       }
+ 
+       // Restore unlocked badge slugs from metadata and local storage
+@@ -2348,6 +2271,9 @@
+     let authoritativeXp = discoveryXpResult.finalAwardedXp;
+     let authoritativeRarity = newCard.rarity;
+     let serverCardId = newCard.id;
++    // 2026-12-28 (garage_server_only): only record_car_scan creates a card on the server. The save below may only
++    // update a card the scan created, so it needs to know whether there is one.
++    let serverHasCard = (newCard as any).serverRecorded === true;
+ 
+     // Apply location privacy configuration
+     const privacyMode = options?.privacyMode || 'approx_delayed_5';
+@@ -2448,6 +2374,7 @@
+         authoritativeXp = rpcResult.xp_earned || authoritativeXp;
+         authoritativeRarity = rpcResult.global_rarity || rpcResult.rarity || authoritativeRarity;
+         serverCardId = rpcResult.card_id || serverCardId;
++        serverHasCard = Boolean(rpcResult.card_id);
+ 
+         if (rpcResult.local_rarity_tier && rpcResult.confidence_state && featureFlags.isLocalRarityEnabled()) {
+           const isXpEnabled = featureFlags.isLocalRarityXpEnabled() && get().localRarityXpEnabled !== false;
+@@ -2630,16 +2557,26 @@
+       registerOrUpdateUser(updatedUser);
+ 
+       // Cloud persistence: save vehicle to Supabase garage table with verified Postgres columns
+-      if (isValidUuid(updatedUser.id) && get().authStatus === 'AUTHENTICATED') {
++      if (isValidUuid(updatedUser.id) && get().authStatus === 'AUTHENTICATED' && !serverHasCard) {
++        // No card from the scan (record_car_scan failed, was refused as a duplicate photo, or was offline). The app
++        // may not create one itself (2026-12-28), so the card stays on this phone and says so.
++        const notSaved = 'Not saved to your account. Scan the car again to add it.';
++        (authoritativeCard as any).serverRecorded = false;
++        (authoritativeCard as any).cloudSyncError = notSaved;
++        setTimeout(() => set((s) => ({
++          garage: s.garage.map(c => c.id === authoritativeCard.id ? { ...c, serverRecorded: false, cloudSyncError: notSaved } : c),
++          selectedCardForDetail: s.selectedCardForDetail?.id === authoritativeCard.id
++            ? { ...s.selectedCardForDetail, serverRecorded: false, cloudSyncError: notSaved }
++            : s.selectedCardForDetail
++        })), 0);
++      }
++      if (isValidUuid(updatedUser.id) && get().authStatus === 'AUTHENTICATED' && serverHasCard) {
++        // Only what the app may change on the scan's card (apex_garage_reward_lock, 2026-12-28). Make, model,
++        // rarity, XP and date are the scan's; an update can never add a card.
+         const garagePayload = {
+-          id: authoritativeCard.id,
+-          user_id: updatedUser.id,
+-          make: authoritativeCard.make,
+-          model: authoritativeCard.model,
+           year_estimate: String(authoritativeCard.yearEstimate || '2023'),
+           year: String(authoritativeCard.yearEstimate || '2023'),
+           color: authoritativeCard.color || 'Standard',
+-          rarity: (authoritativeCard.rarity || 'common').toLowerCase(),
+           card_number: authoritativeCard.cardNumber || `#APX-${Math.floor(100000 + Math.random() * 900000)}`,
+           image_url: authoritativeCard.imageUrl || '',
+           city: authoritativeCard.city || 'Local Area',
+@@ -2649,9 +2586,7 @@
+           longitude: cardPrivacyLevel === 'no_hunt_private' ? null : (authoritativeCard.lngApprox || null),
+           horsepower: authoritativeCard.horsepower || 0,
+           top_speed_kmh: authoritativeCard.topSpeedKmH || 0,
+-          xp_earned: authoritativeCard.xpEarned || 250,
+           is_minted: true,
+-          scanned_at: authoritativeCard.createdAt || new Date().toISOString(),
+           body_style: authoritativeCard.bodyStyle || 'Coupe',
+           confidence: authoritativeCard.aiConfidence || 0.95,
+           specs: {
+@@ -2677,7 +2612,7 @@
+           }
+         };
+ 
+-        supabase.from('garage').upsert([garagePayload], { onConflict: 'id' }).then(
++        supabase.from('garage').update(garagePayload).eq('id', authoritativeCard.id).eq('user_id', updatedUser.id).then(
+           ({ error: upsertErr }) => {
+             if (upsertErr) {
+               console.warn('[Garage Cloud Persistence] Direct upsert warning:', upsertErr.message || upsertErr);
