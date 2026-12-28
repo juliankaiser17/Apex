@@ -1,0 +1,429 @@
+/*
+ * The street skin (owner 2026-12-28, DECISIONS D68): honey by day, dark blue by night, painted condensed words.
+ * Put class `street` on a screen's root and every token inside it changes, both the new ones (--bg, --text ...) and the
+ * old ones (--apex-*). `street-night` keeps a screen dark in both themes; `street-tier` paints it in a rarity's colour
+ * (needs the variables of tierVars(), features/home/tierLook.ts). Layout and behaviour stay with the screens.
+ * Home has its own file (features/home/street.css). The map, the camera and unlisted screens stay plain (D49).
+ */
+:root .street,
+:root .street .apex-ui {
+  --bg: #f2c55c;
+  --surface: #ffe9b3;
+  --surface-glass: #ffe9b3;
+  --surface-raised: #ffe9b3;
+  --hairline: #07080a;
+  --text: #07080a;
+  --text-muted: #352a10;
+  --accent: #07080a;
+  --on-accent: #ffffff;
+  --accent-soft: rgba(7, 8, 10, 0.12);
+  --highlight: #ffd23f;
+  --track: rgba(7, 8, 10, 0.18);
+  --danger: #8c1414;
+  --success: #17522f;
+  --warn: #5c3a00;
+  --outline-border: #07080a;
+  --outline-border-hover: #07080a;
+  --chip-border: #07080a;
+  --radio-off: #07080a;
+  --switch-off: #a98a42;
+  --segmented-thumb: #07080a;
+  --skeleton-base: #e4b750;
+  --skeleton-highlight: #f7d689;
+  --sheet-border: #07080a;
+  --sheet-handle: rgba(7, 8, 10, 0.4);
+  --header-fade: #f2c55c;
+  --font-display: 'Apex Street', 'Arial Narrow', sans-serif;
+  --font-body: 'Apex Street Text', 'Apex Manrope', system-ui, sans-serif;
+  --apex-bg: #f2c55c;
+  --apex-surface: #ffe9b3;
+  --apex-card: #ffe9b3;
+  --apex-line: #07080a;
+  --apex-text: #07080a;
+  --apex-muted: #352a10;
+  --apex-track: rgba(7, 8, 10, 0.18);
+  --apex-primary: #07080a;
+  --apex-on-primary: #ffffff;
+  --sk-seg: #e0b04a;
+  --sk-knob: #ffd23f;
+  --sk-word: 'Apex Street', 'Arial Narrow', sans-serif;
+  --sk-text: 'Apex Street Text', 'Apex Manrope', system-ui, sans-serif;
+}
+:root[data-theme='dark'] .street.street,
+:root[data-theme='dark'] .street.street .apex-ui,
+:root .street.street-night,
+:root .street.street-night .apex-ui {
+  --bg: #13151f;
+  --surface: #262a40;
+  --surface-glass: #262a40;
+  --surface-raised: #262a40;
+  --hairline: #3f4563;
+  --text: #f2efe9;
+  --text-muted: #c3c1bd;
+  --accent: #ffd23f;
+  --on-accent: #07080a;
+  --accent-soft: rgba(255, 210, 63, 0.16);
+  --highlight: #ffd23f;
+  --track: rgba(255, 255, 255, 0.2);
+  --danger: #ff9aa6;
+  --success: #8fd6ab;
+  --warn: #ffd23f;
+  --outline-border: #f2efe9;
+  --outline-border-hover: #ffffff;
+  --chip-border: #f2efe9;
+  --radio-off: #c3c1bd;
+  --switch-off: #4a5070;
+  --segmented-thumb: #ffd23f;
+  --skeleton-base: #1f2232;
+  --skeleton-highlight: #2d3148;
+  --sheet-border: #3f4563;
+  --sheet-handle: rgba(255, 255, 255, 0.35);
+  --header-fade: #13151f;
+  --apex-bg: #13151f;
+  --apex-surface: #262a40;
+  --apex-card: #262a40;
+  --apex-line: #3f4563;
+  --apex-text: #f2efe9;
+  --apex-muted: #c3c1bd;
+  --apex-track: rgba(255, 255, 255, 0.2);
+  --apex-primary: #ffd23f;
+  --apex-on-primary: #07080a;
+  --sk-seg: #272b40;
+  --sk-knob: #07080a;
+}
+:root .street.street-tier {
+  --apex-bg: var(--tier);
+  --apex-surface: color-mix(in srgb, #ffffff 38%, var(--tier));
+  --apex-card: color-mix(in srgb, #ffffff 38%, var(--tier));
+  --apex-muted: #1c1d22;
+}
+:root[data-theme='dark'] .street.street.street-tier {
+  --apex-bg: var(--tier-night);
+  --apex-surface: color-mix(in srgb, #ffffff 10%, var(--tier-night));
+  --apex-card: color-mix(in srgb, #ffffff 10%, var(--tier-night));
+  --apex-line: color-mix(in srgb, #ffffff 35%, var(--tier-night));
+  --apex-muted: #d2d0cb;
+}
+.street {
+  color: var(--text);
+  font-family: var(--sk-text);
+}
+.street.font-apex-ui,
+.street .font-apex-ui {
+  font-family: var(--sk-text);
+}
+
+.apex-ui.street .sl-icon,
+.apex-ui.street .ui-icon-btn {
+  border-radius: 50%;
+}
+
+/* the painted words */
+.street .sk-h {
+  margin: 0;
+  font: 800 36px/0.9 var(--sk-word);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+/* the colour behind a tab screen, also past the end of the page */
+.sk-base {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg);
+}
+
+/* shared controls in the street look: same controls, same sizes or larger */
+.apex-ui.street .ui-seg {
+  --seg-pad: 4px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--sk-seg);
+}
+.apex-ui.street .ui-seg .ui-seg-thumb {
+  background: var(--segmented-thumb);
+}
+.apex-ui.street .ui-seg .ui-seg-item {
+  height: 44px;
+  text-transform: none;
+}
+.apex-ui.street .ui-switch-track {
+  width: 56px;
+  height: 32px;
+  border-radius: 99px;
+}
+.apex-ui.street .ui-switch-knob {
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  background: #ffffff;
+}
+.apex-ui.street .ui-switch[aria-checked='true'] .ui-switch-knob {
+  transform: translateX(24px);
+  background: var(--sk-knob);
+}
+.apex-ui.street .ui-seg-thumb {
+  border-radius: 99px;
+}
+.apex-ui.street .ui-seg-item {
+  border-radius: 99px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.apex-ui.street .ui-seg-item[aria-checked='true'],
+.apex-ui.street .ui-seg-item[aria-selected='true'] {
+  color: var(--on-accent);
+}
+.apex-ui.street .ui-btn {
+  border-radius: 99px;
+  border-width: 2px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.apex-ui.street :focus-visible,
+.street.street-tier :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+/*
+ * The shaped card (RelicCard.tsx): a metal frame in the rarity's own shape, the photo, and the name in condensed type.
+ * --cw is the card's width; everything in it is sized from that. The outline shapes are in tierLook.ts.
+ */
+.sk-card {
+  --cw: 290px;
+  position: relative;
+  flex: none;
+  width: var(--cw);
+  aspect-ratio: 5 / 7;
+  margin: 0 auto;
+  color: #ffffff;
+  text-align: center;
+  font-family: 'Apex Street Text', 'Apex Manrope', system-ui, sans-serif;
+}
+.sk-card[data-variant='mini'] {
+  --cw: 148px;
+}
+.sk-card.ui-press {
+  transition: transform 100ms ease-out;
+}
+.sk-card.ui-press:active {
+  transform: scale(0.97);
+}
+:root[data-motion-off~='press'] .sk-card.ui-press:active {
+  transform: none;
+}
+.sk-shadow {
+  position: absolute;
+  inset: 7% 0 -7%;
+  clip-path: var(--shape);
+  background: rgba(7, 8, 10, 0.22);
+}
+.sk-frame,
+.sk-in {
+  position: absolute;
+  clip-path: var(--shape);
+}
+.sk-frame {
+  inset: 0;
+  background: var(--frame);
+}
+.sk-in {
+  inset: calc(var(--cw) * 0.034);
+  background: #0a0b0f;
+}
+.sk-photo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 64%;
+  overflow: hidden;
+  background: #14161c;
+}
+.sk-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 55%;
+}
+.sk-photo::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 34%;
+  background: linear-gradient(rgba(10, 11, 15, 0), #0a0b0f);
+}
+.sk-name {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  top: 61%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: 800 calc(var(--cw) * 0.058) / 1 'Apex Street', 'Arial Narrow', sans-serif;
+  text-transform: uppercase;
+}
+.sk-card[data-variant='mini'] .sk-name {
+  font-size: 11px;
+}
+.sk-card[data-rarity='legendary'] .sk-name {
+  top: 57%;
+}
+.sk-make {
+  max-width: 100%;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sk-model {
+  max-width: 100%;
+  margin: 0.12em 0 0;
+  font-size: calc(var(--cw) * 0.145);
+  font-weight: 800;
+  line-height: 1;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+.sk-model[data-long] {
+  font-size: calc(var(--cw) * 0.1);
+  -webkit-line-clamp: 2;
+}
+.sk-card[data-rarity='legendary'] .sk-model[data-long] {
+  -webkit-line-clamp: 1;
+}
+.sk-card[data-rarity='mythic'] .sk-model[data-long] {
+  -webkit-line-clamp: 1;
+}
+.sk-tier {
+  margin-top: 0.3em;
+  font-size: calc(var(--cw) * 0.062);
+  letter-spacing: 0.06em;
+  color: var(--tier);
+}
+.sk-card[data-variant='mini'] .sk-tier {
+  font-size: 12px;
+}
+.sk-tag {
+  margin-top: 5px;
+  text-transform: none;
+}
+.sk-tag > span {
+  font-family: 'Apex Street Text', sans-serif !important;
+  font-size: 11px !important;
+  line-height: 1.3;
+}
+.sk-note {
+  margin: 4px 0 0;
+  font: 700 12px/1.2 'Apex Street Text', sans-serif;
+  text-transform: none;
+}
+.sk-card[data-variant='mini'] .sk-note {
+  font-size: 11px;
+}
+
+/* the back: the same shape, so a flip never changes the outline. The words sit where every shape is full width. */
+.sk-back {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 7%;
+  bottom: 5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.sk-card[data-rarity='legendary'] .sk-back {
+  top: 3%;
+}
+.sk-back-name {
+  max-width: 100%;
+  margin: 2px 0 0;
+  font: 800 27px/1 'Apex Street', 'Arial Narrow', sans-serif;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sk-rows {
+  width: 100%;
+  margin: 7px 0 0;
+}
+.sk-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2.5px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+.sk-rows dt {
+  flex: none;
+  color: #c3c1bd;
+}
+.sk-rows dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* the numbers under a full card */
+.sk-specs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  font: 700 14px/1.1 var(--sk-text);
+  text-align: center;
+}
+.sk-specs b {
+  display: block;
+  font: 800 40px/0.9 var(--sk-word);
+}
+/* all five numbers known: a little smaller, so they stay on one line */
+.sk-specs:has(> :nth-child(5)) { gap: 8px 12px; }
+.sk-specs:has(> :nth-child(5)) b { font-size: 36px; }
+.sk-specs-more {
+  margin: 8px 0 0;
+  font: 700 14px/1.3 var(--sk-text);
+  text-align: center;
+}
+/* a full-screen tier word with the card standing in front of it */
+.sk-stage {
+  position: relative;
+  width: 100%;
+  padding-top: calc(var(--word) * 0.62);
+  --word: min(calc(min(100vw, 480px) * 0.98 / var(--word-em)), 150px);
+}
+.sk-stage-word {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  font: 800 var(--word) / 0.8 var(--sk-word);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+:root[data-theme='dark'] .sk-stage-word {
+  color: var(--tier);
+}

@@ -1,7 +1,6 @@
 /**
  * New Settings screen (fix brief F04; png/Settings.png, png/Settings_full_length.png, source_dc/Settings.dc.html).
- * A full-screen layer: header with Back + "SETTINGS" (Barlow Condensed 28 px) over a fade, content padded
- * 106 / 24 / 60 px. Back, Escape and Android back close it (overlayStack). Content cross-fades in over 150 ms
+ * A full-screen layer in the street look (D68, settings.css): header with Back + "SETTINGS", then the rows. Back, Escape and Android back close it (overlayStack). Content cross-fades in over 150 ms
  * (4B "screen and tab changes"). Shown instead of the old ProfileSettingsModal only when NEW_UI is on (App.tsx).
  */
 import { useEffect, useRef, useState } from 'react';
@@ -59,7 +58,7 @@ function SettingsLayer({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <UiRoot style={{ position: 'fixed', inset: 0, zIndex: 60 }}>
+    <UiRoot className="street" style={{ position: 'fixed', inset: 0, zIndex: 60 }}>
       <motion.div
         role="dialog"
         aria-modal="true"
@@ -74,14 +73,14 @@ function SettingsLayer({ onClose }: { onClose: () => void }) {
           style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 100, zIndex: 10, padding: '50px 12px 0 8px', display: 'flex', alignItems: 'center', gap: 4, background: 'var(--header-fade)' }}
         >
           <IconButton aria-label={t.back} onClick={() => close.current()}>
-            <ChevronLeft size={18} strokeWidth={1.6} aria-hidden="true" />
+            <ChevronLeft size={26} strokeWidth={2.2}aria-hidden="true" />
           </IconButton>
-          <h1 id="settings-title" className="ui-display" style={{ margin: 0, fontSize: 28 }}>
+          <h1 id="settings-title" className="ui-display" style={{ margin: 0, fontSize: 44, lineHeight: 0.9 }}>
             {t.title}
           </h1>
         </header>
         <div ref={body} data-testid="settings-body" style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'none' }}>
-          <div style={{ position: 'relative', padding: '106px 24px 60px', maxWidth: 520, margin: '0 auto' }}>
+          <div style={{ position: 'relative', padding: '90px 20px 60px', maxWidth: 520, margin: '0 auto' }}>
             {/* D54 order: Apex Pro · Privacy · Notifications · App · Help & legal · Account · Admin (admins only, last).
                 Your profile (handle, title, photo) is edited from Profile › Edit profile; stats are Profile › All stats. */}
             <section data-settings-section="pro">
@@ -105,7 +104,7 @@ function SettingsLayer({ onClose }: { onClose: () => void }) {
             <section data-settings-section="admin">
               <AdminSection />
             </section>
-            <div className="ui-caps" data-testid="settings-footer" onClick={tapFooter} style={{ textAlign: 'center', fontSize: 9, marginTop: 28 }}>
+            <div className="ui-caps set-foot" data-testid="settings-footer" onClick={tapFooter} style={{ textAlign: 'center', fontSize: 9, marginTop: 28 }}>
               {t.footer}
             </div>
             {timeline !== null && (

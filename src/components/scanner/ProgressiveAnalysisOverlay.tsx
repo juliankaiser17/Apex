@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import type { PipelineStageInfo } from '../../hooks/useScannerStateMachine';
 import type { CarCard } from '../../types/apex';
 import { ScanningReticle } from './ScanningReticle';
+import '../../ui/styles';
+import './scanStreet.css';
 
 interface ProgressiveAnalysisOverlayProps {
   photoUrl: string | null;
@@ -11,10 +13,13 @@ interface ProgressiveAnalysisOverlayProps {
   previewCard?: Partial<CarCard> | null;
 }
 
+/** What is being read, painted on the road one after another (D68). */
+const WORDS = ['Shape.', 'Wheels.', 'Badge.'] as const;
+
 /**
- * Shown over the frozen photo while the scanner analyses it. Plain (DECISIONS D49): the photo, four corner marks,
- * one thin progress line and one status line. No "Target locked" pill, no step counter, no part tags or arrows,
- * no blur or glow. Same props as before; the protected ScannerModal is unchanged.
+ * Shown over the frozen photo while the scanner analyses it (D68, the owner's approved scan design): the photo, corner
+ * marks, the painted words and three road dashes that fill with the scanner's real stage. Same props as before; the
+ * protected ScannerModal is unchanged.
  */
 export const ProgressiveAnalysisOverlay: React.FC<ProgressiveAnalysisOverlayProps> = React.memo(({
   photoUrl,
@@ -25,14 +30,15 @@ export const ProgressiveAnalysisOverlay: React.FC<ProgressiveAnalysisOverlayProp
   const hasResolvedCar = Boolean(previewCard && previewCard.make && previewCard.model);
   const currentStage = stages?.[currentStageIndex];
   const totalStages = stages?.length || 5;
-  const progress = Math.min(100, Math.round(((currentStageIndex + 1) / totalStages) * 100));
+  const done = Math.min(1, (currentStageIndex + 1) / totalStages) * WORDS.length;
+  const word = Math.min(WORDS.length - 1, Math.floor((currentStageIndex / totalStages) * WORDS.length));
 
   return (
     <div className="absolute inset-0 z-40 flex flex-col justify-between pt-[calc(var(--sat,28px)+16px)] pb-[calc(var(--sab,16px)+24px)] px-6 select-none overflow-hidden font-apex-ui">
       {photoUrl && (
         <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden bg-black">
           <img src={photoUrl} alt="Captured vehicle frame" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-black/35" />
+          <div className="absolute inset-0 bg-black/50" />
         </div>
       )}
 
@@ -40,39 +46,32 @@ export const ProgressiveAnalysisOverlay: React.FC<ProgressiveAnalysisOverlayProp
         <ScanningReticle isScanning={true} />
       </div>
 
-      <div className="relative z-30 pb-12 max-w-xs mx-auto w-full pointer-events-none">
+      <div className="sc-text relative z-30 pb-8 max-w-sm mx-auto w-full pointer-events-none">
         <AnimatePresence mode="wait">
           {hasResolvedCar ? (
-            <motion.div
-              key="resolved"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl px-4 py-3.5 text-center text-white"
-              style={{ background: 'rgba(0,0,0,0.78)' }}
-            >
-              <span className="text-[12px] font-semibold uppercase block" style={{ letterSpacing: '0.08em', color: 'rgba(255,255,255,0.6)' }}>
-                {previewCard?.make}
-              </span>
-              <h2 className="text-[22px] font-bold leading-tight">{previewCard?.model}</h2>
+            <motion.div key="resolved" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="text-center">
+              <span className="rv-build-make">{previewCard?.make}</span>
+              <h2 className="rv-build-model">{previewCard?.model}</h2>
               {(previewCard?.horsepower || previewCard?.topSpeedKmH) && (
-                <p className="text-[13px] mt-1" style={{ color: 'rgba(255,255,255,0.75)' }}>
+                <p className="text-[17px] mt-2">
                   {[previewCard?.horsepower ? `${previewCard.horsepower} hp` : null, previewCard?.topSpeedKmH ? `${previewCard.topSpeedKmH} km/h` : null].filter(Boolean).join(' · ')}
                 </p>
               )}
             </motion.div>
           ) : (
-            <div
-              data-testid="scan-analysing"
-              className="rounded-2xl px-4 py-3.5 text-white"
-              style={{ background: 'rgba(0,0,0,0.78)' }}
-            >
-              <div className="h-[3px] rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.2)' }}>
-                <div className="h-full rounded-full bg-white" style={{ width: `${progress}%`, transition: 'width 400ms ease-out' }} />
+            <div data-testid="scan-analysing">
+              <div className="sc-words" aria-hidden="true">
+                <div className="sc-word" data-testid="scan-word">
+                  <span key={word}>{WORDS[word]}</span>
+                </div>
               </div>
-              <p className="text-[15px] font-semibold mt-3">Analysing…</p>
-              <p className="text-[13px] mt-0.5 leading-snug" style={{ color: 'rgba(255,255,255,0.7)' }}>
-                {currentStage?.detail || 'Reading the shape, wheels and badge'}
-              </p>
+              <div className="sc-dashes" aria-hidden="true">
+                {WORDS.map((w, i) => (
+                  <i key={w} style={{ '--done': Math.max(0, Math.min(1, done - i)) } as React.CSSProperties} />
+                ))}
+              </div>
+              <p className="text-[18px] font-bold mt-3">Analysing…</p>
+              <p className="text-[16px] mt-0.5 leading-snug">{currentStage?.detail || 'Reading the shape, wheels and badge'}</p>
             </div>
           )}
         </AnimatePresence>

@@ -2,6 +2,7 @@
  * How each rarity looks on the street Home (DECISIONS D67): ground colour, metal frame, card shape, and how wide the
  * giant tier word runs per 1 px of font size (measured in Barlow Condensed 800), so every word fills the post.
  */
+import type { CSSProperties } from 'react';
 import type { RarityTier } from '../../types/apex';
 
 export interface TierLook {
@@ -57,6 +58,12 @@ export const TIER_LOOK: Record<RarityTier, TierLook> = {
     wordEm: 2.61,
   },
 };
+
+/** The look as CSS variables, for `.street-tier` and `.sk-card` (ui/street.css). */
+export function tierVars(rarity: string | undefined): CSSProperties {
+  const t = tierLook(rarity);
+  return { '--tier': t.color, '--tier-night': t.night, '--frame': t.frame, '--shape': t.shape, '--word-em': t.wordEm } as CSSProperties;
+}
 
 export function tierLook(rarity: string | undefined): TierLook & { tier: RarityTier } {
   const tier = (rarity && rarity in TIER_LOOK ? rarity : 'common') as RarityTier;

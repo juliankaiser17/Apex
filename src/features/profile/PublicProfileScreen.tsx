@@ -24,6 +24,8 @@ import '../rank/rank.css';
 import { profileCopy as t } from './profileData';
 import { publicCopy as p, usePublicProfile, type FriendStatus, type PublicProfileTarget } from './publicProfileData';
 import './profile.css';
+import '../rank/rankRoad.css';
+import './profileStreet.css';
 
 // Old overlays that keep their functions until they are rebuilt. Loaded on first use.
 const ModerationModal = lazy(() => import('../../components/moderation/ModerationModal').then(m => ({ default: m.ModerationModal })));
@@ -91,7 +93,7 @@ export default function PublicProfileScreen({ target, meId, onClose, onOpenConve
 
   return createPortal(
     <>
-      <UiRoot className="pf-screen pf-layer">
+      <UiRoot className="pf-screen pf-layer street">
         <motion.div
           ref={ref}
           role="dialog"

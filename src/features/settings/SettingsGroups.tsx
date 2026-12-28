@@ -88,19 +88,19 @@ export function NotificationsSection() {
             {groupCopy.allow}
           </Button>
         ) : (
-          <span data-testid="settings-notif-state" style={{ fontSize: 13, color: 'var(--text-muted)', flex: 'none' }}>
+          <span data-testid="settings-notif-state" style={{ fontSize: 'var(--set-desc, 13px)', color: 'var(--text-muted)', flex: 'none' }}>
             {groupCopy.notifState[state]}
           </span>
         )}
       </Row>
       {state === 'denied' && (
-        <p data-testid="settings-notif-help" style={{ margin: '4px 0 8px', fontSize: 12, color: 'var(--text-muted)' }}>
+        <p data-testid="settings-notif-help" style={{ margin: '4px 0 8px', fontSize: 'var(--set-desc, 12px)', color: 'var(--text-muted)' }}>
           {groupCopy.deniedHelp}
         </p>
       )}
       {isProBillingEnabled() && (
         <Row title={groupCopy.trial} desc={groupCopy.trialDesc}>
-          <span data-testid="settings-trial-reminder" style={{ fontSize: 13, color: 'var(--text-muted)', flex: 'none' }}>
+          <span data-testid="settings-trial-reminder" style={{ fontSize: 'var(--set-desc, 13px)', color: 'var(--text-muted)', flex: 'none' }}>
             {state === 'granted' ? groupCopy.trialOn : groupCopy.trialNeedsNotif}
           </span>
         </Row>
@@ -124,12 +124,12 @@ export function AppSection() {
         </span>
       </Row>
       {/* D67: every kind of animation has its own switch, on a page of its own */}
-      <button type="button" className="ui-press" data-testid="settings-animations" style={{ ...rowBtn, minHeight: 60 }} onClick={openAnimations}>
+      <button type="button" className="ui-press" data-testid="settings-animations" style={{ ...rowBtn, minHeight: 'var(--set-min, 60px)' }} onClick={openAnimations}>
         <div>
-          <div style={{ fontSize: 14 }}>{groupCopy.animations}</div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>{groupCopy.animationsDesc}</div>
+          <div style={{ fontSize: 'var(--set-title, 14px)', fontWeight: 'var(--set-weight, inherit)' as unknown as number }}>{groupCopy.animations}</div>
+          <div style={{ fontSize: 'var(--set-desc, 11px)', color: 'var(--text-muted)', marginTop: 3 }}>{groupCopy.animationsDesc}</div>
         </div>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 13 }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 'var(--set-desc, 13px)' }}>
           {groupCopy.animationsState[motionState]}
           <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
         </span>
@@ -139,15 +139,15 @@ export function AppSection() {
       <button
         type="button"
         className="ui-press"
-        style={{ ...rowBtn, minHeight: 60, borderBottom: '1px solid var(--hairline)' }}
+        style={{ ...rowBtn, minHeight: 'var(--set-min, 60px)', borderBottom: 'var(--set-rule, 1px) solid var(--hairline)' }}
         onClick={() => {
           clearStorageCache();
           toast(t.cacheCleared, 'success');
         }}
       >
         <div>
-          <div style={{ fontSize: 14 }}>{t.clearCache}</div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>{t.clearCacheDesc}</div>
+          <div style={{ fontSize: 'var(--set-title, 14px)', fontWeight: 'var(--set-weight, inherit)' as unknown as number }}>{t.clearCache}</div>
+          <div style={{ fontSize: 'var(--set-desc, 11px)', color: 'var(--text-muted)', marginTop: 3 }}>{t.clearCacheDesc}</div>
         </div>
       </button>
     </>
@@ -155,7 +155,7 @@ export function AppSection() {
 }
 
 export function HelpSection() {
-  const link = { ...rowBtn, minHeight: 56, fontSize: 14, textDecoration: 'none' } as const;
+  const link = { ...rowBtn, minHeight: 'var(--set-min, 56px)', fontSize: 'var(--set-title, 14px)', fontWeight: 'var(--set-weight, inherit)' as unknown as number, textDecoration: 'none' } as const;
   const rows: { href: string; label: string; testId?: string }[] = [
     { href: LEGAL_LINKS.help, label: groupCopy.helpCentre, testId: 'settings-help' },
     { href: LEGAL_LINKS.terms, label: t.terms },

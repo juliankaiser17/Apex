@@ -342,7 +342,7 @@ test('theme (D49): light by default; Settings switches to dark, which survives a
   assert((await group.count()) === 1, 'Settings has no Theme control');
   await group.locator('[role="radio"]:has-text("Dark")').click();
   s = await state();
-  assert(s.attr === 'dark' && s.bg === 'rgb(0, 0, 0)' && s.ui === '#000000', `dark not applied: ${JSON.stringify(s)}`);
+  assert(s.attr === 'dark' && s.bg === 'rgb(0, 0, 0)' && s.ui === '#13151f', `dark not applied: ${JSON.stringify(s)}`);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-testid="app-header"]', { timeout: 20000 });
   s = await state();
@@ -351,7 +351,7 @@ test('theme (D49): light by default; Settings switches to dark, which survives a
   await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
   await page.locator('[role="radiogroup"][aria-label="Theme"] [role="radio"]:has-text("Light")').click();
   s = await state();
-  assert(s.attr === 'light' && s.ui === '#ffffff', `back to light failed: ${JSON.stringify(s)}`);
+  assert(s.attr === 'light' && s.ui === '#f2c55c', `back to light failed: ${JSON.stringify(s)}`);
 });
 
 test('header (F04, D54): Home header is the logo + search, notifications, messages; the Profile gear opens the NEW Settings', async ({ page, errors }) => {
@@ -770,7 +770,7 @@ test('profile (F10, D52, D54): the NEW Profile; real data; cover, rank plate →
   assert(/Rarest find · Mythic/.test(await pf.locator('[data-testid="pf-cover-caption"]').innerText()), 'cover caption');
   assert((await pf.locator('.pf-glow').count()) === 0, 'the avatar glow is back');
   // D52 A: the rank plate (no server here: Rookie III, 0 RP); a tap opens the ladder, Escape closes it
-  assert((await pf.locator('[data-testid="pf-plate-name"]').innerText()) === 'Rookie III', `plate: ${await pf.locator('[data-testid="pf-plate-name"]').innerText()}`);
+  assert((await pf.locator('[data-testid="pf-plate-name"]').textContent()) === 'Rookie III', `plate: ${await pf.locator('[data-testid="pf-plate-name"]').innerText()}`);
   assert((await pf.locator('[data-testid="pf-plate-points"]').innerText()).replace(/\D/g, '') === '0', 'plate points');
   assert((await pf.locator('[data-testid="pf-rank"]').count()) === 0, 'the old XP Rank button is back');
   await pf.locator('[data-testid="pf-plate"]').click();
@@ -791,7 +791,7 @@ test('profile (F10, D52, D54): the NEW Profile; real data; cover, rank plate →
   assert((await pf.locator('[data-testid="pf-badge"], [data-testid="pf-badges-all"]').count()) === 0, 'badges are still on the Profile');
   assert((await upper(pf.locator('[data-testid="pf-posts-h"]'))) === 'POSTS · 2', 'posts label');
   const tiles = await pf.locator('[data-testid="pf-post"]').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; }));
-  assert(tiles.length === 2 && tiles.every(t => t[1] === t[2]) && tiles[1][0] - tiles[0][0] === tiles[0][1] + 3, `post tiles: ${JSON.stringify(tiles)}`);
+  assert(tiles.length === 2 && tiles.every(t => t[1] === t[2]) && tiles[1][0] - tiles[0][0] === tiles[0][1] + 6, `post tiles: ${JSON.stringify(tiles)}`);
   // D54: a post opens its detail screen
   await pf.locator('[data-testid="pf-post"]').first().click();
   await page.waitForSelector('[data-testid="layer-post"] [data-testid="post-detail"]', { timeout: 8000 });
@@ -1038,7 +1038,7 @@ test('profile (4b): an avatar in the Feed opens the NEW public profile; real dat
   assert((await pp.locator('[data-testid="pf-level"]').innerText()) !== '', 'level');
   // D53: read through get_public_profile; the same read-only rank plate as your own Profile (no ladder from here)
   assert(calls.some(c => c.table === 'rpc/get_public_profile' && JSON.parse(c.body).p_user === THEM), 'not read through get_public_profile');
-  assert((await pp.locator('[data-testid="pf-plate-name"]').innerText()) === 'Hunter II', `their plate: ${await pp.locator('[data-testid="pf-plate-name"]').innerText()}`);
+  assert((await pp.locator('[data-testid="pf-plate-name"]').textContent()) === 'Hunter II', `their plate: ${await pp.locator('[data-testid="pf-plate-name"]').innerText()}`);
   assert((await pp.locator('[data-testid="pf-plate-points"]').innerText()).replace(/\D/g, '') === '2140', 'their rank points');
   assert((await pp.locator('button[data-testid="pf-plate"]').count()) === 0, 'their plate opens something');
   assert((await pp.locator('[data-testid="pf-private"], [data-testid="pf-visibility"]').count()) === 0, 'a public profile says private');
@@ -1133,7 +1133,7 @@ test('profile (4b): not found and offline are honest (no invented spotter); Retr
   await page.waitForSelector('[data-testid="public-profile"][data-status="ready"]', { timeout: 8000 });
   assert((await pp.locator('[data-testid="pf-private"]').innerText()) === 'This collection is private.', 'private line');
   assert((await pp.locator('[data-testid="pf-visibility"]').innerText()) === 'Private', 'private pill');
-  assert((await pp.locator('[data-testid="pf-plate-name"]').innerText()) === 'Hunter II', 'rank is hidden on a private profile');
+  assert((await pp.locator('[data-testid="pf-plate-name"]').textContent()) === 'Hunter II', 'rank is hidden on a private profile');
   assert((await pp.locator('[data-testid="pf-stats"], [data-testid="pf-level"], [data-testid="pf-mini"], #pf-rarest-h').count()) === 0, 'stats, level or cards of a private collection are shown');
   assert(calls.filter(c => c.table === 'garage').length === garageReads, 'a private collection\'s garage was read');
   await page.keyboard.press('Escape');
@@ -1208,14 +1208,15 @@ test('rank (F10, item 5, D53, D54): the Leaderboard layer is the NEW board on ra
   assert(read && /rank_points=gt\.0/.test(read.query) && /order=rank_points\.desc,username\.asc/.test(read.query), `board query: ${read?.query}`);
   assert(!/(^|[,=(])(level|xp|total_spots)([,)&]|$)/.test(decodeURIComponent(read.query.split('select=')[1]?.split('&')[0] || '')), `board reads level / XP / spots: ${read.query}`);
   const rows = board.locator('[data-testid="rk-row"]');
-  assert((await rows.count()) === 4, 'rows');
+  // D68: places 1 to 3 are the name tags on the race, the list starts at 4
+  const leaders = board.locator('[data-testid="rk-leader"]');
+  assert((await leaders.count()) === 3 && (await rows.count()) === 1, 'top 3 and rows');
   await page.waitForFunction(() => (document.querySelector('[data-testid="rk-row"]')?.innerText || '').includes('@'), null, { timeout: 5000 }).catch(() => {});
-  const first = await rows.first().innerText();
-  assert(first.includes('@apex_rival') && first.includes('Apex') && first.includes('31,250 RP'), `row 1: ${first}`);
-  // D49: plain rows, one colour for every position (no podium colours)
-  const nColours = await rows.evaluateAll(els => new Set(els.map(e => getComputedStyle(e.querySelector('.rk-n')).color)).size);
+  const first = await leaders.first().innerText();
+  assert(first.includes('@apex_rival') && first.includes('31,250 RP') && /Apex/.test(await leaders.first().getAttribute('aria-label')), `place 1: ${first}`);
+  const nColours = await leaders.evaluateAll(els => new Set(els.map(e => getComputedStyle(e.querySelector('.rk-n')).color)).size);
   assert(nColours === 1, `${nColours} position colours`);
-  assert((await rows.nth(3).getAttribute('aria-current')) === 'true' && (await rows.nth(3).innerText()).includes('(you)'), 'your row is not marked');
+  assert((await rows.first().getAttribute('aria-current')) === 'true' && (await rows.first().innerText()).includes('(you)'), 'your row is not marked');
   // your row pinned: server position (213 ahead + 1), your rank, your rank points
   const me = board.locator('[data-testid="rk-me"]');
   await page.waitForFunction(() => document.querySelector('[data-testid="rk-me-rank"]')?.textContent === '214', null, { timeout: 5000 });
@@ -1242,7 +1243,7 @@ test('rank (F10, item 5, D53, D54): the Leaderboard layer is the NEW board on ra
   await page.waitForSelector('[data-testid="rk-empty"]', { timeout: 5000 });
   mode = 'many';
   await board.locator('[role="tab"]:has-text("City")').click();
-  await page.waitForFunction(() => document.querySelectorAll('[data-testid="rk-row"]').length === 200, null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="rk-row"]').length === 197, null, { timeout: 5000 });
   assert((await rows.first().evaluate(e => getComputedStyle(e).contentVisibility)) === 'auto', 'rows are not content-visibility: auto');
   mode = 'error';
   await board.locator('[role="tab"]:has-text("Global")').click();
@@ -1250,12 +1251,12 @@ test('rank (F10, item 5, D53, D54): the Leaderboard layer is the NEW board on ra
   mode = 'ok';
   await board.locator('[data-testid="rk-retry"]').click();
   await page.waitForSelector('[data-testid="rank-board"][data-status="ready"]', { timeout: 5000 });
-  // a row opens the new public profile; your own row opens your Profile
-  await rows.first().click();
+  // a leader opens the new public profile; your own row opens your Profile
+  await leaders.first().click();
   await page.waitForSelector('[data-testid="public-profile"][data-status="ready"]', { timeout: 8000 });
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-testid="public-profile"]', { state: 'detached', timeout: 3000 });
-  await rows.nth(3).click();
+  await rows.first().click();
   assert((await page.evaluate(() => window.useApexStore.getState().activeTab)) === 'profile', 'your row did not open your Profile');
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
@@ -1265,12 +1266,12 @@ test('rank (D10, D53): a new user is Rookie III on the Profile and "Unranked" on
   await page.evaluate(() => { const s = window.useApexStore.getState(); window.useApexStore.setState({ user: { ...s.user, level: 1, xp: 0, totalSpots: 0, city: '', country: '' }, garage: [] }); });
   await page.evaluate(() => window.useApexStore.getState().setActiveTab('profile'));
   await page.waitForSelector('[data-testid="new-profile"]', { timeout: 10000 });
-  assert((await page.locator('[data-testid="pf-plate-name"]').innerText()) === 'Rookie III', `plate: ${await page.locator('[data-testid="pf-plate-name"]').innerText()}`);
+  assert((await page.locator('[data-testid="pf-plate-name"]').textContent()) === 'Rookie III', `plate: ${await page.locator('[data-testid="pf-plate-name"]').innerText()}`);
   assert((await page.locator('[data-testid="pf-plate-points"]').innerText()).replace(/\D/g, '') === '0', 'plate points of a new user');
   await openBoard(page);
   const board = page.locator('[data-testid="rank-board"]');
   assert((await board.locator('[data-testid="rk-me-rank"]').innerText()) === '—', 'pinned rank of a new user');
-  assert((await board.locator('[data-testid="rk-me-score"]').innerText()) === 'Unranked', 'pinned score of a new user');
+  assert((await board.locator('[data-testid="rk-me-score"]').textContent()) === 'Unranked', 'pinned score of a new user');
   // offline in this test (no stub): the read fails honestly, no local list instead
   await page.waitForSelector('[data-testid="rk-error"]', { timeout: 10000 });
   assert((await board.locator('[data-testid="rk-row"]').count()) === 0, 'rows shown although the read failed');
@@ -3536,7 +3537,7 @@ test('CarNET credit (D57): "Powered by CarNET" link only on CarNET results', asy
   const again = await page.locator(`${R} [data-testid="reveal-add"]`).boundingBox();
   assert(box && again && box.y > again.y, 'credit sits under the buttons');
   const style = await page.locator(credit).evaluate(el => ({ font: getComputedStyle(el).fontFamily, italic: getComputedStyle(el).fontStyle }));
-  assert(/Manrope/i.test(style.font) && style.italic === 'normal', `D49 type: ${JSON.stringify(style)}`);
+  assert(/Apex Street Text/i.test(style.font) && style.italic === 'normal', `D68 type: ${JSON.stringify(style)}`);
   await page.evaluate(() => window.__closeReveal());
 
   for (const [i, source] of [[2, 'pipeline'], [3, null]]) {

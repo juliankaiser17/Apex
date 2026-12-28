@@ -29,7 +29,8 @@ export const HeaderBar: React.FC = React.memo(() => {
   if (activeTab === 'map' || activeTab === 'home') return null;
 
   return (
-    <header className="sticky top-0 z-30 w-full pt-safe select-none font-apex-ui" style={{ background: THEME.bg }}>
+    // D68: over the Garage the bar wears the street skin (ui/street.css)
+    <header className={`sticky top-0 z-30 w-full pt-safe select-none font-apex-ui ${activeTab === 'garage' ? 'street' : ''}`} style={{ background: THEME.bg }}>
       <div className="px-5 pt-3 pb-2.5 flex items-center justify-between">
         {/* Left: logo + APEX wordmark */}
         <div

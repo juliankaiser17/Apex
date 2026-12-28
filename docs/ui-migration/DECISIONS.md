@@ -1093,6 +1093,20 @@ and fix it."
 - **One-time tip:** after onboarding for new users, the first Settings visit for the others.
 - **No spinners** on Home, shared buttons and quest rows: skeletons and a shimmer. Left as they are: Map, onboarding, scanner.
 
+### D68 Street look on Profile, Leaderboard, Garage, card, Settings and the scan (owner, 2026-12-28: "make all the screens that we planned now"; branch `ui/street-home` from 1d7f3ca)
+- **Same format, new look** (owner's rule): order, buttons, rows and flows stay. The map, the live camera view, onboarding
+  and the pages under Profile (All stats, Edit profile, ladder, friends, looks, inbox, search) stay plain (D49).
+- One skin, `src/ui/street.css`: `street` (honey by day, dark blue by night), `street-night` (always night: Leaderboard),
+  `street-tier` (the rarity's colour: card page, New find).
+- **Profile:** the cover is the real scanned photo. The rank bar is a road; the car drives once from the last seen rank
+  points to the new ones (`RankRoad.tsx`).
+- **Leaderboard:** places 1 to 3 are cars in a night race (`RankRace.tsx`), the list starts at 4. Our own model cars.
+- **Card:** each rarity has its own shape. The card page no longer invents missing specs (it showed 525 hp, 296 km/h,
+  1450 kg and others); it says "Not known".
+- **Scan:** painted words over the frozen photo follow the scanner's real stage; the photo then folds into the card
+  (`foldToCard.ts`). No outline around the car: that needs a real cut-out. Protected scanner files unchanged.
+- **Switch:** "Scan and new find" joins the Animations page; the road and the race belong to "Moving cars".
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

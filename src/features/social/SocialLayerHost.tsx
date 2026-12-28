@@ -102,7 +102,7 @@ function Layer({ layer }: { layer: StackedLayer }) {
       return <Ladder onClose={close} />;
     case 'rankBoard':
       return (
-        <LayerFrame title={layerCopy.rankBoard} testId="layer-rank-board" onClose={close}>
+        <LayerFrame title={layerCopy.rankBoard} testId="layer-rank-board" onClose={close} look="street street-night">
           <RankBoard onOpenProfile={t => openProfile(t)} />
         </LayerFrame>
       );

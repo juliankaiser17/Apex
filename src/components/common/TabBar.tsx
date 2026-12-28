@@ -56,9 +56,9 @@ export const TabBar: React.FC = React.memo(() => {
   const side = (id: BarTab) => ({ id, label: LABELS[id], isCenter: false });
   const tabs = [side(a), side(b), { id: 'scan' as const, label: '', isCenter: true }, side(c), side(d)];
 
-  // D67: on Home the bar wears the street look (dark bar, yellow scan ring); every other tab keeps the plain bar (D49).
-  // Inline styles, because this bar loads before Home's street.css. Same buttons, order and actions.
-  const street = newUi && litTab === 'home';
+  // D67, D68: on Home, Garage and Profile the bar wears the street look (dark bar, yellow scan ring); the Map keeps the
+  // plain bar (D49). Inline styles, because this bar loads before the screens' CSS. Same buttons, order and actions.
+  const street = newUi && litTab !== 'map';
   const barBg = theme === 'dark' ? '#30364f' : '#07080a';
   const tabColor = (on: boolean) => (street ? (on ? '#ffd23f' : '#d2d0cb') : on ? THEME.text : THEME.muted);
 

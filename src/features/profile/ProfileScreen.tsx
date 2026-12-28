@@ -8,7 +8,7 @@
  * - stats without boxes (Spots · Cards · Streak, Followers when known) → All stats; Edit profile → its screen;
  * - "n Friends" by the handle → Friends · Requests; the plate → rank ladder → Leaderboard (D54);
  * - rarest finds as photo tiles; posts (a post opens its detail screen). Badges moved to All stats (D54).
- * D49: black and white, Manrope, the yellow only for the tick. Uses store state plus the rank client (rankClient.ts).
+ * D68: the street look (ui/street.css, profileStreet.css); the rank bar is a road and your car drives on it. Uses store state plus the rank client (rankClient.ts).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -25,6 +25,8 @@ import { ProfileCover, RareTiles, coverCard } from './RareTiles';
 import { useProfileLooks } from './profileLooks';
 import { LookAvatar } from '../looks/LookAvatar';
 import { RankPlate } from '../rank/RankPlate';
+import { useRankGain } from '../rank/RankRoad';
+import { useStreetGround } from '../../ui/useStreetGround';
 import { notifyRank, useMyRankView, useRank } from '../rank/rankClient';
 import { rankText, seasonLine } from '../rank/rankMath';
 import { shareNative } from '../share/shareData';
@@ -32,6 +34,8 @@ import { GET_APP_URL } from '../share/links';
 import { loadProfilePrivacy, useProfilePrivacy } from '../privacy/profilePrivacy';
 import './profile.css';
 import '../rank/rank.css';
+import '../rank/rankRoad.css';
+import './profileStreet.css';
 
 export const friendsLine = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'Friend' : 'Friends'}`;
 
@@ -53,6 +57,8 @@ export default function ProfileScreen() {
   const looks = useProfileLooks(user.id, garage, rarestCover, true);
   const cover = looks.cover;
   const rank = useMyRankView();
+  const gainedFrom = useRankGain(user.id);
+  useStreetGround();
   const season = useRank(s => s.season);
   const visibility = useProfilePrivacy(s => s.visibility);
   useEffect(() => {
@@ -126,7 +132,7 @@ export default function ProfileScreen() {
 
   return (
     <>
-    <UiRoot className="pf-screen">
+    <UiRoot className="pf-screen street">
       <motion.div data-testid="new-profile" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.15 } }}>
         <div className="pf-col">
           <ProfileCover card={cover} icons={icons} onScan={() => setScannerOpen(true)} banner={looks.banner} chosen={looks.chosen} />
@@ -173,7 +179,7 @@ export default function ProfileScreen() {
               <span data-testid="pf-xp">{view.xpText}</span>
             </div>
 
-            <RankPlate view={rank} seasonLine={seasonLine(season)} onOpen={openLadder} testId="pf-plate" />
+            <RankPlate view={rank} seasonLine={seasonLine(season)} from={gainedFrom} onOpen={openLadder} testId="pf-plate" />
 
             <button type="button" className="pf-stats-btn ui-press" data-testid="pf-stats-open" aria-label="All stats" onClick={openAllStats}>
             <dl className="pf-stats" data-testid="pf-stats">

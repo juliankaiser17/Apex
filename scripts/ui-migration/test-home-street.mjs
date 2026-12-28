@@ -299,7 +299,7 @@ test('switches: each one stops only its own animation', async ({ page }) => {
   const css = (sel, prop) => page.locator(sel).first().evaluate((e, prop) => getComputedStyle(e)[prop], prop);
   const off = () => page.evaluate(() => document.documentElement.dataset.motionOff);
   assert((await off()) === '', `nothing should be off: "${await off()}"`);
-  for (const k of ['photos', 'likes', 'streak', 'press', 'arrive', 'stretch', 'pages', 'shimmer']) {
+  for (const k of ['scan', 'photos', 'likes', 'streak', 'press', 'arrive', 'stretch', 'pages', 'shimmer']) {
     await setMotion(page, { [k]: false });
     assert((await off()) === k, `${k}: "${await off()}" is off`);
     await setMotion(page, { [k]: true });
@@ -353,7 +353,7 @@ test('main switch: stops everything, brings the own choices back, survives a res
   await page.click(T('motion-likes'));
   await page.click(T('motion-all'));
   const off = () => page.evaluate(() => document.documentElement.dataset.motionOff.split(' ').sort().join(' '));
-  assert((await off()) === 'all arrive cars likes pages photos press shimmer streak stretch', await off());
+  assert((await off()) === 'all arrive cars likes pages photos press scan shimmer streak stretch', await off());
   await page.locator(T('motion-press')).click({ force: true }); // no effect while the main switch is off
   assert((await page.locator(T('motion-press')).getAttribute('aria-checked')) === 'true', 'a dimmed switch changed');
   await page.reload();
@@ -458,13 +458,18 @@ test('car and photos: the car drives in once per app start, each photo slides in
   assert(left.length === 0, `still moving on Home: ${left}`);
 });
 
-test('only Home wears the street look: the bar is plain on other tabs and the browser colour goes back', async ({ page }) => {
+test('Home, Garage and Profile wear the street bar (D68); the map stays plain and the browser colour goes back', async ({ page }) => {
   await boot(page);
   const meta = () => page.evaluate(() => document.querySelector('meta[name="theme-color"]')?.content);
   assert((await page.locator('nav[data-look="street"]').count()) === 1 && (await meta()) === '#f2c55c', `Home: ${await meta()}`);
-  await page.evaluate(() => window.useApexStore.getState().setActiveTab('garage'));
-  await sleep(300);
-  assert((await page.locator('nav[data-look="street"]').count()) === 0 && (await meta()) === '#ffffff', `Garage: ${await meta()}`);
+  for (const tab of ['garage', 'profile']) {
+    await page.evaluate(t => window.useApexStore.getState().setActiveTab(t), tab);
+    await sleep(500);
+    assert((await page.locator('nav[data-look="street"]').count()) === 1 && (await meta()) === '#f2c55c', `${tab}: ${await meta()}`);
+  }
+  await page.evaluate(() => window.useApexStore.getState().setActiveTab('map'));
+  await sleep(500);
+  assert((await page.locator('nav[data-look="street"]').count()) === 0 && (await meta()) === '#ffffff', `Map: ${await meta()}`);
 });
 
 // ── screenshots ──

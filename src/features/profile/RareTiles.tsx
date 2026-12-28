@@ -8,7 +8,8 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import type { Look } from '../looks/catalog';
 import type { CarCard } from '../../types/apex';
-import { rarityDot, rarityLabel } from '../../ui/rarity';
+import { rarityLabel } from '../../ui/rarity';
+import { tierLook } from '../home/tierLook';
 import { profileCopy as t, rarestCards, tierOf } from './profileData';
 
 // the banner art is its own chunk: profiles without a banner never load it
@@ -40,7 +41,7 @@ export function RareTiles({ cards, onOpen }: { cards: CarCard[]; onOpen: (card: 
             <Photo src={card.imageUrl} />
             <span className="pf-tile-cap">
               <span>
-                <i className="pf-dot" style={{ background: rarityDot(tier) }} aria-hidden="true" />
+                <i className="pf-dot" style={{ background: tierLook(tier).color }} aria-hidden="true" />
                 {rarityLabel(tier)}
               </span>
               <b>{carName(card)}</b>
@@ -113,7 +114,7 @@ export function ProfileCover({ card, icons, onScan, emptyText = 'Your first spot
       <div className="pf-cover-icons">{icons}</div>
       {card && !onBanner ? (
         <span className="pf-cover-src" data-testid="pf-cover-caption">
-          <i className="pf-dot" style={{ background: rarityDot(tierOf(card)) }} aria-hidden="true" />
+          <i className="pf-dot" style={{ background: tierLook(tierOf(card)).color }} aria-hidden="true" />
           {label}{card.model || carName(card)}
         </span>
       ) : !card && !onBanner ? (

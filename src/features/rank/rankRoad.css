@@ -1,0 +1,242 @@
+/* The rank plate's road and the leaderboard's night race (D68). Inside a `.street` root (ui/street.css). */
+.apex-ui.street .rk-plate { margin-top: 20px; }
+.apex-ui.street .rk-plate-head { gap: 13px; }
+.apex-ui.street .rk-plate-name {
+  font: 800 44px/0.86 var(--sk-word);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.apex-ui.street .rk-plate-season { margin-top: 5px; font-size: 15px; color: inherit; }
+.apex-ui.street .rk-plate-points { display: flex; align-items: baseline; gap: 8px; margin-top: 14px; }
+.apex-ui.street .rk-plate-rp { font: 800 62px/0.86 var(--sk-word); letter-spacing: -0.01em; }
+.apex-ui.street .rk-plate-rpu { margin: 0; font-size: 17px; font-weight: 700; color: inherit; }
+.apex-ui.street .rk-gain {
+  padding: 3px 12px 4px;
+  border: 2.5px solid #07080a;
+  border-radius: 99px;
+  background: #ffd23f;
+  color: #07080a;
+  font: 800 24px/1 var(--sk-word);
+  animation: rk-gain 350ms 2.2s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes rk-gain {
+  from { opacity: 0; transform: translateY(12px) scale(0.8); }
+}
+:root[data-motion-off~='cars'] .street .rk-gain { animation: none; }
+.apex-ui.street .rk-next { margin-top: 8px; font-size: 15px; color: inherit; }
+
+/* edge to edge: it cancels the page's 20 px sides */
+.rk-road {
+  position: relative;
+  display: block;
+  height: 104px;
+  margin: 2px -20px 0;
+  overflow: hidden;
+}
+.rk-lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 48px;
+  height: 47px;
+  overflow: hidden;
+  background: #22242a;
+}
+:root[data-theme='dark'] .rk-lane { background: #2d3148; }
+.rk-lane::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3px;
+  margin-top: -1px;
+  background: repeating-linear-gradient(90deg, #ffffff 0 18px, transparent 18px 36px);
+}
+.rk-line {
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 100%;
+  margin-left: -4px;
+  background: #ffffff;
+  transform: skewX(-43.3deg);
+}
+.rk-car {
+  position: absolute;
+  top: 70px;
+  width: 0;
+  height: 0;
+}
+.rk-car-body,
+.rk-car-flat {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+/* the drawing is seen from above at an angle; this lays it level on a straight road */
+.rk-car-flat { transform: matrix(1, -0.3148, 0, 1, 0, 0); }
+.rk-car-flat > img {
+  position: absolute;
+  left: -67px;
+  top: -59px;
+  width: 133px;
+  max-width: none;
+  height: auto;
+}
+.rk-hub {
+  position: absolute;
+  width: 12.5px;
+  height: 12.5px;
+  transform: translate(-50%, -50%) matrix(0.8387, 0.264, 0, 0.8746, 0, 0);
+}
+.rk-rim { display: block; width: 100%; height: 100%; }
+
+/* ---- leaderboard ---- */
+.apex-ui.street .rk-cap { margin: 10px 4px 0; font-size: 15px; color: inherit; }
+.apex-ui.street .rk-n { width: 30px; font: 800 30px/1 var(--sk-word); }
+.apex-ui.street .rk-h { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+.apex-ui.street .rk-sub { font-size: 14px; color: var(--text-muted); }
+.apex-ui.street .rk-score { font: 800 23px/1 var(--sk-word); text-transform: uppercase; }
+.apex-ui.street .rk-l { gap: 10px; }
+.apex-ui.street .rk-av { border: 0; background: #ffd23f; color: #07080a; font-weight: 800; }
+.apex-ui.street .rk-me .rk-av { background: #07080a; color: #ffd23f; }
+:root[data-theme='dark'] .street .rk-plate-head svg { color: #2d3148; }
+.apex-ui.street .rk-me {
+  margin-top: 10px;
+  padding: 9px 16px 9px 10px;
+  border: 0;
+  border-radius: 20px;
+  background: #ffd23f;
+  color: #07080a;
+}
+.apex-ui.street .rk-me .rk-n { font-size: 34px; }
+.apex-ui.street .rk-me .rk-n,
+.apex-ui.street .rk-me .rk-sub { color: #07080a; }
+.apex-ui.street .rk-me .ui-skeleton { --skeleton-base: #dcb42f; --skeleton-highlight: #f0cc55; }
+.apex-ui.street .rk-list { margin-top: 4px; }
+.apex-ui.street .rk-list > li:first-child .rk-row { border-top: 0; }
+.apex-ui.street .rk-row { min-height: 64px; border-top: 2px solid #343951; }
+.apex-ui.street .rk-msg { font-size: 16px; color: inherit; }
+
+.rk-race {
+  position: relative;
+  height: 296px;
+  margin: 4px -20px 0;
+  overflow: hidden;
+}
+.rk-scene {
+  position: absolute;
+  left: 50%;
+  top: 138px;
+  width: 0;
+  height: 0;
+}
+.rk-tarmac,
+.rk-racer,
+.rk-racer-car {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.rk-tarmac { transform: matrix(0.8387, 0.264, -0.5446, 0.4066, 0, 0); }
+.rk-tarmac > i {
+  position: absolute;
+  left: -744px;
+  width: 1488px;
+  height: 4px;
+  overflow: hidden;
+}
+.rk-tarmac b {
+  position: absolute;
+  inset: 0 -93px 0 0;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.45) 0 46px, transparent 46px 93px);
+  animation: rk-road 0.9s linear infinite;
+}
+@keyframes rk-road { to { transform: translateX(-93px); } }
+@keyframes rk-cruise { 0%, 100% { transform: none; } 50% { transform: translate(12px, 4px); } }
+.rk-racer[data-place='1'] { left: 98px; top: -50px; z-index: 2; --d: 6s; }
+.rk-racer[data-place='2'] { left: 5px; top: 5px; z-index: 3; --d: 7.5s; }
+.rk-racer[data-place='3'] { left: -87px; top: 56px; z-index: 4; --d: 9s; }
+.rk-racer-car { animation: rk-cruise var(--d) calc(var(--d) * -0.4) ease-in-out infinite; }
+.rk-racer-car img {
+  position: absolute;
+  left: -94px;
+  top: -84px;
+  width: 188px;
+  max-width: none;
+  height: auto;
+  filter: brightness(0.62) saturate(0.95);
+}
+.rk-lamp {
+  position: absolute;
+  left: 46px;
+  top: 14px;
+  width: 38px;
+  height: 38px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fffdf4 8%, rgba(255, 240, 190, 0.75) 20%, rgba(255, 226, 150, 0.2) 48%, rgba(255, 226, 150, 0));
+}
+.rk-lamp + .rk-lamp { left: 69px; top: -3px; }
+.rk-racer[data-place='3'] .rk-lamp { left: 42px; top: 7px; }
+.rk-racer[data-place='3'] .rk-lamp + .rk-lamp { left: 62px; top: -8px; }
+.rk-beam {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 206px;
+  height: 135px;
+  transform-origin: 0 0;
+  transform: matrix(0.8387, 0.264, -0.5446, 0.4066, 0, 0) translate(69px, -68px);
+  clip-path: polygon(0 33%, 100% 0, 100% 100%, 0 67%);
+  background: radial-gradient(ellipse 100% 62% at 0 50%, rgba(255, 238, 184, 0.85), rgba(255, 232, 170, 0.34) 38%, rgba(255, 232, 170, 0) 76%);
+}
+:root[data-motion-off~='cars'] .rk-tarmac b,
+:root[data-motion-off~='cars'] .rk-racer-car { animation: none; }
+
+.rk-tags { margin: 0; padding: 0; list-style: none; }
+.rk-tags li { position: absolute; z-index: 9; max-width: 72%; }
+.rk-tags li[data-place='1'] { left: 14px; top: 26px; }
+.rk-tags li[data-place='2'] { right: 14px; top: 180px; }
+.rk-tags li[data-place='3'] { left: 50%; bottom: 2px; transform: translateX(-42%); }
+/* 44 px to press around a 36 px pill */
+.rk-tag {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.rk-tag > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 11px 0 5px;
+  border-radius: 99px;
+  background: #f2efe9;
+  color: #07080a;
+  font: 400 15px/1 var(--sk-text);
+  white-space: nowrap;
+}
+.rk-tag[aria-current] > span { background: #ffd23f; }
+.apex-ui.street .rk-tag .rk-h { min-width: 0; line-height: 1.3; }
+.apex-ui.street .rk-tag .rk-n {
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  border-radius: 50%;
+  background: #ffd23f;
+  color: #07080a;
+  font-size: 20px;
+}
+.rk-tag[aria-current] .rk-n { background: #ffffff; }

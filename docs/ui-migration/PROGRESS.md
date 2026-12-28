@@ -6,7 +6,8 @@
 | Home, tabs, animation switches, skeletons, one-time tip | **Built** (2026-12-28), local commit only. Screens: visual-diff/street-home/. Checks: `node scripts/ui-migration/test-home-street.mjs` plus the usual gate |
 | A posted picture stays a picture; a card only when the card is posted | **Built** (2026-12-28), local commit only: `feedKinds.ts`, `PostComposerSheet.tsx`. Home 20/20, composer and card e2e 6/6, tsc, lint, test:feed, build, check:protected OK; scanner 12/15 = baseline |
 | Battery and smoothness on a real phone | Owner |
-| Profile, Leaderboard, Settings look, scan animation, cut-out cars | Waiting for the owner |
+| Profile, Leaderboard, Garage, card, Settings, scan and New find (D68) | **Built** (2026-12-28), local commit only. Screens: visual-diff/street-home/screens-*.jpg. Checks: `node scripts/ui-migration/test-street-screens.mjs` 8/8, test-home-street 20/20, tsc, lint, build, check:protected OK; scanner 12/15 = baseline. ui e2e run in 4 parts: each failure passed on a rerun (4 from load, the rest after the expected look was updated), except the old "looks (D62): flag off" |
+| Cut-out cars; pages under Profile in the street look | Not started, waiting for the owner |
 
 ## Plain light redesign (D49, branch `ui/redesign-light` from `2b6a687`; plan `redesign/PLAN.md`)
 | Phase | What | Status |

@@ -6,6 +6,7 @@ import './fonts.css';
 import './motion.css';
 import './base.css';
 import './primitives.css';
+import './street.css';
 import { preloadCriticalFonts } from './fonts';
 
 if (typeof document !== 'undefined') preloadCriticalFonts();

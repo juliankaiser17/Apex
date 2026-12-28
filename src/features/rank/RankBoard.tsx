@@ -1,8 +1,8 @@
 /**
  * Rank board (work queue item 5; png/Rank.png; DECISIONS D14, D53): segmented Global / Country / City / Friends, a
  * caption, your row pinned, then 64 px rows (position, avatar, @handle, rank badge + rank, rank points). Ordered by
- * the season's rank points. With NEW_UI on it is the Feed's "Ranks" sub-tab (SocialScreen). D49: plain, no podium
- * colours. Real data only (rankData.ts).
+ * the season's rank points. Real data only (rankData.ts). D68: a night street; the top 3 drive in a small race
+ * (RankRace.tsx), the list goes on from place 4.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { isValidUuid } from '../../lib/supabase';
@@ -14,7 +14,12 @@ import { RankBadge } from './RankBadge';
 import { rankLabel } from './rankMath';
 import { useMyRankView, useRank } from './rankClient';
 import { LookAvatar } from '../looks/LookAvatar';
+import { RankRace } from './RankRace';
 import './rank.css';
+import './rankRoad.css';
+
+/** Places 1 to 3 drive in the race (D68); the list goes on from 4. */
+const TOP = 3;
 
 // D54 map order: Friends · City · Country · Global (Global stays the first one shown)
 const SCOPES: RankScope[] = ['friends', 'city', 'country', 'global'];
@@ -80,6 +85,7 @@ export default function RankBoard({ onOpenProfile }: RankBoardProps) {
   const board: BoardState = loaded.status !== 'loading' && loaded.for !== input ? { status: 'loading' } : loaded;
   const handle = (user.username || '').replace(/^@/, '');
   const place = scope === 'city' ? user.city || null : scope === 'country' ? user.country || null : null;
+  const open = (r: RankRow) => (r.id === user.id ? setActiveTab('profile') : onOpenProfile({ userId: r.id, username: r.handle }));
   const ownSub = unranked ? t.unrankedSub : !signedIn ? t.guestSub : null;
 
   return (
@@ -135,8 +141,12 @@ export default function RankBoard({ onOpenProfile }: RankBoardProps) {
           </div>
         )}
         {board.status === 'ready' && board.rows.length > 0 && (
-          <ol className="rk-list" data-testid="rk-list" aria-label={t.list}>
-            {board.rows.map((r, i) => {
+          <>
+          <RankRace rows={board.rows.slice(0, TOP)} meId={user.id} onOpen={open} />
+          {board.rows.length > TOP && (
+          <ol className="rk-list" data-testid="rk-list" aria-label={t.list} start={TOP + 1}>
+            {board.rows.slice(TOP).map((r, k) => {
+              const i = k + TOP;
               const me = r.id === user.id;
               return (
                 <li key={r.id || i}>
@@ -146,7 +156,7 @@ export default function RankBoard({ onOpenProfile }: RankBoardProps) {
                     data-testid="rk-row"
                     aria-current={me || undefined}
                     aria-label={t.openProfile(r.handle, i + 1)}
-                    onClick={() => (me ? setActiveTab('profile') : onOpenProfile({ userId: r.id, username: r.handle }))}
+                    onClick={() => open(r)}
                   >
                     <span className="rk-l">
                       <span className="rk-n">{i + 1}</span>
@@ -162,6 +172,8 @@ export default function RankBoard({ onOpenProfile }: RankBoardProps) {
               );
             })}
           </ol>
+          )}
+          </>
         )}
       </div>
     </UiRoot>

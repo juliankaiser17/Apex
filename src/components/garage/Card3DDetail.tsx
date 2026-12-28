@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
 import { RotateCw, Trash2, Undo2, Clock, ArrowLeft, Edit3, Sparkles, CloudOff } from 'lucide-react';
 import type { CarCard } from '../../types/apex';
-import { RelicCard } from '../card/RelicCard';
+import { CardSpecs, RelicCard } from '../card/RelicCard';
+import { tierVars } from '../../features/home/tierLook';
+import { RARITY_CONFIG } from '../../utils/rarity';
 import { sounds } from '../../utils/audio';
 import { useApexStore } from '../../store/useApexStore';
 import { DeleteCardConfirmModal } from './DeleteCardConfirmModal';
@@ -13,13 +15,21 @@ import { correctionsEnabled } from '../../features/corrections/flag';
 import { getEstimatedMarketValue } from '../../utils/marketValuation';
 import { isMonetizationEnabled, isNewUiEnabled } from '../../ui/flags';
 import { CardActions } from '../../features/garage/CardActions';
+import './garageStreet.css';
 
 interface Card3DDetailProps {
   card: CarCard | null;
   onClose: () => void;
 }
 
-export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => {
+const Fact: React.FC<{ label: string; value: string | null | undefined }> = ({ label, value }) => (
+  <div>
+    <span>{label}</span>
+    <span>{value || 'Not known'}</span>
+  </div>
+);
+
+export const Card3DDetail:React.FC<Card3DDetailProps> = ({ card, onClose }) => {
   const [isFlipped, setIsFlipped] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'mods' | 'history' | 'specs'>('overview');
   const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = useState(false);
@@ -110,9 +120,11 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
   );
 
   return (
-    <div 
-      className="fixed inset-0 z-[120] bg-[var(--apex-bg)] flex flex-col items-center justify-between overflow-y-auto select-none font-apex-ui"
+    // D68: the card stands on its rarity's colour, in front of the tier word (ui/street.css, garageStreet.css)
+    <div
+      className="street street-tier fixed inset-0 z-[120] bg-[var(--apex-bg)] text-[var(--apex-text)] flex flex-col items-center justify-between overflow-y-auto overflow-x-hidden select-none font-apex-ui"
       style={{
+        ...tierVars(card.rarity),
         paddingTop: 'max(env(safe-area-inset-top), 12px)',
         paddingBottom: 'max(env(safe-area-inset-bottom), 12px)'
       }}
@@ -121,11 +133,11 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
       }}
     >
       {/* Sticky Top Bar with High-Visibility Back & Close Navigation */}
-      <div className="sticky top-0 z-40 w-full max-w-sm bg-[var(--apex-bg)] px-4 py-2.5 border-b border-[var(--apex-line)] flex items-center justify-between">
+      <div className="cd-bar sticky top-0 z-40 w-full max-w-sm px-4 py-1.5 flex items-center justify-between">
         {/* D52: the card view's one close action (Escape and tapping outside the card still close it too) */}
         <button
           onClick={onClose}
-          className="px-3.5 py-1.5 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center gap-1.5 text-[var(--apex-text)] text-xs font-bold active:scale-95 transition-all"
+          className="h-11 px-4 rounded-full bg-[var(--apex-surface)] flex items-center gap-1.5 text-[var(--apex-text)] text-[15px] font-bold active:scale-95 transition-all"
           aria-label="Close card"
           data-testid="card-close"
         >
@@ -133,18 +145,18 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
           <span>BACK</span>
         </button>
 
-        <span className="text-xs font-semibold text-[var(--apex-muted)] tracking-wider uppercase">
-          CARD DETAILS
+        <span className="text-[15px] font-bold">
+          Card details
         </span>
 
         <div className="flex items-center gap-2">
           {isCardOwner && (
             <button
               onClick={() => setIsCorrectionOpen(true)}
-              className="w-9 h-9 rounded-full bg-[var(--apex-surface)] hover:bg-[var(--apex-surface)] border border-[var(--apex-line)] flex items-center justify-center text-[var(--apex-muted)] hover:text-[var(--apex-text)] transition-colors"
+              className="w-11 h-11 rounded-full bg-[var(--apex-surface)] flex items-center justify-center text-[var(--apex-text)]"
               title="Suggest Identification Correction"
             >
-              <Edit3 className="w-4 h-4" />
+              <Edit3 className="w-[18px] h-[18px]" />
             </button>
           )}
           {/* D54: the new UI's Delete / Restore sit in the action row under the card */}
@@ -210,7 +222,9 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
 
 
       {/* 3D Trading Card Center Container */}
-      <div className="w-full max-w-sm my-auto py-4 space-y-4 flex flex-col items-center">
+      <div className="w-full max-w-sm my-auto pt-3 pb-4 space-y-4 flex flex-col items-center">
+        <div className="sk-stage flex justify-center">
+        <span className="sk-stage-word" aria-hidden="true">{RARITY_CONFIG[card.rarity]?.label || card.rarity}</span>
         <motion.div
           onClick={handleFlip}
           onPointerMove={handleCardPointerMove}
@@ -220,10 +234,11 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
           className="relative cursor-pointer perspective-1000 group flex items-center justify-center"
           style={{ rotateX: springTiltX, rotateY: springTiltY, transformStyle: 'preserve-3d' }}
         >
+          <div className="cd-tilt">
           <motion.div
             animate={{ rotateY: isFlipped ? 180 : 0 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-[300px]"
+            className="relative w-[290px]"
             style={{ transformStyle: 'preserve-3d' }}
           >
             {/* FRONT OF CARD — both faces render at once; backfaceVisibility hides
@@ -241,11 +256,17 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
               <RelicCard card={card} face="back" />
             </div>
           </motion.div>
+          </div>
         </motion.div>
+        </div>
+
+        <div className="pt-4 px-4">
+          <CardSpecs card={card} />
+        </div>
 
         {/* Flip Instruction */}
-        <div className="flex items-center gap-1.5 text-xs text-[var(--apex-muted)] bg-[var(--apex-surface)] px-3 py-1 rounded-full border border-[var(--apex-line)]">
-          <RotateCw className="w-3 h-3" style={{ color: 'var(--apex-text)' }} />
+        <div className="flex items-center gap-1.5 text-[14px] font-bold">
+          <RotateCw className="w-4 h-4" aria-hidden="true" />
           <span>Tap card to flip</span>
         </div>
 
@@ -264,8 +285,8 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
         )}
 
         {/* Supplementary Data: Mods, History & Foil — kept available below the card */}
-        <div className="w-full max-w-sm rounded-2xl border border-[var(--apex-line)] bg-[var(--apex-surface)] overflow-hidden">
-          <div className="flex gap-1 p-2 border-b border-[var(--apex-line)]">
+        <div className="w-full max-w-sm px-4 box-border">
+          <div className="cd-tabs">
             {(['overview', 'mods', 'history', 'specs'] as const).map((tab) => (
               <button
                 key={tab}
@@ -273,103 +294,62 @@ export const Card3DDetail: React.FC<Card3DDetailProps> = ({ card, onClose }) => 
                   e.stopPropagation();
                   setActiveTab(tab);
                 }}
-                className={`px-3 py-1 rounded-full text-xs font-label uppercase tracking-wide transition-colors ${
-                  activeTab === tab ? 'text-[var(--apex-on-primary)] bg-[var(--apex-primary)]' : 'text-[var(--apex-muted)] hover:text-[var(--apex-text)] bg-[var(--apex-surface)]'
-                }`}
+                aria-pressed={activeTab === tab}
               >
                 {tab}
               </button>
             ))}
           </div>
 
-          <div className="p-4">
+          {/* D68: a value we do not have says so; this used to show a made-up one (525 hp, 296 km/h …) */}
+          <div className="cd-rows">
             {activeTab === 'overview' && (
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
-                  <span className="text-[var(--apex-muted)]">Production</span>
-                  <span className="text-[var(--apex-text)] font-medium">{card.productionYears || '2022–Present'}</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
-                  <span className="text-[var(--apex-muted)]">Body Style</span>
-                  <span className="text-[var(--apex-text)] font-medium">{card.bodyStyle || 'Coupe'}</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
-                  <span className="text-[var(--apex-muted)]">Horsepower</span>
-                  <span className="font-bold" style={{ color: 'var(--apex-text)' }}>{card.horsepower ? `${card.horsepower} hp` : '525 hp'}</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
-                  <span className="text-[var(--apex-muted)]">Top Speed</span>
-                  <span className="text-[var(--apex-text)] font-medium">{card.topSpeedKmH ? `${card.topSpeedKmH} km/h` : '296 km/h'}</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
-                  <span className="text-[var(--apex-muted)]">0–100 km/h</span>
-                  <span className="text-[var(--apex-text)] font-medium">{card.zeroToHundredSec ? `${card.zeroToHundredSec.toFixed(1)} s` : '3.2 s'}</span>
-                </div>
-                <div className="flex justify-between py-1.5">
-                  <span className="text-[var(--apex-muted)]">Engine</span>
-                  <span className="text-[var(--apex-text)] font-medium truncate max-w-[170px]">{card.engine || '4.0L Flat-6 NA'}</span>
-                </div>
-              </div>
+              <>
+                <Fact label="Production" value={card.productionYears} />
+                <Fact label="Body Style" value={card.bodyStyle} />
+                <Fact label="Horsepower" value={card.horsepower ? `${card.horsepower} hp` : null} />
+                <Fact label="Top Speed" value={card.topSpeedKmH ? `${card.topSpeedKmH} km/h` : null} />
+                <Fact label="0–100 km/h" value={card.zeroToHundredSec ? `${card.zeroToHundredSec.toFixed(1)} s` : null} />
+                <Fact label="Engine" value={card.engine} />
+              </>
             )}
 
-            {activeTab === 'mods' && (
-              <div className="space-y-2 text-xs">
-                {card.modsDetected && card.modsDetected.length > 0 ? (
-                  card.modsDetected.map((m, idx) => (
-                    <div key={idx} className="p-2.5 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)]">
-                      <strong className="block" style={{ color: 'var(--apex-text)' }}>{m.part}</strong>
-                      <span className="text-[var(--apex-muted)] text-[11px]">{m.description}</span>
-                    </div>
-                  ))
-                ) : (
-                  <div className="p-4 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] text-center space-y-1">
-                    <span className="text-[var(--apex-text)] font-medium block">Factory OEM Specification</span>
-                    <p className="text-[var(--apex-muted)] text-[11px]">Factory aerodynamics, lightweight forged wheels, titanium exhaust.</p>
+            {activeTab === 'mods' &&
+              (card.modsDetected && card.modsDetected.length > 0 ? (
+                card.modsDetected.map((m, idx) => (
+                  <div key={idx} className="cd-note">
+                    <strong>{m.part}</strong>
+                    <p>{m.description}</p>
                   </div>
-                )}
-              </div>
-            )}
+                ))
+              ) : (
+                <div className="cd-note">
+                  <strong>No mods spotted</strong>
+                  <p>Nothing on this car looked changed from the factory.</p>
+                </div>
+              ))}
 
             {activeTab === 'history' && (
-              <div className="space-y-2 text-xs">
-                <div className="p-3 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-1">
-                  <span className="text-[var(--apex-muted)] block text-[10px]">Origin & Assembly</span>
-                  <p className="text-[var(--apex-text)] text-xs">{card.originCountry || 'Germany'}</p>
+              <>
+                <Fact label="Origin & Assembly" value={card.originCountry} />
+                <div className="cd-note">
+                  <span>Est. Market Value Range</span>
+                  <p style={{ fontSize: 20, fontWeight: 700 }}>${valuation.lowUsd.toLocaleString()} – ${valuation.highUsd.toLocaleString()} USD</p>
                 </div>
-                <div className="p-3 rounded-xl bg-[var(--apex-surface)] border border-[var(--apex-line)] space-y-1">
-                  <span className="text-[var(--apex-muted)] block text-[10px]">Estimated Market Value</span>
-                  <p className="text-sm font-bold" style={{ color: 'var(--apex-text)' }}>${valuation.lowUsd.toLocaleString()} – ${valuation.highUsd.toLocaleString()} USD</p>
-                  <span className="text-[10px] text-[var(--apex-muted)] block">Est. Market Value Range</span>
-                </div>
-
                 {isMonetizationEnabled() && (
-                  <div className="pt-2">
-                    <button
-                      onClick={() => openSkinShop(card.id)}
-                      className="w-full py-2.5 rounded-xl bg-[var(--apex-surface)] border border-[#e0b84d] text-[#8a5a00] text-xs font-bold flex items-center justify-center gap-1.5 hover:border-[#e0b84d] transition-all active:scale-98"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" /> Change Card Skin
-                    </button>
-                  </div>
+                  <button onClick={() => openSkinShop(card.id)} className="gr-btn w-full mt-1">
+                    <Sparkles className="w-[18px] h-[18px]" aria-hidden="true" /> Change Card Skin
+                  </button>
                 )}
-              </div>
+              </>
             )}
 
             {activeTab === 'specs' && (
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
-                  <span className="text-[var(--apex-muted)]">Kerb Weight</span>
-                  <span className="text-[var(--apex-text)] font-medium">{card.kerbWeightKg || 1450} kg</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-[var(--apex-line)]">
-                  <span className="text-[var(--apex-muted)]">Torque</span>
-                  <span className="text-[var(--apex-text)] font-medium">{card.torqueNm || 465} Nm</span>
-                </div>
-                <div className="flex justify-between py-1.5">
-                  <span className="text-[var(--apex-muted)]">Power-to-Weight</span>
-                  <span className="font-bold" style={{ color: 'var(--apex-text)' }}>{(525 / 1.45).toFixed(0)} hp / ton</span>
-                </div>
-              </div>
+              <>
+                <Fact label="Kerb Weight" value={card.kerbWeightKg ? `${card.kerbWeightKg} kg` : null} />
+                <Fact label="Torque" value={card.torqueNm ? `${card.torqueNm} Nm` : null} />
+                <Fact label="Power-to-Weight" value={card.horsepower && card.kerbWeightKg ? `${Math.round(card.horsepower / (card.kerbWeightKg / 1000))} hp / ton` : null} />
+              </>
             )}
           </div>
         </div>

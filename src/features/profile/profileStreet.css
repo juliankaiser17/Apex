@@ -1,0 +1,71 @@
+/* Profile in the street look (D68): same parts, same order as profile.css. Your own and other users' profiles. */
+.apex-ui.street.pf-screen { font: 400 16px/1.35 var(--sk-text); }
+.apex-ui.street .pf-cover { background: #22242a; }
+.apex-ui.street .pf-cover.empty { color: #f2efe9; }
+.apex-ui.street .pf-cover.empty .pf-cover-empty p { font-size: 18px; color: #f2efe9; }
+.apex-ui.street .pf-cover-scan {
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 99px;
+  background: #ffd23f;
+  color: #07080a;
+  font: 700 17px var(--sk-text);
+}
+.apex-ui.street .pf-icon-solid { width: 44px; height: 44px; border: 0; }
+.apex-ui.street .pf-icon-solid svg { stroke-width: 2.2; }
+.apex-ui.street .pf-cover-src {
+  right: 14px;
+  bottom: 13px;
+  padding: 5px 13px;
+  border-radius: 99px;
+  background: #07080a;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.apex-ui.street .pf-dot { width: 10px; height: 10px; }
+.apex-ui.street .pf-who { margin-top: -41px; }
+.apex-ui.street .pf-avatar {
+  border: 5px solid var(--bg);
+  box-shadow: 0 0 0 2.5px var(--text);
+  background: #07080a;
+  color: #ffd23f;
+  font: 800 44px/1 var(--sk-word);
+}
+.apex-ui.street .pf-vis { font-size: 14px; font-weight: 700; border-width: 2px; }
+.apex-ui.street .pf-handle { font-size: 24px; line-height: 1.2; }
+.apex-ui.street .pf-friends { font-size: 16px; font-weight: 700; }
+.apex-ui.street .pf-title { font-size: 16px; color: inherit; }
+.apex-ui.street .pf-about { max-width: 100%; gap: 2px; }
+.apex-ui.street .pf-name { font-size: 16px; font-weight: 700; }
+.apex-ui.street .pf-bio,
+.apex-ui.street .pf-dream,
+.apex-ui.street .pf-level,
+.apex-ui.street .pf-xp { font-size: 15px; color: inherit; }
+.apex-ui.street .pf-cap { font-size: 15px !important; letter-spacing: 0; text-transform: none; color: inherit; font-weight: 700; }
+.apex-ui.street .pf-stats { border-top-width: 2px; border-bottom-width: 2px; }
+.apex-ui.street .pf-stat { padding: 14px 0 12px; }
+.apex-ui.street .pf-stat-v { min-height: 38px; font: 800 42px/0.9 var(--sk-word); letter-spacing: -0.01em; }
+.apex-ui.street .pf-stat-l { font-size: 15px; font-weight: 700; color: inherit; }
+.apex-ui.street .pf-actions { margin-top: 16px; }
+.apex-ui.street .pf-actions > * { height: 52px; font-size: 17px; letter-spacing: 0; }
+.apex-ui.street .pf-friend { height: 48px; align-items: center; border-width: 2px; border-radius: 99px; font: 700 16px var(--sk-text); letter-spacing: 0; text-transform: none; color: var(--text); }
+.apex-ui.street .pf-private { border-width: 2px 0; font-size: 16px; color: inherit; }
+.apex-ui.street .pf-h2 { font: 800 32px/0.9 var(--sk-word); letter-spacing: -0.01em; text-transform: uppercase; }
+.apex-ui.street .pf-link { font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.apex-ui.street .pf-empty { font-size: 16px; color: inherit; }
+.apex-ui.street .pf-tiles { gap: 8px; }
+.apex-ui.street .pf-tile { min-height: 124px; border-radius: 20px; background: #07080a; color: #ffffff; }
+.apex-ui.street .pf-tile.big { min-height: 256px; }
+.apex-ui.street .pf-tiles-1 .pf-tile.big,
+.apex-ui.street .pf-tiles-2 .pf-tile.big { min-height: 200px; }
+.apex-ui.street .pf-tile-cap {
+  padding: 44px 8px 10px 14px;
+  background: linear-gradient(rgba(7, 8, 10, 0), rgba(7, 8, 10, 0.86) 75%);
+  font-size: 14px;
+  font-weight: 700;
+}
+.apex-ui.street .pf-tile-cap b { font: 800 22px/0.98 var(--sk-word); text-transform: uppercase; }
+.apex-ui.street .pf-tile.big .pf-tile-cap b { font-size: 30px; }
+.apex-ui.street .pf-grid { gap: 6px; }
+.apex-ui.street .pf-post { border-radius: 14px; }

@@ -26,14 +26,14 @@ const proCopy = {
   free: 'Free',
 };
 
-const valueStyle ={ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 13, flex: 'none' } as const;
+const valueStyle ={ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 'var(--set-desc, 13px)', flex: 'none' } as const;
 
 function NavRow({ title, desc, value, onClick, testId }: { title: string; desc?: string; value?: string; onClick: () => void; testId?: string }) {
   return (
-    <button type="button" className="ui-press" data-testid={testId} onClick={onClick} style={{ ...rowBtn, minHeight: 60, gap: 12 }}>
+    <button type="button" className="ui-press" data-testid={testId} onClick={onClick} style={{ ...rowBtn, minHeight: 'var(--set-min, 60px)', gap: 12 }}>
       <div>
-        <div style={{ fontSize: 14 }}>{title}</div>
-        {desc && <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>{desc}</div>}
+        <div style={{ fontSize: 'var(--set-title, 14px)', fontWeight: 'var(--set-weight, inherit)' as unknown as number }}>{title}</div>
+        {desc && <div style={{ fontSize: 'var(--set-desc, 11px)', color: 'var(--text-muted)', marginTop: 3 }}>{desc}</div>}
       </div>
       <span style={valueStyle}>
         {value}
@@ -98,7 +98,7 @@ export function MembershipSection({ onClose }: { onClose: () => void }) {
           title={proCopy.title}
           desc={until ? sc.subscriptionUntil(until) : sc.subscriptionActive}
         >
-          <span data-testid="settings-pro-active" style={{ fontSize: 13, color: 'var(--text-muted)', flex: 'none' }}>
+          <span data-testid="settings-pro-active" style={{ fontSize: 'var(--set-desc, 13px)', color: 'var(--text-muted)', flex: 'none' }}>
             {proCopy.active}
           </span>
         </Row>
@@ -108,7 +108,7 @@ export function MembershipSection({ onClose }: { onClose: () => void }) {
           href={manageSubscriptionUrl()}
           target="_blank"
           rel="noopener noreferrer"
-          style={{ ...rowBtn, minHeight: 56, fontSize: 14, textDecoration: 'none' }}
+          style={{ ...rowBtn, minHeight: 56, fontSize: 'var(--set-title, 14px)', fontWeight: 'var(--set-weight, inherit)' as unknown as number, textDecoration: 'none' }}
         >
           {t.manageSubscription}
           <ExternalLink size={14} strokeWidth={1.5} color="var(--text-muted)" aria-hidden="true" />

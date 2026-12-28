@@ -1,0 +1,168 @@
+/* Garage and card detail in the street look (D68). The card itself is `.sk-card` in ui/street.css. */
+.gr-title {
+  margin: 0;
+  font: 800 74px/0.8 var(--sk-word);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.gr-count { font-size: 17px; }
+.gr-search {
+  width: 100%;
+  height: 48px;
+  padding: 0 48px 0 44px;
+  border: 2px solid var(--apex-text);
+  border-radius: 99px;
+  background: var(--apex-surface);
+  color: var(--apex-text);
+  font: 400 16px var(--sk-text);
+}
+.gr-search::placeholder { color: var(--apex-muted); opacity: 1; }
+.gr-search:focus { outline: 3px solid var(--apex-text); outline-offset: 2px; }
+.gr-clear {
+  position: absolute;
+  right: 2px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* the tiers on a painted line; a thick mark sits under the chosen one */
+.gr-tiers {
+  position: relative;
+  display: flex;
+  gap: 17px;
+  margin: 0 -20px;
+  padding: 0 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: inset 0 2px 0 var(--apex-text);
+}
+.gr-tiers::-webkit-scrollbar { display: none; }
+.gr-tier {
+  position: relative;
+  flex: none;
+  min-width: 44px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 700 15px var(--sk-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.gr-tier[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 6px;
+  background: var(--apex-text);
+}
+
+.gr-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 0;
+  margin: 0 -8px;
+}
+.gr-cell {
+  display: flex;
+  justify-content: center;
+  padding: 10px 6px 22px;
+  /* cards far below the fold are not painted until they come near */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 239px;
+}
+.gr-tilt { transform: perspective(584px) rotateY(-13deg) rotateX(3deg) rotateZ(1.6deg); }
+.gr-locked {
+  width: 146px;
+  aspect-ratio: 5 / 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 2.5px dashed var(--apex-text);
+  border-radius: 18px;
+  background: none;
+  color: inherit;
+  font: 400 15px/1.2 var(--sk-text);
+  cursor: pointer;
+}
+.gr-locked b { font: 800 26px/1 var(--sk-word); text-transform: uppercase; }
+
+.gr-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+  border-bottom: 2px solid var(--apex-text);
+  cursor: pointer;
+}
+.gr-row img { width: 72px; height: 72px; flex: none; border-radius: 16px; object-fit: cover; background: #14161c; }
+.gr-row h3 { margin: 2px 0 0; font: 800 24px/1 var(--sk-word); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 99px; background: #07080a; color: #ffd23f; font-size: 12px; font-weight: 700; }
+
+.gr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 2px solid var(--apex-text);
+  border-radius: 99px;
+  background: none;
+  color: var(--apex-text);
+  font: 700 17px var(--sk-text);
+  cursor: pointer;
+}
+.gr-btn[data-solid] { background: var(--apex-primary); border-color: var(--apex-primary); color: var(--apex-on-primary); }
+
+/* ---- card detail ---- */
+.cd-tilt {
+  transform: perspective(1024px) rotateY(-12deg) rotateX(3deg) rotateZ(1.8deg);
+  transform-style: preserve-3d;
+}
+.cd-bar { background: var(--apex-bg); }
+.cd-tabs {
+  display: flex;
+  justify-content: space-between;
+  box-shadow: inset 0 2px 0 var(--apex-text);
+}
+.cd-tabs button {
+  position: relative;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 700 15px var(--sk-text);
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.cd-tabs button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 6px;
+  background: var(--apex-text);
+}
+.cd-rows { font-size: 16px; }
+.cd-rows > div:not(.cd-note) {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--apex-line);
+}
+.cd-rows > div > span:last-child { font-weight: 700; text-align: right; }
+.cd-note { padding: 12px 0; }
+.cd-note p { margin: 2px 0 0; }

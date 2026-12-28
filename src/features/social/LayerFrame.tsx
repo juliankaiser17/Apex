@@ -18,10 +18,12 @@ export interface LayerFrameProps {
   testId: string;
   /** screen actions, top right */
   actions?: ReactNode;
+  /** D68: the street skin (ui/street.css); `street street-night` is dark in both themes. Without it the layer is plain. */
+  look?: 'street' | 'street street-night';
   children: ReactNode;
 }
 
-export default function LayerFrame({ title, onClose, testId, actions, children }: LayerFrameProps) {
+export default function LayerFrame({ title, onClose, testId, actions, look, children }: LayerFrameProps) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -32,7 +34,7 @@ export default function LayerFrame({ title, onClose, testId, actions, children }
   useFocusTrap(ref, true);
 
   return createPortal(
-    <UiRoot className="sl-layer">
+    <UiRoot className={look ? `sl-layer ${look}` : 'sl-layer'}>
       <motion.div
         ref={ref}
         role="dialog"

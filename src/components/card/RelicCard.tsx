@@ -1,9 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { RotateCw } from 'lucide-react';
 import type { CarCard } from '../../types/apex';
-import { THEME } from '../../utils/designTokens';
 import { RARITY_CONFIG } from '../../utils/rarity';
-import { rarityDot } from '../../ui/rarity'; // D52: one shared D49 rarity dot
 import { getOptimizedImageUrl } from '../../utils/imageUrl';
 import { getEstimatedMarketValue } from '../../utils/marketValuation';
 import { useApexStore } from '../../store/useApexStore';
@@ -11,7 +8,8 @@ import { CarSilhouetteFallback } from './CarSilhouetteFallback';
 import { useDisplayCard } from '../../features/corrections/useDisplayCard';
 import type { EstimatedSpecs } from '../../features/cards/cardSpecs';
 import { OwnerIdentifiedTag } from '../../features/corrections/OwnerIdentifiedTag';
-import { TORN_CARD_W, TORN_CARD_H } from '../../utils/tornCardShape';
+import { tierVars } from '../../features/home/tierLook';
+import '../../ui/styles';
 
 interface RelicCardProps {
   card: CarCard;
@@ -19,9 +17,9 @@ interface RelicCardProps {
   onClick?: () => void;
   /** Which trading-card face to render. Defaults to the photo-forward front. */
   face?: 'front' | 'back';
-  /** 'full' = New Find / flip-detail size (all specs). 'mini' = Garage grid / Home row (3 stats, no spec grid). */
+  /** 'full' = New Find / flip-detail size. 'mini' = Garage grid. */
   variant?: 'full' | 'mini';
-  /** Kept for callers; the plain card (D49) has no glow to dim. */
+  /** Kept for callers; the card has no glow to dim. */
   intensity?: number;
   className?: string;
 }
@@ -37,10 +35,6 @@ function isMissing(v: string | null | undefined): boolean {
   return PLACEHOLDER_VALUES.has(v.trim().toLowerCase());
 }
 
-function formatNumber(n: number | undefined): string {
-  return typeof n === 'number' ? n.toLocaleString() : '';
-}
-
 function getDeterministicSerial(id: string | undefined): number {
   if (!id) return 1;
   let hash = 0;
@@ -49,6 +43,11 @@ function getDeterministicSerial(id: string | undefined): number {
     hash |= 0;
   }
   return (Math.abs(hash) % 9000) + 1;
+}
+
+function serialNo(card: CarCard, index = 0): string {
+  const digits = card.cardNumber ? card.cardNumber.replace(/\D/g, '').slice(-4) : String(getDeterministicSerial(card.id));
+  return index > 0 ? String(index + 1).padStart(4, '0') : digits.padStart(4, '0');
 }
 
 function formatRelativeTime(iso: string | undefined): string {
@@ -64,34 +63,21 @@ function formatRelativeTime(iso: string | undefined): string {
   return `${days}d ago`;
 }
 
-interface StatSpec {
-  label: string;
-  value: number;
-  unit: string;
-  pct: number;
-  decimals?: number;
+const positive = (n: number | null | undefined): n is number => typeof n === 'number' && n > 0;
+
+/** Body and years, or null: "Coupe · 1974–1990". */
+function bodyAndYears(shown: CarCard): string | null {
+  const years = shown.productionYears || shown.yearEstimate;
+  return [shown.bodyStyle, years].filter(v => !isMissing(v)).join(' · ') || null;
 }
 
-/** Thin plain bar: black (light) / white (dark) fill on a quiet track. */
-const Bar: React.FC<{ pct: number }> = ({ pct }) => (
-  <span className="block rounded-full overflow-hidden" style={{ height: 4, background: THEME.track }}>
-    <span className="block h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: THEME.primary }} />
-  </span>
-);
-
-const Label: React.FC<{ children: React.ReactNode; size?: number }> = ({ children, size = 10 }) => (
-  <span className="block uppercase" style={{ fontSize: size, fontWeight: 600, letterSpacing: '0.08em', color: THEME.muted }}>{children}</span>
-);
-
 /**
- * The collectible card, plain (DECISIONS D49, sample A "Photo on top", docs/ui-migration/redesign/card-samples.html):
- * a white (dark: #111) card with a 1 px border, the photo on top, make in small caps, model in bold, thin black stat
- * bars, and a footer with the rarity dot and the XP. Mythic gets a yellow border. No torn frame, glow or sparkles.
- * Same outline size as before, so the reveal, the flip in the detail view and the garage grid keep their layout.
+ * The collectible card (D68, the owner's approved street design): a metal frame in the rarity's own shape, the photo,
+ * make, model and tier. The numbers stand under it (CardSpecs), not on it. The look is `.sk-card` in ui/street.css,
+ * the shapes are in features/home/tierLook.ts. The back has the same shape, so a flip keeps the outline.
  */
 export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0, onClick, face = 'front', variant = 'full', className = '' }) => {
   const isMini = variant === 'mini';
-  const [pressed, setPressed] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
   const currentUsername = useApexStore(s => s.user.username);
   // "Wrong car?" (D48): what the card shows after its owner corrected it. Display only — rarity, XP and the value
@@ -99,34 +85,10 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
   const display = useDisplayCard(card);
   const shown = display.card;
 
-  const score = (val: number | undefined, fn: (v: number) => number): number => {
-    if (typeof val !== 'number' || val <= 0) return -1;
-    return Math.max(0, Math.min(1, fn(val))) * 100;
-  };
-
-  const allStats: StatSpec[] = [
-    { label: isMini ? 'Speed' : 'Top speed', value: shown.topSpeedKmH ?? -1, unit: 'km/h', pct: score(shown.topSpeedKmH, v => v / 530) },
-    { label: 'Power', value: shown.horsepower ?? -1, unit: 'hp', pct: score(shown.horsepower, v => v / 1600) },
-    { label: '0–100', value: shown.zeroToHundredSec ?? -1, unit: 's', pct: score(shown.zeroToHundredSec, v => (6.5 - v) / (6.5 - 1.8)), decimals: 1 },
-    { label: 'Torque', value: shown.torqueNm ?? -1, unit: 'Nm', pct: score(shown.torqueNm, v => v / 1200) },
-    { label: 'Weight', value: shown.kerbWeightKg ?? -1, unit: 'kg', pct: score(shown.kerbWeightKg, v => (2200 - v) / (2200 - 800)) },
-  ].filter(s => s.pct >= 0);
-  const stats = isMini ? allStats.slice(0, 3) : allStats;
-
   const hasPhoto = Boolean(card.imageUrl) && !photoFailed;
-  const optimizedUrl = hasPhoto ? getOptimizedImageUrl(card.imageUrl, 'card') : '';
   const modelLabel = shown.model && !isMissing(shown.model) ? shown.model : null;
   const bigName = modelLabel || shown.make;
-  const xpValue = card.xpEarned ?? 0;
-  const serialDigits = card.cardNumber ? card.cardNumber.replace(/\D/g, '').slice(-4) : String(getDeterministicSerial(card.id));
-  const serialNo = index > 0 ? String(index + 1).padStart(4, '0') : serialDigits.padStart(4, '0');
   const rarityLabel = RARITY_CONFIG[card.rarity]?.label || card.rarity;
-
-  const bodyStyleText = shown.bodyStyle && !isMissing(shown.bodyStyle) ? shown.bodyStyle : null;
-  const yearsText = shown.productionYears || shown.yearEstimate;
-  const yearsClean = yearsText && !isMissing(yearsText) ? yearsText : null;
-  const engineText = shown.engine && !isMissing(shown.engine) ? shown.engine : null;
-  const scarcityText = card.localRarity?.localXpModifier ? `×${card.localRarity.localXpModifier.toFixed(2)}` : null;
 
   const valuation = useMemo(() => getEstimatedMarketValue({
     make: card.make,
@@ -136,35 +98,13 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
     marketValueHighUsd: card.marketValueHighUsd
   }), [card.make, card.model, card.rarity, card.marketValueLowUsd, card.marketValueHighUsd]);
 
-  const frameStyle: React.CSSProperties = {
-    aspectRatio: `${TORN_CARD_W} / ${TORN_CARD_H}`,
-    background: THEME.card,
-    border: `1px solid ${card.rarity === 'mythic' ? THEME.highlight : THEME.line}`,
-    borderRadius: isMini ? 12 : 16,
-    color: THEME.text,
-    transform: pressed ? 'scale(0.985)' : undefined,
-    transition: 'transform 120ms ease-out',
-  };
   const frameProps = {
     onClick,
-    onPointerDown: () => setPressed(true),
-    onPointerUp: () => setPressed(false),
-    onPointerLeave: () => setPressed(false),
-    className: `relative w-full overflow-hidden flex flex-col text-left font-apex-ui ${onClick ? 'cursor-pointer' : ''} ${className}`,
-    style: frameStyle,
+    className: `sk-card flex flex-col font-apex-ui ${onClick ? 'cursor-pointer ui-press' : ''} ${className}`,
+    style: tierVars(card.rarity),
     'data-rarity': card.rarity,
+    'data-variant': variant,
   };
-  const pad = isMini ? 10 : 18;
-
-  const footer = (
-    <div className="flex items-center justify-between" style={{ fontSize: isMini ? 11 : 13, fontWeight: 600, color: THEME.muted }}>
-      <span className="flex items-center gap-1.5" style={{ color: THEME.text }}>
-        <span aria-hidden="true" className="rounded-full" style={{ width: isMini ? 7 : 8, height: isMini ? 7 : 8, background: rarityDot(card.rarity) }} />
-        {rarityLabel}
-      </span>
-      <span className="tabular-nums" style={{ color: THEME.text }}>+{formatNumber(xpValue)} XP</span>
-    </div>
-  );
 
   if (face === 'back') {
     const whereLabel = card.localRarity?.coarseAreaName || card.city || 'Local area, approx.';
@@ -176,150 +116,97 @@ export const RelicCard: React.FC<RelicCardProps> = React.memo(({ card, index = 0
       : (card.aiConfidence ?? 1) >= 0.85 || card.identificationStatus === 'identified'
       ? 'Certain'
       : card.identificationStatus === 'probable' ? 'Probable' : 'Uncertain';
-    const localRarityPct = Math.min(100, (RARITY_CONFIG[card.rarity]?.tierIndex || 1) * 16);
-    const row = { borderTop: `1px solid ${THEME.line}`, paddingTop: 10, marginTop: 10 } as const;
-    const cell = (label: string, value: React.ReactNode, wide = false) => (
-      <div className={wide ? 'min-w-0 col-span-2' : 'min-w-0'}>
-        <Label size={9}>{label}</Label>
-        <span className="block truncate" style={{ fontSize: 13, fontWeight: 500 }}>{value}</span>
+    const scarcityText = card.localRarity?.localXpModifier ? `×${card.localRarity.localXpModifier.toFixed(2)}` : 'Established';
+    const row = (label: string, value: React.ReactNode) => (
+      <div>
+        <dt>{label}</dt>
+        <dd>{value}</dd>
       </div>
     );
-
+    const line = bodyAndYears(shown);
     return (
       <div {...frameProps}>
-        <div className="flex flex-col h-full" style={{ padding: pad }}>
-          <div className="flex items-center justify-between">
-            <Label size={9}>Apex</Label>
-            <span className="tabular-nums" style={{ fontSize: 10, color: THEME.muted }}>No. {serialNo}</span>
-          </div>
-
-          <div style={{ marginTop: 10 }}>
-            <Label>{card.make}</Label>
-            <h3 className="truncate" style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.15 }}>{bigName}</h3>
-            {(bodyStyleText || yearsClean) && (
-              <span className="block" style={{ fontSize: 12, color: THEME.muted, marginTop: 2 }}>{[bodyStyleText, yearsClean].filter(Boolean).join(' · ')}</span>
-            )}
-          </div>
-
-          {(engineText || typeof card.horsepower === 'number' || typeof card.torqueNm === 'number') && (
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2" style={row}>
-              {engineText && cell('Engine', engineText)}
-              {typeof card.horsepower === 'number' && card.horsepower > 0 && cell('Power', `${formatNumber(card.horsepower)} hp`)}
-              {typeof card.torqueNm === 'number' && card.torqueNm > 0 && cell('Torque', `${formatNumber(card.torqueNm)} Nm`)}
-              {display.identitySource === 'ai' && display.specsEstimated && cell('Estimated specs', <span data-testid="card-specs-estimated">{(card as EstimatedSpecs).specsVersion || 'Typical version'}</span>, true)}
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2" style={row}>
-            {cell('Spotted by', `@${currentUsername || 'you'}`)}
-            {cell('Where', whereLabel)}
-            {cell('When', formatRelativeTime(card.createdAt))}
-            {cell('AI match', <span data-testid="card-ai-match">{aiMatchLabel}</span>, aiMatchLabel === relicCopy.carnetOutside)}
-          </div>
-
-          <div className="flex items-center gap-3" style={row}>
-            <div className="flex-1">
-              <Label size={9}>Local rarity</Label>
-              <div style={{ marginTop: 5 }}><Bar pct={localRarityPct} /></div>
-            </div>
-            <span className="shrink-0" style={{ fontSize: 12, color: THEME.muted }}>{scarcityText || 'Established'}</span>
-          </div>
-
-          <div className="flex items-center justify-between" style={row}>
+        <span className="sk-frame" aria-hidden="true" />
+        <span className="sk-in" aria-hidden="true" />
+        <div className="sk-back">
+          <span>No. {serialNo(card, index)}</span>
+          <h3 className="sk-back-name">{bigName}</h3>
+          <span className="sk-back-line">{[modelLabel ? card.make : null, line].filter(Boolean).join(' · ')}</span>
+          <dl className="sk-rows">
+            {!isMissing(shown.engine) && row('Engine', shown.engine)}
+            {display.identitySource === 'ai' && display.specsEstimated && row('Estimated specs', <span data-testid="card-specs-estimated">{(card as EstimatedSpecs).specsVersion || 'Typical version'}</span>)}
+            {row('Spotted by', `@${currentUsername || 'you'}`)}
+            {row('Where', whereLabel)}
+            {row('When', formatRelativeTime(card.createdAt))}
+            {row('AI match', <span data-testid="card-ai-match">{aiMatchLabel}</span>)}
+            {row('Local rarity', scarcityText)}
             {/* legal sprint A8: a value range is an estimate, not a valuation (the card detail says "Est. Market Value Range") */}
-            <Label size={9}>Est. market value</Label>
-            <span className="tabular-nums" style={{ fontSize: 13, fontWeight: 600 }}>{valuation.formattedRange || 'Unavailable'}</span>
-          </div>
-
-          <div className="mt-auto pt-3 text-center">
-            <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.06em', color: THEME.muted }}>Tap to flip back</span>
-          </div>
+            {row('Est. market value', valuation.formattedRange || 'Unavailable')}
+          </dl>
         </div>
       </div>
     );
   }
 
-  // ── FRONT FACE ──
   return (
     <div {...frameProps}>
-      {/* Photo on top */}
-      <div className="relative w-full shrink-0 overflow-hidden" style={{ height: isMini ? '46%' : '44%', background: THEME.photo }}>
-        {hasPhoto ? (
-          <img
-            src={optimizedUrl}
-            alt={bigName}
-            loading="lazy"
-            decoding="async"
-            onError={() => setPhotoFailed(true)}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        ) : (
-          <CarSilhouetteFallback color="#8a8a86" />
-        )}
+      <span className="sk-shadow" aria-hidden="true" />
+      <span className="sk-frame" aria-hidden="true" />
+      <div className="sk-in">
+        <div className="sk-photo">
+          {hasPhoto ? (
+            <img
+              src={getOptimizedImageUrl(card.imageUrl, 'card')}
+              alt={bigName}
+              loading="lazy"
+              decoding="async"
+              onError={() => setPhotoFailed(true)}
+            />
+          ) : (
+            <CarSilhouetteFallback color="#8a8a86" />
+          )}
+        </div>
       </div>
-
-      <div className="flex flex-col flex-1 min-h-0" style={{ padding: isMini ? '9px 10px 10px' : '14px 18px 16px' }}>
-        <div className="flex flex-col min-w-0">
-          <span className="block uppercase truncate" style={{ fontSize: isMini ? 10 : 12, fontWeight: 600, letterSpacing: '0.08em', color: THEME.muted }}>
-            {shown.make}
-          </span>
-          {display.identitySource === 'user' && (
-            <span className="block" style={{ marginTop: 3 }}><OwnerIdentifiedTag info={display} small={isMini} /></span>
-          )}
-          <h2 className="truncate" style={{ fontSize: isMini ? 16 : 26, fontWeight: 700, lineHeight: 1.15, marginTop: 1 }}>
-            {bigName}
-          </h2>
-          {!isMini && (bodyStyleText || yearsClean) && (
-            <span className="block truncate" style={{ fontSize: 12, color: THEME.muted, marginTop: 2 }}>
-              {[bodyStyleText, yearsClean].filter(Boolean).join(' · ')}
-            </span>
-          )}
-        </div>
-
-        {/* Corrected card (D48): registry specs are labelled "Est."; no registry specs → "Specs unavailable", no bars. */}
-        {display.specsUnavailable && (
-          <p style={{ fontSize: isMini ? 10 : 12, color: THEME.muted, marginTop: 8 }} data-testid="specs-unavailable">
-            Specs unavailable
-          </p>
-        )}
-        {display.specsEstimated && stats.length > 0 && (
-          <span className="uppercase" style={{ fontSize: isMini ? 8 : 9, fontWeight: 600, color: THEME.muted, letterSpacing: '0.08em', marginTop: 6 }} data-testid="specs-estimated">
-            Est.
-          </span>
-        )}
-
-        {stats.length > 0 && (
-          <div className="flex flex-col" style={{ marginTop: isMini ? 6 : 10, gap: isMini ? 4 : 8 }}>
-            {stats.map(s => (
-              <div
-                key={s.label}
-                className="grid items-center"
-                style={{ gridTemplateColumns: isMini ? '36px 1fr' : '76px 1fr 74px', gap: isMini ? 6 : 10, fontSize: isMini ? 10 : 12, color: THEME.muted }}
-              >
-                <span className="truncate">{s.label}</span>
-                <Bar pct={s.pct} />
-                {!isMini && (
-                  <span className="text-right tabular-nums" style={{ color: THEME.text, fontWeight: 600 }}>
-                    {`${s.value.toLocaleString(undefined, { minimumFractionDigits: s.decimals || 0, maximumFractionDigits: s.decimals || 0 })} ${s.unit}`}
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-auto" style={{ paddingTop: isMini ? 8 : 12 }}>
-          {footer}
-          {!isMini && (
-            <div className="flex items-center justify-between" style={{ marginTop: 8, fontSize: 10, color: THEME.muted }}>
-              <span className="tabular-nums">No. {serialNo}</span>
-              <span className="flex items-center gap-1"><RotateCw className="w-2.5 h-2.5" /> Tap to flip</span>
-            </div>
-          )}
-        </div>
+      <div className="sk-name flex-col">
+        {modelLabel && <span className="sk-make">{shown.make}</span>}
+        <h2 className="sk-model" data-long={bigName.length > (isMini ? 9 : 11) || undefined}>{bigName}</h2>
+        <span className="sk-tier">{rarityLabel}</span>
+        {/* Corrected card (D48): no registry specs → "Specs unavailable" */}
+        {display.specsUnavailable && <span className="sk-note" data-testid="specs-unavailable">Specs unavailable</span>}
+        {display.identitySource === 'user' && <span className="sk-tag"><OwnerIdentifiedTag info={display} small={isMini} /></span>}
       </div>
     </div>
   );
 });
 
 RelicCard.displayName = 'RelicCard';
+
+/** The numbers under a full card: only what is known, "Est." when they are estimates, then body, years, XP and number. */
+export const CardSpecs: React.FC<{ card: CarCard }> = ({ card }) => {
+  const { card: shown, specsEstimated } = useDisplayCard(card);
+  const stats = [
+    positive(shown.horsepower) && [shown.horsepower.toLocaleString(), 'hp'],
+    positive(shown.topSpeedKmH) && [shown.topSpeedKmH.toLocaleString(), 'km/h'],
+    positive(shown.zeroToHundredSec) && [shown.zeroToHundredSec.toFixed(1), 's to 100'],
+    positive(shown.torqueNm) && [shown.torqueNm.toLocaleString(), 'Nm'],
+    positive(shown.kerbWeightKg) && [shown.kerbWeightKg.toLocaleString(), 'kg'],
+  ].filter((s): s is string[] => Boolean(s));
+  return (
+    <div data-testid="card-numbers">
+      {stats.length > 0 && (
+        <div className="sk-specs">
+          {stats.map(([value, unit]) => (
+            <span key={unit}>
+              <b>{value}</b>
+              {unit}
+            </span>
+          ))}
+        </div>
+      )}
+      <p className="sk-specs-more">
+        {specsEstimated && stats.length > 0 && <span data-testid="specs-estimated">Est. </span>}
+        {[bodyAndYears(shown), `+${(card.xpEarned ?? 0).toLocaleString()} XP`, `No. ${serialNo(card)}`].filter(Boolean).join(' · ')}
+      </p>
+    </div>
+  );
+};

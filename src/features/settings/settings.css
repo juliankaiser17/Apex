@@ -1,0 +1,65 @@
+/*
+ * Settings. The rows take their sizes from the --set-* variables, with the plain D49 sizes as fallbacks, so the plain
+ * Edit profile screen, which uses the same parts, stays as it was. Inside `.street` (D68) they are bigger and painted.
+ */
+.apex-ui .set-label {
+  margin: 30px 0 4px;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.apex-ui.street {
+  --set-title: 18px;
+  --set-desc: 15px;
+  --set-weight: 700;
+  --set-min: 66px;
+  --set-rule: 2px;
+  --set-pad: 11px;
+}
+.apex-ui.street .set-label {
+  margin: 34px 0 0;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--hairline);
+  font: 800 30px/0.86 var(--sk-word);
+  letter-spacing: -0.01em;
+  color: inherit;
+}
+.apex-ui.street .set-label + * {
+  border-top: 0 !important;
+}
+.apex-ui.street .set-label + [data-testid='profile-privacy'] {
+  padding-top: 10px;
+}
+.apex-ui.street .ui-radio {
+  height: auto;
+  min-height: 66px;
+  padding: 11px 0;
+  border-top-width: 2px;
+}
+.apex-ui.street .ui-radio-label {
+  font-size: 17px;
+  font-weight: 700;
+}
+.apex-ui.street .ui-radio-desc {
+  font-size: 15px;
+}
+.apex-ui.street .ui-radio-ring {
+  width: 26px;
+  height: 26px;
+  border-width: 2.5px;
+}
+.apex-ui.street .ui-radio-dot {
+  width: 14px;
+  height: 14px;
+}
+.apex-ui.street .set-foot {
+  font-size: 14px !important;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.apex-ui.street .sl-title {
+  font: 800 38px/0.9 var(--sk-word);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}

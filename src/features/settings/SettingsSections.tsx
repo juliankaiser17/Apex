@@ -17,20 +17,20 @@ import { DRIVER_TITLES, USERNAME_RE, settingsCopy as t } from './settingsData';
 import { requestAccountDeletion } from './accountDeletion';
 import { moderationCopy, unblockUserSaved, useBlockedProfiles } from '../moderation/moderationData';
 import { isStockAvatar } from '../../utils/avatar';
+import './settings.css';
 
-const caps = { fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--text-muted)', margin: '30px 0 4px' } as const;
-export const rowBtn = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: 0, background: 'none', border: 0, borderTop: '1px solid var(--hairline)', color: 'var(--text)', textAlign: 'left', cursor: 'pointer' } as const;
+export const rowBtn = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: 'var(--set-pad, 0px) 0', background: 'none', border: 0, borderTop: 'var(--set-rule, 1px) solid var(--hairline)', color: 'var(--text)', textAlign: 'left', cursor: 'pointer' } as const;
 
 export function SectionLabel({ children }: { children: ReactNode }) {
-  return <div style={caps}>{children}</div>;
+  return <div className="set-label">{children}</div>;
 }
 
 export function Row({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 60, borderTop: '1px solid var(--hairline)' }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 'var(--set-min, 60px)', padding: 'var(--set-pad, 0px) 0', boxSizing: 'border-box',borderTop: 'var(--set-rule, 1px) solid var(--hairline)' }}>
       <div>
-        <div style={{ fontSize: 14 }}>{title}</div>
-        {desc && <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>{desc}</div>}
+        <div style={{ fontSize: 'var(--set-title, 14px)', fontWeight: 'var(--set-weight, inherit)' as unknown as number }}>{title}</div>
+        {desc && <div style={{ fontSize: 'var(--set-desc, 11px)', color: 'var(--text-muted)', marginTop: 3 }}>{desc}</div>}
       </div>
       {children}
     </div>
@@ -88,7 +88,7 @@ export function ProfileSection({ editing = false }: { editing?: boolean } = {}) 
           <label htmlFor="settings-username" className="ui-caps" style={{ fontSize: 9 }}>
             {t.username}
           </label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, height: 44, padding: '0 14px', background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 'var(--r-panel)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, height: 44, padding: '0 14px', background: 'var(--surface)', border: 'var(--set-rule, 1px) solid var(--hairline)', borderRadius: 'var(--r-panel)' }}>
             <span style={{ color: 'var(--text-muted)' }}>@</span>
             <input
               id="settings-username"
@@ -104,9 +104,9 @@ export function ProfileSection({ editing = false }: { editing?: boolean } = {}) 
           </div>
         </div>
       </div>
-      <button type="button" className="ui-press" aria-expanded={open} aria-controls="settings-titles" onClick={() => setOpen(o => !o)} style={{ ...rowBtn, minHeight: 60, marginTop: 14 }}>
+      <button type="button" className="ui-press" aria-expanded={open} aria-controls="settings-titles" onClick={() => setOpen(o => !o)} style={{ ...rowBtn, minHeight: 'var(--set-min, 60px)', marginTop: 14 }}>
         <div>
-          <div style={{ fontSize: 14 }}>{t.driverTitle}</div>
+          <div style={{ fontSize: 'var(--set-title, 14px)', fontWeight: 'var(--set-weight, inherit)' as unknown as number }}>{t.driverTitle}</div>
           <div className="ui-display" style={{ fontSize: 18, color: 'var(--accent)', marginTop: 3 }}>{title}</div>
         </div>
         {/* chevron 0 → 90° over 200 ms (4B Settings, proposed) */}
@@ -127,8 +127,8 @@ export function ProfileSection({ editing = false }: { editing?: boolean } = {}) 
               }}
               style={{ ...rowBtn, minHeight: 52, paddingLeft: 16 }}
             >
-              <span style={{ fontSize: 13 }}>{name}</span>
-              <span aria-hidden="true" style={{ color: 'var(--accent)', fontSize: 13, marginRight: 4, opacity: name === title ? 1 : 0 }}>✓</span>
+              <span style={{ fontSize: 'var(--set-desc, 13px)' }}>{name}</span>
+              <span aria-hidden="true" style={{ color: 'var(--accent)', fontSize: 'var(--set-desc, 13px)', marginRight: 4, opacity: name === title ? 1 : 0 }}>✓</span>
             </button>
           ))}
         </motion.div>
@@ -178,8 +178,8 @@ function ProfilePrivacyRows({ signedIn }: { signedIn: boolean }) {
   }, []);
   return (
     <div data-testid="profile-privacy">
-      <div style={{ fontSize: 14, fontWeight: 600, margin: '6px 0 2px' }}>{privacyCopy.who}</div>
-      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>{privacyCopy.whoDesc}</div>
+      <div style={{ fontSize: 'var(--set-title, 14px)', fontWeight: 'var(--set-weight, 600)' as unknown as number,margin: '6px 0 2px' }}>{privacyCopy.who}</div>
+      <div style={{ fontSize: 'var(--set-desc, 12px)', color: 'var(--text-muted)', marginBottom: 6 }}>{privacyCopy.whoDesc}</div>
       <RadioGroup
         aria-label={privacyCopy.who}
         value={visibility}
@@ -192,7 +192,7 @@ function ProfilePrivacyRows({ signedIn }: { signedIn: boolean }) {
         <Toggle checked={hideValue} disabled={!signedIn || saving} aria-label={privacyCopy.hideValue} onChange={next => void saveProfilePrivacy({ hideValue: next })} />
       </Row>
       {(error || !signedIn) && (
-        <div data-testid="profile-privacy-note" role={error ? 'alert' : undefined} style={{ fontSize: 11, color: error ? 'var(--danger)' : 'var(--text-muted)', margin: '6px 0 4px' }}>
+        <div data-testid="profile-privacy-note" role={error ? 'alert' : undefined} style={{ fontSize: 'var(--set-desc, 11px)', color: error ? 'var(--danger)' : 'var(--text-muted)', margin: '6px 0 4px' }}>
           {error ?? privacyCopy.guest}
         </div>
       )}
@@ -206,9 +206,9 @@ export function PrivacySection() {
     <>
       <SectionLabel>{t.privacy}</SectionLabel>
       <ProfilePrivacyRows signedIn={signedIn} />
-      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>{t.privacyDesc}</div>
+      <div style={{ fontSize: 'var(--set-desc, 12px)', color: 'var(--text-muted)', marginBottom: 6 }}>{t.privacyDesc}</div>
       <RadioGroup aria-label={t.privacy} value={mode} onChange={m => void setMode(m)} options={t.locationOptions} />
-      <div data-testid="privacy-note" role={error ? 'alert' : undefined} style={{ fontSize: 11, color: error ? 'var(--danger)' : 'var(--text-muted)', margin: '6px 0 4px' }}>
+      <div data-testid="privacy-note" role={error ? 'alert' : undefined} style={{ fontSize: 'var(--set-desc, 11px)', color: error ? 'var(--danger)' : 'var(--text-muted)', margin: '6px 0 4px' }}>
         {error ?? (saving ? sharingCopy.saving : `${t.privacyNote}${signedIn ? '' : ` ${sharingCopy.guest}`}`)}
       </div>
       {featureFlags.commentSettings && (
@@ -237,25 +237,25 @@ function BlockedUsersRow() {
   };
   return (
     <>
-      <button type="button" className="ui-press" onClick={() => setOpen(true)} style={{ ...rowBtn, minHeight: 60, borderBottom: '1px solid var(--hairline)', fontSize: 14 }}>
+      <button type="button" className="ui-press" onClick={() => setOpen(true)} style={{ ...rowBtn, minHeight: 'var(--set-min, 60px)', borderBottom: 'var(--set-rule, 1px) solid var(--hairline)', fontSize: 'var(--set-title, 14px)', fontWeight: 'var(--set-weight, inherit)' as unknown as number }}>
         <span>{t.blockedUsers}</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 13 }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 'var(--set-desc, 13px)' }}>
           {blocked.length}
           <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
         </span>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} label={t.blockedUsers}>
         <div className="ui-caps" style={{ marginBottom: 8 }}>{t.blockedUsers}</div>
-        {blocked.length === 0 && <p style={{ margin: '8px 0', fontSize: 13, color: 'var(--text-muted)' }}>{t.blockedEmpty}</p>}
+        {blocked.length === 0 && <p style={{ margin: '8px 0', fontSize: 'var(--set-desc, 13px)', color: 'var(--text-muted)' }}>{t.blockedEmpty}</p>}
         {blocked.map(id => (
-          <div key={id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, borderTop: '1px solid var(--hairline)' }}>
-            <span style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis' }}>{name(id) ? `@${name(id)}` : t.blockedUnknown}</span>
+          <div key={id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, borderTop: 'var(--set-rule, 1px) solid var(--hairline)' }}>
+            <span style={{ fontSize: 'var(--set-title, 14px)', fontWeight: 'var(--set-weight, inherit)' as unknown as number, overflow: 'hidden', textOverflow: 'ellipsis' }}>{name(id) ? `@${name(id)}` : t.blockedUnknown}</span>
             <Button variant="outline" disabled={busyId === id} onClick={() => void unblock(id)} data-testid="settings-unblock">
               {t.unblock}
             </Button>
           </div>
         ))}
-        <p style={{ margin: '12px 0 0', fontSize: 11, color: 'var(--text-muted)' }}>{t.blockedLocalNote}</p>
+        <p style={{ margin: '12px 0 0', fontSize: 'var(--set-desc, 11px)', color: 'var(--text-muted)' }}>{t.blockedLocalNote}</p>
       </Sheet>
     </>
   );
@@ -268,7 +268,7 @@ function AccountInfoRows() {
   const userEmail = useApexStore(s => s.user.email);
   const email = authEmail || userEmail;
   const session = authStatus === 'AUTH_LOADING' ? t.sessionLoading : authStatus === 'AUTHENTICATED' || authEmail ? t.sessionCloud : t.sessionLocal;
-  const value = { fontSize: 13, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 210 } as const;
+  const value = { fontSize: 'var(--set-desc, 13px)', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 210 } as const;
   return (
     <>
       <Row title={t.email}>
@@ -313,14 +313,14 @@ export function AccountSection({ onClose }: { onClose: () => void }) {
       >
         {t.signOut}
       </button>
-      <button type="button" className="ui-press" style={{ ...accountRow, color: 'var(--danger)', borderBottom: '1px solid var(--hairline)' }} onClick={() => setConfirm(true)}>
+      <button type="button" className="ui-press" style={{ ...accountRow, color: 'var(--danger)', borderBottom: 'var(--set-rule, 1px) solid var(--hairline)' }} onClick={() => setConfirm(true)}>
         {t.deleteAccount}
       </button>
       <Modal open={confirm} onClose={() => status === 'idle' && setConfirm(false)} labelledBy="settings-delete-title">
         <h2 id="settings-delete-title" className="ui-display" style={{ margin: 0, fontSize: 22 }}>{t.deleteTitle}</h2>
-        <p style={{ margin: '8px 0 16px', fontSize: 13, color: 'var(--text-muted)' }}>{t.deleteBody}</p>
+        <p style={{ margin: '8px 0 16px', fontSize: 'var(--set-desc, 13px)', color: 'var(--text-muted)' }}>{t.deleteBody}</p>
         {deleteError && (
-          <p role="alert" data-testid="settings-delete-error" style={{ margin: '-6px 0 14px', fontSize: 13, color: 'var(--danger)' }}>
+          <p role="alert" data-testid="settings-delete-error" style={{ margin: '-6px 0 14px', fontSize: 'var(--set-desc, 13px)', color: 'var(--danger)' }}>
             {deleteError}
           </p>
         )}
@@ -337,7 +337,7 @@ export function AccountSection({ onClose }: { onClose: () => void }) {
   );
 }
 
-const accountRow = { display: 'block', width: '100%', minHeight: 56, padding: 0, background: 'none', border: 0, borderTop: '1px solid var(--hairline)', font: '500 14px var(--font-body)', textAlign: 'left', cursor: 'pointer' } as const;
+const accountRow = { display: 'block', width: '100%', minHeight: 'var(--set-min, 56px)', padding: 0, background: 'none', border: 0, borderTop: 'var(--set-rule, 1px) solid var(--hairline)', font: 'var(--set-weight, 500) var(--set-title, 14px) var(--font-body)', textAlign: 'left', cursor: 'pointer' } as const;
 
 /** Restore purchases (D54: in the Apex Pro section; shown while monetisation hides the shop, as before). */
 export function RestorePurchasesRow() {
@@ -363,7 +363,7 @@ export function RestorePurchasesRow() {
       data-testid="settings-restore-purchases"
       className="ui-press"
       disabled={restoring}
-      style={{ ...accountRow, color: 'var(--text)', opacity: restoring ? 0.6 : 1, borderBottom: '1px solid var(--hairline)' }}
+      style={{ ...accountRow, color: 'var(--text)', opacity: restoring ? 0.6 : 1, borderBottom: 'var(--set-rule, 1px) solid var(--hairline)' }}
       onClick={() => void handleRestore()}
     >
       {restoring ? t.restoringPurchases : t.restorePurchases}

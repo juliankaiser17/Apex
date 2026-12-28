@@ -1,7 +1,7 @@
 /**
  * Settings > App > Animations (owner 2026-12-28, D67): one main switch, the moving cars, and one switch per kind of
  * animation. Changes apply at once and stay on this phone (ui/motionPref.ts). Turning the main switch off keeps the
- * other choices, so turning it on again brings them back. The scanner's own animations are not covered.
+ * other choices, so turning it on again brings them back. The live camera view's own animations are not covered.
  */
 import { Segmented, Toggle } from '../../ui';
 import { phoneWantsStill, setMotionPrefs, useMotionPrefs, type CarsMode, type MotionKey } from '../../ui/motionPref';
@@ -21,10 +21,11 @@ export const animationsCopy = {
     { value: 'on', label: 'On' },
     { value: 'off', label: 'Off' },
   ] as const,
-  scanner: 'The scanner keeps its own animations.',
+  scanner: 'The live camera view keeps its own animations.',
 } as const;
 
 export const MOTION_ROWS: { key: MotionKey; title: string; desc: string }[] = [
+  { key: 'scan', title: 'Scan and new find', desc: 'Your photo folding into its card after a scan' },
   { key: 'photos', title: 'Photos sliding in', desc: 'Photos settling into their cards' },
   { key: 'likes', title: 'Likes', desc: 'The heart pop and burst' },
   { key: 'streak', title: 'Streak', desc: 'The number jump when you claim' },
@@ -40,9 +41,9 @@ export default function AnimationsPage({ onClose }: { onClose: () => void }) {
   const phone = phoneWantsStill();
   const t = animationsCopy;
   return (
-    <LayerFrame title={t.title} onClose={onClose} testId="animations-page">
-      <div style={{ padding: '4px 24px 40px', maxWidth: 520, margin: '0 auto' }}>
-        <p data-testid="animations-intro" style={{ margin: '0 0 14px', fontSize: 14, lineHeight: 1.45, color: 'var(--text-muted)' }}>
+    <LayerFrame title={t.title} onClose={onClose} testId="animations-page" look="street">
+      <div style={{ padding: '4px 0 40px', maxWidth: 520, margin: '0 auto' }}>
+        <p data-testid="animations-intro" style={{ margin: '0 0 14px', fontSize: 16, lineHeight: 1.4 }}>
           {phone ? t.phone : t.intro}
         </p>
         <Row title={t.all} desc={t.allDesc}>
@@ -50,9 +51,9 @@ export default function AnimationsPage({ onClose }: { onClose: () => void }) {
         </Row>
         <div data-testid="motion-list" style={{ opacity: p.all ? 1 : 0.45 }}>
           {/* three choices need the full width, so they sit under the words */}
-          <div style={{ padding: '14px 0', borderTop: '1px solid var(--hairline)' }}>
-            <div style={{ fontSize: 14 }}>{t.cars}</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', margin: '3px 0 12px' }}>{t.carsDesc}</div>
+          <div style={{ padding: '14px 0', borderTop: '2px solid var(--hairline)' }}>
+            <div style={{ fontSize: 18, fontWeight: 700 }}>{t.cars}</div>
+            <div style={{ fontSize: 15,color: 'var(--text-muted)', margin: '3px 0 12px' }}>{t.carsDesc}</div>
             <div data-testid="motion-cars">
               <Segmented<CarsMode> aria-label={t.cars} options={t.carsOptions} value={p.cars} onChange={cars => p.all && setMotionPrefs({ cars })} />
             </div>
@@ -63,7 +64,7 @@ export default function AnimationsPage({ onClose }: { onClose: () => void }) {
             </Row>
           ))}
         </div>
-        <p style={{ margin: '18px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>{t.scanner}</p>
+        <p style={{ margin: '18px 0 0', fontSize: 15 }}>{t.scanner}</p>
       </div>
     </LayerFrame>
   );

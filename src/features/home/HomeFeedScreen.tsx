@@ -5,9 +5,8 @@
  * The look is the street look of apexcars.app (owner 2026-12-28, D67): honey by day, dark blue by night, big posts.
  * It is limited to Home: street.css only styles .st-home, and the sheets opened from here stay plain.
  */
-import { useEffect } from 'react';
 import { UiRoot } from '../../ui';
-import { applyThemeMode, useThemeMode } from '../../ui/themeMode';
+import { useStreetGround } from '../../ui/useStreetGround';
 import { AppHeader } from '../header/AppHeader';
 import TodayStrip from './TodayStrip';
 import HomeFeed from './HomeFeed';
@@ -18,11 +17,7 @@ import './street.css';
 export default function HomeFeedScreen() {
   // D55: the Today boxes and the first posts stagger in once per app session; D67: so does the parked car
   const first = useFirstHomeEntry();
-  const theme = useThemeMode();
-  useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#13151f' : '#f2c55c');
-    return () => applyThemeMode();
-  }, [theme]);
+  useStreetGround();
   return (
     <div className="relative flex-1 w-full" data-testid="home-screen">
       <UiRoot className="hm-root st-home">

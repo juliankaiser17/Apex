@@ -1,14 +1,18 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Camera, AlertCircle, X } from 'lucide-react';
 import type { CarCard } from '../../types/apex';
 import { RARITY_CONFIG } from '../../utils/rarity';
-import { RelicCard } from '../card/RelicCard';
+import { CardSpecs, RelicCard } from '../card/RelicCard';
+import { getOptimizedImageUrl } from '../../utils/imageUrl';
+import { tierLook, tierVars } from '../../features/home/tierLook';
+import { useMotionOn } from '../../ui/motionPref';
+import { foldFrames } from './foldToCard';
 import { PostComposer } from './PostComposer';
 import { sounds } from '../../utils/audio';
 import { useApexStore } from '../../store/useApexStore';
 import { featureFlags } from '../../utils/featureFlags';
-import { THEME, getRarityToken } from '../../utils/designTokens';
+import { THEME } from '../../utils/designTokens';
 import { WrongCarButton } from '../../features/corrections/WrongCarButton';
 import { ScansLeftLine } from '../../features/scans/ScansLeftLine';
 import { LEGAL_LINKS } from '../../features/settings/settingsData';
@@ -16,14 +20,19 @@ import { shareStory, storyCopy } from '../../features/share/storyImage';
 import { pushLayer } from '../../ui/overlayStack';
 import { motion as tokens } from '../../ui/tokens';
 import { hapticImpact } from '../../utils/haptics';
+import '../../ui/styles';
+import './scanStreet.css';
 
 /**
  * Polish (D55, owner 2026-12-13): the build-up (make, model, rarity) overlaps into the card landing; the build-up text
  * leaves the layout as the card enters (popLayout), so the card no longer appears below it and then jumps up. Times
  * in ms from mount; transform + opacity only, written as full transform strings (framer-motion 12 runs those on the
  * compositor). Tapping during the build-up lands the card at once. Reduced motion: card and buttons at once, a fade.
+ * D68: with a photo, the build-up lies on the photo itself, which then folds into the card's shape (foldToCard.ts) and
+ * the card settles into its tilt. The "Scan and new find" switch off = the reduced-motion version.
  */
 const REVEAL_AT = { make: 100, model: 260, rarity: 420, card: 640 } as const;
+const FOLD_MS = 620;
 const OUT = tokens.bezier.out as unknown as [number, number, number, number];
 const rise = (px: number, duration: number, delay = 0) => ({
   initial: { opacity: 0, transform: `translateY(${px}px)` },
@@ -147,18 +156,38 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
   };
 
   const rarityConf = RARITY_CONFIG[card.rarity] || RARITY_CONFIG.rare;
-  const rarityToken = getRarityToken(card.rarity);
   const status = card.identificationStatus || 'identified';
   const isUncertain = status === 'uncertain';
   const isProbable = status === 'probable';
   const outside = outsideLine(card, recognitionSource);
   const makeOnly = (status as string) === 'not_in_catalogue' && !(card.model && !card.model.toLowerCase().includes('unknown'));
 
-  const still = useReducedMotion() === true;
+  const still = !useMotionOn('scan');
   const landed = useRef(false);
-  const land = () => {
+  // the photo that folds into the card: 'on' until the card has taken its place, 'off' without a photo or motion
+  const rootRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const photoRef = useRef<HTMLDivElement>(null);
+  const [fold, setFold] = useState<'on' | 'folding' | 'off'>(still || !card.imageUrl ? 'off' : 'on');
+  useLayoutEffect(() => {
+    if (fold !== 'folding') return;
+    const root = rootRef.current?.getBoundingClientRect();
+    const box = stageRef.current?.querySelector('.sk-card')?.getBoundingClientRect();
+    const photo = photoRef.current;
+    if (!root || !box || !photo) return setFold('off');
+    const { from, to } = foldFrames(tierLook(card.rarity).shape, root, box);
+    const run = photo.animate([from, to], { duration: FOLD_MS, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' });
+    // the photo brightens on its way, and the finished card shows through as it arrives
+    const light = photo.querySelector('.rv-fold-dim')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FOLD_MS / 2, easing: 'ease-out', fill: 'forwards' });
+    const melt = photo.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, delay: FOLD_MS - 180, easing: 'ease-in', fill: 'forwards' });
+    run.onfinish = () => setFold('off');
+    return () => [run, light, melt].forEach(a => a?.cancel());
+  }, [fold, card.rarity]);
+  /** `now`: a tap skips the fold and shows the card straight away. */
+  const land = (now = false) => {
     if (landed.current) return;
     landed.current = true;
+    setFold(f => (f === 'on' && !now ? 'folding' : 'off'));
     setRevealStep(4);
     sounds.playRarityReveal(card.rarity);
     void hapticImpact('light');
@@ -170,17 +199,19 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
       return;
     }
     setRevealStep(0);
+    setFold(card.imageUrl ? 'on' : 'off');
     const ts = [
       setTimeout(() => setRevealStep(s => Math.max(s, 1)), REVEAL_AT.make),
       setTimeout(() => setRevealStep(s => Math.max(s, 2)), REVEAL_AT.model),
       setTimeout(() => setRevealStep(s => Math.max(s, 3)), REVEAL_AT.rarity),
-      setTimeout(land, REVEAL_AT.card),
+      setTimeout(() => land(), REVEAL_AT.card),
     ];
     return () => ts.forEach(clearTimeout);
   }, [card]);
-  // the card's own entrance: a spring that settles (bounce 0.15) on the transform, a short fade on the opacity
-  const cardMotion = still
-    ? { hidden: { opacity: 0, transition: { duration: 0 } }, shown: { opacity: 1, transition: { duration: 0.15, ease: OUT } } }
+  // the card's own entrance: a spring that settles (bounce 0.15) on the transform, a short fade on the opacity.
+  // Under the folding photo it only waits in place: the photo is the entrance.
+  const cardMotion = still || fold !== 'off'
+    ? { hidden: { opacity: 0, transition: { duration: 0 } }, shown: { opacity: 1, transition: { duration: still ? 0.15 : 0, ease: OUT } } }
     : {
         hidden: { opacity: 0, transform: 'translateY(16px) scale(0.96)', transition: { duration: 0 } },
         shown: {
@@ -191,27 +222,66 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
       };
 
   return (
+    <>
     <div
-      className="absolute inset-0 z-50 overflow-y-auto select-none font-apex-ui"
-      // D49: solid background, no sparkle field
-      style={{ background: THEME.bg, color: THEME.text }}
+      ref={rootRef}
+      // D68: the ground is the rarity's colour
+      className="street street-tier absolute inset-0 z-50 overflow-y-auto overflow-x-hidden select-none font-apex-ui"
+      style={{ ...tierVars(card.rarity), background: THEME.bg, color: THEME.text }}
       // tap during the build-up: land the card now
-      onClick={revealStep < 4 ? e => !(e.target as HTMLElement).closest('button') && land() : undefined}
+      onClick={revealStep < 4 ? e => !(e.target as HTMLElement).closest('button') && land(true) : undefined}
     >
+      {fold !== 'off' && (
+        <div className="rv-fold" data-testid="reveal-fold" aria-hidden="true">
+          <div ref={photoRef} className="rv-fold-photo">
+            <img src={getOptimizedImageUrl(card.imageUrl, 'card')} alt="" onError={() => setFold('off')} />
+            <div className="rv-fold-dim" />
+          </div>
+        </div>
+      )}
+      {/* The build-up: make, model, tier. On the photo when there is one, else on the tier colour. */}
+      <AnimatePresence>
+        {revealStep < 4 && (
+          <motion.div
+            key="progressive-header"
+            exit={{ opacity: 0, transition: { duration: 0.14, ease: OUT } }}
+            className="rv-build z-30"
+            style={fold === 'off' ? { color: THEME.text } : undefined}
+          >
+            {revealStep >= 1 && (
+              <motion.span {...rise(6, 0.22)} className="rv-build-make">
+                {card.make} • {card.originCountry || 'Global'}
+              </motion.span>
+            )}
+            {revealStep >= 2 && (
+              <motion.h1 {...rise(10, 0.26)} className="rv-build-model">
+                {card.model && !card.model.toLowerCase().includes('unknown') ? card.model : makeOnly ? revealCopy.makeOnly(card.make) : `${card.make} (Unidentified Model)`}
+              </motion.h1>
+            )}
+            {revealStep >= 3 && (
+              <motion.div {...fadeIn(0.18)}>
+                <span className="rv-build-tier">{rarityConf.label}</span>
+                {isUncertain && (
+                  <p className="text-[15px] font-bold mt-2">{card.identificationReason || 'Specific trim unverified from visible angle'}</p>
+                )}
+              </motion.div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Close button + NEW FIND label */}
-      <div className="relative z-10 w-full flex items-center justify-between px-4" style={{ paddingTop: 'calc(var(--sat,28px)+12px)', height: 68 }}>
+      <div className={`relative w-full flex items-center justify-between px-3 ${fold === 'on' ? 'z-30' : 'z-10'}`} style={{ paddingTop: 'calc(var(--sat,28px)+12px)', height: 68, color: fold === 'on' ? '#ffffff' : THEME.text }}>
         <button
           onClick={() => request('close')}
           aria-label="Close"
           className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
-          style={{ background: THEME.surface, border: `1px solid ${THEME.line}` }}
         >
-          <X className="w-[18px] h-[18px]" style={{ color: THEME.text }} />
+          <X className="w-[26px] h-[26px]" strokeWidth={2.2} />
         </button>
         {revealStep >= 4 ? (
-          <motion.span {...fadeIn(0.18)} className="text-[11px] font-semibold" style={{ letterSpacing: '0.28em', color: THEME.muted }}>
-            {isDuplicate ? 'REPEAT FIND' : 'NEW FIND'}
+          <motion.span {...fadeIn(0.18)} className="text-[17px] font-bold">
+            {isDuplicate ? 'Repeat find' : 'New find'}
           </motion.span>
         ) : (
           <span />
@@ -224,26 +294,26 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
         <div className="relative z-10 w-full space-y-1">
           <div className="flex items-center justify-center gap-1.5">
             {isUncertain ? (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider" style={{ border: `1px solid ${THEME.line}`, color: THEME.text }}>
-                <AlertCircle className="w-3 h-3" style={{ color: '#b37400' }} />
-                <span>UNCERTAIN • VARIANT UNCONFIRMED</span>
+              <div className="rv-chip">
+                <AlertCircle className="w-4 h-4" aria-hidden="true" />
+                <span>Uncertain, variant unconfirmed</span>
               </div>
             ) : isProbable ? (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider" style={{ border: `1px solid ${THEME.line}`, color: THEME.text }}>
-                <div className="w-1.5 h-1.5 rounded-full" style={{ background: THEME.muted }} />
-                <span>PROBABLE • LIKELY IDENTIFICATION</span>
+              <div className="rv-chip">
+                <i style={{ background: THEME.muted }} aria-hidden="true" />
+                <span>Probable, likely identification</span>
               </div>
             ) : (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider" style={{ border: `1px solid ${THEME.line}`, color: THEME.text }}>
-                <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#2e7d4f' }} />
-                <span>IDENTIFIED • HIGH CONFIDENCE</span>
+              <div className="rv-chip">
+                <i style={{ background: '#1f8a4c' }} aria-hidden="true" />
+                <span>Identified, high confidence</span>
               </div>
             )}
           </div>
 
           {((card as any).serverRecorded === false || (card as any).cloudSyncError) && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fff1c2] border border-[#e0b84d] text-[#8a5a00] text-[11px] font-medium mt-1">
-              <AlertCircle className="w-3.5 h-3.5 text-[#8a5a00] shrink-0" />
+            <div className="rv-chip mt-1">
+              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Locally Cached · Cloud Sync Pending</span>
             </div>
           )}
@@ -251,42 +321,8 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
         </div>
 
         {/* Collectible card + local-rarity context. The card is mounted (hidden) from the start, so landing is only an
-            animation; the build-up lies over it and fades as it lands (no layout jump). */}
+            animation (no layout jump). */}
         <div className="relative z-10 w-full">
-          <AnimatePresence>
-            {revealStep < 4 && (
-              <motion.div
-                key="progressive-header"
-                exit={{ opacity: 0, transition: { duration: 0.14, ease: OUT } }}
-                className="absolute inset-x-0 top-0 z-10 py-8 space-y-2 w-full"
-              >
-                {revealStep >= 1 && (
-                  <motion.span {...rise(6, 0.22)} className="text-sm font-medium uppercase tracking-wider block" style={{ color: THEME.muted }}>
-                    {card.make} • {card.originCountry || 'Global'}
-                  </motion.span>
-                )}
-
-                {revealStep >= 2 && (
-                  <motion.h1 {...rise(10, 0.26)} className="text-3xl font-bold tracking-tight leading-tight">
-                    {card.model && !card.model.toLowerCase().includes('unknown') ? card.model : makeOnly ? revealCopy.makeOnly(card.make) : `${card.make} (Unidentified Model)`}
-                  </motion.h1>
-                )}
-
-                {revealStep >= 3 && (
-                  <motion.div {...fadeIn(0.18)} className="flex items-center justify-center gap-2 pt-2">
-                    <span className="text-xs font-semibold px-3 py-1 rounded-full" style={{ border: `1px solid ${rarityToken.color}66`, color: rarityToken.textColor }}>
-                      {rarityConf.label}
-                    </span>
-                    {isUncertain && (
-                      <p className="text-xs text-[#8a5a00] font-semibold">
-                        {card.identificationReason || 'Specific trim unverified from visible angle'}
-                      </p>
-                    )}
-                  </motion.div>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
               <motion.div
                 variants={cardMotion}
                 initial="hidden"
@@ -297,60 +333,39 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                 className="relative w-full space-y-3"
                 style={{ transformOrigin: '50% 30%', pointerEvents: revealStep === 4 ? undefined : 'none' }}
               >
-                <RelicCard card={card} />
+                <div ref={stageRef} className="sk-stage flex justify-center">
+                  <span className="sk-stage-word" aria-hidden="true">{rarityConf.label}</span>
+                  <div className="rv-tilt" data-still={still ? '' : undefined} data-settled={revealStep === 4 && fold === 'off' ? '' : undefined}>
+                    <RelicCard card={card} />
+                  </div>
+                </div>
+                <div className="pt-5">
+                  <CardSpecs card={card} />
+                </div>
                 {outside && (
-                  <p data-testid="reveal-outside-line" className="text-center text-[13px] font-medium" style={{ color: THEME.muted }}>
+                  <p data-testid="reveal-outside-line" className="text-center text-[15px] font-bold">
                     {outside}
                   </p>
                 )}
 
                 {/* carried by the card's entrance (one entrance per container) */}
                 {featureFlags.isLocalRarityEnabled() && card.localRarity && card.localRarity.confidenceState !== 'LOCAL_UNKNOWN' && (
-                  <div
-                    className="w-full rounded-2xl p-3 text-left space-y-1.5"
-                    style={{ background: THEME.surface, border: `1px solid ${THEME.line}` }}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: THEME.muted }}>Local Sighting Rarity</span>
-                        <span className="text-[10px]" style={{ color: THEME.muted }}>•</span>
-                        <span className="text-[10px] font-semibold">{card.localRarity.coarseAreaName}</span>
-                      </div>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ border: `1px solid ${getRarityToken(card.localRarity.localRarityTier).color}66`, color: getRarityToken(card.localRarity.localRarityTier).textColor }}>
-                        {RARITY_CONFIG[card.localRarity.localRarityTier]?.label || card.localRarity.localRarityTier.toUpperCase()}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span style={{ color: THEME.muted }}>
-                        Global Rarity: <span style={{ color: THEME.text }}>{RARITY_CONFIG[card.rarity]?.label}</span>
-                      </span>
-                      {card.localRarity.localXpModifier > 1.0 && (
-                        <span className="font-semibold text-[#2e7d4f]">
-                          +{Math.round((card.localRarity.localXpModifier - 1.0) * 100)}% Local Area Bonus
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="text-[10px] leading-tight" style={{ color: THEME.muted }}>
-                      {card.localRarity.explanation}
+                  <div className="rv-panel">
+                    <b>
+                      {RARITY_CONFIG[card.localRarity.localRarityTier]?.label || card.localRarity.localRarityTier} in {card.localRarity.coarseAreaName}
+                    </b>
+                    <p>
+                      Global rarity: {RARITY_CONFIG[card.rarity]?.label}
+                      {card.localRarity.localXpModifier > 1.0 && `, +${Math.round((card.localRarity.localXpModifier - 1.0) * 100)}% local area bonus`}
                     </p>
+                    <p>{card.localRarity.explanation}</p>
                   </div>
                 )}
 
                 {card.localRarity && card.localRarity.confidenceState === 'LOCAL_UNKNOWN' && (
-                  <div className="w-full rounded-2xl p-3 text-left space-y-1" style={{ background: THEME.surface, border: `1px solid ${THEME.line}` }}>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: THEME.text }}>
-                        ESTABLISHING LOCAL CENSUS • UNIVERSAL RARITY
-                      </span>
-                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full" style={{ border: `1px solid ${THEME.line}`, color: THEME.muted }}>
-                        INITIAL CENSUS
-                      </span>
-                    </div>
-                    <p className="text-[10px] leading-tight" style={{ color: THEME.muted }}>
-                      First observations in this sector. Baseline anchored to global rarity while establishing local prevalence prior.
-                    </p>
+                  <div className="rv-panel">
+                    <b>One of the first finds in this area</b>
+                    <p>There are not enough sightings here yet to say how rare it is locally, so the global rarity is used.</p>
                   </div>
                 )}
               </motion.div>
@@ -363,8 +378,7 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
               {isUncertain && (
                 <button
                   onClick={() => request('again')}
-                  className="w-full py-3.5 px-6 rounded-2xl font-bold text-base tracking-tight flex items-center justify-center gap-2"
-                  style={{ background: THEME.primary, color: THEME.onPrimary }}
+                  className="rv-btn flex items-center justify-center gap-2"
                 >
                   <Camera className="w-4 h-4" />
                   <span>Try Another Angle for Exact Trim</span>
@@ -375,8 +389,8 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
               <button
                 data-testid="reveal-add"
                 onClick={addToGarage}
-                className="w-full h-[58px] rounded-[14px] font-bold text-[15px] uppercase cursor-pointer"
-                style={{ letterSpacing: '0.14em', background: THEME.text, color: THEME.bg }}
+                className="rv-btn"
+                data-solid=""
               >
                 {revealCopy.add}
               </button>
@@ -387,8 +401,7 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                 <button
                   data-testid="reveal-post"
                   onClick={() => setShowPostComposer(true)}
-                  className="h-[48px] rounded-[14px] font-semibold text-[14px] cursor-pointer"
-                  style={{ background: 'transparent', border: `1px solid ${THEME.line}`, color: THEME.text }}
+                  className="rv-btn"
                 >
                   {revealCopy.post}
                 </button>
@@ -396,14 +409,14 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                   data-testid="reveal-story"
                   onClick={() => void story()}
                   disabled={storyBusy}
-                  className="h-[48px] rounded-[14px] font-semibold text-[14px] cursor-pointer"
-                  style={{ background: 'transparent', border: `1px solid ${THEME.line}`, color: THEME.text, opacity: storyBusy ? 0.6 : 1 }}
+                  className="rv-btn"
+                  style={{ opacity: storyBusy ? 0.6 : 1 }}
                 >
                   {storyBusy ? revealCopy.storyBusy : revealCopy.story}
                 </button>
               </div>
               {storyNote && (
-                <p data-testid="reveal-story-note" role="status" className="text-center text-[12px]" style={{ color: THEME.muted }}>
+                <p data-testid="reveal-story-note" role="status" className="text-center text-[15px]">
                   {storyNote}
                 </p>
               )}
@@ -415,8 +428,7 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                   <button
                     data-testid="reveal-again"
                     onClick={() => request('again')}
-                    className="min-h-[44px] px-2 text-[14px] font-semibold cursor-pointer"
-                    style={{ color: THEME.text }}
+                    className="min-h-[44px] px-2 text-[16px] font-bold cursor-pointer"
                   >
                     {revealCopy.again}
                   </button>
@@ -432,8 +444,7 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
                   href={LEGAL_LINKS.carnet}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block text-center text-[12px] font-medium min-h-[32px] leading-[32px] cursor-pointer"
-                  style={{ color: THEME.muted }}
+                  className="block text-center text-[14px] font-bold min-h-[44px] leading-[44px] cursor-pointer"
                 >
                   {revealCopy.carnetCredit}
                 </a>
@@ -443,6 +454,28 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
         )}
       </div>
 
+      {/* D54: one line before a new card is left unsaved */}
+      {confirm && (
+        <div className="fixed inset-0 z-[70] flex items-end" role="dialog" aria-modal="true" aria-labelledby="reveal-confirm-title" data-testid="reveal-confirm">
+          <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.4)' }} onClick={() => setConfirm(null)} aria-hidden="true" />
+          <div className="relative w-full px-5 pt-5 rounded-t-[24px]" style={{ background: THEME.bg, borderTop: `2px solid ${THEME.line}`, paddingBottom: 'calc(var(--sab, 0px) + 24px)' }}>
+            <p id="reveal-confirm-title" className="text-[20px] font-bold mb-4">
+              {revealCopy.confirm}
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button data-testid="reveal-confirm-discard" onClick={discardAndLeave} className="rv-btn">
+                {revealCopy.discard}
+              </button>
+              <button data-testid="reveal-confirm-save" onClick={saveAndLeave} className="rv-btn" data-solid="">
+                {revealCopy.save}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+
+      {/* outside the coloured screen, so the composer keeps its own plain look */}
       <AnimatePresence>
         {showPostComposer && (
           <PostComposer
@@ -457,36 +490,6 @@ export const DiscoveryReveal: React.FC<DiscoveryRevealProps> = ({
           />
         )}
       </AnimatePresence>
-
-      {/* D54: one line before a new card is left unsaved */}
-      {confirm && (
-        <div className="fixed inset-0 z-[70] flex items-end" role="dialog" aria-modal="true" aria-labelledby="reveal-confirm-title" data-testid="reveal-confirm">
-          <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.4)' }} onClick={() => setConfirm(null)} aria-hidden="true" />
-          <div className="relative w-full px-5 pt-5 rounded-t-[24px]" style={{ background: THEME.bg, borderTop: `1px solid ${THEME.line}`, paddingBottom: 'calc(var(--sab, 0px) + 24px)' }}>
-            <p id="reveal-confirm-title" className="text-[16px] font-semibold mb-4" style={{ color: THEME.text }}>
-              {revealCopy.confirm}
-            </p>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                data-testid="reveal-confirm-discard"
-                onClick={discardAndLeave}
-                className="h-[50px] rounded-[14px] font-semibold text-[14px] cursor-pointer"
-                style={{ background: 'transparent', border: `1px solid ${THEME.line}`, color: THEME.text }}
-              >
-                {revealCopy.discard}
-              </button>
-              <button
-                data-testid="reveal-confirm-save"
-                onClick={saveAndLeave}
-                className="h-[50px] rounded-[14px] font-semibold text-[14px] cursor-pointer"
-                style={{ background: THEME.text, color: THEME.bg }}
-              >
-                {revealCopy.save}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+    </>
   );
 };

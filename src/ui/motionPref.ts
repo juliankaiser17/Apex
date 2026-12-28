@@ -3,18 +3,18 @@
  * One main switch (`all`), the moving cars (auto / on / off), and one switch per kind of small animation.
  * What is off is written as words on <html data-motion-off="press likes …">, which the CSS keys off
  * (motion.css, street.css); code asks motionOn() / useMotionOn(). The phone's own "less motion" setting always wins.
- * New screens add their animations to this list. The scanner keeps its own (protected files).
+ * New screens add their animations to this list. The live camera view keeps its own (protected files).
  */
 import { useSyncExternalStore } from 'react';
 import { useReducedMotion } from 'framer-motion';
 
-export const MOTION_KEYS = ['photos', 'likes', 'streak', 'press', 'arrive', 'stretch', 'pages', 'shimmer'] as const;
+export const MOTION_KEYS = ['scan', 'photos', 'likes', 'streak', 'press', 'arrive', 'stretch', 'pages', 'shimmer'] as const;
 export type MotionKey = (typeof MOTION_KEYS)[number];
 export type CarsMode = 'auto' | 'on' | 'off';
 export type MotionPrefs = { all: boolean; cars: CarsMode } & Record<MotionKey, boolean>;
 
 const KEY = 'apex.motion';
-const DEFAULTS: MotionPrefs = { all: true, cars: 'auto', photos: true, likes: true, streak: true, press: true, arrive: true, stretch: true, pages: true, shimmer: true };
+const DEFAULTS: MotionPrefs = { all: true, cars: 'auto', scan: true, photos: true, likes: true, streak: true, press: true, arrive: true, stretch: true, pages: true, shimmer: true };
 
 function read(): MotionPrefs {
   const out = { ...DEFAULTS };
