@@ -1,6 +1,8 @@
 # Window 13: the app stops writing cards of its own
 
-**Status (2026-12-28): proposed, not applied.** Owner: "Work out the fix". Needs the owner's guard lift for one protected file.
+**Status (2026-12-28): landed on branch `security/garage-server-only`, not pushed, not released.** Owner: "Work out the
+fix", then "Lift the guard" (for `src/store/useApexStore.ts` only: apply the patch, lock it again, install the packages,
+run the build and scanner tests; push nothing).
 
 **Why:** on 2026-12-28 07:43 UTC one user's Mercedes C-Class was saved twice. `record_car_scan` was called twice
 (07:43:12.96 and 07:43:14.56) and made the real card (receipt, 100 XP); 2 seconds later the app's garage upsert added a
@@ -26,8 +28,10 @@ The exact diff is `PROTECTED_WINDOW_13_store.patch` (applies cleanly on `scan/ha
    detail and the reveal).
 4. `initializeSession`: the background upsert of unrecorded cards is removed; those cards are marked the same way.
 
-Checked here: the patched file parses (`node --experimental-strip-types --check`). **Not yet run:** `tsc`, lint, build,
-`check:protected`, `test:scanner` (they need `npm ci`, which needs the owner's OK).
+Checked after the lift (`npm ci --ignore-scripts`): `tsc -b` OK, `npm run build` OK (bundle audit passed), `npm run lint`
+OK (warnings only, the same ones as before in this file), `test:scanner` 12/15 = baseline, `test:guard` OK,
+`check:protected` OK after re-protect. `test-ui-e2e.mjs` (save-flow section) updated to expect a PATCH on the scan's
+card and no garage insert for an unrecorded scan; **not run** here (needs a Playwright browser download).
 
 ## Order
 1. Any time: apply the database file (see `db/APPLY_garage_server_only.md`). No app change needed first.

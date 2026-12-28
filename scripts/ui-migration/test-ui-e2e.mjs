@@ -3800,6 +3800,7 @@ test('scan record path (window 1): no position at scan time, Hidden saved withou
     if (c.table === 'apex_entitlements') return { body: proRow };
     if (c.table === 'rpc/record_car_scan') return rpcFails ? { status: 500, body: { message: 'FIXTURE failure' } } : { status: 200, body: { success: true, card_id: `00000000-0000-4000-8000-00000000c0${String(++n).padStart(2, '0')}`, xp_earned: 200, rarity: 'rare' } };
     if (c.table === 'garage' && c.method === 'POST') return { status: 201, body: null };
+    if (c.table === 'garage' && c.method === 'PATCH') return { status: 204, body: null };
   });
   await page.evaluate(([me, at]) => {
     localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
@@ -3820,7 +3821,9 @@ test('scan record path (window 1): no position at scan time, Hidden saved withou
       await st().addCardToGarage(card, undefined, { publishToFeed: false, privacyMode: mode });
       return { xp0, xp1, xp2: st().user.xp, q0, q1, q2: quests(), recorded: card.serverRecorded === true };
     }, [privacyMode, tag, AT]);
-  const upserts = () => calls.filter(c => c.table === 'garage' && c.method === 'POST').map(c => [].concat(JSON.parse(c.body))[0]);
+  // 2026-12-28 (window 13): the save updates the scan's card (PATCH) and never inserts one (POST)
+  const upserts = () => calls.filter(c => c.table === 'garage' && c.method === 'PATCH').map(c => [].concat(JSON.parse(c.body))[0]);
+  const garageInserts = () => calls.filter(c => c.table === 'garage' && c.method === 'POST').length;
   const waitUpserts = async k => { for (let i = 0; i < 50 && upserts().length < k; i++) await sleep(100); };
   const rpcs = () => calls.filter(c => c.table === 'rpc/record_car_scan').map(c => JSON.parse(c.body));
 
@@ -3833,6 +3836,7 @@ test('scan record path (window 1): no position at scan time, Hidden saved withou
   const u1 = upserts()[0];
   assert(Math.abs(u1.latitude - (AT.latitude + 0.002)) < 1e-9 && Math.abs(u1.longitude - (AT.longitude + 0.002)) < 1e-9, `Approx. save without its position: ${u1.latitude}, ${u1.longitude}`);
   assert(u1.specs?.locationSharing === 'approx', `specs.locationSharing: ${u1.specs?.locationSharing}`);
+  assert(!['id', 'user_id', 'make', 'model', 'rarity', 'xp_earned', 'scanned_at'].some(k => k in u1), `save sends scan-owned columns: ${Object.keys(u1).join(',')}`);
   assert(a.xp1 !== a.xp0 && a.xp2 === a.xp1, `XP ${a.xp0} → scan ${a.xp1} → save ${a.xp2}: counted twice`);
   assert(a.q2 === a.q1, `quests ${a.q0} → scan ${a.q1} → save ${a.q2}: counted twice`);
 
@@ -3846,7 +3850,8 @@ test('scan record path (window 1): no position at scan time, Hidden saved withou
   // 3. the server does not record the scan (today's live state, B-5): XP counted once, by the save
   rpcFails = true;
   const f = await run('approx_delayed_5', 'f');
-  await waitUpserts(3);
+  await sleep(500);
+  assert(upserts().length === 2 && garageInserts() === 0, `unrecorded scan wrote garage: ${upserts().length} saves, ${garageInserts()} inserts`);
   assert(!f.recorded && f.xp1 === f.xp0 && f.xp2 !== f.xp1, `unrecorded scan XP ${f.xp0} → ${f.xp1} → ${f.xp2}`);
   assert(f.q2 === f.q1, `unrecorded scan quests ${f.q0} → ${f.q1} → ${f.q2}: counted again by the save`);
   // the save's own RPC attempt knows the choice (Approx.): the position may go with it
@@ -3858,7 +3863,8 @@ test('scan record path (window 1): no position at scan time, Hidden saved withou
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await page.waitForFunction(() => window.useApexStore.getState().user.isPremium === true, null, { timeout: 5000 });
   const p = await run('approx_delayed_5', 'p');
-  await waitUpserts(4);
+  await sleep(500);
+  assert(upserts().length === 2 && garageInserts() === 0, `unrecorded Pro scan wrote garage: ${upserts().length} saves, ${garageInserts()} inserts`);
   assert(!p.recorded && p.xp2 - p.xp1 === f.xp2 - f.xp1, `Pro XP ${p.xp2 - p.xp1} vs free XP ${f.xp2 - f.xp1} for the same scan`);
   assert(errors.filter(e => !/record_car_scan|FIXTURE/.test(e)).length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
