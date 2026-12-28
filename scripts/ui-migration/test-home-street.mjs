@@ -41,9 +41,9 @@ async function boot(page, { store = {}, session = {}, ready = T('home-feed'), re
 }
 
 /** Replace the feed. Waits for the store's own (failing) first load, so it cannot overwrite the fixtures. */
-async function seed(page, { posts = 'default', state = 'end' } = {}) {
+async function seed(page, { posts = 'default', state = 'end', upload = null } = {}) {
   await page.evaluate(
-    async ({ posts, state }) => {
+    async ({ posts, state, upload }) => {
       await (await import('/src/features/feed/feedSync.ts')).settleFeedSync?.();
       const card = (id, make, model, rarity, img, extra = {}) => ({ id, make, model, rarity, imageUrl: img, city: 'Central', country: 'HK', cardNumber: '#1', yearEstimate: '2020', horsepower: 0, topSpeedKmH: 0, xpEarned: 1, createdAt: '2026-12-01T00:00:00Z', ...extra });
       const post = (id, uid, username, level, extra) => ({ id, user: { id: uid, username, avatarUrl: '', level }, mediaType: 'image', likesCount: 0, commentsCount: 0, isLiked: false, createdAt: new Date(Date.now() - 3600e3 * Number(id.slice(1))).toISOString(), ...extra });
@@ -57,12 +57,13 @@ async function seed(page, { posts = 'default', state = 'end' } = {}) {
         post('p7', 'u5', 'commonguy', 2, { card: card('c7', 'Unknown', 'Unknown', 'common', '/spot_supra.jpg'), mediaUrl: '/spot_supra.jpg' }),
         post('p8', 'u5', 'epicguy', 2, { card: card('c8', 'McLaren', '570S', 'epic', '/spot_mclaren.jpg', { horsepower: 562, topSpeedKmH: 328, zeroToHundredSec: 3.2 }), mediaUrl: '/spot_mclaren.jpg' }),
       ];
+      if (upload) all[0].mediaUrl = upload; // the first post as the author's own upload
       const list = posts === 'default' ? all : all.filter(p => posts.includes(p.id));
       window.useApexStore.setState({ feedPosts: list });
       const { useFeedPages } = await import('/src/features/feed/feedPages.ts');
       useFeedPages.setState({ tab: 'forYou', forYou: state, friends: state, friendIds: ['u2'] });
     },
-    { posts, state },
+    { posts, state, upload },
   );
   await sleep(150);
 }
@@ -99,6 +100,17 @@ test('tabs: All, Friends, Cards and Photos show the right posts; arrow keys work
   await page.keyboard.press('ArrowRight');
   assert((await page.locator(T('home-feed')).getAttribute('data-tab')) === 'cards', 'ArrowRight did not move to Cards');
   assert((await page.evaluate(() => document.activeElement.id)) === 'hm-feed-tab-cards', 'focus did not follow');
+});
+
+test('picture or card: a picture with a tagged car stays a picture; a card shows only when the card was posted', async ({ page }) => {
+  await boot(page);
+  await seed(page, { posts: ['p1'], upload: '/storage/v1/object/public/social-media/u1/1766900000000_0_IMG_2041.webp' });
+  assert((await kinds(page)).join() === 'photo', 'a picture became a card');
+  assert((await page.locator(`${T('home-feed')} .st-word, ${T('feed-card')}`).count()) === 0, 'a tier word or card on a picture');
+  await seed(page, { posts: ['p1'], upload: '/storage/v1/object/public/social-media/u1/1766900000000_0_card.webp' });
+  assert((await kinds(page)).join() === 'card', '"Post" on a card in the Garage must show the card');
+  await seed(page, { posts: ['p1'] }); // "Post to feed" after a scan: no upload, the card's own photo
+  assert((await kinds(page)).join() === 'card', 'a scan posted to the feed must show the card');
 });
 
 test('swipe: sideways changes the tab, up and down does not, past the last tab it stretches and springs back', async ({ page }) => {
@@ -467,6 +479,10 @@ async function shots(dir) {
       await sleep(1900);
       const shot = n => page.screenshot({ path: path.join(dir, `${n}-${width}-${theme}.png`) });
       await shot('1-top');
+      await seed(page, { upload: '/spot_mclaren.jpg?upload' });
+      await sleep(600);
+      await shot('1-top-picture');
+      await seed(page);
       const posts = page.locator(T('feed-post'));
       for (const i of width === 390 ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 3]) {
         await posts.nth(i).evaluate(e => window.scrollTo(0, window.scrollY + e.getBoundingClientRect().top - 100));

@@ -1,17 +1,21 @@
 /**
  * What a post is, and which posts each Home tab shows (DECISIONS D67).
- * - card: it shows a scanned card, i.e. there is no upload of its own (the feed query then falls back to the card's
- *   own photo);
- * - photo: the author uploaded a picture or a video, with or without a tagged car.
+ * - card: the author posted the card itself: "Post to feed" after a scan (no upload of its own; the feed query then
+ *   falls back to the card's photo), or "Post" on a card in the Garage (the card's photo, uploaded as CARD_PHOTO);
+ * - photo: the author posted a picture or a video. It stays a picture, also with a tagged car (owner, 2026-12-28).
  */
 import type { FeedPost } from '../../types/apex';
 import type { FeedTab } from '../feed/feedPages';
 
 export type PostKind = 'card' | 'photo';
 
+/** The name the composer gives a posted card's photo; uploads are stored as <user>/<time>_<index>_<name>. */
+export const CARD_PHOTO = 'card.jpg';
+const CARD_UPLOAD = /\/\d+_\d+_card\.[a-z0-9]+(\?|$)/i;
+
 export function postKind(p: FeedPost): PostKind {
   if (!p.card || p.mediaType === 'video') return 'photo';
-  return !p.mediaUrl || p.mediaUrl === p.card.imageUrl ? 'card' : 'photo';
+  return !p.mediaUrl || p.mediaUrl === p.card.imageUrl || CARD_UPLOAD.test(p.mediaUrl) ? 'card' : 'photo';
 }
 
 export function postsFor(tab: FeedTab, posts: FeedPost[], friendIds: string[] | null, blocked: string[] = []): FeedPost[] {

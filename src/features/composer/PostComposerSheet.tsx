@@ -16,6 +16,7 @@ import { Button, Modal, Segmented, Sheet, ToastHost, Toggle, UiRoot, toast, toke
 import { isComposerExtrasEnabled } from '../../ui/flags';
 import { pushLayer } from '../../ui/overlayStack';
 import { useFocusTrap } from '../../ui/useFocusTrap';
+import { CARD_PHOTO } from '../home/feedKinds';
 import { UnsupportedPhotoError, type BlurRect } from '../media/prepareImage';
 import BlurEditor from './BlurEditor';
 import { ensureTermsAccepted } from '../legal/termsGate';
@@ -141,7 +142,7 @@ export default function PostComposerSheet({ open, onClose, initial }: PostCompos
     if (!url || mediaRef.current.length > 0) return;
     void fetch(url)
       .then(r => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
-      .then(b => addFilesRef.current([new File([b], 'card.jpg', { type: b.type && b.type.startsWith('image/') ? b.type : 'image/jpeg' })]))
+      .then(b => addFilesRef.current([new File([b], CARD_PHOTO, { type: b.type && b.type.startsWith('image/') ? b.type : 'image/jpeg' })]))
       .catch(() => {
         /* no photo: the user adds one as usual */
       });
@@ -199,7 +200,8 @@ export default function PostComposerSheet({ open, onClose, initial }: PostCompos
   );
 
   const onPick = async (e: ChangeEvent<HTMLInputElement>) => {
-    const files = [...(e.target.files ?? [])];
+    // a picked picture is never taken for a posted card, whatever its file is called (feedKinds.ts)
+    const files = [...(e.target.files ?? [])].map(f => (/^card\.[a-z0-9]+$/i.test(f.name) ? new File([f], `photo-${f.name}`, { type: f.type }) : f));
     e.target.value = '';
     await addFiles(files);
   };

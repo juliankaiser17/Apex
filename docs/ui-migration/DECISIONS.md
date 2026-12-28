@@ -1079,8 +1079,10 @@ and fix it."
 - **Home only** gets the look of apexcars.app: honey street by day, dark by night, Barlow Condensed words, tier-coloured
   posts, tier-shaped cards. This replaces the look of D49, D54 and D55 on Home. The order, boxes, sheets and actions stay.
   Map, Garage, Profile and the scanner are unchanged until the owner says so.
-- **Tabs:** All, Friends, Cards, Photos (tap or swipe). Photos = posts with their own uploaded picture or video; Cards =
-  the other posts with a scanned card. Same server queries.
+- **Tabs:** All, Friends, Cards, Photos (tap or swipe). Same server queries. **A posted picture stays a picture, also with
+  a tagged car; the card shows only when the person posts the card** (owner, 2026-12-28): "Post to feed" after a scan, or
+  "Post" on a card in the Garage. The Garage post is told apart by its upload name (`card.*`, `CARD_PHOTO` in
+  `feedKinds.ts`); a picked picture with that name is renamed. No database change.
 - **Streak box:** a tap on the unclaimed box claims at once (`claimDailyStreak`); after that it opens the streak sheet.
 - **Specs** are the card's own; a missing one is left out (the old feed showed made-up defaults).
 - **Photo inside the shaped card**, no cut-out car: scans have no cut-out. A later job.

@@ -1843,6 +1843,25 @@ test('composer (F07, item 7, COMPOSER_EXTRAS switched off): Upload opens the NEW
   assert(!calls.some(c => c.table === 'post_media'), 'post_media written with the flag off');
   const first = await page.evaluate(() => window.useApexStore.getState().feedPosts[0]);
   assert(first.id === 'fixture-post-1' && first.card?.id === CARD_ID, `feed: ${first.id}`);
+  // D67 (owner, 2026-12-28): a posted picture stays a picture, also with a tagged car; "Post" on a card posts the card
+  const kindOf = () => page.evaluate(async () => (await import('/src/features/home/feedKinds.ts')).postKind(window.useApexStore.getState().feedPosts[0]));
+  assert((await kindOf()) === 'photo', 'a picture with a tagged car became a card');
+  const postNow = async () => {
+    await page.waitForSelector('[data-testid="cp-tile"][data-status="done"]', { timeout: 8000 });
+    if (await cp.locator('[data-testid="cp-post"]').isDisabled()) await cp.locator('[data-testid="cp-safety"]').click();
+    await cp.locator('[data-testid="cp-post"]').click();
+    await page.waitForSelector('[data-testid="composer"]', { state: 'detached', timeout: 5000 });
+  };
+  await page.evaluate(async id => (await import('/src/features/header/feedUpload.ts')).requestFeedUpload({ carId: id, photoUrl: '/spot_supra.jpg' }), CARD_ID);
+  await postNow();
+  assert((await kindOf()) === 'card', 'Post on a card did not post the card');
+  // a gallery picture that happens to be called card.jpg is still a picture
+  await openComposer(page);
+  await cp.locator('[data-testid="cp-file"]').setInputFiles([{ ...JPG, name: 'card.jpg' }]);
+  await cp.locator('[data-testid="cp-car"]').click();
+  await page.locator('[data-testid="cp-pick-card"]').first().click();
+  await postNow();
+  assert((await kindOf()) === 'photo', 'a picture called card.jpg became a card');
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
