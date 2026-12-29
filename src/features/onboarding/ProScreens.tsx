@@ -1,18 +1,20 @@
 /**
  * Update 1 trial and plans screens (plan 2026-12-10), used by the onboarding and by the existing-user offer.
- * Prices, currency and the trial length come only from the store offering (billing.ts). The launch-15/25/40 offers
- * never show: RevenueCat's default option skips offers tagged rc-ignore-offer, and the screens only read the
- * package's price and its default free phase. Motion: one step transition, off under reduced motion.
+ * Prices, currency and the trial length come only from the store offering (billing.ts). A launch-15/25/40 offer shows
+ * only to the account that holds that launch card (launchOffer.ts); everyone else sees the plain price.
+ * Motion: one step transition, off under reduced motion.
  */
 import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { Button } from '../../ui';
 import { LEGAL_LINKS } from '../settings/settingsData';
 import { annualSavingPercent, type ProOffering, type ProPackage } from '../pro/billing';
+import { AnnualPrice, LaunchCode, LaunchNote, launchCopy } from '../pro/LaunchDiscount';
+import { needsFullPriceOk } from '../pro/launchOffer';
 import { NO_PERKS_LINE, visiblePerks } from '../pro/proPerks';
 import { isLooksEnabled } from '../../ui/flags';
 import { useAppConfig } from '../update/appConfigClient';
-import { formatZeroPrice, monthlyLine, periodText, trialBadge, trialFinePrint } from './flow';
+import { firstYearFinePrint, formatZeroPrice, monthlyLine, periodText, trialBadge, trialFinePrint } from './flow';
 import { ONBOARDING_PHOTOS } from './photos';
 import type { PurchaseFlow } from './usePurchaseFlow';
 import { logFunnel } from '../funnel/funnelLog';
@@ -70,6 +72,10 @@ const Legal = () => (
   </p>
 );
 
+const Launch = ({ flow }: { flow: PurchaseFlow }) => (
+  <LaunchNote launch={flow.offering?.launch} accepted={flow.fullPriceOk} busy={flow.busy !== null} onRetry={() => void flow.load()} onFullPrice={flow.acceptFullPrice} />
+);
+
 type TrialProps = {
   flow: PurchaseFlow;
   onSeePlans: () => void;
@@ -104,13 +110,14 @@ export function TrialScreen({ flow, onSeePlans, onNotNow }: TrialProps) {
           {flow.state === 'loading' && <div className="ob-skel" aria-busy="true" aria-label="Loading plans" />}
           {ready && !flow.pendingDone && (
             <>
+              <Launch flow={flow} />
               <Button
                 size="lg"
                 block
                 className="ob-cta"
                 data-testid="ob-try"
                 status={flow.busy === 'buy' ? 'loading' : 'idle'}
-                disabled={flow.busy !== null}
+                disabled={flow.busy !== null || needsFullPriceOk(flow.offering, 'annual', flow.fullPriceOk)}
                 onClick={() => {
                   logFunnel('try_tapped', flow.source, { plan: 'annual' });
                   void flow.buy(annual);
@@ -118,7 +125,7 @@ export function TrialScreen({ flow, onSeePlans, onNotNow }: TrialProps) {
               >
                 {t.tryFor(formatZeroPrice(annual.currency))}
               </Button>
-              <p className="ob-fine" data-testid="ob-fine">{trialFinePrint(trial, annual.priceString)}</p>
+              <p className="ob-fine" data-testid="ob-fine">{trialFinePrint(trial, annual.priceString, annual.launch?.priceString)}</p>
             </>
           )}
           {flow.pendingDone && (
@@ -181,7 +188,7 @@ export function PlansScreen({ flow, onBack }: PlansProps) {
           </span>
           {p.kind === 'annual' ? (
             <>
-              <span className="ob-price" style={{ display: 'block' }}>{p.priceString}<small>{t.perYear}</small></span>
+              <span className="ob-price" style={{ display: 'block' }}><AnnualPrice pkg={p} per={<small>{t.perYear}</small>} /></span>
               {saving && <span className="ob-plan-note" style={{ display: 'block' }} data-testid="ob-saving">{t.save(saving)}</span>}
             </>
           ) : (
@@ -213,6 +220,7 @@ export function PlansScreen({ flow, onBack }: PlansProps) {
         {o && flow.state === 'ready' && (
           <>
             {o.mock && <p className="ob-mock" data-testid="ob-mock">{t.mock}</p>}
+            <Launch flow={flow} />
             <div role="radiogroup" aria-label={t.plansTitle} className="ob-plans">
               {o.annual && <Plan p={o.annual} />}
               {o.monthly && <Plan p={o.monthly} />}
@@ -234,7 +242,7 @@ export function PlansScreen({ flow, onBack }: PlansProps) {
                   className="ob-cta"
                   data-testid="ob-buy"
                   status={flow.busy === 'buy' ? 'loading' : 'idle'}
-                  disabled={flow.busy !== null}
+                  disabled={flow.busy !== null || needsFullPriceOk(o, pkg.kind, flow.fullPriceOk)}
                   onClick={() => {
                     if (trialPkg) logFunnel('try_tapped', flow.source, { plan: 'annual' });
                     void flow.buy(pkg);
@@ -247,11 +255,19 @@ export function PlansScreen({ flow, onBack }: PlansProps) {
                 <Button size="lg" block className="ob-cta" data-testid="ob-continue" onClick={flow.continueAfterPending}>{t.continue}</Button>
               )}
               <p className="ob-fine" data-testid="ob-fine">
-                {trialPkg && trialPkg.trialPeriod ? trialFinePrint(trialPkg.trialPeriod, trialPkg.priceString) : t.renews}
+                {trialPkg && trialPkg.trialPeriod
+                  ? trialFinePrint(trialPkg.trialPeriod, trialPkg.priceString, trialPkg.launch?.priceString)
+                  : pkg?.launch ? firstYearFinePrint(pkg.launch.priceString, pkg.priceString) : t.renews}
               </p>
               <button type="button" className="ob-link" data-testid="ob-restore" disabled={flow.busy !== null} onClick={() => void flow.restore()}>
                 {flow.busy === 'restore' ? '…' : t.restore}
               </button>
+              {(!o.launch || o.launch.state === 'check_failed') && !flow.pendingDone && (
+                <LaunchCode
+                  onApplied={() => void flow.load()}
+                  toggle={open => <button type="button" className="ob-link" data-testid="launch-code-toggle" disabled={flow.busy !== null} onClick={open}>{launchCopy.toggle}</button>}
+                />
+              )}
               <Legal />
             </div>
           </>

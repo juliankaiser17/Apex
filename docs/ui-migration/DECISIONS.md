@@ -1141,6 +1141,19 @@ and fix it."
   to dark (`useStreetGround` restored the saved theme instead of the one in use).
 - **Still plain (D49):** the "Please update Apex" screen, the "scans left today" pill and the other protected scanner screens.
 
+### D72 Launch card discounts in the app (owner, 2026-12-29: "okay plan approved. do it."; branch `ui/street-home` from fef3708; plan `PLAN_launch_discount.md`)
+- **The server decides the discount** (`my_launch_claim`, `redeem_launch_code`); the app only asks Google Play for that card's
+  offer (`launch-15`, `-25`, `-40` on the annual base plan). Prices come only from the offer, in the user's currency.
+- **Never the full price by surprise:** a missing offer, a changed price or another account is refused before the store opens.
+  When the offer can't be loaded the screen says so, and Annual waits for "Try again" or "Buy at full price". If the card
+  itself could not be checked, the screen says so but does not block, because most people have no card.
+- **A launch offer never becomes the plain price:** if its `rc-ignore-offer` tag is forgotten in Play, people without a card
+  get the normal trial offer or the base plan.
+- **Where:** the paywall sheet, the trial and plans screens (onboarding, trial offer, out of scans), the welcome text, and
+  "Redeem launch code" in Settings > Apex Pro. Nothing shows while Pro is off, and nobody without a card sees a new price.
+- **Cheat check:** `queries/launch_discount_check.sql`, run by the owner. It cancels nobody. Which RevenueCat field names a
+  Play offer must be confirmed with the first test purchase.
+
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.
 - **B-8 (location privacy not saved):** passed to the cofounder by the owner; stays logged in OPEN_QUESTIONS.

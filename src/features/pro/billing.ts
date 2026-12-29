@@ -15,6 +15,8 @@ import { Capacitor } from '@capacitor/core';
 import { isMonetizationEnabled } from '../../ui/flags';
 import type { TrialPeriod } from '../onboarding/flow';
 import { PRO_ENTITLEMENT_ID } from './proEntitlement';
+import { getLaunchClaim } from './launchClaim';
+import { applyLaunchClaim, optionToBuy, plainOption, trialPeriodOf, type LaunchDeal, type LaunchNoteState, type StoreOption, type StoreProductOptions } from './launchOffer';
 import { BILLING_ACCOUNT_NOT_READY, BILLING_SIGN_IN_FIRST, ensureRcUser } from './billingUser';
 import { logFunnel, offeringError, offeringFailReason, type FunnelSource } from '../funnel/funnelLog';
 
@@ -28,8 +30,10 @@ export type ProPackage = {
   trial: string | null;
   /** The same free phase, structured (onboarding fine print: "7 days free, then …"); null = no trial for this account */
   trialPeriod: TrialPeriod | null;
+  /** The account's launch card (annual only): `priceString` stays the full price, this is the first year's */
+  launch?: LaunchDeal | null;
 };
-export type ProOffering = { monthly: ProPackage | null; annual: ProPackage | null; mock: boolean };
+export type ProOffering = { monthly: ProPackage | null; annual: ProPackage | null; mock: boolean; launch?: LaunchNoteState };
 export type PurchaseOutcome =
   | { kind: 'success'; proNow: boolean }
   | { kind: 'cancelled' }
@@ -133,18 +137,11 @@ export async function billingLogOut(): Promise<void> {
   }
 }
 
-type FreePhaseProduct = { defaultOption?: { freePhase?: { billingPeriod?: { unit?: string; value?: number } | null } | null } | null };
+/** The free phase of the option people without a launch card get (RevenueCat skips offers tagged rc-ignore-offer). */
+const plainTrial = (product: StoreProductOptions): TrialPeriod | null => trialPeriodOf(plainOption(product));
 
-/** The store's free phase of the package's default option (RevenueCat skips offers tagged rc-ignore-offer). */
-function trialPeriodOf(product: FreePhaseProduct): TrialPeriod | null {
-  const bp = product?.defaultOption?.freePhase?.billingPeriod;
-  if (!bp || !bp.value) return null;
-  const unit = String(bp.unit || '').toLowerCase();
-  return unit === 'day' || unit === 'week' || unit === 'month' || unit === 'year' ? { value: bp.value, unit } : null;
-}
-
-function trialText(product: FreePhaseProduct): string | null {
-  const p = trialPeriodOf(product);
+function trialText(product: StoreProductOptions): string | null {
+  const p = plainTrial(product);
   return p ? `${p.value}-${p.unit} free trial` : null;
 }
 
@@ -161,6 +158,13 @@ const MOCK: ProOffering = {
     trialPeriod: { value: 7, unit: 'day' },
   },
 };
+/** Test launch offers for the mock (web, tests), shaped like RevenueCat's options. */
+const mockLaunchOption = (pct: number, first: number): StoreOption => ({
+  id: `annual:launch-${pct}`,
+  freePhase: { billingPeriod: { unit: 'DAY', value: 7 } },
+  introPhase: { billingPeriod: { unit: 'YEAR', value: 1 }, billingCycleCount: 1, price: { formatted: `Test £${first}`, amountMicros: first * 1e6 } },
+});
+const MOCK_ANNUAL: StoreProductOptions = { subscriptionOptions: [mockLaunchOption(15, 25.49), mockLaunchOption(25, 22.49), mockLaunchOption(40, 17.99)] };
 
 /** Rejects after `ms` so a stuck store connection never leaves the paywall spinning (owner report, 2026-11-26). */
 function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
@@ -197,7 +201,8 @@ export async function loadOffering(source?: FunnelSource): Promise<ProOffering> 
 
 async function loadOfferingFromStore(): Promise<ProOffering> {
   if (!isProBillingEnabled()) throw offeringError('Purchases are temporarily unavailable.', 'billing_disabled');
-  if (!usesRevenueCat()) return MOCK;
+  const claim = getLaunchClaim(); // alongside the store; it never rejects
+  if (!usesRevenueCat()) return applyLaunchClaim(MOCK, MOCK_ANNUAL, await claim);
   const { P: p } = await withTimeout(rc(), 15000, 'Connecting to the store');
   const { current } = await withTimeout(p.getOfferings(), 15000, 'Loading plans');
   if (!current) throw offeringError('No current offering in RevenueCat', 'no_current_offering');
@@ -210,10 +215,11 @@ async function loadOfferingFromStore(): Promise<ProOffering> {
           price: pkg.product.price,
           currency: pkg.product.currencyCode,
           trial: trialText(pkg.product as never),
-          trialPeriod: trialPeriodOf(pkg.product as never),
+          trialPeriod: plainTrial(pkg.product as never),
         }
       : null;
-  return { monthly: map(current.monthly, 'monthly'), annual: map(current.annual, 'annual'), mock: false };
+  const o: ProOffering = { monthly: map(current.monthly, 'monthly'), annual: map(current.annual, 'annual'), mock: false };
+  return applyLaunchClaim(o, (current.annual?.product ?? null) as StoreProductOptions | null, await claim);
 }
 
 function errorOutcome(err: unknown): PurchaseOutcome {
@@ -235,6 +241,8 @@ export async function purchase(pkg: ProPackage, source?: FunnelSource): Promise<
   return r;
 }
 
+const LAUNCH_GONE = 'This price isn’t available any more. Close this and open it again. You were not charged.';
+
 async function purchaseFromStore(pkg: ProPackage): Promise<PurchaseOutcome> {
   if (!isProBillingEnabled()) return { kind: 'failed', message: 'Purchases are temporarily unavailable.' };
   if (!usesRevenueCat()) return { kind: 'failed', message: 'Purchases aren’t available in this build.' };
@@ -245,7 +253,12 @@ async function purchaseFromStore(pkg: ProPackage): Promise<PurchaseOutcome> {
     const { current } = await p.getOfferings();
     const aPackage = current?.availablePackages.find(x => x.identifier === pkg.id);
     if (!aPackage) return { kind: 'failed', message: 'This plan isn’t available right now.' };
-    const { customerInfo } = await p.purchasePackage({ aPackage });
+    // A launch card buys its own offer, and only on the account that holds it: never the full price instead.
+    const choice = optionToBuy(pkg.launch ?? null, aPackage.product, wantUser);
+    if (choice.kind === 'refuse') return { kind: 'failed', message: LAUNCH_GONE };
+    const { customerInfo } = choice.kind === 'option'
+      ? await p.purchaseSubscriptionOption({ subscriptionOption: choice.option })
+      : await p.purchasePackage({ aPackage });
     return { kind: 'success', proNow: Boolean(customerInfo.entitlements.active[PRO_ENTITLEMENT_ID]) };
   } catch (err) {
     return errorOutcome(err);

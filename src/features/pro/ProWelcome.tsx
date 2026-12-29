@@ -34,12 +34,12 @@ export const welcomeCopy = {
 
 const OUT = m.bezier.out as unknown as [number, number, number, number];
 
-export type WelcomeInfo = { trial: TrialPeriod | null; price: string | null };
+export type WelcomeInfo = { trial: TrialPeriod | null; price: string | null; firstYear?: string | null };
 
 /** What a finished purchase should say (null: restore or pending, no moment). */
 export function welcomeFor(d: PurchaseDone): WelcomeInfo | null {
   if (d.pending || !d.pkg) return null;
-  return { trial: d.trialStarted ? d.pkg.trialPeriod ?? null : null, price: d.pkg.priceString ?? null };
+  return { trial: d.trialStarted ? d.pkg.trialPeriod ?? null : null, price: d.pkg.priceString ?? null, firstYear: d.pkg.launch?.priceString ?? null };
 }
 
 /** Circle, then tick (cause → effect). */
@@ -83,7 +83,7 @@ export function ProWelcomeBody({ info, still, titleId = 'pw-welcome-title' }: { 
       </motion.h2>
       {info.trial && info.price && (
         <motion.p {...rise(0.16)} className="pw-welcome-fine" data-testid="pro-welcome-fine">
-          {trialFinePrint(info.trial, info.price)}
+          {trialFinePrint(info.trial, info.price, info.firstYear)}
         </motion.p>
       )}
       <motion.p {...fade(0)} className="pw-welcome-kicker">

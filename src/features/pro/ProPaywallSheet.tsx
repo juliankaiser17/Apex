@@ -25,6 +25,8 @@ import {
   type ProPackage,
 } from './billing';
 import { closeProPaywall, usePaywall } from './paywall';
+import { AnnualPrice, LaunchCode, LaunchNote, launchCopy } from './LaunchDiscount';
+import { needsFullPriceOk } from './launchOffer';
 import { ProWelcomeBody, welcomeFor, type WelcomeInfo } from './ProWelcome';
 import { refreshProStatus, useProStatus, waitForServerPro } from './proStatus';
 import { applyCreatorCode } from './referral';
@@ -51,6 +53,8 @@ export const paywallCopy = {
   manage: 'Manage subscription',
   renews: 'Renews automatically. Cancel anytime in Google Play.',
   trialRenews: (trial: string, price: string, per: string) => `${trial}, then ${price} ${per}. Cancel before the trial ends and you won’t be charged.`,
+  launchRenews: (trial: string | null, first: string, price: string, per: string) =>
+    `${trial ? `${trial}, then ` : ''}${first} for the first year, then ${price} ${per}. ${trial ? 'Cancel before the trial ends and you won’t be charged.' : 'Renews automatically. Cancel anytime in Google Play.'}`,
   terms: 'Terms',
   privacy: 'Privacy',
   mockNote: 'Test prices: purchases are off in this build.',
@@ -151,10 +155,12 @@ export default function ProPaywallSheet() {
   const [selected, setSelected] = useState<'annual' | 'monthly'>('annual');
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [fullPriceOk, setFullPriceOk] = useState(false);
   const still = useStill();
 
   const load = async () => {
     setView({ s: 'loading' });
+    setFullPriceOk(false);
     try {
       const offering = await loadOffering(funnelSource);
       setView({ s: 'ready', offering });
@@ -172,7 +178,7 @@ export default function ProPaywallSheet() {
       void refreshProStatus().catch(() => {});
       void load();
     }
-  }, [open, signedIn]);
+  }, [open, signedIn, meId]); // another account: its own plans and launch card
 
   // RevenueCat's own answer is not enough to say "on": the 30-scan cap follows the server, so wait for the webhook.
   const afterSuccess = async (pkg: ProPackage | null) => {
@@ -234,7 +240,7 @@ export default function ProPaywallSheet() {
           {p.kind === 'annual' && <span className="pw-badge" data-testid="pw-best">{t.bestValue(saving)}</span>}
         </span>
         <span className="pw-opt-price">
-          {p.priceString} <span className="pw-per">{p.kind === 'annual' ? t.perYear : t.perMonth}</span>
+          <AnnualPrice pkg={p} per={<> <span className="pw-per">{p.kind === 'annual' ? t.perYear : t.perMonth}</span></>} />
         </span>
       </button>
     );
@@ -288,6 +294,7 @@ export default function ProPaywallSheet() {
               {ready && (
                 <>
                   {ready.mock && <p className="pw-note pw-mock" data-testid="pw-mock">{t.mockNote}</p>}
+                  <LaunchNote launch={ready.launch} accepted={fullPriceOk} busy={busy !== null} onRetry={() => void load()} onFullPrice={() => setFullPriceOk(true)} />
                   <div role="radiogroup" aria-label={t.title} className="pw-opts">
                     {ready.annual && <Option p={ready.annual} />}
                     {ready.monthly && <Option p={ready.monthly} />}
@@ -298,7 +305,7 @@ export default function ProPaywallSheet() {
                       size="lg"
                       data-testid="pw-buy"
                       status={busy === 'buy' ? 'loading' : 'idle'}
-                      disabled={busy !== null}
+                      disabled={busy !== null || needsFullPriceOk(ready, pkg.kind, fullPriceOk)}
                       onClick={() => {
                         if (pkg.kind === 'annual' && pkg.trialPeriod) logFunnel('try_tapped', funnelSource, { plan: 'annual' });
                         void buy(pkg);
@@ -309,12 +316,18 @@ export default function ProPaywallSheet() {
                     </Button>
                   )}
                   <p className="pw-fine" data-testid="pw-renews">
-                    {pkg?.trial ? t.trialRenews(pkg.trial, pkg.priceString, pkg.kind === 'annual' ? t.perYear : t.perMonth) : t.renews}
+                    {pkg?.launch ? t.launchRenews(pkg.trial, pkg.launch.priceString, pkg.priceString, t.perYear) : pkg?.trial ? t.trialRenews(pkg.trial, pkg.priceString, pkg.kind === 'annual' ? t.perYear : t.perMonth) : t.renews}
                   </p>
                   <button type="button" className="pw-row ui-press" data-testid="pw-restore" disabled={busy !== null} onClick={() => void doRestore()}>
                     {busy === 'restore' ? '…' : t.restore}
                   </button>
                   <a className="pw-row ui-press" href={manageSubscriptionUrl()} target="_blank" rel="noreferrer" data-testid="pw-manage">{t.manage}</a>
+                  {(!ready.launch || ready.launch.state === 'check_failed') && (
+                    <LaunchCode
+                      onApplied={() => void load()}
+                      toggle={open => <button type="button" className="pw-row ui-press" data-testid="launch-code-toggle" onClick={open}>{launchCopy.toggle}</button>}
+                    />
+                  )}
                   <CreatorCode />
                 </>
               )}

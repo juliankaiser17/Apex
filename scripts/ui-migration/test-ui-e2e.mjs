@@ -4368,6 +4368,151 @@ test('card source after a restart (D64): the server-saved source restores the Ca
   assert(errors.length === 0, `console errors: ${errors.slice(0, 2).join(' | ')}`);
 });
 
+// D72: launch card discounts. The server's answers are stubbed; the web build's mock offering has test launch offers.
+test('launch discount (D72): paywall by card, server error, code field, Settings row, trial and plans screens', async ({ page, errors }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('apex.proBilling', '1');
+    localStorage.setItem('apex.monetization', '1');
+  });
+  await bootApp(page);
+  if (!(await page.evaluate(() => import('/src/ui/flags.ts').then(m => m.isMonetizationEnabled())))) {
+    assert((await page.evaluate(() => import('/src/features/pro/billing.ts').then(m => m.isProBillingEnabled()))) === false, 'billing on while monetisation is off');
+    console.log('      (VITE_MONETIZATION_ENABLED=false in this build: no launch code field anywhere)');
+    return;
+  }
+  let claim = [], claimFails = false, redeem = { status: 'code_not_found', discount_pct: null };
+  const calls = await stubRest(page, c => {
+    if (c.table === 'apex_entitlements') return { body: [] };
+    if (c.table === 'rpc/my_launch_claim') return claimFails ? { status: 500, body: { message: 'boom' } } : { status: 200, body: claim };
+    if (c.table === 'rpc/redeem_launch_code') return { status: 200, body: [redeem] };
+  });
+  await page.evaluate(me => {
+    localStorage.setItem(`apex_last_streak_popup_${me}`, new Date().toDateString());
+    const s = window.useApexStore;
+    s.setState({ user: { ...s.getState().user, id: me } });
+  }, ME);
+  const dir = 'docs/ui-migration/visual-diff/launch-discount';
+  fs.mkdirSync(dir, { recursive: true });
+  const theme = m => page.evaluate(x => import('/src/ui/themeMode.ts').then(t => t.setThemeMode(x)), m);
+  const shots = async name => {
+    for (const m of ['light', 'dark']) {
+      await theme(m);
+      await sleep(350);
+      await page.screenshot({ path: `${dir}/${name}-${m}.png` });
+    }
+    await theme('light');
+  };
+  const pw = page.locator('[data-testid="pro-paywall"]');
+  const at = id => pw.locator(`[data-testid="${id}"]`);
+  const open = async () => {
+    await page.evaluate(() => import('/src/features/pro/paywall.ts').then(m => m.openProPaywall('settings')));
+    await at('pw-opt-annual').waitFor({ timeout: 10000 });
+  };
+  const close = async () => {
+    await page.evaluate(() => import('/src/features/pro/paywall.ts').then(m => m.closeProPaywall()));
+    await pw.waitFor({ state: 'detached', timeout: 5000 });
+  };
+  const flat = async l => (await l.innerText()).replace(/\s+/g, ' ');
+
+  // no card: exactly today's prices, plus the code field
+  await open();
+  assert((await at('launch-note').count()) === 0 && !/17\.99|first year/i.test(await flat(pw)), 'a discount without a card');
+  assert((await at('launch-code-toggle').count()) === 1, 'no code field');
+  // a typo stays on the phone; an unknown code is asked once; a right one reloads the plans with the discount
+  await at('launch-code-toggle').click();
+  await at('launch-code-input').fill('hello');
+  await at('launch-code-apply').click();
+  await at('launch-code-msg').waitFor({ timeout: 5000 });
+  assert(!calls.some(c => c.table === 'rpc/redeem_launch_code'), 'a typo reached the server');
+  await at('launch-code-input').fill('apx 7k2m xmh9');
+  await at('launch-code-apply').click();
+  await page.waitForFunction(() => /find that code/.test(document.querySelector('[data-testid="launch-code-msg"]')?.textContent || ''), null, { timeout: 5000 });
+  const sent = calls.filter(c => c.table === 'rpc/redeem_launch_code').map(c => JSON.parse(c.body).p_code);
+  assert(sent.join() === 'APX-7K2M-XMH9', `sent: ${sent}`);
+  await shots('paywall-code');
+  redeem = { status: 'redeemed', discount_pct: 40 };
+  claim = [{ discount_pct: 40, platform: 'android', claim_code: 'APX-7K2M-XMH9', redeemed: true }];
+  await at('launch-code-apply').click();
+  await at('launch-note').waitFor({ timeout: 10000 });
+  assert(/Your 40% launch discount is on Annual/.test(await flat(at('launch-note'))), 'note');
+  assert(/Test £29\.99 Test £17\.99 first year/i.test(await flat(at('pw-opt-annual'))), `annual: ${await flat(at('pw-opt-annual'))}`);
+  assert(/^7-day free trial, then Test £17\.99 for the first year, then Test £29\.99 \/ year\./.test(await flat(at('pw-renews'))), `fine print: ${await flat(at('pw-renews'))}`);
+  assert((await at('launch-code-toggle').count()) === 0 && (await at('launch-code-input').count()) === 0, 'code field still there with a card');
+  assert(!/first year/i.test(await flat(at('pw-opt-monthly'))), 'monthly discounted');
+  await shots('paywall-40');
+  await close();
+
+  // a card found by email is linked without a code
+  claim = [{ discount_pct: 15, platform: 'android', claim_code: 'APX-7K2M-XMH8', redeemed: false }];
+  redeem = { status: 'redeemed', discount_pct: 15 };
+  await open();
+  assert(/Test £25\.49/.test(await flat(at('pw-opt-annual'))), 'the 15% card');
+  assert(JSON.parse(calls.filter(c => c.table === 'rpc/redeem_launch_code').at(-1).body).p_code === null, 'linked with a code');
+  await close();
+
+  // a card without a store offer: said; annual waits for the user's own choice, monthly does not
+  claim = [{ discount_pct: 30, platform: 'android', claim_code: 'APX-7K2M-XMH7', redeemed: true }];
+  await open();
+  assert(/can’t be loaded/.test(await flat(at('launch-note'))) && (await at('pw-buy').isDisabled()), 'full price sold without asking');
+  await shots('paywall-missing');
+  await at('pw-opt-monthly').click();
+  assert(await at('pw-buy').isEnabled(), 'monthly blocked');
+  await at('pw-opt-annual').click();
+  await at('launch-full-price').click();
+  assert(await at('pw-buy').isEnabled(), 'full price not possible after choosing it');
+  await close();
+
+  // the check fails: said, with a retry that works
+  claimFails = true;
+  await open();
+  assert(/couldn’t check/.test(await flat(at('launch-note'))), 'a failed check is silent');
+  claimFails = false;
+  claim = [{ discount_pct: 25, platform: 'android', claim_code: 'APX-7K2M-XMH6', redeemed: true }];
+  await at('launch-retry').click();
+  await page.waitForFunction(() => /Your 25%/.test(document.querySelector('[data-testid="launch-note"]')?.textContent || ''), null, { timeout: 10000 });
+  await close();
+
+  // Settings
+  await openSettingsUi(page);
+  await page.waitForSelector('[data-testid="new-settings"]', { timeout: 10000 });
+  const row = page.locator('[data-testid="settings-launch-code"]');
+  assert(/Redeem launch code/.test(await row.innerText()), 'settings row');
+  await sleep(300);
+  await shots('settings-row');
+  await row.click();
+  redeem = { status: 'account_has_claim', discount_pct: null };
+  await page.locator('[data-testid="new-settings"] [data-testid="launch-code-input"]').fill('APX-7K2M-XMH9');
+  await page.locator('[data-testid="new-settings"] [data-testid="launch-code-apply"]').click();
+  await page.waitForFunction(() => /Each account can hold one/.test(document.querySelector('[data-testid="launch-code-msg"]')?.textContent || ''), null, { timeout: 5000 });
+  await shots('settings-open');
+  await page.keyboard.press('Escape');
+
+  // trial and plans screens (onboarding, trial offer, out of scans)
+  const demo = async (kind, want) => {
+    await page.evaluate(async k => {
+      const { mountOnboardingPro } = await import('/src/dev/ui/mountOnboardingPro.tsx');
+      window.__closeOb = mountOnboardingPro(k);
+    }, kind);
+    const root = page.locator('[data-testid="dev-onboarding-pro-root"]');
+    await root.locator('[data-testid="launch-note"]').waitFor({ timeout: 8000 });
+    const text = await flat(root);
+    assert(want.test(text), `${kind}: ${text}`);
+    await sleep(700); // the screen slides in
+    const wide = await root.evaluate(el => [...el.querySelectorAll('button, p, h1, h2, small, s, .lc-note, .ob-price')].filter(x => x.getBoundingClientRect().right > innerWidth + 1).map(x => `${x.tagName}.${x.className}`));
+    assert(wide.length === 0, `${kind}: past the right edge: ${wide}`);
+    await shots(kind);
+    const buy = root.locator('[data-testid="ob-buy"]');
+    const disabled = (await buy.count()) ? await buy.isDisabled() : null;
+    await page.evaluate(() => window.__closeOb?.());
+    return disabled;
+  };
+  await demo('trial-launch', /7 days free, then \$35\.99 for the first year, then \$59\.99\/year/);
+  assert((await demo('plans-launch', /\$59\.99 \$35\.99 first year/i)) === false, 'plans: buy disabled');
+  assert((await demo('plans-launch-missing', /can’t be loaded/)) === true, 'plans: full price sold without asking');
+  const real = errors.filter(e => !/500|boom/.test(e));
+  assert(real.length === 0, `console errors: ${real.slice(0, 2).join(' | ')}`);
+}, { context: { viewport: { width: 375, height: 812 } } });
+
 // D65: the purchase funnel log and the app version per account, with Supabase's RPCs stubbed (mock offering: buying is
 // refused, so the outcome logged is "failed"). Only fixed fields are sent; a failing log RPC changes nothing on screen.
 test('funnel log (D65): offering_loaded, plans_seen, try/purchase tapped + result, trial_seen, out_of_scans_seen, app version; fixed fields only', async ({ page, errors }) => {

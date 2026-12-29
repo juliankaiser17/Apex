@@ -31,6 +31,8 @@ export function usePurchaseFlow(enabled: boolean, onDone: (d: PurchaseDone) => v
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pendingDone, setPendingDone] = useState(false);
+  /** The account's launch offer is missing and the user chose the full price (needsFullPriceOk). */
+  const [fullPriceOk, setFullPriceOk] = useState(false);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
 
@@ -38,6 +40,7 @@ export function usePurchaseFlow(enabled: boolean, onDone: (d: PurchaseDone) => v
     setState('loading');
     setErrorDetail(null);
     setFailReason(null);
+    setFullPriceOk(false);
     try {
       const o = await loadOffering(source);
       setOffering(o);
@@ -95,7 +98,9 @@ export function usePurchaseFlow(enabled: boolean, onDone: (d: PurchaseDone) => v
     doneRef.current({ trialStarted: false, pending: true, pkg: null });
   }, []);
 
-  return { state, offering, errorDetail, failReason, source, busy, message, pendingDone, load, buy, restore, continueAfterPending };
+  const acceptFullPrice = useCallback(() => setFullPriceOk(true), []);
+
+  return { fullPriceOk, acceptFullPrice, state, offering, errorDetail, failReason, source, busy, message, pendingDone, load, buy, restore, continueAfterPending };
 }
 
 export type PurchaseFlow = ReturnType<typeof usePurchaseFlow>;

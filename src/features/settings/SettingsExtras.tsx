@@ -13,6 +13,7 @@ import { settingsCopy as t } from './settingsData';
 import { isMonetizationEnabled } from '../../ui/flags';
 import { isProBillingEnabled, manageSubscriptionUrl } from '../pro/billing';
 import { openProPaywall } from '../pro/paywall';
+import { LaunchCode } from '../pro/LaunchDiscount';
 import { useProStatus } from '../pro/proStatus';
 import { useAppConfig } from '../update/appConfigClient';
 import { scanCopy } from '../scans/scanQuota';
@@ -24,6 +25,8 @@ const proCopy = {
   title: 'Apex Pro',
   active: 'Active',
   free: 'Free',
+  launchTitle: 'Redeem launch code',
+  launchDesc: 'From your launch card on apexcars.app',
 };
 
 const valueStyle ={ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 'var(--set-desc, 13px)', flex: 'none' } as const;
@@ -72,6 +75,7 @@ export function LocalRaritySection({ bare = false }: { bare?: boolean } = {}) {
 export function MembershipSection({ onClose }: { onClose: () => void }) {
   const monetization = isMonetizationEnabled();
   const coins = useApexStore(s => s.user.coins) || 0;
+  const userId = useApexStore(s => s.user.id);
   const premium = useApexStore(s => s.user.isPremium) === true;
   const toggleCoinShop = useApexStore(s => s.toggleCoinShop);
   const toggleEnthusiastModal = useApexStore(s => s.toggleEnthusiastModal);
@@ -149,6 +153,12 @@ export function MembershipSection({ onClose }: { onClose: () => void }) {
             onClose();
             toggleEnthusiastModal(true);
           }}
+        />
+      )}
+      {proBilling && !isPro && (
+        <LaunchCode
+          key={userId}
+          toggle={open => <NavRow testId="settings-launch-code" title={proCopy.launchTitle} desc={proCopy.launchDesc} onClick={open} />}
         />
       )}
     </>

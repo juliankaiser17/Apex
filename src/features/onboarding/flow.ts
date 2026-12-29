@@ -132,8 +132,14 @@ export function formatZeroPrice(currency: string, locale?: string): string {
 }
 
 /** Under the trial button: "7 days free, then $59.99/year. Auto-renews. Cancel anytime in Google Play." */
-export function trialFinePrint(trial: TrialPeriod, annualPriceString: string): string {
-  return `${periodText(trial)} free, then ${annualPriceString}/year. Auto-renews. Cancel anytime in Google Play.`;
+export function trialFinePrint(trial: TrialPeriod, annualPriceString: string, firstYear?: string | null): string {
+  const first = firstYear ? `${firstYear} for the first year, then ` : '';
+  return `${periodText(trial)} free, then ${first}${annualPriceString}/year. Auto-renews. Cancel anytime in Google Play.`;
+}
+
+/** A launch card without a free trial: "$35.99 for the first year, then $59.99/year. …" */
+export function firstYearFinePrint(firstYear: string, annualPriceString: string): string {
+  return `${firstYear} for the first year, then ${annualPriceString}/year. Auto-renews. Cancel anytime in Google Play.`;
 }
 
 export function trialBadge(trial: TrialPeriod): string {

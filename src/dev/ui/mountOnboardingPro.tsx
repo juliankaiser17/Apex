@@ -14,7 +14,7 @@ import type { ProOffering } from '../../features/pro/billing';
 import { useAppConfig } from '../../features/update/appConfigClient';
 import UpdateRequiredScreen from '../../features/update/UpdateRequiredScreen';
 
-export type DemoKind = 'trial' | 'plans' | 'plans-no-trial' | 'interests' | 'frequency' | 'update';
+export type DemoKind = 'trial-launch' | 'plans-launch' | 'plans-launch-missing' | 'trial' | 'plans' | 'plans-no-trial' | 'interests' | 'frequency' | 'update';
 
 const offering = (trial: boolean): ProOffering => ({
   mock: false,
@@ -30,9 +30,19 @@ const offering = (trial: boolean): ProOffering => ({
   },
 });
 
-const fakeFlow = (trial: boolean): PurchaseFlow => ({
+/** A 40% launch card: with its Play offer, or with the offer missing. */
+const launchOffering = (ready: boolean): ProOffering => {
+  const o = offering(true);
+  if (!ready) return { ...o, launch: { state: 'unavailable', pct: 40 } };
+  const launch = { pct: 40, optionId: 'annual:launch-40', uid: 'demo', priceString: '$35.99', trialPeriod: { value: 7, unit: 'day' as const } };
+  return { ...o, launch: { state: 'ready', pct: 40 }, annual: { ...o.annual!, launch } };
+};
+
+const fakeFlow = (trial: boolean, launch?: ProOffering): PurchaseFlow => ({
+  fullPriceOk: false,
+  acceptFullPrice: () => {},
   state: 'ready',
-  offering: offering(trial),
+  offering: launch ?? offering(trial),
   errorDetail: null,
   failReason: null,
   source: 'onboarding',
@@ -49,7 +59,10 @@ function Demo({ kind }: { kind: DemoKind }) {
   const [sel, setSel] = useState<string[]>(kind === 'interests' ? ['hunting', 'crowns'] : kind === 'frequency' ? ['weekends'] : []);
   if (kind === 'update') return <UpdateRequiredScreen />;
   return (
-    <UiRoot style={{ position: 'fixed', inset: 0, overflowY: 'auto', background: 'var(--apex-bg)' }}>
+    <UiRoot className="street" style={{ position: 'fixed', inset: 0, overflowY: 'auto', background: 'var(--apex-bg)' }}>
+      {kind === 'trial-launch' && <TrialScreen flow={fakeFlow(true, launchOffering(true))} onSeePlans={() => {}} />}
+      {kind === 'plans-launch' && <PlansScreen flow={fakeFlow(true, launchOffering(true))} onBack={() => {}} />}
+      {kind === 'plans-launch-missing' && <PlansScreen flow={fakeFlow(true, launchOffering(false))} onBack={() => {}} />}
       {kind === 'trial' && <TrialScreen flow={fakeFlow(true)} onSeePlans={() => {}} />}
       {kind === 'plans' && <PlansScreen flow={fakeFlow(true)} onBack={() => {}} />}
       {kind === 'plans-no-trial' && <PlansScreen flow={fakeFlow(false)} onBack={() => {}} />}

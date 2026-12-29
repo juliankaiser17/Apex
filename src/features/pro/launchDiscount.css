@@ -1,0 +1,17 @@
+/* Launch card discounts (LaunchDiscount.tsx) on the paywall sheet, trial / plans screens and Settings */
+.apex-ui .lc-note { margin: 0 0 12px; padding: 10px 14px; border: 2px solid var(--hairline); border-radius: 14px; color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.4; text-align: left; }
+.apex-ui .lc-note.is-ready { border-color: var(--text); }
+.apex-ui .lc-note p { margin: 0; }
+.apex-ui .lc-note-row { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.apex-ui .lc-link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.apex-ui .lc-link:disabled { opacity: 0.5; }
+.apex-ui .lc-was { color: var(--text-muted); font-size: 0.72em; font-weight: 600; }
+.apex-ui .lc-first { white-space: nowrap; }
+.apex-ui .lc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.apex-ui .lc-code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--hairline); }
+.apex-ui .lc-input { flex: 1 1 160px; min-width: 0; height: 48px; padding: 0 14px; border: 2px solid var(--hairline); border-radius: 14px; background: var(--surface); color: var(--text); font-size: 16px; font-weight: 600; text-transform: uppercase; }
+.apex-ui .lc-input::placeholder { color: var(--text-muted); }
+.apex-ui .lc-input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.apex-ui .lc-ok, .apex-ui .lc-error { flex-basis: 100%; margin: 0; font-size: 14px; line-height: 1.4; text-align: left; }
+.apex-ui .lc-ok { color: var(--success); }
+.apex-ui .lc-error { color: var(--danger); }
