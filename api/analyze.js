@@ -41874,14 +41874,24 @@ var NOT_REAL = {
   poster: "That looks like a poster or printed picture. Please photograph the real car."
 };
 var SCORE = { high: 0.95, medium: 0.8, low: 0.4 };
+var RETRY = /* @__PURE__ */ new Set(["timeout", "network", "bad_json", "max_tokens", "http_429", "http_500", "http_502", "http_503", "http_504", "http_529"]);
 async function tryClaude(o) {
   if (!o.cfg.enabled) return { path: "off", reason: "disabled", ms: 0 };
   if (!claudeAllowedIn(o.country)) return { path: "off", reason: "region", ms: 0 };
   const start = Date.now();
+  const busy = (reason) => ({
+    path: "error",
+    reason,
+    ms: Date.now() - start,
+    response: { status: 503, body: { error: "Scanner is busy, try again in a moment.", code: "SCANNER_BUSY", maintenance: false } }
+  });
   try {
-    const answer = await identifyCar(o);
-    if (!answer.ok) return { path: "error", reason: answer.code, ms: Date.now() - start };
-    return await cardFor(answer.value, {
+    let answer = await identifyCar(o);
+    if (!answer.ok && RETRY.has(answer.code) && Date.now() - o.startedMs + o.cfg.scanTimeoutMs <= ANSWER_BY_MS) {
+      answer = await identifyCar(o);
+    }
+    if (!answer.ok) return busy(answer.code);
+    const out = await cardFor(answer.value, {
       ...o,
       idPrefix: "haiku",
       start,
@@ -41896,8 +41906,9 @@ async function tryClaude(o) {
         timeoutMs: Math.min(o.cfg.specsTimeoutMs, ANSWER_BY_MS - (Date.now() - o.startedMs))
       })
     });
+    return out.response ? out : busy(out.reason);
   } catch {
-    return { path: "error", reason: "exception", ms: Date.now() - start };
+    return busy("exception");
   }
 }
 async function cardFor(car, o) {
