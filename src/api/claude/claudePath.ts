@@ -1,13 +1,15 @@
 /**
- * The Haiku scanner for /api/analyze. tryClaude() returns a finished response, or none: then today's pipeline runs
- * exactly as before. It never throws and never fails a scan.
+ * The Haiku scanner for /api/analyze. tryClaude() returns no response only when Claude is switched off or not
+ * offered in the visitor's country: then today's pipeline (or Gemma) runs. Switched on and offered, it always answers:
+ * a failure gets one retry if it may pass, then a 503 SCANNER_BUSY. It never throws.
  *
  *   catalogue    the car is in the catalogue: its record, specs and rarity, as for any catalogue card
  *   outside      not in the catalogue: a not_in_catalogue card with estimated specs and the server's rarity
  *   unclear      low confidence, or no model: asks for another photo (nothing is spent on specs)
  *   no_car       no car in the photo
  *   not_real     a screen, toy or poster: no card ("unsure" counts as real, so a real car is not refused on a guess)
- *   off | error  no response; `reason` says why (daily_limit, timeout, no_key, ...)
+ *   off          no response (switched off, or region); the old scanner runs
+ *   error        a 503 SCANNER_BUSY response; `reason` says why (daily_limit, timeout, no_key, ...)
  */
 import { canonicalVehicleRegistry } from '../../ai-engine/canonical/canonicalVehicleRegistry';
 import { OUTSIDE_RARITIES } from '../carnet/carnetBudget';
@@ -28,6 +30,9 @@ const NOT_REAL: Partial<Record<CarAnswer['photo_type'], string>> = {
   poster: 'That looks like a poster or printed picture. Please photograph the real car.',
 };
 const SCORE = { high: 0.95, medium: 0.8, low: 0.4 } as const;
+/** Failures worth one more Claude call: a slow or lost answer, a busy or failing server, an answer cut short. Not a
+ *  spending limit, a missing key or a photo type Claude cannot read: those fail the same way twice. */
+const RETRY = new Set(['timeout', 'network', 'bad_json', 'max_tokens', 'http_429', 'http_500', 'http_502', 'http_503', 'http_504', 'http_529']);
 
 export interface ClaudeOutcome {
   path: 'off' | 'error' | 'no_car' | 'not_real' | 'unclear' | 'catalogue' | 'outside';
@@ -49,10 +54,19 @@ export async function tryClaude(o: {
   if (!o.cfg.enabled) return { path: 'off', reason: 'disabled', ms: 0 };
   if (!claudeAllowedIn(o.country)) return { path: 'off', reason: 'region', ms: 0 };
   const start = Date.now();
+  // Claude every time (owner, 2026-12-29): where Claude is on and offered, a failure is never handed to the old
+  // scanner, which names cars wrong. A passing hiccup gets one more try; anything else is a 503 "try again".
+  const busy = (reason: string): ClaudeOutcome => ({
+    path: 'error', reason, ms: Date.now() - start,
+    response: { status: 503, body: { error: 'Scanner is busy, try again in a moment.', code: 'SCANNER_BUSY', maintenance: false } },
+  });
   try {
-    const answer = await identifyCar(o);
-    if (!answer.ok) return { path: 'error', reason: answer.code, ms: Date.now() - start };
-    return await cardFor(answer.value, {
+    let answer = await identifyCar(o);
+    if (!answer.ok && RETRY.has(answer.code) && Date.now() - o.startedMs + o.cfg.scanTimeoutMs <= ANSWER_BY_MS) {
+      answer = await identifyCar(o);
+    }
+    if (!answer.ok) return busy(answer.code);
+    const out = await cardFor(answer.value, {
       ...o, idPrefix: 'haiku', start,
       specsOf: (make, model, generation, year) => specsFor({
         db: o.db, cfg: o.cfg, make, model, generation, year,
@@ -60,8 +74,9 @@ export async function tryClaude(o: {
         timeoutMs: Math.min(o.cfg.specsTimeoutMs, ANSWER_BY_MS - (Date.now() - o.startedMs)),
       }),
     });
+    return out.response ? out : busy(out.reason);
   } catch {
-    return { path: 'error', reason: 'exception', ms: Date.now() - start };
+    return busy('exception');
   }
 }
 
