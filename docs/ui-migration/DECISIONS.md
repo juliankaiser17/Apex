@@ -1124,7 +1124,22 @@ and fix it."
   editor and "Discard this post?" window. Order, wording, controls and data are unchanged.
 - The tagged car is shown as a small card in its rarity's shape and metal frame (`tierVars`), like the Garage.
 - The blur editor stays dark in both themes. Its title now clears the status bar and the photo no longer covers the count.
-- **Still plain (D49):** the map, the live camera view and onboarding.
+- **Still plain (D49):** the map, the live camera view and onboarding (all three changed by D71).
+
+### D71 Home a bit smaller; street look on sign-in, onboarding, map controls, notifications, camera buttons (owner, 2026-12-29; branch `ui/street-home` from 3150e82)
+- **Same format, new look** (D68's rule). Order, wording and buttons are unchanged.
+- **Home:** text, boxes and posts about 10% smaller; every button stays at least 44 px. The tab bar's scan button and
+  labels are a little smaller on every tab.
+- **Profile, Garage and Home** end above the tab bar on phones with a system bar at the bottom (the page now adds the
+  phone's bottom inset; before, "Posts" was hidden).
+- **Map:** the controls, sheets, search, report window and tab bar are street. The map itself and its pins stay as they were.
+- **Notifications:** one box per entry; an unread one is yellow with a dot.
+- **Camera view (`HunterOverlay`, not protected):** "Live Viewfinder" is centred under the "scans left today" pill of the
+  protected `ScannerModal`; flash and flip stand one under the other so narrow phones have room; yellow shutter ring.
+- **Sign-in and onboarding:** all steps, plus the screens that share their styles (trial offer, out of scans, email link).
+- **Fixed on the way:** with no theme chosen in Settings, a street screen went back to light right after the phone switched
+  to dark (`useStreetGround` restored the saved theme instead of the one in use).
+- **Still plain (D49):** the "Please update Apex" screen, the "scans left today" pill and the other protected scanner screens.
 
 ### Owner to-dos carried forward (2026-11-13)
 - **Font licences:** the owner adds the SIL OFL licence files for the 4 fonts before the release (D-P1-3). Keep on the to-do list.

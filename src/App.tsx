@@ -352,7 +352,11 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-transparent text-black flex flex-col selection:bg-[#E8B84B] selection:text-black relative z-0 pb-[110px]" style={{ fontFamily: 'DM Sans' }}>
+    <div
+      className="min-h-[100dvh] bg-transparent text-black flex flex-col selection:bg-[#E8B84B] selection:text-black relative z-0"
+      // room for the tab bar, which sits above the phone's own bottom bar; the map has a fixed height and must not scroll
+      style={{ fontFamily: 'DM Sans', paddingBottom: activeTab === 'map' ? 110 : 'calc(110px + env(safe-area-inset-bottom, 0px))' }}
+    >
       {/* Ambient Background (Omitted while scanner active to ensure full transparency) */}
       {!scannerOpen && <AmbientBackground />}
 

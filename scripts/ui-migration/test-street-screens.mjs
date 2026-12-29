@@ -148,7 +148,7 @@ const lowContrast = (page, root) =>
     return out;
   });
 
-test('garage: street ground and header, tiers in the same order, shaped cards, no sideways scroll; the map stays plain', async ({ page }) => {
+test('garage: street ground and header, tiers in the same order, shaped cards, no sideways scroll', async ({ page }) => {
   await boot(page);
   await openGarage(page);
   assert((await bg(page, '.sk-base')) === 'rgb(242, 197, 92)', `ground ${await bg(page, '.sk-base')}`);
@@ -165,9 +165,58 @@ test('garage: street ground and header, tiers in the same order, shaped cards, n
   await page.locator('.gr-grid .sk-card').first().click();
   await page.waitForSelector(T('card-close'), { timeout: 8000 });
   await page.click(T('card-close'));
-  await store(page, "s.setActiveTab('map')");
+});
+
+// D71: bars of a phone with a 48 px system bar at the bottom and a 32 px one at the top
+const phoneBars = async page => (await page.context().newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 32, bottom: 48 } });
+
+test('profile (D71): scrolled to the end, "Posts" is above the tab bar and the scan button, also over a phone bar', async ({ page }) => {
+  await boot(page);
+  await phoneBars(page);
+  await store(page, "s.setActiveTab('profile')");
+  await page.waitForSelector(T('new-profile'));
   await sleep(500);
-  assert((await page.locator('header.street, nav.street').count()) === 0, 'the map wears the street look');
+  await page.evaluate(() => scrollTo(0, 1e6));
+  await sleep(300);
+  const [last, scan] = await page.evaluate(() => [[...document.querySelectorAll('.pf-pad > *')].at(-1).getBoundingClientRect().bottom, document.querySelector('[aria-label="Scan a car"]').getBoundingClientRect().top]);
+  assert(last <= scan, `the last line ends at ${last}, the scan button starts at ${scan}`);
+});
+
+test('map (D71): street controls and sheet, at least 44 px, and the map page does not scroll', async ({ page }) => {
+  await boot(page);
+  await phoneBars(page);
+  await store(page, "s.setActiveTab('map')");
+  await page.waitForSelector(T('map-header'));
+  await sleep(500);
+  assert((await page.locator('.ms-top.street, .nb-root.street').count()) === 2, 'the map controls are plain');
+  const h = await page.evaluate(() => [document.querySelector('[data-testid="map-search"]').offsetHeight, document.documentElement.scrollHeight - innerHeight]);
+  assert(h[0] >= 44 && h[1] <= 0, `search ${h[0]} px, page scrolls ${h[1]} px`);
+});
+
+test('scanner (D71): "Live Viewfinder" is centred, clear of the scans pill and the buttons; at 360 px too', async ({ page }) => {
+  await page.addInitScript(() => {
+    const c = document.createElement('canvas');
+    c.width = 720;
+    c.height = 1280;
+    c.getContext('2d');
+    if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => c.captureStream(5);
+  });
+  await boot(page);
+  await page.evaluate(() => window.useApexStore.setState({ user: { ...window.useApexStore.getState().user, isPremium: false }, scannerOpen: true, canStartFreeScan: () => true }));
+  await page.waitForSelector(T('viewfinder-label'), { timeout: 15000 });
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 780 });
+    await sleep(300);
+    const r = await page.evaluate(() => {
+      const box = e => e.getBoundingClientRect().toJSON();
+      const pill = [...document.querySelectorAll('div,span')].filter(e => /free scans? left today$/.test(e.textContent.trim())).at(-1);
+      return { label: box(document.querySelector('[data-testid="viewfinder-label"]')), pill: pill && box(pill), buttons: ['Exit scanner', 'Switch Camera', 'Toggle Flashlight'].map(l => document.querySelector(`[aria-label="${l}"]`)).filter(Boolean).map(box) };
+    });
+    const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    assert(Math.abs(r.label.left + r.label.width / 2 - width / 2) <= 1, `${width}: label not centred ${JSON.stringify(r.label)}`);
+    assert(r.pill && !hit(r.label, r.pill), `${width}: label on the scans pill ${JSON.stringify(r.pill)}`);
+    assert(r.buttons.length >= 1 && r.buttons.every(b => b.width >= 44 && b.height >= 44 && !hit(b, r.label) && !hit(b, r.pill)), `${width}: buttons ${JSON.stringify(r.buttons)}`);
+  }
 });
 
 test('card detail: tier colour, only known numbers, flip keeps the shape, buttons at least 44 px', async ({ page }) => {

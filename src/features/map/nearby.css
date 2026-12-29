@@ -22,8 +22,8 @@
   flex-direction: column;
   pointer-events: auto;
   background: var(--surface);
-  border-top: 1px solid rgba(255, 210, 63, 0.35);
-  border-radius: 16px 16px 0 0;
+  border-top: 2px solid var(--hairline);
+  border-radius: 26px 26px 0 0;
   color: var(--text);
   font: 400 14px/1.4 var(--font-body);
 }
@@ -38,7 +38,7 @@
   width: 36px;
   height: 4px;
   border-radius: 2px;
-  background: rgba(238, 238, 236, 0.25);
+  background: var(--sheet-handle);
   margin: 10px auto 0;
 }
 .apex-ui .nb-head {
@@ -50,13 +50,12 @@
 }
 .apex-ui .nb-h {
   margin: 0;
-  font: 600 22px/1.05 var(--font-display);
+  font: 800 26px/0.95 var(--font-display);
   text-transform: uppercase;
-  letter-spacing: 0.02em;
 }
 .apex-ui .nb-count {
-  margin-top: 2px;
-  font-size: 12px;
+  margin-top: 3px;
+  font-size: 14px;
   color: var(--text-muted);
 }
 .apex-ui .nb-ib {
@@ -97,12 +96,11 @@
   height: 32px;
   padding: 0 13px;
   border-radius: 16px;
-  border: 1px solid rgba(238, 238, 236, 0.2);
+  border: 2px solid var(--chip-border);
   background: none;
-  color: var(--text-muted);
-  font: 600 11px var(--font-body);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--text);
+  font: 700 13px var(--font-body);
+  text-transform: capitalize;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -112,9 +110,9 @@
   inset: -6px 0;
 }
 .apex-ui .nb-chip[aria-checked='true'] {
-  background: var(--accent-soft);
+  background: var(--accent);
   border-color: var(--accent);
-  color: var(--text);
+  color: var(--on-accent);
 }
 .apex-ui .nb-list {
   flex: 1;
@@ -149,8 +147,8 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border: 1px solid var(--tier);
-  border-radius: 6px;
+  border: 2px solid var(--tier);
+  border-radius: 10px;
   background: #151518;
 }
 .apex-ui .nb-thumb img {
@@ -165,9 +163,8 @@
   flex-direction: column;
 }
 .apex-ui .nb-name {
-  font: 600 17px/1.1 var(--font-display);
+  font: 800 19px/1.05 var(--font-display);
   text-transform: uppercase;
-  letter-spacing: 0.02em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -181,16 +178,15 @@
 }
 .apex-ui .nb-tier {
   flex: none;
-  padding: 3px 7px;
-  border: 1px solid var(--tier);
-  border-radius: 4px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: #07080a;
   color: var(--tier);
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
 }
 .apex-ui .nb-sub {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -201,6 +197,6 @@
 }
 .apex-ui .nb-empty {
   margin: 16px 0 0;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--text-muted);
 }

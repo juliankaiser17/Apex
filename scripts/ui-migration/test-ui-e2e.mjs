@@ -2274,7 +2274,7 @@ test('map sheet (F08, item 8b): peek → half → full → peek by dragging; fli
 test('map (D54): "My map" + search top right; pin → bottom sheet, back closes; "Hunts nearby" only with the Hunts flag', async ({ page, errors }) => {
   await bootApp(page);
   await seedNearby(page, 8, false);
-  assert((await page.locator('[data-testid="map-title"]').innerText()) === 'My map', 'title');
+  assert((await upper(page.locator('[data-testid="map-title"]'))) === 'MY MAP', 'title');
   assert((await page.locator('[title="Back to Home"], [title="Search Global Cities & Radars"]').count()) === 0, 'old back / globe buttons');
   assert((await page.locator('text=/World|coming soon/i').count()) === 0, 'World toggle or "coming soon" shown');
   const sb = await page.locator('[data-testid="map-search"]').boundingBox();
@@ -3232,7 +3232,7 @@ test('map (D36): a friend\'s public spot shows with their name; their Hidden spo
   const popup = page.locator('[data-testid="map-pin-sheet"]');
   await popup.waitFor({ timeout: 5000 });
   const text = await popup.innerText();
-  assert(/@fast_friend/.test(text) && /approx\. area/.test(text) && /Friend GT/.test(text), `pin sheet: ${text}`);
+  assert(/@fast_friend/.test(text) && /approx\. area/i.test(text) && /Friend GT/i.test(text), `pin sheet: ${text}`);
   assert((await page.locator('.leaflet-popup-content').count()) === 0, 'the old Leaflet popup is still drawn');
   assert((await popup.locator('[data-testid="map-report-spot"]').count()) === 1, "a friend's spot can be reported from the sheet");
   await popup.locator('[data-testid="map-pin-open"]').click();
@@ -4020,7 +4020,7 @@ test('discovery (onboarding): placed strictly after permissions before Home; 10 
 
   // Heading & supporting quote copy
   assert((await ds.locator('header').innerText()).includes('APEX'), 'missing APEX label');
-  assert((await ds.locator('#discovery-heading').innerText()).trim() === 'How did you hear about Apex?', 'unexpected heading');
+  assert((await upper(ds.locator('#discovery-heading'))) === 'HOW DID YOU HEAR ABOUT APEX?', 'unexpected heading');
   assert((await ds.locator('header p').innerText()).includes("We’d love to know how you found your way into the automotive world."), 'unexpected quote copy');
 
   // All 10 options, exact order, none preselected
@@ -4199,10 +4199,10 @@ test('discovery (themes, live system theme, responsive small/large viewports)', 
   const ds = page.locator('[data-testid="discovery-screen"]');
   await ds.waitFor({ timeout: 20000 });
 
-  // Light theme styling checks
+  // Street colours (D71): honey ground in light, night in dark
   await ds.locator('[data-testid="discovery-option-tiktok"]').click();
   await page.waitForFunction(
-    () => getComputedStyle(document.querySelector('[data-testid="discovery-option-tiktok"] .od-radio-ring')).borderTopColor === 'rgb(138, 90, 0)',
+    () => getComputedStyle(document.querySelector('[data-testid="discovery-option-tiktok"] .od-radio-ring')).borderTopColor === 'rgb(7, 8, 10)',
     null,
     { timeout: 3000 },
   );
@@ -4232,9 +4232,9 @@ test('discovery (themes, live system theme, responsive small/large viewports)', 
 
   const light = await readStyle();
   assert(light.theme === 'light', `expected light theme: ${light.theme}`);
-  assert(light.rootBg === 'rgb(255, 255, 255)' && light.titleColor === 'rgb(17, 17, 17)', `light bg/title: ${JSON.stringify(light)}`);
-  assert(light.btnBg === 'rgb(17, 17, 17)' && light.btnColor === 'rgb(255, 255, 255)', `light Continue button not black/white: ${JSON.stringify(light)}`);
-  assert(light.ringBorder === 'rgb(138, 90, 0)' && light.dotBg === 'rgb(201, 138, 0)', `light gold indicator: ${light.ringBorder} / ${light.dotBg}`);
+  assert(light.rootBg === 'rgb(242, 197, 92)' && light.titleColor === 'rgb(7, 8, 10)', `light bg/title: ${JSON.stringify(light)}`);
+  assert(light.btnBg === 'rgb(7, 8, 10)' && light.btnColor === 'rgb(255, 255, 255)', `light Continue button not black/white: ${JSON.stringify(light)}`);
+  assert(light.ringBorder === 'rgb(7, 8, 10)' && light.dotBg === 'rgb(255, 210, 63)', `light gold indicator: ${light.ringBorder} / ${light.dotBg}`);
   assert(!light.overflowX, 'horizontal overflow on 320x568');
   assert(light.contBox.y >= 0 && light.skipBox.bottom <= light.vh && light.contBox.bottom <= light.skipBox.y, `small viewport footer layout broken: ${JSON.stringify(light)}`);
 
@@ -4243,16 +4243,16 @@ test('discovery (themes, live system theme, responsive small/large viewports)', 
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 3000 });
   await page.waitForFunction(
     () =>
-      getComputedStyle(document.querySelector('[data-testid="discovery-option-tiktok"] .od-radio-ring')).borderTopColor === 'rgb(255, 210, 63)' &&
-      getComputedStyle(document.querySelector('[data-testid="discovery-continue"]')).backgroundColor === 'rgb(255, 255, 255)',
+      getComputedStyle(document.querySelector('[data-testid="discovery-option-tiktok"] .od-radio-ring')).borderTopColor === 'rgb(7, 8, 10)' &&
+      getComputedStyle(document.querySelector('[data-testid="discovery-continue"]')).backgroundColor === 'rgb(255, 210, 63)',
     null,
     { timeout: 3000 },
   );
   await ds.locator('[data-testid="discovery-option-other"]').scrollIntoViewIfNeeded();
   const dark = await readStyle();
-  assert(dark.rootBg === 'rgb(0, 0, 0)' && dark.titleColor === 'rgb(255, 255, 255)', `dark bg/title: ${JSON.stringify(dark)}`);
-  assert(dark.btnBg === 'rgb(255, 255, 255)' && dark.btnColor === 'rgb(0, 0, 0)', `dark Continue button not white/black: ${JSON.stringify(dark)}`);
-  assert(dark.ringBorder === 'rgb(255, 210, 63)' && dark.dotBg === 'rgb(255, 210, 63)', `dark gold indicator: ${dark.ringBorder} / ${dark.dotBg}`);
+  assert(dark.rootBg === 'rgb(19, 21, 31)' && dark.titleColor === 'rgb(242, 239, 233)', `dark bg/title: ${JSON.stringify(dark)}`);
+  assert(dark.btnBg === 'rgb(255, 210, 63)' && dark.btnColor === 'rgb(7, 8, 10)', `dark Continue button not yellow/black: ${JSON.stringify(dark)}`);
+  assert(dark.ringBorder === 'rgb(7, 8, 10)' && dark.dotBg === 'rgb(255, 210, 63)', `dark gold indicator: ${dark.ringBorder} / ${dark.dotBg}`);
 
   // Large viewport (430x932) + switch back to light via OS media
   await page.setViewportSize({ width: 430, height: 932 });
@@ -4566,7 +4566,7 @@ test('scans left (2026-12-11, D54): Today Scans card from the server; 0 → out-
   assert((await page.locator('[data-testid="dev-scan-limit-root"]').count()) === 0, 'OK did not close ScanLimitPaywall');
   await page.locator('[data-testid="today-scans"]').click();
   await page.waitForSelector('[data-testid="out-of-scans"]', { timeout: 8000 });
-  assert((await page.locator('[data-testid="oos-title"]').innerText()) === "You're out of scans for today", 'free title');
+  assert((await upper(page.locator('[data-testid="oos-title"]'))) === "YOU'RE OUT OF SCANS FOR TODAY", 'free title');
   const freeLine = await page.locator('[data-testid="oos-line"]').innerText();
   assert(/^Free: 5 a day · resets in \d+(h \d+)?m$/.test(freeLine), `free line: ${freeLine}`);
   await page.screenshot({ path: 'docs/ui-migration/visual-diff/scans/out-of-scans-free.png' });
@@ -4594,7 +4594,7 @@ test('scans left (2026-12-11, D54): Today Scans card from the server; 0 → out-
   await page.waitForFunction(() => /Scans left\s*0\s*Resets in/.test(document.querySelector('[data-testid="today-scans"]')?.innerText || ''), null, { timeout: 5000 });
   await page.locator('[data-testid="today-scans"]').click();
   await page.waitForSelector('[data-testid="out-of-scans"]', { timeout: 8000 });
-  assert((await page.locator('[data-testid="oos-title"]').innerText()) === "You're out of scans this month", 'Pro month title');
+  assert((await upper(page.locator('[data-testid="oos-title"]'))) === "YOU'RE OUT OF SCANS THIS MONTH", 'Pro month title');
   assert(/^300 scans a month · resets on /.test(await page.locator('[data-testid="oos-line"]').innerText()), 'Pro month line');
   await page.screenshot({ path: 'docs/ui-migration/visual-diff/scans/out-of-scans-pro-month.png' });
   await page.keyboard.press('Escape');

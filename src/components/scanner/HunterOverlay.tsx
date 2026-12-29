@@ -25,6 +25,12 @@ interface HunterOverlayProps {
   isCapturing?: boolean;
 }
 
+/** The round buttons over the camera: dark discs, yellow while switched on (D71). */
+const roundButton = (on: boolean) =>
+  `w-11 h-11 shrink-0 rounded-full flex items-center justify-center active:scale-95 transition-all cursor-pointer ${
+    on ? 'bg-[#ffd23f] text-[#07080a]' : 'bg-[#07080a]/85 text-white'
+  }`;
+
 export const HunterOverlay: React.FC<HunterOverlayProps> = ({
   onShutterPress,
   onClose,
@@ -40,6 +46,7 @@ export const HunterOverlay: React.FC<HunterOverlayProps> = ({
 }) => {
   const zoomPresets = [1, 2, 3, 5];
   const activeTimedQuest = useApexStore(s => s.activeTimedQuest);
+  const isPremium = useApexStore(s => s.user.isPremium);
   const [remainingMs, setRemainingMs] = useState<number>(() => {
     return activeTimedQuest ? Math.max(0, activeTimedQuest.expiresAt - Date.now()) : 0;
   });
@@ -64,34 +71,35 @@ export const HunterOverlay: React.FC<HunterOverlayProps> = ({
     <div className="absolute inset-0 z-30 pointer-events-none flex flex-col justify-between overflow-hidden select-none font-apex-ui">
       
       {/* 1. TOP HEADER (SAFE AREA COMPENSATED) */}
-      <div className="relative z-20 pt-[calc(var(--sat,24px)+12px)] px-4 flex items-center justify-between pointer-events-auto w-full">
+      <div className="relative z-20 pt-[calc(var(--sat,24px)+12px)] px-4 flex items-start justify-between pointer-events-auto w-full">
         {/* Exit Button */}
         <button
           onClick={onClose}
-          className="w-10 h-10 rounded-full bg-black/60 border border-white/15 flex items-center justify-center text-white/90 hover:text-white active:scale-95 transition-all cursor-pointer"
+          className={roundButton(false)}
           title="Exit Scanner"
           aria-label="Exit scanner"
         >
           <X className="w-5 h-5" />
         </button>
 
-        {/* Status Pill Badge */}
-        <div className="flex items-center gap-2 bg-black/60 px-3.5 py-1.5 rounded-full border border-white/15">
-          <span className="text-xs font-semibold text-white tracking-wide">
+        {/* Status label: centred on the screen, whatever buttons show. Free users have the "scans left today" pill of
+            ScannerModal (sat+8, about 25 px tall) in the middle, so the label sits under it (D71). */}
+        <div
+          data-testid="viewfinder-label"
+          className="absolute left-1/2 -translate-x-1/2 h-[22px] flex items-center whitespace-nowrap bg-[#07080a]/80 px-3 rounded-full pointer-events-none"
+          style={{ top: `calc(var(--sat, 24px) + ${isPremium ? 23 : 39}px)` }}
+        >
+          <span className="text-xs font-bold text-white">
             {isRearCamera ? 'Live Viewfinder' : 'Front Viewfinder'}
           </span>
         </div>
 
-        {/* Top Right Action Cluster: Torch & Camera Switch */}
-        <div className="flex items-center gap-2">
+        {/* Top Right Action Cluster: Torch & Camera Switch, one under the other so the middle stays free */}
+        <div className="flex flex-col items-center gap-2.5">
           {hasTorch && onToggleTorch && (
             <button
               onClick={onToggleTorch}
-              className={`w-10 h-10 rounded-full border flex items-center justify-center transition-all cursor-pointer active:scale-95 ${
-                torchOn
-                  ? 'bg-white text-black border-white'
-                  : 'bg-black/60 text-white/80 border-white/15 hover:text-white'
-              }`}
+              className={roundButton(torchOn)}
               title={torchOn ? 'Turn Flash Off' : 'Turn Flash On'}
               aria-label="Toggle Flashlight"
             >
@@ -102,7 +110,7 @@ export const HunterOverlay: React.FC<HunterOverlayProps> = ({
           {onSwitchCamera && (
             <button
               onClick={onSwitchCamera}
-              className="w-10 h-10 rounded-full bg-black/60 border border-white/15 flex items-center justify-center text-white/80 hover:text-white active:scale-95 transition-all cursor-pointer"
+              className={roundButton(false)}
               title="Flip Camera (Front / Rear)"
               aria-label="Switch Camera"
             >
@@ -114,8 +122,8 @@ export const HunterOverlay: React.FC<HunterOverlayProps> = ({
 
       {/* ACTIVE TIMED QUEST HUD BADGE */}
       {activeTimedQuest && remainingMs > 0 && (
-        <div className="relative z-20 flex justify-center -mt-2 pointer-events-auto px-4">
-          <div className="flex items-center gap-2.5 bg-black/80 border border-white/15 px-4 py-1.5 rounded-full">
+        <div className="absolute z-20 left-0 right-0 top-[calc(var(--sat,24px)+68px)] flex justify-center px-20 pointer-events-none">
+          <div className="flex items-center gap-2.5 bg-[#07080a]/85 px-4 py-1.5 rounded-full">
             <span className="text-xs font-bold text-white tabular-nums">
               {formatRemainingTime(remainingMs)}
             </span>
@@ -135,17 +143,15 @@ export const HunterOverlay: React.FC<HunterOverlayProps> = ({
         
         {/* Google Lens Style Zoom Pills */}
         {onSelectZoom && (
-          <div className="flex items-center gap-1.5 bg-black/60 px-2.5 py-1.5 rounded-full border border-white/15">
+          <div className="flex items-center gap-1 bg-[#07080a]/85 p-1 rounded-full">
             {zoomPresets.map((preset) => {
               const isActive = Math.abs(zoomLevel - preset) < 0.2;
               return (
                 <button
                   key={preset}
                   onClick={() => onSelectZoom(preset)}
-                  className={`min-w-8 h-7 px-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-white text-black'
-                      : 'text-white/60 hover:text-white bg-white/5 active:scale-95'
+                  className={`min-w-11 h-10 px-2 rounded-full text-sm font-bold transition-all cursor-pointer ${
+                    isActive ? 'bg-[#ffd23f] text-[#07080a]' : 'text-white active:scale-95'
                   }`}
                 >
                   {preset}x
@@ -155,7 +161,7 @@ export const HunterOverlay: React.FC<HunterOverlayProps> = ({
 
             {/* Custom intermediate zoom indicator badge if pinching */}
             {!zoomPresets.some((p) => Math.abs(zoomLevel - p) < 0.2) && (
-              <span className="min-w-8 h-7 px-2 rounded-full text-xs font-bold bg-white text-black flex items-center justify-center">
+              <span className="min-w-11 h-10 px-2 rounded-full text-sm font-bold bg-[#ffd23f] text-[#07080a] flex items-center justify-center">
                 {zoomLevel.toFixed(1)}x
               </span>
             )}
@@ -170,7 +176,7 @@ export const HunterOverlay: React.FC<HunterOverlayProps> = ({
           <button
             onClick={onShutterPress}
             disabled={!isCameraReady || isCapturing}
-            className={`group relative w-20 h-20 rounded-full border-4 border-white/80 flex items-center justify-center transition-all ${
+            className={`group relative w-20 h-20 rounded-full border-[5px] border-[#ffd23f] flex items-center justify-center transition-all ${
               !isCameraReady || isCapturing
                 ? 'opacity-40 cursor-not-allowed'
                 : 'cursor-pointer active:scale-90'
@@ -178,8 +184,8 @@ export const HunterOverlay: React.FC<HunterOverlayProps> = ({
             title={!isCameraReady ? 'Camera Initializing…' : isCapturing ? 'Capturing…' : 'Capture Vehicle'}
             aria-label="Capture Vehicle"
           >
-            {/* Inner button: solid white, no glow (D49) */}
-            <div className={`w-16 h-16 rounded-full bg-white ${!isCameraReady || isCapturing ? '' : 'group-active:scale-95'} transition-all flex items-center justify-center text-black`}>
+            {/* Inner button: dark with a yellow camera, like the tab bar's scan button (D71) */}
+            <div className={`w-[62px] h-[62px] rounded-full bg-[#07080a] ${!isCameraReady || isCapturing ? '' : 'group-active:scale-95'} transition-all flex items-center justify-center text-[#ffd23f]`}>
               <Camera className="w-7 h-7" />
             </div>
           </button>

@@ -22,7 +22,7 @@ export interface NotificationsDrawerProps {
 
 export default function NotificationsDrawer({ open, onClose }: NotificationsDrawerProps) {
   return (
-    <UiRoot>
+    <UiRoot className="street">
       <Drawer open={open} onClose={onClose} labelledBy="ntf-title" className="ntf-drawer">
         <DrawerContent onClose={onClose} />
       </Drawer>
@@ -90,21 +90,20 @@ function DrawerContent({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 8px 0 24px' }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, minWidth: 0 }}>
-          <h2 id="ntf-title" className="ui-display" style={{ margin: 0, fontSize: 28 }}>{t.title}</h2>
+      <div className="ntf-head">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          <h2 id="ntf-title" className="ntf-title">{t.title}</h2>
           {unread > 0 && (
-            <span data-testid="ntf-new" style={{ fontSize: 9, letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--accent)', whiteSpace: 'nowrap' }}>
+            <span data-testid="ntf-new" className="ntf-new">
               {t.newCount(unread)}
             </span>
           )}
         </div>
         <button
           type="button"
-          className="ui-press"
+          className="ui-press ntf-text-btn"
           disabled={unread === 0}
           onClick={() => notifications.forEach(n => !n.read && markRead(n.id))}
-          style={{ height: 44, padding: '0 16px', background: 'none', border: 0, color: unread ? 'var(--accent)' : 'var(--text-muted)', font: '600 11px var(--font-body)', cursor: unread ? 'pointer' : 'default', flex: 'none' }}
         >
           {t.markAllRead}
         </button>
@@ -135,18 +134,20 @@ function DrawerContent({ onClose }: { onClose: () => void }) {
         )}
         {showCommunity && (
           <section aria-label={t.community} style={{ marginTop: showHunts ? 30 : 0 }}>
-            <div className="ntf-caps" style={{ marginBottom: 6 }}>{t.community}</div>
-            {community.map(n => (
-              <CommunityRow key={n.id} item={n} onOpen={() => openItem(n)} />
-            ))}
+            <div className="ntf-caps" style={{ marginBottom: 10 }}>{t.community}</div>
+            <div className="ntf-rows">
+              {community.map(n => (
+                <CommunityRow key={n.id} item={n} onOpen={() => openItem(n)} />
+              ))}
+            </div>
           </section>
         )}
         {!showHunts && !showCommunity && (
-          <p data-testid="ntf-empty" style={{ margin: '40px 0', textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>{t.empty[tab]}</p>
+          <p data-testid="ntf-empty" style={{ margin: '40px 0', textAlign: 'center', fontSize: 16, color: 'var(--text-muted)' }}>{t.empty[tab]}</p>
         )}
         {notifications.length > 0 && (
           <div style={{ textAlign: 'center', marginTop: 24 }}>
-            <button type="button" className="ui-press ntf-caps" onClick={clearAll} style={{ height: 44, padding: '0 16px', background: 'none', border: 0, cursor: 'pointer' }}>
+            <button type="button" className="ui-press ntf-text-btn" onClick={clearAll}>
               {t.clearAll}
             </button>
           </div>

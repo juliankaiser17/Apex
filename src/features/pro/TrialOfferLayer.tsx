@@ -30,7 +30,7 @@ export default function TrialOfferLayer({ onClose }: { onClose: () => void }) {
 
   return (
     <UiRoot
-      className="fixed inset-0 overflow-y-auto"
+      className="street fixed inset-0 overflow-y-auto"
       style={{ zIndex: 80, background: 'var(--apex-bg)' }}
     >
       <div role="dialog" aria-modal="true" aria-label="Apex Pro" data-testid="trial-offer" style={{ minHeight: '100%' }}>

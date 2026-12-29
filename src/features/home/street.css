@@ -105,7 +105,7 @@
   color: #07080a;
 }
 .st-home .st-park {
-  --u: clamp(20px, 6.66vw, 26px);
+  --u: clamp(19px, 6vw, 24px);
   position: absolute;
   left: 0;
   right: 0;
@@ -116,8 +116,8 @@
 }
 .st-home .st-car {
   position: absolute;
-  left: 126px;
-  top: 74px;
+  left: 122px;
+  top: 72px;
   width: 0;
   height: 0;
 }
@@ -202,15 +202,15 @@
 .apex-ui .hm-card {
   flex: none;
   box-sizing: border-box;
-  width: 166px;
-  height: 132px;
+  width: 148px;
+  height: 116px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 15px 18px 16px;
+  padding: 13px 16px 14px;
   border: 0;
-  border-radius: 28px;
+  border-radius: 24px;
   background: var(--st-box);
   color: var(--st-ink);
   font-family: var(--st-text);
@@ -224,25 +224,25 @@
   color: #07080a;
 }
 .apex-ui .hm-card-label {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.2;
 }
 .apex-ui .hm-card-value {
   max-width: 100%;
-  font: 800 62px/0.82 var(--st-word);
+  font: 800 53px/0.82 var(--st-word);
   text-transform: uppercase;
   overflow: hidden;
   text-overflow: ellipsis;
   transform-origin: 0 60%;
   font-variant-numeric: tabular-nums;
 }
-.apex-ui .hm-card-value[data-size='m'] { font-size: 46px; }
-.apex-ui .hm-card-value[data-size='s'] { font-size: 34px; line-height: 1; }
-.apex-ui .hm-card-value[data-size='xs'] { font-size: 28px; line-height: 1; }
+.apex-ui .hm-card-value[data-size='m'] { font-size: 40px; }
+.apex-ui .hm-card-value[data-size='s'] { font-size: 30px; line-height: 1; }
+.apex-ui .hm-card-value[data-size='xs'] { font-size: 25px; line-height: 1; }
 .apex-ui .hm-card-sub {
   max-width: 100%;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.2;
   overflow: hidden;
@@ -312,7 +312,7 @@
   border: 0;
   background: none;
   color: inherit;
-  font: 800 clamp(27px, 8.2vw, 32px) / 0.9 var(--st-word);
+  font: 800 clamp(24px, 7.2vw, 28px) / 0.9 var(--st-word);
   text-transform: uppercase;
   text-align: left;
   opacity: 0.66;
@@ -320,8 +320,8 @@
 }
 .st-home .st-tabs button > span {
   display: inline-block;
-  padding-bottom: 5px;
-  border-bottom: 5px solid transparent;
+  padding-bottom: 4px;
+  border-bottom: 4px solid transparent;
 }
 .st-home .st-tabs button[aria-selected='true'] {
   opacity: 1;
@@ -339,28 +339,28 @@
 .st-home .st-post {
   --ink: #07080a;
   --on-ink: #ffffff;
-  --w: min(97vw, 504px);
+  --w: min(87vw, 452px);
   position: relative;
   box-sizing: border-box;
-  height: 620px;
+  height: 556px;
   max-width: 520px;
   margin: 0 auto 14px;
-  border-radius: 36px;
+  border-radius: 32px;
   overflow: hidden;
   background: var(--tier);
   color: var(--ink);
   content-visibility: auto;
-  contain-intrinsic-size: auto 620px;
+  contain-intrinsic-size: auto 556px;
   user-select: none;
   -webkit-user-select: none;
 }
 .st-home .st-post[data-caption] {
-  height: 650px;
-  contain-intrinsic-size: auto 650px;
+  height: 584px;
+  contain-intrinsic-size: auto 584px;
 }
 .st-home .st-post[data-short] {
-  height: 430px;
-  contain-intrinsic-size: auto 430px;
+  height: 390px;
+  contain-intrinsic-size: auto 390px;
 }
 :root[data-theme='dark'] .st-home .st-post.is-card {
   --ink: #ffffff;
@@ -380,38 +380,38 @@
 
 .st-home .st-head {
   position: absolute;
-  left: 20px;
+  left: 18px;
   right: 14px;
-  top: 20px;
+  top: 17px;
   display: flex;
   align-items: center;
   gap: 11px;
 }
 .st-home .st-avatar {
   flex: none;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: none;
 }
 .st-home .st-avatar .st-initial {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 2px solid currentColor;
   border-radius: 50%;
-  font: 800 28px/1 var(--st-word);
+  font: 800 26px/1 var(--st-word);
   text-transform: uppercase;
 }
 .st-home .st-avatar img {
   display: block;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   object-fit: cover;
 }
@@ -425,7 +425,7 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.25;
   text-align: left;
@@ -435,7 +435,7 @@
 }
 .st-home .st-meta {
   display: block;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
@@ -443,12 +443,12 @@
 }
 .st-home .st-add {
   flex: none;
-  min-height: 46px;
-  padding: 0 20px;
+  min-height: 44px;
+  padding: 0 18px;
   border: 0;
   border-radius: 99px;
   background: var(--ink);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
 }
 .st-home .st-post .st-add {
@@ -460,11 +460,11 @@
 
 /* card post: the tier word, then the shaped card in front of it */
 .st-home .st-word {
-  --s: min(var(--w) / var(--word-em), 150px);
+  --s: min(var(--w) / var(--word-em), 134px);
   position: absolute;
   left: 0;
   right: 0;
-  top: 88px;
+  top: 78px;
   font: 800 var(--s) / 0.8 var(--st-word);
   letter-spacing: -0.02em;
   text-align: center;
@@ -477,11 +477,13 @@
 .st-home .st-card {
   position: absolute;
   left: 50%;
-  top: calc(72px + min(var(--w) / var(--word-em), 150px) * 0.8);
+  top: calc(63px + min(var(--w) / var(--word-em), 134px) * 0.8);
   width: 222px;
   height: 311px;
   margin-left: -111px;
-  transform: perspective(888px) rotateY(-15deg) rotateX(3deg) rotateZ(1.8deg);
+  /* the whole card at 90%, so its shape, frame and text shrink together */
+  transform: scale(0.9) perspective(888px) rotateY(-15deg) rotateX(3deg) rotateZ(1.8deg);
+  transform-origin: 50% 0;
   color: #ffffff;
 }
 /* a soft shape behind the card, not a filter around the moving photo (that would repaint every frame) */
@@ -608,16 +610,16 @@
   position: absolute;
   left: 22px;
   right: 22px;
-  bottom: 74px;
+  bottom: 64px;
 }
 .st-home .st-specs {
   display: flex;
   justify-content: space-between;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
 }
 .st-home .st-specs b {
-  font: 800 38px/0.86 var(--st-word);
+  font: 800 34px/0.86 var(--st-word);
 }
 .st-home .st-caption {
   display: block;
@@ -627,7 +629,7 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: 17px;
+  font-size: 15px;
   line-height: 30px;
   text-align: left;
   white-space: nowrap;
@@ -665,7 +667,7 @@
   position: absolute;
   left: 22px;
   right: 22px;
-  bottom: 80px;
+  bottom: 70px;
   padding: 0;
   border: 0;
   background: none;
@@ -679,13 +681,13 @@
   overflow: hidden;
 }
 .st-home .st-photo-name {
-  font: 800 46px/0.92 var(--st-word);
+  font: 800 40px/0.92 var(--st-word);
   letter-spacing: -0.01em;
   text-transform: uppercase;
 }
 .st-home .st-photo-caption {
-  margin-top: 8px;
-  font-size: 18px;
+  margin-top: 7px;
+  font-size: 16px;
 }
 .st-home .st-photo-none {
   position: absolute;
@@ -709,15 +711,15 @@
   position: absolute;
   left: 14px;
   right: 14px;
-  bottom: 14px;
+  bottom: 11px;
   display: flex;
   align-items: center;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 700;
 }
 .st-home .st-act {
   min-width: 48px;
-  height: 52px;
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -725,7 +727,7 @@
   padding: 0 10px;
   border: 0;
   background: none;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 700;
 }
 .st-home .st-gap {
@@ -736,12 +738,12 @@
   margin-right: 6px;
 }
 .st-home .ui-like-btn svg {
-  width: 30px;
-  height: 30px;
+  width: 27px;
+  height: 27px;
   stroke-width: 2;
 }
 .st-home .ui-like-count {
-  font-size: 19px;
+  font-size: 17px;
 }
 /* the burst flies out in curves: it turns while it travels */
 @keyframes st-arc {
@@ -792,15 +794,15 @@
 }
 .st-home .st-sk-head {
   position: absolute;
-  left: 20px;
-  top: 20px;
+  left: 18px;
+  top: 17px;
   display: flex;
   align-items: center;
   gap: 11px;
 }
 .st-home .st-sk-head i {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
 }
 .st-home .st-sk-head b {
@@ -812,17 +814,17 @@
   position: absolute;
   left: 22px;
   right: 22px;
-  top: 92px;
-  height: 84px;
+  top: 82px;
+  height: 74px;
   border-radius: 18px;
 }
 .st-home .st-sk-card {
   position: absolute;
   left: 50%;
-  top: 194px;
-  width: 222px;
-  height: 311px;
-  margin-left: -111px;
+  top: 172px;
+  width: 200px;
+  height: 280px;
+  margin-left: -100px;
   border-radius: 24px;
 }
 .st-home .st-end {
@@ -845,7 +847,7 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  font: 800 34px/0.95 var(--st-word);
+  font: 800 30px/0.95 var(--st-word);
   text-align: center;
   text-transform: uppercase;
 }
@@ -861,13 +863,13 @@
   animation: none;
 }
 .st-home .st-btn {
-  min-height: 56px;
-  padding: 0 26px;
+  min-height: 50px;
+  padding: 0 23px;
   border: 2px solid var(--st-ink);
   border-radius: 99px;
   background: var(--st-ink);
   color: var(--st-bg);
-  font: 700 18px var(--st-text);
+  font: 700 16px var(--st-text);
   cursor: pointer;
 }
 .st-home .st-btn.is-line {
@@ -879,13 +881,13 @@
 }
 .st-home .st-empty h2 {
   margin: 0;
-  font: 800 46px/0.92 var(--st-word);
+  font: 800 40px/0.92 var(--st-word);
   letter-spacing: -0.01em;
   text-transform: uppercase;
 }
 .st-home .st-empty p {
-  margin: 12px 0 0;
-  font-size: 18px;
+  margin: 10px 0 0;
+  font-size: 16px;
 }
 .st-home .st-empty-actions {
   display: flex;

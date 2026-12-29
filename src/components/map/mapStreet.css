@@ -1,0 +1,21 @@
+/* The controls over the map in the street look (D71): place, search, sharing switch, buttons. The map and pins stay. */
+.ms-top button {
+  font-family: inherit;
+}
+.ms-top .ms-place h1 {
+  font: 800 19px/1 var(--sk-word);
+  text-transform: uppercase;
+}
+.ms-top .ms-place span,
+.ms-top [data-testid='loc-caption'] {
+  font-size: 12px;
+  font-weight: 700;
+}
+.ms-search .ms-city {
+  font: 800 21px/1 var(--sk-word);
+  text-transform: uppercase;
+}
+.ms-search .ms-city span {
+  font: 400 14px/1 var(--sk-text);
+  text-transform: none;
+}

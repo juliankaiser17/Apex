@@ -121,7 +121,7 @@ export function DiscoveryScreen({ onComplete }: DiscoveryScreenProps) {
       };
 
   return (
-    <UiRoot className="od-host">
+    <UiRoot className="od-host street">
       <div
         className="od-root"
         data-testid="discovery-screen"

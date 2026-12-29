@@ -2,11 +2,12 @@
  * Shown when an email or sign-in link opened the site but this browser could not finish the sign-in. Usual case: the
  * account was made in the app, so the other half of the PKCE sign-in is there, not in this browser. Before this, the
  * site stayed on the loading screen for good. The words must be true for any such link, so they do not claim the
- * email is confirmed. D49: tokens, Manrope, black and white.
+ * email is confirmed. D71: the street look, like the sign-in screen.
  */
 import { UiRoot, Button } from '../../ui';
 import apexLogo from '../../assets/apex-logo.png';
 import '../onboarding/onboarding-pro.css';
+import '../onboarding/onboardingStreet.css';
 
 export type EmailLinkOutcome = 'open-app' | 'link-error';
 
@@ -32,7 +33,7 @@ const COPY: Record<EmailLinkOutcome, { title: string; body: string }> = {
 
 export default function EmailLinkNotice({ outcome, onContinue }: { outcome: EmailLinkOutcome; onContinue: () => void }) {
   return (
-    <UiRoot className="fixed inset-0" style={{ zIndex: 60, background: 'var(--apex-bg)' }}>
+    <UiRoot className="street fixed inset-0" style={{ zIndex: 60, background: 'var(--apex-bg)' }}>
       <section className="ob ob-update" aria-labelledby="eln-h" data-testid="email-link-notice">
         <img src={apexLogo} alt="" width={72} height={72} style={{ borderRadius: 18, margin: '0 auto' }} />
         <h1 id="eln-h" className="ob-title">{COPY[outcome].title}</h1>

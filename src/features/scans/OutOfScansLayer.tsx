@@ -115,7 +115,7 @@ export default function OutOfScansLayer({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   return createPortal(
-    <UiRoot className="fixed inset-0 overflow-y-auto" style={{ zIndex: 80, background: 'var(--apex-bg)' }}>
+    <UiRoot className="street fixed inset-0 overflow-y-auto" style={{ zIndex: 80, background: 'var(--apex-bg)' }}>
       <div role="dialog" aria-modal="true" aria-label="Out of scans" data-testid="out-of-scans-layer" style={{ minHeight: '100%', display: 'flex' }}>
         <AnimatePresence mode="wait" initial={false}>
           {step === 'screen' ? (

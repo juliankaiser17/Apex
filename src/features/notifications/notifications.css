@@ -1,11 +1,12 @@
-/* Notifications drawer geometry (source_dc/Notifications.dc.html): top at 96 px (≈88% of 844), radius 18, flush
-   content with its own padding, only the list scrolls. Colours stay on the tokens (--surface, --sheet-border). */
+/* Notifications drawer (source_dc/Notifications.dc.html): top at 96 px (≈88% of 844), flush content with its own
+   padding, only the list scrolls. D71: the street look; colours come from the tokens of ui/street.css. */
 .apex-ui .ui-sheet.ntf-drawer {
   height: calc(100% - 96px);
   max-height: none;
   padding: 0;
-  border-radius: 18px 18px 0 0;
-  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.6);
+  border-radius: 30px 30px 0 0;
+  background: var(--bg);
+  box-shadow: none;
 }
 .apex-ui .ntf-drawer .ui-sheet-handle {
   margin: 10px auto 0;
@@ -17,18 +18,58 @@
   flex-direction: column;
   overflow: hidden;
 }
+.apex-ui .ntf-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 0 20px;
+}
+.apex-ui .ntf-title {
+  margin: 0;
+  font: 800 33px/0.95 var(--font-display);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.apex-ui .ntf-new {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.apex-ui .ntf-text-btn {
+  flex: none;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 700 14px var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.apex-ui .ntf-text-btn:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
 .apex-ui .ntf-tabs {
   gap: 22px;
-  padding: 0 24px;
+  padding: 0 20px;
 }
 .apex-ui .ntf-tabs .ui-tab {
-  letter-spacing: 0.12em;
+  font: 700 16px var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
 }
 .apex-ui .ntf-tabs .ui-tab[aria-selected='true'] {
   color: var(--text);
 }
 .apex-ui .ntf-tabs .ui-tabs-line {
-  height: 1.5px;
+  height: 4px;
 }
 .apex-ui .ntf-list {
   flex: 1;
@@ -37,22 +78,79 @@
   overscroll-behavior: contain;
   touch-action: pan-y;
   scrollbar-width: none;
-  padding: 18px 24px calc(40px + env(safe-area-inset-bottom));
+  padding: 18px 16px calc(40px + env(safe-area-inset-bottom));
+}
+.apex-ui .ntf-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* one notification: a cream box like Home's; an unread one is yellow */
+.apex-ui .ntf-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 34px 12px 12px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text);
+  font: 400 15px/1.35 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.apex-ui .ntf-row[data-unread='true'] {
+  background: #ffd23f;
+  color: #07080a;
+}
+.apex-ui .ntf-icon {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #07080a;
+  color: #ffd23f;
+}
+.apex-ui .ntf-time {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.apex-ui .ntf-row[data-unread='true'] .ntf-time {
+  color: #352a10;
 }
 .apex-ui .ntf-dot {
   position: absolute;
-  left: -12px;
+  right: 14px;
   top: 50%;
-  margin-top: -3px;
-  width: 6px;
-  height: 6px;
+  margin-top: -5px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 8px rgba(255, 210, 63, 0.8);
+  background: currentColor;
+}
+.apex-ui .ntf-hunt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 22px;
+  background: var(--surface);
+}
+.apex-ui .ntf-hunt .ntf-dot {
+  top: 12px;
+  margin-top: 0;
 }
 .apex-ui .ntf-caps {
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
   color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 700;
 }

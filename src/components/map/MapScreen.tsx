@@ -19,6 +19,8 @@ import { loadFriendCard, loadFriendSpots, useFriendSpots, type FriendSpot } from
 import { ModerationModal } from '../moderation/ModerationModal';
 import { huntsEnabled, visibleHunts } from '../../features/hunts/huntsFlag';
 import MapPinSheet from '../../features/map/MapPinSheet';
+import { useStreetGround } from '../../ui/useStreetGround';
+import './mapStreet.css';
 
 // D54 (navigation map): the new UI's Map is "My map" (the World toggle waits for Update 2), city search top right,
 // a pin opens a bottom sheet, "Hunts nearby" floats only while Hunts are on. No "coming soon" anywhere.
@@ -275,6 +277,7 @@ export const MapScreen: React.FC = () => {
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [huntsRequest, setHuntsRequest] = useState(0);
   const newUi = isNewUiEnabled();
+  useStreetGround(newUi);
   const [selectedCity, setSelectedCity] = useState<CityLocation | null>(null);
   const [gtaAnimationPhase, setGtaAnimationPhase] = useState<'ascent' | 'pan' | 'descent' | null>(null);
   const [recenterTarget, setRecenterTarget] = useState<{ lat: number; lng: number; zoom?: number; timestamp: number } | null>(null);
@@ -469,6 +472,8 @@ export const MapScreen: React.FC = () => {
 
   return (
     <div className="relative w-full h-[calc(100dvh-130px)] bg-[var(--apex-surface)] overflow-hidden select-none font-apex-ui">
+      {/* D71: the strip under the map, behind the tab bar, in the street colour */}
+      {newUi && <div className="street"><div className="sk-base" aria-hidden="true" /></div>}
       {/* ─── 1. FULL-VIEWPORT LEAFLET ROADMAP CANVAS ─── */}
       <div className="absolute inset-0 z-0 dark-tiles">
         <MapContainer
@@ -641,11 +646,11 @@ export const MapScreen: React.FC = () => {
       )}
 
       {/* Top Search & Back Button Bar */}
-      <div className="absolute top-[52px] left-4 right-4 z-40 max-w-md mx-auto flex flex-col gap-2.5 pointer-events-auto font-apex-ui">
+      <div className={`${newUi ? 'street ms-top ' : ''}absolute top-[52px] left-4 right-4 z-40 max-w-md mx-auto flex flex-col gap-2.5 pointer-events-auto font-apex-ui`}>
         {newUi ? (
           // a tab: no back button; title left, the screen's action (city search) top right; same 48 px row height
           <div className="flex items-center gap-2 h-12" data-testid="map-header">
-            <div className="flex-1 min-w-0 flex flex-col justify-center px-3 h-12 rounded-full self-start" style={{ background: 'var(--apex-card)', border: `1px solid ${THEME.line}`, maxWidth: 'calc(100% - 56px)', width: 'fit-content' }}>
+            <div className="ms-place flex-1 min-w-0 flex flex-col justify-center px-5 h-12 rounded-full self-start" style={{ background: 'var(--apex-card)', border: `2px solid ${THEME.line}`, maxWidth: 'calc(100% - 56px)', width: 'fit-content' }}>
               <h1 data-testid="map-title" className="text-[16px] font-semibold leading-tight truncate" style={{ color: THEME.text }}>{mapCopy.title}</h1>
               <span data-testid="map-place" className="text-[12px] leading-tight truncate" style={{ color: THEME.muted }}>
                 {selectedCity ? selectedCity.name : (user.city || '')}
@@ -661,7 +666,7 @@ export const MapScreen: React.FC = () => {
                 setSearchModalOpen(true);
               }}
               className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-transform cursor-pointer"
-              style={{ background: 'var(--apex-card)', border: `1px solid ${THEME.line}`, color: THEME.text }}
+              style={{ background: 'var(--apex-card)', border: `2px solid ${THEME.line}`, color: THEME.text }}
             >
               <Search className="w-[18px] h-[18px]" />
             </button>
@@ -705,7 +710,7 @@ export const MapScreen: React.FC = () => {
             role="group"
             aria-label={sharingCopy.title}
             className="self-start flex gap-0.5 rounded-full p-[3px] box-border"
-            style={{ background: 'var(--apex-card)', border: `1px solid ${THEME.line}` }}
+            style={{ background: 'var(--apex-card)', border: `${newUi ? 2 : 1}px solid ${THEME.line}` }}
           >
             {([
               { id: 'approx' as const, label: sharingCopy.approxShort, describe: `${sharingCopy.approx}. ${sharingCopy.approxDesc}` },
@@ -721,7 +726,7 @@ export const MapScreen: React.FC = () => {
                   title={opt.describe}
                   data-testid={`loc-${opt.id}`}
                   className="h-8 px-3.5 rounded-full text-[13px] cursor-pointer transition-colors"
-                  style={isActive ? { background: THEME.text, color: THEME.bg, fontWeight: 600 } : { color: 'var(--apex-muted)', fontWeight: 500 }}
+                  style={isActive ? { background: THEME.primary, color: THEME.onPrimary, fontWeight: 700 } : { color: 'var(--apex-muted)', fontWeight: 500 }}
                 >
                   {opt.label}
                 </button>
@@ -732,7 +737,7 @@ export const MapScreen: React.FC = () => {
             data-testid="loc-caption"
             role={sharing.error ? 'alert' : undefined}
             className="px-2.5 py-1 rounded-full text-[11px] leading-tight"
-            style={{ background: 'var(--apex-card)', color: sharing.error ? '#ff8a80' : THEME.muted }}
+            style={{ background: 'var(--apex-card)', color: sharing.error ? (newUi ? 'var(--danger)' : '#ff8a80') : THEME.muted }}
           >
             {sharing.error ?? (sharing.saving ? sharingCopy.saving : sharing.mode === 'hidden' ? sharingCopy.hiddenDetail : sharingCopy.approxDetail)}
           </span>
@@ -769,8 +774,8 @@ export const MapScreen: React.FC = () => {
           type="button"
           data-testid="map-hunts"
           onClick={() => { sounds.playTargetLock(); setSelectedPin(null); setHuntsRequest(n => n + 1); }}
-          className="absolute z-30 h-12 px-4 rounded-full flex items-center gap-2 pointer-events-auto active:scale-95 transition-transform cursor-pointer text-[14px] font-semibold"
-          style={{ bottom: 272, right: 16, background: 'var(--apex-card)', border: `1px solid ${THEME.line}`, color: THEME.text }}
+          className="street absolute z-30 h-12 px-4 rounded-full flex items-center gap-2 pointer-events-auto active:scale-95 transition-transform cursor-pointer text-[14px] font-semibold"
+          style={{ bottom: 272, right: 16, background: 'var(--apex-card)', border: `2px solid ${THEME.line}`, color: THEME.text }}
         >
           <Flame className="w-[18px] h-[18px]" />
           {mapCopy.hunts}
@@ -792,8 +797,8 @@ export const MapScreen: React.FC = () => {
       {/* BUTTON 2: Recenter GPS Live Location Button */}
       <button
         onClick={handleRecenterGps}
-        className="absolute z-30 w-12 h-12 rounded-full flex items-center justify-center pointer-events-auto active:scale-90 transition-transform cursor-pointer"
-        style={{ bottom: 212, right: 16, background: 'var(--apex-card)', border: `1px solid ${THEME.line}` }}
+        className={`${newUi ? 'street ' : ''}absolute z-30 w-12 h-12 rounded-full flex items-center justify-center pointer-events-auto active:scale-90 transition-transform cursor-pointer`}
+        style={{ bottom: 212, right: 16, background: 'var(--apex-card)', border: `${newUi ? 2 : 1}px solid ${THEME.line}` }}
         title="Recenter on Device GPS Location"
       >
         {isLocating ? (
@@ -805,6 +810,7 @@ export const MapScreen: React.FC = () => {
 
       {reportPin && reportPin.ownerId && (
         <ModerationModal
+          look={newUi ? 'street' : undefined}
           isOpen
           targetType="spot"
           targetId={reportPin.id.replace(/^map-spot-/, '')}

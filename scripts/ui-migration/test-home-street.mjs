@@ -458,18 +458,15 @@ test('car and photos: the car drives in once per app start, each photo slides in
   assert(left.length === 0, `still moving on Home: ${left}`);
 });
 
-test('Home, Garage and Profile wear the street bar (D68); the map stays plain and the browser colour goes back', async ({ page }) => {
+test('Home, Garage, Profile (D68) and the Map (D71) wear the street bar and the browser colour', async ({ page }) => {
   await boot(page);
   const meta = () => page.evaluate(() => document.querySelector('meta[name="theme-color"]')?.content);
   assert((await page.locator('nav[data-look="street"]').count()) === 1 && (await meta()) === '#f2c55c', `Home: ${await meta()}`);
-  for (const tab of ['garage', 'profile']) {
+  for (const tab of ['garage', 'profile', 'map']) {
     await page.evaluate(t => window.useApexStore.getState().setActiveTab(t), tab);
     await sleep(500);
     assert((await page.locator('nav[data-look="street"]').count()) === 1 && (await meta()) === '#f2c55c', `${tab}: ${await meta()}`);
   }
-  await page.evaluate(() => window.useApexStore.getState().setActiveTab('map'));
-  await sleep(500);
-  assert((await page.locator('nav[data-look="street"]').count()) === 0 && (await meta()) === '#ffffff', `Map: ${await meta()}`);
 });
 
 // ── screenshots ──

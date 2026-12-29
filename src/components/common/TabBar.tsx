@@ -56,9 +56,9 @@ export const TabBar: React.FC = React.memo(() => {
   const side = (id: BarTab) => ({ id, label: LABELS[id], isCenter: false });
   const tabs = [side(a), side(b), { id: 'scan' as const, label: '', isCenter: true }, side(c), side(d)];
 
-  // D67, D68: on Home, Garage and Profile the bar wears the street look (dark bar, yellow scan ring); the Map keeps the
-  // plain bar (D49). Inline styles, because this bar loads before the screens' CSS. Same buttons, order and actions.
-  const street = newUi && litTab !== 'map';
+  // D67, D68, D71: the bar wears the street look (dark bar, yellow scan ring) on every tab, the Map included. Inline
+  // styles, because this bar loads before the screens' CSS. Same buttons, order and actions.
+  const street = newUi;
   const barBg = theme === 'dark' ? '#30364f' : '#07080a';
   const tabColor = (on: boolean) => (street ? (on ? '#ffd23f' : '#d2d0cb') : on ? THEME.text : THEME.muted);
 
@@ -90,7 +90,7 @@ export const TabBar: React.FC = React.memo(() => {
                     setScannerOpen(true);
                   }}
                   aria-label="Scan a car"
-                  className={`relative -mt-6 ${street ? 'w-[72px] h-[72px]' : 'w-[62px] h-[62px]'} rounded-full active:scale-[0.92] transition-transform duration-150 cursor-pointer shrink-0 flex items-center justify-center`}
+                  className={`relative -mt-6 ${street ? 'w-[66px] h-[66px]' : 'w-[62px] h-[62px]'} rounded-full active:scale-[0.92] transition-transform duration-150 cursor-pointer shrink-0 flex items-center justify-center`}
                   // D49: a solid round button, black on light / white on dark; no gradient or glow
                   style={{
                     backgroundColor: street ? '#ffd23f' : THEME.primary,
@@ -98,7 +98,7 @@ export const TabBar: React.FC = React.memo(() => {
                   }}
                 >
                   {street ? (
-                    <svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true">
+                    <svg width="53" height="53" viewBox="0 0 58 58" aria-hidden="true">
                       <circle cx="29" cy="29" r="27.5" fill="none" stroke="#07080a" strokeWidth="3" />
                       <circle cx="29" cy="29" r="20" fill="#07080a" />
                     </svg>
@@ -132,7 +132,7 @@ export const TabBar: React.FC = React.memo(() => {
                 {ICONS[tab.id]}
               </svg>
               <span
-                className={street ? 'text-[13px] leading-4' : 'text-[11px]'}
+                className={street ? 'text-[12px] leading-4' : 'text-[11px]'}
                 style={street ? { fontFamily: "'Apex Street Text', sans-serif", fontWeight: 700 } : { fontWeight: isActive ? 600 : 500 }}
               >
                 {tab.label}

@@ -177,7 +177,7 @@ export default function NearbySheet<S extends SpotLike>({ spots, hunts, me, plac
   };
 
   return (
-    <UiRoot className="nb-root">
+    <UiRoot className="nb-root street">
       <div ref={rootRef} className="nb-area">
         <motion.section
           className="nb-sheet"

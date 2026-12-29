@@ -3,7 +3,7 @@
  * drag or swipe down, Escape and Android back close it). Photo, car, rarity (dot + word), whose spot, distance, and
  * the actions: Open card, Join hunt (only when Hunts are on and one matches; MapScreen decides), Report (others'
  * spots). It replaces the old floating panel and the Leaflet popup in the new UI.
- * D49: plain white sheet, black text, the rarity dot the only colour.
+ * D71: the street look (ui/street.css); the rarity dot is the only other colour.
  */
 import { useId, type CSSProperties } from 'react';
 import { Sheet, UiRoot } from '../../ui';
@@ -49,12 +49,12 @@ export default function MapPinSheet({ pin, onClose, onOpen, onReport, hunt }: Pr
   const titleId = useId();
   return (
     // UiRoot: the Map is not inside one, and the sheet needs its tokens and layer host (above the tab bar)
-    <UiRoot className="mp-root">
+    <UiRoot className="mp-root street">
     <Sheet open={!!pin} onClose={onClose} labelledBy={titleId}>
       {pin && (
         <div data-testid="map-pin-sheet" style={{ padding: '4px 20px 20px', fontFamily: 'var(--font-body)', color: THEME.text }}>
           <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-            <div style={{ width: 88, height: 88, borderRadius: 14, overflow: 'hidden', background: THEME.surface, border: `1px solid ${THEME.line}`, flex: '0 0 88px' }}>
+            <div style={{ width: 88, height: 88, borderRadius: 18, overflow: 'hidden', background: THEME.surface, border: `2px solid ${THEME.line}`, flex: '0 0 88px' }}>
               {pin.imageUrl ? <img src={pin.imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : null}
             </div>
             <div style={{ minWidth: 0, flex: 1 }}>
@@ -63,7 +63,7 @@ export default function MapPinSheet({ pin, onClose, onOpen, onReport, hunt }: Pr
                 <span data-testid="map-pin-rarity">{rarityLabel(pin.rarity)}</span>
                 {pin.distance && <span style={{ color: THEME.muted, fontWeight: 500 }}>· {pin.distance}</span>}
               </div>
-              <h2 id={titleId} data-testid="map-pin-title" style={{ margin: '4px 0 2px', fontSize: 20, fontWeight: 700, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <h2 id={titleId} data-testid="map-pin-title" style={{ margin: '4px 0 2px', font: '800 27px/1 var(--font-display)', textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {pin.make} {pin.model}
               </h2>
               <p data-testid="map-pin-owner" style={{ margin: 0, fontSize: 13, color: THEME.muted }}>
@@ -94,5 +94,5 @@ export default function MapPinSheet({ pin, onClose, onOpen, onReport, hunt }: Pr
   );
 }
 
-const primary: CSSProperties = { flex: 1, height: 50, borderRadius: 14, border: 'none', background: THEME.text, color: THEME.bg, font: '600 15px var(--font-body)', cursor: 'pointer' };
-const secondary: CSSProperties = { height: 50, padding: '0 18px', borderRadius: 14, border: `1px solid ${THEME.line}`, background: 'transparent', color: THEME.text, font: '600 15px var(--font-body)', cursor: 'pointer' };
+const primary: CSSProperties = { flex: 1, height: 50, borderRadius: 99, border: 'none', background: THEME.primary, color: THEME.onPrimary, font: '700 16px var(--font-body)', cursor: 'pointer' };
+const secondary: CSSProperties = { height: 50, padding: '0 20px', borderRadius: 99, border: '2px solid var(--outline-border)', background: 'transparent', color: THEME.text, font: '700 16px var(--font-body)', cursor: 'pointer' };

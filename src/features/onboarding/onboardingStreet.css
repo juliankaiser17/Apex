@@ -1,0 +1,208 @@
+/* Sign-in and onboarding in the street look (D71). Colours come from the tokens of ui/street.css, so light and dark both
+   follow. The words, order, buttons and checks are in OnboardingModal, ProScreens, QuestionScreen and DiscoveryScreen. */
+.ob-street {
+  color: var(--text);
+  font-family: var(--sk-text);
+}
+.ob-street .ob-head {
+  margin: 0;
+  font: 800 42px/0.92 var(--sk-word);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.ob-street .ob-head-xl {
+  font-size: 58px;
+  line-height: 0.86;
+}
+.ob-street .ob-step {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ob-street .ob-copy {
+  margin-top: 8px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+.ob-street .ob-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ob-street .ob-note {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.ob-street .ob-field {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border: 2px solid var(--outline-border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font: 500 16px var(--sk-text);
+  outline: none;
+}
+.ob-street .ob-field-icon {
+  padding-left: 44px;
+}
+.ob-street .ob-field::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+.ob-street .ob-field:focus {
+  box-shadow: 0 0 0 2px var(--outline-border);
+}
+.ob-street .ob-digit {
+  height: 58px;
+  padding: 0;
+  text-align: center;
+  font: 800 30px/1 var(--sk-word);
+}
+.ob-street .ob-switch {
+  display: flex;
+  padding: 4px;
+  border-radius: 99px;
+  background: var(--sk-seg);
+}
+.ob-street .ob-switch button {
+  flex: 1;
+  height: 44px;
+  border-radius: 99px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+}
+.ob-street .ob-switch button[data-on='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ob-street .ob-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 54px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 17px var(--sk-text);
+}
+.ob-street .ob-primary:disabled {
+  opacity: 0.55;
+}
+.ob-street .ob-social {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  border: 2px solid var(--outline-border);
+  border-radius: 99px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+}
+.ob-street .ob-later {
+  width: 100%;
+  min-height: 44px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* the round sign of a permission screen: black, like the site's badges; its line drawing is light and yellow */
+.ob-street .ob-disc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 120px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: #07080a;
+}
+.ob-street .ob-error {
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* trial, plans and questions (.ob-* of onboarding-pro.css), also where the offer opens for existing users */
+.apex-ui.street .ob-title {
+  font: 800 42px/0.92 var(--sk-word);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.apex-ui.street .ob-kicker {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.apex-ui.street .ob-sub {
+  font-size: 16px;
+}
+.apex-ui.street .ob-big b {
+  font: 800 92px/0.8 var(--sk-word);
+  letter-spacing: -0.02em;
+}
+.apex-ui.street .ob-cta {
+  border-radius: 99px;
+}
+.apex-ui.street .ob-link {
+  font: 700 15px var(--sk-text);
+}
+.apex-ui.street .ob-skel {
+  border-radius: 24px;
+}
+.apex-ui.street .ob-plan,
+.apex-ui.street .ob-q {
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface);
+}
+.apex-ui.street .ob-plan {
+  padding: 16px;
+}
+.apex-ui.street .ob-q {
+  padding: 0 16px;
+  font: 700 16px var(--sk-text);
+}
+.apex-ui.street .ob-plan[aria-checked='true'],
+.apex-ui.street .ob-q[aria-checked='true'],
+.apex-ui.street .ob-q[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+.apex-ui.street .ob-radio,
+.apex-ui.street .ob-tick {
+  border-color: var(--radio-off);
+}
+.apex-ui.street .ob-q[aria-checked='true'] .ob-tick,
+.apex-ui.street .ob-q[aria-pressed='true'] .ob-tick {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.apex-ui.street .ob-price {
+  font: 800 34px/1 var(--sk-word);
+}
+.apex-ui.street .ob-price small {
+  font: 700 14px var(--sk-text);
+}
+.apex-ui.street .ob-badge {
+  background: #ffd23f;
+  color: #07080a;
+}
+.apex-ui.street .ob-progress i {
+  height: 7px;
+  border-radius: 7px;
+}

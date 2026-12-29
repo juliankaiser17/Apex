@@ -3,7 +3,7 @@
  * Put class `street` on a screen's root and every token inside it changes, both the new ones (--bg, --text ...) and the
  * old ones (--apex-*). `street-night` keeps a screen dark in both themes; `street-tier` paints it in a rarity's colour
  * (needs the variables of tierVars(), features/home/tierLook.ts). Layout and behaviour stay with the screens.
- * Home has its own file (features/home/street.css). The map, the camera and unlisted screens stay plain (D49).
+ * Home has its own file (features/home/street.css). The map itself, the protected scanner screens and unlisted screens stay plain (D49, D71).
  */
 :root .street,
 :root .street .apex-ui {

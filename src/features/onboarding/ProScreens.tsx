@@ -17,6 +17,7 @@ import { ONBOARDING_PHOTOS } from './photos';
 import type { PurchaseFlow } from './usePurchaseFlow';
 import { logFunnel } from '../funnel/funnelLog';
 import './onboarding-pro.css';
+import './onboardingStreet.css';
 
 export const proScreenCopy = {
   trialKicker: 'Apex Pro',

@@ -4,8 +4,8 @@
   position: relative;
   flex: 1;
   min-height: 100dvh;
-  /* App.tsx pads the page by 110 px for the tab bar; the screen's own 110 px end spacer takes its place. */
-  margin-bottom: -110px;
+  /* App.tsx pads the page for the tab bar and the phone's bottom bar; the screen's own end spacer takes its place. */
+  margin-bottom: calc(-110px - env(safe-area-inset-bottom, 0px));
   background: var(--bg);
   color: var(--text);
   font: 400 14px/1.4 var(--font-body);
@@ -394,7 +394,7 @@
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
 }
 .apex-ui .pf-end {
-  height: 110px;
+  height: calc(118px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Sized stand-in for the mini card until the card system lands (work queue item 9). */
