@@ -254,8 +254,8 @@ console.log('a car outside the catalogue');
     check(`${name}: the car is named, no specs are bought`, s.body.model === 'Countach' && s.body.specs_estimated === false && claude('specs').length === 0);
   }
   state.rarity = null;
-  await scan(ON);
-  check('answer not saved (migration missing): the pipeline answers', pipelineCalls === 1);
+  const unsaved = await scan(ON);
+  check('answer not saved (migration missing): "try again", never the old scanner', unsaved.status === 503 && unsaved.body.code === 'SCANNER_BUSY' && pipelineCalls === 0, unsaved.body);
   state.rarity = 'legendary';
 }
 
@@ -297,9 +297,10 @@ console.log('no answer');
   state.haiku = says({ ...COUNTACH, photo_type: 'unsure' });
   check('unsure whether it is real: the car still counts', (await scan(ON)).body.model === 'Countach');
 
+  // Claude every time (2026-12-29): a failure is a 503 "try again", never the old scanner.
   const falls = async (name: string, extra: () => boolean = () => true) => {
     const r = await scan({ ...ON, CLAUDE_SCAN_TIMEOUT_MS: '2000' });
-    check(`${name}: the pipeline answers`, r.status === 200 && r.body.model === '458 Spider' && pipelineCalls === 1 && extra(), r.body);
+    check(`${name}: "try again", never the old scanner`, r.status === 503 && r.body.code === 'SCANNER_BUSY' && pipelineCalls === 0 && extra(), r.body);
   };
   state.haiku = says(COUNTACH);
   state.reserve = { ok: false, reason: 'daily_limit' };
@@ -308,18 +309,25 @@ console.log('no answer');
   await falls('spending record unavailable, nothing sent', () => claude().length === 0);
   state.reserve = { ok: true, day: '2026-12-22' };
   state.haiku = () => json(401, { type: 'error', error: { type: 'authentication_error', message: 'x' } });
-  await falls('Claude refuses the key, not charged', () => rpc('claude_settle')[0]?.body?.p_actual === 0 && claude().length === 1);
+  await falls('Claude refuses the key, not charged, not tried again', () => rpc('claude_settle')[0]?.body?.p_actual === 0 && claude().length === 1);
   state.haiku = says({ ...COUNTACH, photo_type: undefined });
-  await falls('answer without photo_type');
+  await falls('answer without photo_type, tried twice', () => claude().length === 2);
   state.haiku = says(COUNTACH, { stop: 'refusal' });
-  await falls('Claude declines');
+  await falls('Claude declines, not tried again', () => claude().length === 1);
   state.haiku = says(COUNTACH, { stop: 'max_tokens' });
-  await falls('answer cut off');
+  await falls('answer cut off, tried twice', () => claude().length === 2);
   state.haiku = () => new Promise<Response>(() => {});
-  await falls('Claude too slow, one try, its money stays reserved', () => claude().length === 1 && rpc('claude_settle').length === 0);
+  await falls('Claude too slow twice, its money stays reserved', () => claude().length === 2 && rpc('claude_settle').length === 0);
   await (async () => {
     const r = await scan({ CLAUDE_SCAN_ENABLED: 'true' });
-    check('no key: the pipeline answers, nothing sent', r.body.model === '458 Spider' && claude().length === 0 && rpc('claude_reserve').length === 0);
+    check('no key: "try again", nothing sent', r.status === 503 && r.body.code === 'SCANNER_BUSY' && pipelineCalls === 0 && claude().length === 0 && rpc('claude_reserve').length === 0, r.body);
+  })();
+  await (async () => {
+    let first = true;
+    state.haiku = (...a: any[]) => { if (first) { first = false; return json(529, { type: 'error', error: { type: 'overloaded_error', message: 'x' } }); } return (says(COUNTACH) as any)(...a); };
+    const r = await scan(ON);
+    check('Claude busy once, then answers: the second try makes the card', r.status === 200 && r.body.model === 'Countach' && claude('photo').length === 2 && pipelineCalls === 0, r.body);
+    state.haiku = says(COUNTACH);
   })();
 }
 

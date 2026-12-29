@@ -1698,3 +1698,9 @@ Started by the release session for the owner. Nothing pushed, merged, applied or
   outside answers are saved in `claude_answers` with confidence `medium`. Before switching on: Cloudflare in the privacy policy.
 - **Haiku put back to low effort, 3000 tokens, 10 s (2026-12-28, owner: "Put it back to low"):** medium stays only as the `--medium` option of `test-haiku.mjs`.
 - **Privacy policy 2.1 (2026-12-28, owner: "Add it to the page"):** `public/privacy.html` names Anthropic, Cloudflare and Gemini separately, and the 180-day saved answers (draft P11, replaces P8). Not reviewed by a lawyer. Not live until the owner pushes and promotes. Players still need the in-app notice that §9 promises.
+- **Claude every time (2026-12-29, owner: "use Claude every time rather than shifting to other"), branch `scan/claude-always`, not built or deployed:**
+  `src/api/claude/claudePath.ts` only (not protected). Where Haiku is on and offered, a failure no longer goes to the old scanner: a passing
+  failure (timeout, network, 429/5xx/529, bad JSON, cut-off answer) gets one more try if there is time, then every failure (also the daily or total
+  limit, no key, a photo type Claude can't read) is a 503 SCANNER_BUSY "try again". Off, or a country Anthropic does not serve: unchanged (old
+  scanner, or Gemma when `GEMMA_SCAN_ENABLED=true`). `test-claude.ts` 85/85, `test:carnet` all passed, tsc 0, check:protected 791/791.
+  Needs `npm run build:api` (protected `api/analyze.js`) by the owner, then deploy.
