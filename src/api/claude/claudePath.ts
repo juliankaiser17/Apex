@@ -91,6 +91,7 @@ export async function cardFor(car: CarAnswer, o: {
   idPrefix: 'haiku' | 'gemma';
   start: number;
   specsOf?: (make: string, model: string, generation: string, year: number) => ReturnType<typeof specsFor>; // none: no estimates
+  country?: unknown;                  // x-vercel-ip-country: the card's rarity is the car's rarity in this country
 }): Promise<ClaudeOutcome> {
   const done = (path: ClaudeOutcome['path'], reason: string, body?: any): ClaudeOutcome =>
     ({ path, reason, ms: Date.now() - o.start, ...(body ? { response: { status: 200, body } } : {}) });
@@ -132,10 +133,17 @@ export async function cardFor(car: CarAnswer, o: {
       return done('catalogue', `${match.id} specs:${how}`, { ...body, year_estimate: String(years[0]), ...specFields(specs, car) });
     }
 
+    // Area rarity (2026-12-30_area_rarity.sql): the rarity of this car in the scan's country, which the card then gets
+    // too. The country is not stored. Without the migration (or the country) the call is made as before.
+    const outsideArgs = {
+      p_image_sha256: o.imageSha256, p_make: car.make, p_model: car.model, p_generation: car.generation, p_years: car.years, p_confidence: car.confidence,
+    };
+    const country = typeof o.country === 'string' && /^[A-Za-z]{2}$/.test(o.country.trim()) ? o.country.trim().toUpperCase() : null;
+    const rateOutside = async () =>
+      (country ? await call(o.db, 'claude_record_outside', { ...outsideArgs, p_country: country }) : null)
+      ?? call(o.db, 'claude_record_outside', outsideArgs);
     const [rarity, { specs, how }] = await Promise.all([
-      call(o.db, 'claude_record_outside', {
-        p_image_sha256: o.imageSha256, p_make: car.make, p_model: car.model, p_generation: car.generation, p_years: car.years, p_confidence: car.confidence,
-      }),
+      rateOutside(),
       specsOf(car.make, car.model),
     ]);
     // Without the saved answer the card would get another rarity than the one shown
