@@ -16,6 +16,7 @@ import { isMonetizationEnabled } from '../../ui/flags';
 import { billingLogIn, billingLogOut, restore } from './billing';
 import { CONFIRM_WINDOW_MS, RESTORE_SCREEN_WAIT_MS, confirmDelays, watchUntilPro } from './proConfirm';
 import { reportAppVersion } from '../funnel/funnelLog';
+import { logAppOpen } from '../funnel/appOpens';
 
 /** Trial reminder (Update 1): drop it once the trial is cancelled, converted or Pro ended. Lazy: Android only. */
 const syncReminder = (serverPro: boolean | null) => {
@@ -143,13 +144,18 @@ export function startProSync(): void {
     void refreshProStatus().catch(() => {});
     // the app version per account (D65): once after sign-in, at most once a day; fire-and-forget, never throws
     if (id) void reportAppVersion(id);
+    // app opens (2027-01-01): a start after sign-in counts as an open; fire-and-forget, never throws
+    if (id) logAppOpen(false);
   };
   onUser();
   useApexStore.subscribe(onUser);
   useProStatus.subscribe(syncPremiumFlag);
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && signedInId()) void refreshProStatus().catch(() => {});
+      if (document.visibilityState === 'visible' && signedInId()) {
+        void refreshProStatus().catch(() => {});
+        logAppOpen(true);
+      }
     });
   }
 }
